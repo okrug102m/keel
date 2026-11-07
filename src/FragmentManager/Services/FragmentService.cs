@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Autofac;
 using FragmentManager.Abstractions;
@@ -10,6 +11,8 @@ namespace FragmentManager.Services
   public class FragmentService : IFragmentService
   {
     private readonly ILifetimeScope scope;
+    private readonly ObservableDictionary<string, IFragment> fragments =
+      new ObservableDictionary<string, IFragment>();
     private bool disposed;
 
     public FragmentService(ILifetimeScope scope)
@@ -17,8 +20,7 @@ namespace FragmentManager.Services
       this.scope = scope ?? throw new ArgumentNullException(nameof(scope));
     }
 
-    public ObservableDictionary<string, IFragment> Fragments { get; } =
-      new ObservableDictionary<string, IFragment>();
+    public IReadOnlyDictionary<string, IFragment> Fragments => fragments;
 
     public T CreateFragment<T>(string key) where T : IFragment
     {
@@ -48,17 +50,17 @@ namespace FragmentManager.Services
         throw new ArgumentNullException(nameof(existingFragment));
       ThrowIfDisposed();
 
-      if (Fragments.TryGetValue(key, out var previous))
+      if (fragments.TryGetValue(key, out var previous))
       {
         if (ReferenceEquals(previous, existingFragment))
           return;
 
-        Fragments[key] = existingFragment;
+        fragments[key] = existingFragment;
         previous.OnDestroy();
       }
       else
       {
-        Fragments.Add(key, existingFragment);
+        fragments.Add(key, existingFragment);
       }
 
       existingFragment.OnCreated();
@@ -68,10 +70,10 @@ namespace FragmentManager.Services
     {
       if (key == null)
         throw new ArgumentNullException(nameof(key));
-      if (!Fragments.TryGetValue(key, out var fragment))
+      if (!fragments.TryGetValue(key, out var fragment))
         return;
 
-      Fragments.Remove(key);
+      fragments.Remove(key);
       fragment.OnDestroy();
     }
 
@@ -81,10 +83,10 @@ namespace FragmentManager.Services
         return;
 
       disposed = true;
-      foreach (var fragment in Fragments.Values.ToArray())
+      foreach (var fragment in fragments.Values.ToArray())
         fragment.OnDestroy();
 
-      Fragments.Clear();
+      fragments.Clear();
     }
 
     private void ThrowIfDisposed()

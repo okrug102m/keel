@@ -8,6 +8,8 @@
     <Product>FragmentManager</Product>
     <RepositoryUrl>https://github.com/okrug102m/FragmentManager</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
   </PropertyGroup>
 </Project>

@@ -1,22 +1,60 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using FragmentManager.Services;
 
 namespace FragmentManager.Tests;
 
 public class MessageServiceTests
 {
+    private sealed class Subscriber
+    {
+        private readonly MessageService? messenger;
+
+        public Subscriber(MessageService? messenger = null)
+        {
+            this.messenger = messenger;
+        }
+
+        public List<int> Received { get; } = new List<int>();
+
+        public int Reached;
+
+        public void Handle(int value) => Received.Add(value);
+
+        public void HandleDouble(int value) => Received.Add(value * 2);
+
+        public void Count(int value) => Reached++;
+
+        public void Throw(int value) => throw new InvalidOperationException("boom");
+
+        public void HandleAndUnsubscribe(int value)
+        {
+            Received.Add(value);
+            messenger?.Unsubscribe<int>(HandleAndUnsubscribe);
+        }
+    }
+
+    private static class StaticSubscriber
+    {
+        public static int Total;
+
+        public static void Handle(int value) => Total += value;
+    }
+
     [Fact]
     public void Publish_DeliversMessageToEverySubscriber()
     {
         using var messenger = new MessageService();
-        var received = new List<int>();
-        messenger.Subscribe<int>(received.Add);
-        messenger.Subscribe<int>(value => received.Add(value * 2));
+        var first = new Subscriber();
+        var second = new Subscriber();
+        messenger.Subscribe<int>(first.Handle);
+        messenger.Subscribe<int>(second.HandleDouble);
 
         messenger.Publish(21);
 
-        Assert.Equal(new[] { 21, 42 }, received);
+        Assert.Equal(new[] { 21 }, first.Received);
+        Assert.Equal(new[] { 42 }, second.Received);
     }
 
     [Fact]
@@ -33,62 +71,45 @@ public class MessageServiceTests
     public void Unsubscribe_StopsDelivery()
     {
         using var messenger = new MessageService();
-        var received = new List<int>();
-        Action<int> handler = received.Add;
-        messenger.Subscribe(handler);
-        messenger.Unsubscribe(handler);
+        var subscriber = new Subscriber();
+        messenger.Subscribe<int>(subscriber.Handle);
+        messenger.Unsubscribe<int>(subscriber.Handle);
 
         messenger.Publish(1);
 
-        Assert.Empty(received);
+        Assert.Empty(subscriber.Received);
     }
 
     [Fact]
-    public void Publish_WhenHandlerUnsubscribesDuringPublish_DoesNotThrow()
+    public void Publish_WhenHandlerUnsubscribesItself_DoesNotThrow_AndStopsDelivery()
     {
         using var messenger = new MessageService();
-        Action<int> second = _ => { };
-        messenger.Subscribe<int>(_ => messenger.Unsubscribe(second));
-        messenger.Subscribe(second);
-
-        var exception = Record.Exception(() => messenger.Publish(1));
-
-        Assert.Null(exception);
-    }
-
-    [Fact]
-    public void Publish_WhenHandlerUnsubscribesItself_KeepsOtherSubscribersWorking()
-    {
-        using var messenger = new MessageService();
-        var received = new List<int>();
-        Action<int> selfRemoving = null!;
-        selfRemoving = value =>
-        {
-            received.Add(value);
-            messenger.Unsubscribe(selfRemoving);
-        };
-        messenger.Subscribe(selfRemoving);
-        messenger.Subscribe<int>(received.Add);
+        var selfRemoving = new Subscriber(messenger);
+        var other = new Subscriber();
+        messenger.Subscribe<int>(selfRemoving.HandleAndUnsubscribe);
+        messenger.Subscribe<int>(other.Handle);
 
         messenger.Publish(1);
         messenger.Publish(2);
 
-        Assert.Equal(new[] { 1, 1, 2 }, received);
+        Assert.Equal(new[] { 1 }, selfRemoving.Received);
+        Assert.Equal(new[] { 1, 2 }, other.Received);
     }
 
     [Fact]
     public void Publish_WhenHandlerThrows_StillRunsTheOthers_AndAggregatesErrors()
     {
         using var messenger = new MessageService();
-        var reached = 0;
-        messenger.Subscribe<int>(_ => throw new InvalidOperationException("boom"));
-        messenger.Subscribe<int>(_ => reached++);
+        var thrower = new Subscriber();
+        var counter = new Subscriber();
+        messenger.Subscribe<int>(thrower.Throw);
+        messenger.Subscribe<int>(counter.Count);
 
         var exception = Assert.Throws<AggregateException>(() => messenger.Publish(1));
 
         Assert.Single(exception.InnerExceptions);
         Assert.IsType<InvalidOperationException>(exception.InnerExceptions[0]);
-        Assert.Equal(1, reached);
+        Assert.Equal(1, counter.Reached);
     }
 
     [Fact]
@@ -101,15 +122,78 @@ public class MessageServiceTests
     }
 
     [Fact]
+    public void Subscribe_WithCapturingLambda_Throws()
+    {
+        using var messenger = new MessageService();
+        var received = 0;
+
+        var exception = Assert.Throws<ArgumentException>(
+            () => messenger.Subscribe<int>(value => received += value));
+
+        Assert.Contains("method group", exception.Message);
+    }
+
+    [Fact]
+    public void Subscribe_WithStaticHandler_IsSupported()
+    {
+        using var messenger = new MessageService();
+        StaticSubscriber.Total = 0;
+        messenger.Subscribe<int>(StaticSubscriber.Handle);
+
+        messenger.Publish(21);
+
+        Assert.Equal(21, StaticSubscriber.Total);
+    }
+
+    [Fact]
+    public void Messenger_DoesNotKeepSubscribersAlive()
+    {
+        using var messenger = new MessageService();
+        var reference = SubscribeAndForget(messenger);
+
+        CollectGarbage();
+
+        Assert.False(reference.IsAlive);
+    }
+
+    [Fact]
+    public void Publish_AfterSubscriberWasCollected_DoesNotThrow_AndPrunesIt()
+    {
+        using var messenger = new MessageService();
+        SubscribeAndForget(messenger);
+        CollectGarbage();
+
+        var exception = Record.Exception(() => messenger.Publish(1));
+
+        Assert.Null(exception);
+        Assert.Null(Record.Exception(() => messenger.Publish(2)));
+    }
+
+    [Fact]
     public void Publish_AfterDispose_DoesNothing()
     {
         var messenger = new MessageService();
-        var received = 0;
-        messenger.Subscribe<int>(_ => received++);
+        var subscriber = new Subscriber();
+        messenger.Subscribe<int>(subscriber.Handle);
         messenger.Dispose();
 
         messenger.Publish(1);
 
-        Assert.Equal(0, received);
+        Assert.Empty(subscriber.Received);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference SubscribeAndForget(MessageService messenger)
+    {
+        var subscriber = new Subscriber();
+        messenger.Subscribe<int>(subscriber.Handle);
+        return new WeakReference(subscriber);
+    }
+
+    private static void CollectGarbage()
+    {
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
     }
 }

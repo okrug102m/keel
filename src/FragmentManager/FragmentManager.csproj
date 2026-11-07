@@ -5,9 +5,14 @@
     <AssemblyName>FragmentManager</AssemblyName>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <Description>MVVM primitives for WPF: screen navigation with history, keyed fragment cache and a weak publish/subscribe messenger. No WPF dependency.</Description>
+    <PackageTags>wpf;mvvm;navigation;messenger;fragments</PackageTags>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Autofac" Version="9.3.4" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="\" Visible="false" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework'">
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />

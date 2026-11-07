@@ -96,6 +96,10 @@ fragments.RemoveFragment("chart");                                 // destroys a
 <ContentControl Content="{Binding FragmentService.Fragments[chart]}" />
 ```
 
+`Fragments` is exposed as `IReadOnlyDictionary<string, IFragment>`: the value can be bound (the
+underlying collection still raises `INotifyCollectionChanged`), but the cache is changed only through
+`CreateFragment` / `SetFragment` / `RemoveFragment`, so `OnCreated`/`OnDestroy` cannot be bypassed.
+
 ## Messaging
 
 ```csharp
@@ -106,7 +110,20 @@ messenger.Unsubscribe<OrderUpdated>(OnOrderUpdated);
 
 `Publish` snapshots the subscriber list, so subscribing or unsubscribing inside a handler is safe.
 Every handler runs even if another one throws; collected exceptions are rethrown as one
-`AggregateException` after delivery. Subscriptions are strong references: unsubscribe in `OnDestroy`.
+`AggregateException` after delivery.
+
+Subscriptions hold the target **weakly**: a view model that forgot to unsubscribe is still collected,
+and dead subscriptions are pruned on the next publish. Because of that, subscribe with a method group:
+
+```csharp
+messenger.Subscribe<OrderUpdated>(OnOrderUpdated);        // weak reference to `this`
+messenger.Subscribe<OrderUpdated>(updated => Handle(updated)); // ArgumentException: closure
+```
+
+A lambda that captures state lives only inside the `Subscribe` call, so it would be collected
+immediately and silently stop receiving messages — the service rejects such handlers instead of
+hiding the bug. Unsubscribing in `OnDestroy` is still recommended: it releases the entry right away
+instead of waiting for the next publish.
 
 ## Lifecycle
 
@@ -132,7 +149,10 @@ fragment cache is not synchronized, so publish and navigate from the UI thread (
 * `IFragmentService.RemoveFragment` removes the key (was: kept it with a `null` value and crashed
   on `Dispose`).
 * `IFragmentService` calls `OnCreated()` when a fragment is created or replaced.
-* `IMessengerService.Publish` is exception-isolated and thread-safe.
+* `IMessengerService.Publish` is exception-isolated and thread-safe; subscriptions keep their target
+  weakly, so `Subscribe` expects a method group and rejects capturing lambdas.
+* `IFragmentService.Fragments` is `IReadOnlyDictionary<string, IFragment>` (was a mutable
+  `ObservableDictionary`).
 * `BindableBase.SetProperty(Action<T>, …)` overloads removed; `OnPropertyChanged` is protected.
 * `IWindowViewModel.Current` is nullable; `IInternalManagedObject` is no longer redundantly repeated
   in the derived interfaces.
@@ -152,3 +172,7 @@ dotnet test tests/FragmentManager.Tests/FragmentManager.Tests.csproj
 The core tests run on any OS. Building the WPF projects on Linux/macOS works with
 `EnableWindowsTargeting` (already set in `Directory.Build.props`); running the WPF sample requires
 Windows.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
