@@ -1,55 +1,68 @@
-﻿using Example.Models;
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using Example.Models;
 using Example.Views;
+using FragmentManager.Abstractions;
 using FragmentManager.Attributes;
 using FragmentManager.Shuriken;
 using Shuriken;
-using System.Threading.Tasks;
-using FragmentManager.Abstractions;
 
 namespace Example.ViewModels
 {
     [View(typeof(TestView))]
-    public class TestViewModel:ObservableFragment
+    public class TestViewModel : ObservableFragment
     {
-        private readonly IMessengerService _messenger;
+        private readonly IMessengerService messenger;
+        private readonly CancellationTokenSource cancellation = new CancellationTokenSource();
+
+        public TestViewModel(IMessengerService messenger)
+        {
+            this.messenger = messenger;
+
+            Data = new TestData();
+            StartCommand = new Command(() => Data.IsActiv = true);
+            StopCommand = new Command(() => Data.IsActiv = false);
+        }
 
         [Observable]
         public TestData Data { get; private set; }
 
-        public Command StartCommand { get; set; }
+        public Command StartCommand { get; }
 
-        public Command StopCommand { get; set; }
+        public Command StopCommand { get; }
 
-        public TestViewModel(IMessengerService messenger)
+        public override void OnCreated()
         {
-            _messenger = messenger;
-            Data = new TestData();
-
-            Start();
-
-            StartCommand = new Command(() => Data.IsActiv = true);
-
-            StopCommand = new Command(() => Data.IsActiv = false);
+            _ = PublishProgressAsync(cancellation.Token);
         }
 
-        private void Start()
+        public override void OnDestroy()
         {
-            Task.Run(() =>
+            cancellation.Cancel();
+            cancellation.Dispose();
+            base.OnDestroy();
+        }
+
+        private async Task PublishProgressAsync(CancellationToken token)
+        {
+            try
             {
-                while (true)
+                while (!token.IsCancellationRequested)
                 {
                     if (Data.IsActiv)
                     {
                         Data.ProgressValue++;
                         Data.ProgressValueSecond += 1.3;
-                        //Pub test
-                        _messenger.Publish(Data);
+                        messenger.Publish(Data);
                     }
-                    
-                    Task.Delay(100).Wait();
-                }
-            });
-        }
 
+                    await Task.Delay(100, token);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        }
     }
 }

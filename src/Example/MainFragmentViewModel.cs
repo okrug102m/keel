@@ -1,14 +1,19 @@
-﻿using Example.ViewModels;
+using Example.ViewModels;
 using FragmentManager.Abstractions;
 using FragmentManager.ViewModels;
 
 namespace Example
 {
-    public class MainFragmentViewModel:WindowViewModel
+    public class MainFragmentViewModel : WindowViewModel
     {
-        public MainFragmentViewModel(INavigationService navigationService):base(navigationService)
+        public MainFragmentViewModel(INavigationService navigationService)
+            : base(navigationService)
         {
-            navigationService.NavigateTo<TitleViewModel>();
+        }
+
+        public override void OnCreated()
+        {
+            NavigationService.NavigateTo<TitleViewModel>();
         }
     }
 }
