@@ -3,12 +3,12 @@ using Example.Models;
 using Example.Views;
 using FragmentManager.Abstractions;
 using FragmentManager.Attributes;
-using FragmentManager.Shuriken;
+using FragmentManager.ViewModels;
 
 namespace Example.ViewModels
 {
     [View(typeof(TitleView))]
-    public class TitleViewModel : ObservableViewModel
+    public class TitleViewModel : ViewModel
     {
         private readonly IMessengerService messenger;
 

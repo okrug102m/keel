@@ -1,14 +1,16 @@
 # FragmentManager
 
-A small MVVM framework for WPF: navigation with a screen stack, cached fragments (keyed view models),
-a publish/subscribe messenger and attribute-driven View ↔ ViewModel binding.
+A small MVVM framework for WPF: screen navigation with a stack, cached fragments (keyed view models),
+a publish/subscribe messenger, change notification and commands.
 
-Two assemblies:
+No third-party libraries: the only package dependency is
+`Microsoft.Extensions.DependencyInjection.Abstractions`, and there is no hidden monitoring, no
+background timers and no reflection over property getters.
 
 | Assembly | Targets | Contents |
 |---|---|---|
-| `FragmentManager` | `net462`, `net10.0` | abstractions, view model bases, navigation, fragments, messenger — **no WPF dependency** |
-| `FragmentManager.Wpf` | `net462`, `net10.0-windows` | `ConfigurableApplication`, container wiring, `[View]` data templates, Shuriken base classes |
+| `FragmentManager` | `net462`, `net10.0` | abstractions, `BindableBase`, view model bases, navigation, fragments, messenger, commands — **no WPF dependency** |
+| `FragmentManager.Wpf` | `net462`, `net10.0-windows` | `ConfigurableApplication`, DI wiring, `[View]` data templates |
 
 ## Quick start
 
@@ -21,73 +23,108 @@ Two assemblies:
     xmlns:fragmentManager="clr-namespace:FragmentManager;assembly=FragmentManager.Wpf" />
 ```
 
-`App.xaml.cs` — register your services, then build the data templates:
+`App.xaml.cs`:
 
 ```csharp
 public partial class App
 {
     protected override void OnStartup(StartupEventArgs e)
     {
-        base.OnStartup(e);              // builds AppContainer, calls ConfigureContainer
+        base.OnStartup(e);                     // builds the service provider
 
         this.UseDataTemplatesBuilderByAttributes();
 
-        MainWindow = AppContainer!.Resolve<MainWindow>();
-        MainWindow.DataContext = AppContainer.Resolve<ShellViewModel>();
+        var services = AppContainer!;
+        MainWindow = services.GetRequiredService<MainWindow>();
+        MainWindow.DataContext = services.GetRequiredService<ShellViewModel>();
         MainWindow.Show();
     }
 
-    protected override void ConfigureContainer(ContainerBuilder builder)
+    protected override void ConfigureServices(IServiceCollection services)
     {
-        builder.Register(context => new MainWindow()).SingleInstance();
+        services.AddSingleton(_ => new MainWindow());
     }
 }
 ```
 
-The container is created on startup and disposed on exit. `ConfigureContainer` is called once,
-before the container is built, so no virtual calls happen from the constructor.
+`OnStartup` builds an `IServiceProvider` from your `ConfigureServices` plus the framework services,
+and scans the entry assembly for `IViewModel`, `IFragment` and `IWindowViewModel` implementations.
+`OnExit` disposes the provider, which destroys the screens left on the stack.
 
-A screen and a view:
+## Change notification
+
+`BindableBase` raises `PropertyChanged` only from `SetProperty`, and only when the value really
+changed (`EqualityComparer<T>.Default`):
 
 ```csharp
-[View(typeof(HomeView))]
-public class HomeViewModel : ViewModel
+public class ProgressViewModel : ViewModel
 {
-    public override void OnCreated()  { /* screen is visible */ }
-    public override void OnPause()    { /* another screen is on top */ }
-    public override void OnResume()   { /* came back from the stack */ }
-    public override void OnDestroy()  { /* screen left for good */ }
-}
+    private double progress;
 
-public class ShellViewModel : WindowViewModel
-{
-    public ShellViewModel(INavigationService navigation) : base(navigation) { }
-    public override void OnCreated() => NavigationService.NavigateTo<HomeViewModel>();
+    public double Progress
+    {
+        get => progress;
+        set => SetProperty(ref progress, value);   // no event when the value is equal
+    }
 }
 ```
 
-`<ContentControl Content="{Binding Current}" />` renders the current screen:
-`[View]` maps the view model type to a `DataTemplate` automatically.
+There is nothing to enable and nothing polling in the background: no `ApplicationMonitorScope`, no
+15 ms timer, no reflection over getters. A notification happens exactly when a setter runs with a new
+value, on the thread that called the setter.
+
+If a property is computed from other properties, raise it explicitly:
+
+```csharp
+public bool IsIdle => !IsRunning;
+
+public bool IsRunning
+{
+    get => isRunning;
+    set => SetProperty(ref isRunning, value, () => OnPropertyChanged(nameof(IsIdle)));
+}
+```
+
+## Commands
+
+```csharp
+public RelayCommand StartCommand { get; }
+public AsyncRelayCommand RefreshCommand { get; }
+
+StartCommand = new RelayCommand(() => timer.Start(), () => !IsRunning);
+RefreshCommand = new AsyncRelayCommand(RefreshAsync);
+
+async Task RefreshAsync()          // does not block the UI thread
+{
+    var data = await api.LoadAsync();
+    Data = data;
+}
+```
+
+* `RelayCommand` / `RelayCommand<T>` — synchronous, `CanExecuteChanged` is raised only by
+  `RaiseCanExecuteChanged()`.
+* `AsyncRelayCommand` — starts the task and returns immediately; disables itself while running so a
+  second click cannot start a parallel run; report failures through `ExecutionFailed`.
 
 ## Navigation
 
 ```csharp
-navigation.NavigateTo<DetailsViewModel>();                 // replaces the history
-navigation.NavigateTo<DetailsViewModel>(saveHistory: true); // keeps the current screen paused on the stack
-navigation.CanGoBack;                                      // false on the root screen
-navigation.Back();                                         // destroys the current screen, resumes the previous one
+navigation.NavigateTo<HomeViewModel>();                      // replaces the whole history
+navigation.NavigateTo<DetailsViewModel>(saveHistory: true);  // keeps the current screen paused
+navigation.CanGoBack;
+navigation.Back();                                           // destroys the current screen, resumes the previous
 ```
 
-`Back()` throws `InvalidOperationException` when there is nothing to go back to (`CanGoBack == false`).
-Each screen is resolved from its own lifetime scope, which is disposed together with the screen,
-so disposable dependencies are released with it.
+`Back()` throws `InvalidOperationException` when there is nothing to go back to. Each screen is
+resolved from its own service scope, which is disposed together with the screen, so scoped
+dependencies (`IFragmentService`, `IMessengerService`, your own) live exactly as long as the screen.
 
 ## Fragments
 
-Fragments are view models cached by key, for example partial views that should survive navigation:
+Fragments are view models cached by key, for partial views that should survive navigation:
 
 ```csharp
-var fragment = fragments.CreateFragment<ChartViewModel>("chart");  // stored and OnCreated() called
+var fragment = fragments.CreateFragment<ChartViewModel>("chart");  // stored, OnCreated() called
 fragments.SetFragment("chart", existingFragment);                  // replaces, destroys the previous one
 fragments.RemoveFragment("chart");                                 // destroys and removes the key
 ```
@@ -96,34 +133,22 @@ fragments.RemoveFragment("chart");                                 // destroys a
 <ContentControl Content="{Binding FragmentService.Fragments[chart]}" />
 ```
 
-`Fragments` is exposed as `IReadOnlyDictionary<string, IFragment>`: the value can be bound (the
-underlying collection still raises `INotifyCollectionChanged`), but the cache is changed only through
-`CreateFragment` / `SetFragment` / `RemoveFragment`, so `OnCreated`/`OnDestroy` cannot be bypassed.
+`Fragments` is `IReadOnlyDictionary<string, IFragment>`. The underlying collection raises
+`INotifyCollectionChanged`, so bindings work, but the cache is mutated only through the methods above.
 
 ## Messaging
 
 ```csharp
-messenger.Subscribe<OrderUpdated>(OnOrderUpdated);
-messenger.Publish(new OrderUpdated(order));
+messenger.Subscribe<OrderUpdated>(OnOrderUpdated);   // weak reference to `this`
+messenger.Publish(new OrderUpdated(order));          // handlers on the calling thread
 messenger.Unsubscribe<OrderUpdated>(OnOrderUpdated);
 ```
 
-`Publish` snapshots the subscriber list, so subscribing or unsubscribing inside a handler is safe.
-Every handler runs even if another one throws; collected exceptions are rethrown as one
-`AggregateException` after delivery.
-
-Subscriptions hold the target **weakly**: a view model that forgot to unsubscribe is still collected,
-and dead subscriptions are pruned on the next publish. Because of that, subscribe with a method group:
-
-```csharp
-messenger.Subscribe<OrderUpdated>(OnOrderUpdated);        // weak reference to `this`
-messenger.Subscribe<OrderUpdated>(updated => Handle(updated)); // ArgumentException: closure
-```
-
-A lambda that captures state lives only inside the `Subscribe` call, so it would be collected
-immediately and silently stop receiving messages — the service rejects such handlers instead of
-hiding the bug. Unsubscribing in `OnDestroy` is still recommended: it releases the entry right away
-instead of waiting for the next publish.
+`Publish` snapshots the subscriber list (subscribing or unsubscribing inside a handler is safe),
+runs every handler even if one throws and rethrows the collected exceptions as one
+`AggregateException`. Subscriptions hold their target weakly — a forgotten unsubscribe does not leak,
+dead entries are pruned on the next publish. Capturing lambdas are rejected with an
+`ArgumentException`, because such a delegate would be collected immediately.
 
 ## Lifecycle
 
@@ -136,31 +161,50 @@ instead of waiting for the next publish.
 
 ## Threading
 
-All services are UI-thread oriented. `Publish` runs handlers on the calling thread and the
-fragment cache is not synchronized, so publish and navigate from the UI thread (or marshal with
-`Dispatcher`).
+Nothing in the framework polls or blocks. `SetProperty` raises on the calling thread; WPF marshals
+scalar binding updates to the dispatcher by itself, so a background loop can update a bound property.
+`ObservableCollection` and other collections must still be changed on the UI thread.
+Long-running work belongs in `AsyncRelayCommand` or an `async` method with `await Task.Delay` /
+`await I/O` — never `Task.Wait()` or `Task.Delay(...).Wait()`, which block a thread pool thread.
+
+## Dependency injection
+
+`Microsoft.Extensions.DependencyInjection` is the composition root:
+
+* `ConfigureServices(IServiceCollection)` — your registrations; they run before the provider is built.
+* Framework services are added with `TryAdd…`, so your own implementations win.
+* Lifetimes: `INavigationService` — singleton, `IFragmentService` / `IMessengerService` — scoped
+  (one per screen scope), `IFragment` implementations — transient, `IViewModel` — scoped,
+  `IWindowViewModel` — singleton.
+* Assembly scanning is explicit: `AddFragmentManager(typeof(App).Assembly)` or, by default, the entry
+  assembly plus everything already loaded. Call `ForceLoadAssemblies()` before startup only if your
+  view models live in an assembly that nothing touches yet.
+* `AppContainer` is a plain `IServiceProvider`: `GetRequiredService<T>()`, `CreateScope()`, no
+  container-specific API to learn.
+* The provider is built with `ValidateOnBuild`, so a missing dependency fails at startup instead of
+  at the first navigation.
 
 ## Migrating from 3.x
 
-* Assembly split: WPF types moved to `FragmentManager.Wpf`; the core (`Abstractions`, `Models`,
-  `Services`, `ViewModels`, `Attributes`) stays in `FragmentManager`. Update `assembly=` in `App.xaml`.
+* `FragmentManager.Wpf` (new package) holds the WPF layer; the core assembly is UI-agnostic.
+  Update `assembly=` in `App.xaml`.
+* `Autofac` → `Microsoft.Extensions.DependencyInjection`: `ConfigureContainer(ContainerBuilder)` became
+  `ConfigureServices(IServiceCollection)`, `AppContainer.Resolve<T>()` became
+  `AppContainer.GetRequiredService<T>()`, `ILifetimeScope` became `IServiceScopeFactory` /
+  `IServiceProvider`.
+* `Shuriken` is gone. `ObservableViewModel` / `ObservableFragment` → `ViewModel` / `Fragment`,
+  `[Observable]` auto-properties → explicit properties with `SetProperty`, `UseShuriken()` removed,
+  `Shuriken.Command` / `AsyncCommand` → `RelayCommand` / `AsyncRelayCommand`.
+* The 15 ms property monitoring loop is gone as well: notifications are raised by the setters.
 * `INavigationService.OnNavigated` → `Navigated`; added `CanGoBack`.
-* `Back()` on the root screen throws `InvalidOperationException` instead of `NullReferenceException`.
-* `IFragmentService.RemoveFragment` removes the key (was: kept it with a `null` value and crashed
-  on `Dispose`).
-* `IFragmentService` calls `OnCreated()` when a fragment is created or replaced.
-* `IMessengerService.Publish` is exception-isolated and thread-safe; subscriptions keep their target
-  weakly, so `Subscribe` expects a method group and rejects capturing lambdas.
-* `IFragmentService.Fragments` is `IReadOnlyDictionary<string, IFragment>` (was a mutable
-  `ObservableDictionary`).
+* `Back()` on the root screen throws `InvalidOperationException` (was `NullReferenceException`).
+* `IFragmentService.RemoveFragment` removes the key (was: kept it with a `null` value and crashed on
+  `Dispose`). `IFragmentService` calls `OnCreated()` for created and replaced fragments.
+* `IMessengerService.Publish` is exception-isolated, thread-safe, and subscriptions are weak.
+* `IFragmentService.Fragments` is `IReadOnlyDictionary<string, IFragment>`.
 * `BindableBase.SetProperty(Action<T>, …)` overloads removed; `OnPropertyChanged` is protected.
-* `IWindowViewModel.Current` is nullable; `IInternalManagedObject` is no longer redundantly repeated
-  in the derived interfaces.
-* `ConfigurableApplication` builds the container in `OnStartup` (not in the constructor) and
-  `AppContainer` is nullable.
-* Packages: `Shuriken` 1.3.2 → 2.0.0 (adds the .NET Core/WPF asset), `Autofac` 5.1.2 → 9.3.4;
-  `packages.config`, `App.config` binding redirects and `NETFramework` reference assemblies are gone.
-* Targets: `net462` and `net10.0` / `net10.0-windows` (was `net462` only).
+* `ConfigurableApplication` builds the provider in `OnStartup`, `AppContainer` is nullable.
+* Targets: `net462` and `net10.0` / `net10.0-windows`.
 
 ## Building and testing
 

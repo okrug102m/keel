@@ -1,16 +1,29 @@
-﻿using Shuriken;
+using FragmentManager.Models;
 
 namespace Example.Models
 {
-    public class TestData:ObservableObject
+    public class TestData : BindableBase
     {
-        [Observable]
-        public double ProgressValue { get; set; }
+        private double progressValue;
+        private double progressValueSecond;
+        private bool isActiv;
 
-        [Observable]
-        public double ProgressValueSecond { get; set; }
+        public double ProgressValue
+        {
+            get => progressValue;
+            set => SetProperty(ref progressValue, value);
+        }
 
-        [Observable]
-        public bool IsActiv { get; set; }
+        public double ProgressValueSecond
+        {
+            get => progressValueSecond;
+            set => SetProperty(ref progressValueSecond, value);
+        }
+
+        public bool IsActiv
+        {
+            get => isActiv;
+            set => SetProperty(ref isActiv, value);
+        }
     }
 }

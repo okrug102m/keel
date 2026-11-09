@@ -1,22 +1,22 @@
 using System;
 using System.Collections.Generic;
-using Autofac;
-using Autofac.Core.Lifetime;
 using FragmentManager.Abstractions;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FragmentManager.Services
 {
-  /// <inheritdoc />
-  public class NavigationService : INavigationService
+  /// <summary>
+  /// Screen stack. Every screen is resolved from its own service scope, which is disposed together
+  /// with the screen, so scoped dependencies live exactly as long as the screen.
+  /// </summary>
+  public class NavigationService : INavigationService, IDisposable
   {
-    private readonly ILifetimeScope navigationLifetimeScope;
+    private readonly IServiceScopeFactory scopeFactory;
     private readonly Stack<NavigationElement> stack = new Stack<NavigationElement>(20);
 
-    public NavigationService(ILifetimeScope navigationLifetimeScope)
+    public NavigationService(IServiceScopeFactory scopeFactory)
     {
-      this.navigationLifetimeScope = navigationLifetimeScope
-        ?? throw new ArgumentNullException(nameof(navigationLifetimeScope));
-      navigationLifetimeScope.CurrentScopeEnding += NavigationLifetimeScopeEnding;
+      this.scopeFactory = scopeFactory ?? throw new ArgumentNullException(nameof(scopeFactory));
     }
 
     public event Action<IViewModel>? Navigated;
@@ -35,7 +35,7 @@ namespace FragmentManager.Services
 
       Current?.Pause();
 
-      var element = NavigationElement.Create<T>(navigationLifetimeScope.BeginLifetimeScope(typeof(T).Name));
+      var element = NavigationElement.Create<T>(scopeFactory.CreateScope());
       stack.Push(element);
       element.ViewModel.OnCreated();
       Navigated?.Invoke(element.ViewModel);
@@ -47,20 +47,21 @@ namespace FragmentManager.Services
         throw new InvalidOperationException("There is no previous screen in the navigation history.");
 
       ReleaseCurrentElement();
+
       var element = Current!;
       element.Resume();
       Navigated?.Invoke(element.ViewModel);
     }
 
-    private void NavigationLifetimeScopeEnding(object? sender, LifetimeScopeEndingEventArgs e)
+    /// <summary>Destroys every screen on the stack. Called when the application shuts down.</summary>
+    public void Dispose()
     {
-      navigationLifetimeScope.CurrentScopeEnding -= NavigationLifetimeScopeEnding;
-
       while (stack.Count > 0)
       {
         var element = stack.Pop();
         element.Pause();
         element.ViewModel.OnDestroy();
+        element.Scope.Dispose();
       }
     }
 
@@ -69,32 +70,34 @@ namespace FragmentManager.Services
       var element = stack.Pop();
       element.Pause();
       element.ViewModel.OnDestroy();
-      element.LifetimeScope.Dispose();
+      element.Scope.Dispose();
     }
 
     private sealed class NavigationElement
     {
       private bool paused;
 
-      private NavigationElement(ILifetimeScope lifetimeScope, IViewModel viewModel)
+      private NavigationElement(IServiceScope scope, IViewModel viewModel)
       {
-        LifetimeScope = lifetimeScope;
+        Scope = scope;
         ViewModel = viewModel;
       }
 
-      public ILifetimeScope LifetimeScope { get; }
+      public IServiceScope Scope { get; }
 
       public IViewModel ViewModel { get; }
 
-      public static NavigationElement Create<T>(ILifetimeScope lifetimeScope) where T : IViewModel
+      public static NavigationElement Create<T>(IServiceScope scope) where T : IViewModel
       {
         try
         {
-          return new NavigationElement(lifetimeScope, lifetimeScope.Resolve<T>());
+          return new NavigationElement(
+            scope,
+            (IViewModel)scope.ServiceProvider.GetRequiredService(typeof(T)));
         }
         catch
         {
-          lifetimeScope.Dispose();
+          scope.Dispose();
           throw;
         }
       }

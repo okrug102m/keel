@@ -182,7 +182,8 @@ namespace FragmentManager.Models
           new NotifyCollectionChangedEventArgs(
             NotifyCollectionChangedAction.Replace,
             new KeyValuePair<TKey, TValue>(key, value),
-            new KeyValuePair<TKey, TValue>(key, current)));
+            new KeyValuePair<TKey, TValue>(key, current)),
+          countChanged: false);
       }
       else
       {
@@ -196,19 +197,21 @@ namespace FragmentManager.Models
 
     private void OnCollectionChanged()
     {
-      OnPropertyChanged(nameof(Count));
-      OnPropertyChanged("Item[]");
-      OnPropertyChanged(nameof(Keys));
-      OnPropertyChanged(nameof(Values));
-      CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
+      OnCollectionChanged(
+        new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset),
+        countChanged: true);
     }
 
-    private void OnCollectionChanged(NotifyCollectionChangedEventArgs args)
+    private void OnCollectionChanged(NotifyCollectionChangedEventArgs args, bool countChanged = true)
     {
-      OnPropertyChanged(nameof(Count));
+      if (countChanged)
+      {
+        OnPropertyChanged(nameof(Count));
+        OnPropertyChanged(nameof(Keys));
+        OnPropertyChanged(nameof(Values));
+      }
+
       OnPropertyChanged("Item[]");
-      OnPropertyChanged(nameof(Keys));
-      OnPropertyChanged(nameof(Values));
       CollectionChanged?.Invoke(this, args);
     }
 

@@ -108,6 +108,18 @@ public class ObservableDictionaryTests
     }
 
     [Fact]
+    public void Replace_NotifiesTheIndexer_ButNotCount()
+    {
+        var dictionary = new ObservableDictionary<string, int> { ["a"] = 1 };
+        var properties = new List<string?>();
+        dictionary.PropertyChanged += (_, args) => properties.Add(args.PropertyName);
+
+        dictionary["a"] = 2;
+
+        Assert.Equal(new[] { "Item[]" }, properties);
+    }
+
+    [Fact]
     public void AddRange_WithExistingKey_Throws()
     {
         var dictionary = new ObservableDictionary<string, int> { ["a"] = 1 };

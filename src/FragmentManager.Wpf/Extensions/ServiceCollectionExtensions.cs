@@ -1,0 +1,92 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using FragmentManager.Abstractions;
+using FragmentManager.Services;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace FragmentManager.Extensions
+{
+  public static class ServiceCollectionExtensions
+  {
+    /// <summary>
+    /// Registers the framework services and every <see cref="IViewModel"/>, <see cref="IFragment"/> and
+    /// <see cref="IWindowViewModel"/> found in the given assemblies (the entry assembly by default).
+    /// </summary>
+    /// <returns>The discovered view model and fragment types, used to build data templates.</returns>
+    public static IReadOnlyList<Type> AddFragmentManager(
+      this IServiceCollection services,
+      params Assembly[] assemblies)
+    {
+      if (services == null)
+        throw new ArgumentNullException(nameof(services));
+
+      services.TryAddSingleton<INavigationService, NavigationService>();
+      services.TryAddScoped<IFragmentService, FragmentService>();
+      services.TryAddScoped<IMessengerService, MessageService>();
+
+      var types = CandidateAssemblies(assemblies)
+        .SelectMany(GetTypes)
+        .Where(IsInstantiable)
+        .OrderBy(type => type.FullName, StringComparer.Ordinal)
+        .ToArray();
+
+      foreach (var type in types)
+      {
+        if (typeof(IWindowViewModel).IsAssignableFrom(type))
+          services.TryAddSingleton(type);
+        else if (typeof(IViewModel).IsAssignableFrom(type))
+          services.TryAddScoped(type);
+        else if (typeof(IFragment).IsAssignableFrom(type))
+          services.TryAddTransient(type);
+      }
+
+      return types.Where(IsRenderable).ToArray();
+    }
+
+    private static bool IsInstantiable(Type type)
+    {
+      return !type.IsAbstract
+        && !type.IsInterface
+        && !type.IsGenericTypeDefinition
+        && !type.IsValueType;
+    }
+
+    private static bool IsRenderable(Type type)
+    {
+      return typeof(IViewModel).IsAssignableFrom(type) || typeof(IFragment).IsAssignableFrom(type);
+    }
+
+    private static IEnumerable<Assembly> CandidateAssemblies(Assembly[] explicitAssemblies)
+    {
+      if (explicitAssemblies.Length > 0)
+        return explicitAssemblies.Distinct();
+
+      var assemblies = new HashSet<Assembly>(AppDomain.CurrentDomain.GetAssemblies().Where(IsScannable));
+      var entryAssembly = Assembly.GetEntryAssembly();
+      if (entryAssembly != null)
+        assemblies.Add(entryAssembly);
+
+      return assemblies;
+    }
+
+    private static bool IsScannable(Assembly assembly)
+    {
+      return !assembly.IsDynamic && !string.IsNullOrEmpty(assembly.Location);
+    }
+
+    private static IEnumerable<Type> GetTypes(Assembly assembly)
+    {
+      try
+      {
+        return assembly.GetTypes();
+      }
+      catch (ReflectionTypeLoadException exception)
+      {
+        return exception.Types.Where(type => type != null)!;
+      }
+    }
+  }
+}

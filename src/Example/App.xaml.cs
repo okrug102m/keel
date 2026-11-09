@@ -1,7 +1,6 @@
 using System.Windows;
-using Autofac;
 using FragmentManager.Extensions;
-using FragmentManager.Shuriken;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Example
 {
@@ -13,17 +12,16 @@ namespace Example
             base.OnStartup(e);
 
             this.UseDataTemplatesBuilderByAttributes();
-            this.UseShuriken();
 
             var container = AppContainer!;
-            MainWindow = container.Resolve<MainWindow>();
-            MainWindow.DataContext = container.Resolve<MainFragmentViewModel>();
+            MainWindow = container.GetRequiredService<MainWindow>();
+            MainWindow.DataContext = container.GetRequiredService<MainFragmentViewModel>();
             MainWindow.Show();
         }
 
-        protected override void ConfigureContainer(ContainerBuilder builder)
+        protected override void ConfigureServices(IServiceCollection services)
         {
-            builder.Register(context => new MainWindow()).SingleInstance();
+            services.AddSingleton(_ => new MainWindow());
         }
     }
 }

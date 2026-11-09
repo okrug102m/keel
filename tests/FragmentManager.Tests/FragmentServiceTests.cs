@@ -1,5 +1,5 @@
 using System;
-using Autofac;
+using Microsoft.Extensions.DependencyInjection;
 using FragmentManager.Abstractions;
 using FragmentManager.Services;
 
@@ -7,21 +7,21 @@ namespace FragmentManager.Tests;
 
 public class FragmentServiceTests
 {
-    private static IContainer BuildContainer()
+    private static ServiceProvider BuildContainer()
     {
-        var builder = new ContainerBuilder();
-        builder.RegisterType<FragmentService>().As<IFragmentService>();
-        builder.RegisterType<TestFragment>();
-        builder.RegisterType<OtherTestFragment>();
-        return builder.Build();
+        var services = new ServiceCollection();
+        services.AddScoped<IFragmentService, FragmentService>();
+        services.AddTransient<TestFragment>();
+        services.AddTransient<OtherTestFragment>();
+        return services.BuildServiceProvider();
     }
 
     [Fact]
     public void CreateFragment_AddsFragmentToCache_AndNotifiesIt()
     {
         using var container = BuildContainer();
-        using var scope = container.BeginLifetimeScope();
-        var service = scope.Resolve<IFragmentService>();
+        using var scope = container.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
 
         var fragment = service.CreateFragment<TestFragment>("main");
 
@@ -34,8 +34,8 @@ public class FragmentServiceTests
     public void CreateFragment_WithExistingKey_DestroysPreviousFragment()
     {
         using var container = BuildContainer();
-        using var scope = container.BeginLifetimeScope();
-        var service = scope.Resolve<IFragmentService>();
+        using var scope = container.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
 
         var first = service.CreateFragment<TestFragment>("main");
         var second = service.CreateFragment<OtherTestFragment>("main");
@@ -51,8 +51,8 @@ public class FragmentServiceTests
     public void SetFragment_WithSameInstance_DoesNotDestroyIt()
     {
         using var container = BuildContainer();
-        using var scope = container.BeginLifetimeScope();
-        var service = scope.Resolve<IFragmentService>();
+        using var scope = container.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
         var fragment = service.CreateFragment<TestFragment>("main");
 
         service.SetFragment("main", fragment);
@@ -65,8 +65,8 @@ public class FragmentServiceTests
     public void RemoveFragment_RemovesKey_AndDestroysFragment()
     {
         using var container = BuildContainer();
-        using var scope = container.BeginLifetimeScope();
-        var service = scope.Resolve<IFragmentService>();
+        using var scope = container.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
         var fragment = service.CreateFragment<TestFragment>("main");
 
         service.RemoveFragment("main");
@@ -80,8 +80,8 @@ public class FragmentServiceTests
     public void RemoveFragment_WithUnknownKey_DoesNothing()
     {
         using var container = BuildContainer();
-        using var scope = container.BeginLifetimeScope();
-        var service = scope.Resolve<IFragmentService>();
+        using var scope = container.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
 
         var exception = Record.Exception(() => service.RemoveFragment("unknown"));
 
@@ -93,8 +93,8 @@ public class FragmentServiceTests
     public void Dispose_AfterRemoveFragment_DoesNotThrow()
     {
         using var container = BuildContainer();
-        var scope = container.BeginLifetimeScope();
-        var service = scope.Resolve<IFragmentService>();
+        var scope = container.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
         service.CreateFragment<TestFragment>("main");
         service.RemoveFragment("main");
 
@@ -109,8 +109,8 @@ public class FragmentServiceTests
     public void Dispose_DestroysCachedFragments_OnlyOnce()
     {
         using var container = BuildContainer();
-        var scope = container.BeginLifetimeScope();
-        var service = scope.Resolve<IFragmentService>();
+        var scope = container.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
         var first = service.CreateFragment<TestFragment>("first");
         var second = service.CreateFragment<TestFragment>("second");
 
@@ -126,8 +126,8 @@ public class FragmentServiceTests
     public void ScopeDisposal_DoesNotThrowAfterFragmentWasRemoved()
     {
         using var container = BuildContainer();
-        var scope = container.BeginLifetimeScope();
-        var service = scope.Resolve<IFragmentService>();
+        var scope = container.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
         service.CreateFragment<TestFragment>("main");
         service.RemoveFragment("main");
 
@@ -140,8 +140,8 @@ public class FragmentServiceTests
     public void CreateFragment_AfterDispose_Throws()
     {
         using var container = BuildContainer();
-        using var scope = container.BeginLifetimeScope();
-        var service = scope.Resolve<IFragmentService>();
+        using var scope = container.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
         service.Dispose();
 
         Assert.Throws<ObjectDisposedException>(() => service.CreateFragment<TestFragment>("main"));
@@ -151,8 +151,8 @@ public class FragmentServiceTests
     public void CreateFragment_WithNonFragmentType_Throws()
     {
         using var container = BuildContainer();
-        using var scope = container.BeginLifetimeScope();
-        var service = scope.Resolve<IFragmentService>();
+        using var scope = container.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
 
         Assert.Throws<ArgumentException>(() => service.CreateFragment("main", typeof(string)));
     }

@@ -5,13 +5,13 @@ using Example.Models;
 using Example.Views;
 using FragmentManager.Abstractions;
 using FragmentManager.Attributes;
-using FragmentManager.Shuriken;
-using Shuriken;
+using FragmentManager.Commands;
+using FragmentManager.Models;
 
 namespace Example.ViewModels
 {
     [View(typeof(TestView))]
-    public class TestViewModel : ObservableFragment
+    public class TestViewModel : Fragment
     {
         private readonly IMessengerService messenger;
         private readonly CancellationTokenSource cancellation = new CancellationTokenSource();
@@ -21,16 +21,15 @@ namespace Example.ViewModels
             this.messenger = messenger;
 
             Data = new TestData();
-            StartCommand = new Command(() => Data.IsActiv = true);
-            StopCommand = new Command(() => Data.IsActiv = false);
+            StartCommand = new RelayCommand(() => Data.IsActiv = true);
+            StopCommand = new RelayCommand(() => Data.IsActiv = false);
         }
 
-        [Observable]
-        public TestData Data { get; private set; }
+        public TestData Data { get; }
 
-        public Command StartCommand { get; }
+        public RelayCommand StartCommand { get; }
 
-        public Command StopCommand { get; }
+        public RelayCommand StopCommand { get; }
 
         public override void OnCreated()
         {
@@ -57,7 +56,7 @@ namespace Example.ViewModels
                         messenger.Publish(Data);
                     }
 
-                    await Task.Delay(100, token);
+                    await Task.Delay(100, token).ConfigureAwait(false);
                 }
             }
             catch (OperationCanceledException)

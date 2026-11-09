@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Autofac;
+using Microsoft.Extensions.DependencyInjection;
 using FragmentManager.Abstractions;
 using FragmentManager.Services;
 
@@ -8,20 +8,24 @@ namespace FragmentManager.Tests;
 
 public class NavigationServiceTests
 {
-    private static IContainer BuildContainer()
+    private static ServiceProvider BuildContainer()
     {
-        var builder = new ContainerBuilder();
-        builder.RegisterType<TestScreen>().InstancePerLifetimeScope();
-        builder.RegisterType<OtherScreen>().InstancePerLifetimeScope();
-        return builder.Build();
+        var services = new ServiceCollection();
+        services.AddScoped<TestScreen>();
+        services.AddScoped<OtherScreen>();
+        return services.BuildServiceProvider();
+    }
+
+    private static NavigationService CreateNavigation(ServiceProvider container)
+    {
+        return new NavigationService(container.GetRequiredService<IServiceScopeFactory>());
     }
 
     [Fact]
     public void NavigateTo_CreatesScreen_AndRaisesNavigated()
     {
         using var container = BuildContainer();
-        using var scope = container.BeginLifetimeScope();
-        var navigation = new NavigationService(scope);
+        var navigation = CreateNavigation(container);
         var visited = new List<IViewModel>();
         navigation.Navigated += visited.Add;
 
@@ -36,8 +40,7 @@ public class NavigationServiceTests
     public void NavigateTo_WithoutHistory_DestroysCurrentScreen()
     {
         using var container = BuildContainer();
-        using var scope = container.BeginLifetimeScope();
-        var navigation = new NavigationService(scope);
+        var navigation = CreateNavigation(container);
         var visited = new List<IViewModel>();
         navigation.Navigated += visited.Add;
 
@@ -54,8 +57,7 @@ public class NavigationServiceTests
     public void NavigateTo_WithHistory_PausesCurrentScreen_WithoutDestroyingIt()
     {
         using var container = BuildContainer();
-        using var scope = container.BeginLifetimeScope();
-        var navigation = new NavigationService(scope);
+        var navigation = CreateNavigation(container);
         var visited = new List<IViewModel>();
         navigation.Navigated += visited.Add;
 
@@ -72,8 +74,7 @@ public class NavigationServiceTests
     public void Back_DestroysCurrentScreen_AndResumesPreviousOne()
     {
         using var container = BuildContainer();
-        using var scope = container.BeginLifetimeScope();
-        var navigation = new NavigationService(scope);
+        var navigation = CreateNavigation(container);
         var visited = new List<IViewModel>();
         navigation.Navigated += visited.Add;
         navigation.NavigateTo<TestScreen>(saveHistory: true);
@@ -94,8 +95,7 @@ public class NavigationServiceTests
     public void Back_OnRootScreen_ThrowsInvalidOperationException()
     {
         using var container = BuildContainer();
-        using var scope = container.BeginLifetimeScope();
-        var navigation = new NavigationService(scope);
+        var navigation = CreateNavigation(container);
         navigation.NavigateTo<TestScreen>();
 
         Assert.Throws<InvalidOperationException>(navigation.Back);
@@ -105,24 +105,22 @@ public class NavigationServiceTests
     public void Back_WithoutAnyScreen_ThrowsInvalidOperationException()
     {
         using var container = BuildContainer();
-        using var scope = container.BeginLifetimeScope();
-        var navigation = new NavigationService(scope);
+        var navigation = CreateNavigation(container);
 
         Assert.Throws<InvalidOperationException>(navigation.Back);
     }
 
     [Fact]
-    public void ScopeDisposal_DestroysScreensOnTheStack()
+    public void Dispose_DestroysScreensOnTheStack()
     {
         using var container = BuildContainer();
-        var scope = container.BeginLifetimeScope();
-        var navigation = new NavigationService(scope);
+        var navigation = CreateNavigation(container);
         var visited = new List<IViewModel>();
         navigation.Navigated += visited.Add;
         navigation.NavigateTo<TestScreen>(saveHistory: true);
         navigation.NavigateTo<OtherScreen>(saveHistory: true);
 
-        var exception = Record.Exception(scope.Dispose);
+        var exception = Record.Exception(navigation.Dispose);
 
         Assert.Null(exception);
         Assert.Equal(1, ((TestScreen)visited[0]).Destroyed);

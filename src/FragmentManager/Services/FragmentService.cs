@@ -1,23 +1,23 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Autofac;
 using FragmentManager.Abstractions;
 using FragmentManager.Models;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FragmentManager.Services
 {
   /// <inheritdoc />
   public class FragmentService : IFragmentService
   {
-    private readonly ILifetimeScope scope;
+    private readonly IServiceProvider provider;
     private readonly ObservableDictionary<string, IFragment> fragments =
       new ObservableDictionary<string, IFragment>();
     private bool disposed;
 
-    public FragmentService(ILifetimeScope scope)
+    public FragmentService(IServiceProvider provider)
     {
-      this.scope = scope ?? throw new ArgumentNullException(nameof(scope));
+      this.provider = provider ?? throw new ArgumentNullException(nameof(provider));
     }
 
     public IReadOnlyDictionary<string, IFragment> Fragments => fragments;
@@ -35,7 +35,7 @@ namespace FragmentManager.Services
         throw new ArgumentException($"Type '{type}' does not implement {nameof(IFragment)}.", nameof(type));
       ThrowIfDisposed();
 
-      var fragment = scope.Resolve(type) as IFragment
+      var fragment = provider.GetService(type) as IFragment
         ?? throw new InvalidOperationException($"The resolved instance of '{type}' is not an {nameof(IFragment)}.");
 
       SetFragment(key, fragment);

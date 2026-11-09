@@ -6,13 +6,12 @@
     <AssemblyName>FragmentManager.Wpf</AssemblyName>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
-    <Description>WPF integration for FragmentManager: ConfigurableApplication with an Autofac composition root, attribute driven View-to-ViewModel data templates and Shuriken base classes.</Description>
+    <Description>WPF integration for FragmentManager: ConfigurableApplication with a Microsoft.Extensions.DependencyInjection composition root and attribute driven View-to-ViewModel data templates.</Description>
     <PackageTags>wpf;mvvm;navigation;messenger;fragments</PackageTags>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../FragmentManager/FragmentManager.csproj" />
-    <PackageReference Include="Autofac" Version="9.3.4" />
-    <PackageReference Include="Shuriken" Version="2.0.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.14" />
   </ItemGroup>
   <ItemGroup>
     <None Include="../../README.md" Pack="true" PackagePath="\" Visible="false" />
