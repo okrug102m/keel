@@ -214,10 +214,10 @@ shows it and is identified in two ways.
 **By type** — one instance per type per screen, created on first access:
 
 ```csharp
-var chart = fragments.GetOrCreate<ChartViewModel>();   // resolved once, OnCreated() on the first call
-fragments.Require<ChartViewModel>();                   // throws when it was never created
-fragments.TryGet<ChartViewModel>(out var existing);    // false instead of throwing
-fragments.Remove<ChartViewModel>();                    // destroys it, the next access creates a fresh one
+var chart = fragments.TypeFragment.GetOrCreate<ChartViewModel>();   // resolved once, OnCreated() on the first call
+fragments.TypeFragment.Require<ChartViewModel>();                   // throws when it was never created
+fragments.TypeFragment.TryGet<ChartViewModel>(out var existing);    // false instead of throwing
+fragments.TypeFragment.Remove<ChartViewModel>();                    // destroys it, the next access creates a fresh one
 ```
 
 ```xml
@@ -228,11 +228,11 @@ fragments.Remove<ChartViewModel>();                    // destroys it, the next 
 type with different data:
 
 ```csharp
-fragments.CreateFragment<ChartViewModel>("Left", pointsA);   // arguments go to the constructor
-fragments.CreateFragment<ChartViewModel>("Right", pointsB);
-fragments.SetFragment("Right", anotherInstance);            // replaces, the previous one is destroyed
-fragments.Require<ChartViewModel>("Left");                  // typed read
-fragments.RemoveFragment("Right");
+fragments.KeyFragment.CreateFragment<ChartViewModel>("Left", pointsA);   // arguments go to the constructor
+fragments.KeyFragment.CreateFragment<ChartViewModel>("Right", pointsB);
+fragments.KeyFragment.SetFragment("Right", anotherInstance);            // replaces, the previous one is destroyed
+fragments.KeyFragment.Require<ChartViewModel>("Left");                  // typed read
+fragments.KeyFragment.RemoveFragment("Right");
 ```
 
 ```xml
@@ -254,10 +254,10 @@ control, which keeps the key in the view, or by a plain binding, which needs the
 constructor, so a fragment that needs data (`new ChartViewModel(points)`) is still created by the
 container.
 
-The two paths are two interfaces: `ITypedFragments` for types and `IFragmentSlots` for keys. Both are
-served by one scoped object, `FragmentService`, which also owns the instances (`IFragmentStore` — the
-only interface with `Dispose`, and only the container holds it). Inject the one you need; a screen that
-fills slots never sees `GetOrCreate<T>()`.
+One dependency, two paths: `IFragmentService` exposes `TypeFragment` and `KeyFragment`, and both are
+served by the same scoped object, so a fragment created through one path is visible to the other. The
+service also owns the instances — the only interface with `Dispose` (`IFragmentStore`) is never handed
+to a view model.
 
 The controls take the service from their own data context, which is inherited from the screen, so a
 fragment belongs to the screen that shows it and dies with it. Replacing or emptying a slot raises
@@ -308,8 +308,8 @@ Long-running work belongs in `AsyncRelayCommand` or an `async` method with `awai
 
 * `ConfigureServices(IServiceCollection)` — your registrations; they run before the provider is built.
 * Framework services are added with `TryAdd…`, so your own implementations win.
-* Lifetimes: `INavigationService` — singleton, `ITypedFragments` / `IFragmentSlots` /
-  `IFragmentStore` (one instance behind all three) and `IMessengerService` — scoped, one per screen
+* Lifetimes: `INavigationService` — singleton, `IFragmentService` (one instance behind
+  `TypeFragment`, `KeyFragment` and `IFragmentStore`) and `IMessengerService` — scoped, one per screen
   scope, `IFragment` implementations — transient, `IViewModel` — scoped, `IWindowViewModel` —
   singleton.
 * Fragments are registered through a factory, so a fragment with constructor arguments does not break

@@ -1,0 +1,18 @@
+namespace Keel.Abstractions;
+
+/// <summary>
+/// Single entry point to the fragments of a scope. A view model takes one dependency and reaches
+/// both paths through <see cref="TypeFragment"/> and <see cref="KeyFragment"/>.
+/// </summary>
+public interface IFragmentService : IDisposable
+{
+    /// <summary>
+    /// Fragments identified by their type: one instance per type per scope.
+    /// </summary>
+    ITypedFragments TypeFragment { get; }
+
+    /// <summary>
+    /// Fragments identified by a key: named slots that any code fills and replaces.
+    /// </summary>
+    IFragmentSlots KeyFragment { get; }
+}

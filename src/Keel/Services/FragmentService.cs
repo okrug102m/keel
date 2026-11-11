@@ -9,7 +9,7 @@ namespace Keel.Services;
 /// Caches fragments by type and by key in one scope; the instance lives until the scope or the
 /// service is disposed.
 /// </summary>
-public sealed class FragmentService : ITypedFragments, IFragmentSlots, IFragmentStore
+public sealed class FragmentService : IFragmentService, ITypedFragments, IFragmentSlots, IFragmentStore
 {
     private readonly IServiceProvider _provider;
     private readonly Dictionary<Type, IFragment> _byType = new();
@@ -23,6 +23,10 @@ public sealed class FragmentService : ITypedFragments, IFragmentSlots, IFragment
         ArgumentNullException.ThrowIfNull(provider);
         _provider = provider;
     }
+
+    public ITypedFragments TypeFragment => this;
+
+    public IFragmentSlots KeyFragment => this;
 
     public IReadOnlyDictionary<string, IFragment> Fragments => _byKey;
 

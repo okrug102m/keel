@@ -41,16 +41,19 @@ public class ServiceCollectionExtensionsTests
     }
 
     [Fact]
-    public void AddKeel_ResolvesOneFragmentServiceThroughAllThreeInterfaces()
+    public void AddKeel_ResolvesOneFragmentServiceThroughEveryInterface()
     {
         var (services, _) = CreateServices();
         using var provider = services.BuildServiceProvider();
         using var scope = provider.CreateScope();
 
-        var store = scope.ServiceProvider.GetRequiredService<IFragmentStore>();
+        var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
 
-        Assert.Same(store, scope.ServiceProvider.GetRequiredService<ITypedFragments>());
-        Assert.Same(store, scope.ServiceProvider.GetRequiredService<IFragmentSlots>());
+        Assert.Same(service, scope.ServiceProvider.GetRequiredService<IFragmentStore>());
+        Assert.Same(service, scope.ServiceProvider.GetRequiredService<ITypedFragments>());
+        Assert.Same(service, scope.ServiceProvider.GetRequiredService<IFragmentSlots>());
+        Assert.Same(service, service.TypeFragment);
+        Assert.Same(service, service.KeyFragment);
     }
 
     [Fact]
@@ -59,9 +62,9 @@ public class ServiceCollectionExtensionsTests
         var (services, _) = CreateServices();
         using var provider = services.BuildServiceProvider();
         var scope = provider.CreateScope();
-        var fragments = scope.ServiceProvider.GetRequiredService<IFragmentSlots>();
+        var fragments = scope.ServiceProvider.GetRequiredService<IFragmentService>();
 
-        var fragment = fragments.CreateFragment<TestFragment>("main");
+        var fragment = fragments.KeyFragment.CreateFragment<TestFragment>("main");
         scope.Dispose();
 
         Assert.Equal(1, fragment.Destroyed);

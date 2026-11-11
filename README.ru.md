@@ -212,10 +212,10 @@ navigation.Back();                                           // уничтожа
 **По типу** — один экземпляр на тип на экран, создаётся при первом обращении:
 
 ```csharp
-var chart = fragments.GetOrCreate<ChartViewModel>();   // создаёт один раз, OnCreated() на первом вызове
-fragments.Require<ChartViewModel>();                   // бросает, если фрагмента ещё нет
-fragments.TryGet<ChartViewModel>(out var existing);    // false вместо исключения
-fragments.Remove<ChartViewModel>();                    // уничтожает; следующее обращение создаст новый
+var chart = fragments.TypeFragment.GetOrCreate<ChartViewModel>();   // создаёт один раз, OnCreated() на первом вызове
+fragments.TypeFragment.Require<ChartViewModel>();                   // бросает, если фрагмента ещё нет
+fragments.TypeFragment.TryGet<ChartViewModel>(out var existing);    // false вместо исключения
+fragments.TypeFragment.Remove<ChartViewModel>();                    // уничтожает; следующее обращение создаст новый
 ```
 
 ```xml
@@ -226,11 +226,11 @@ fragments.Remove<ChartViewModel>();                    // уничтожает; 
 два экземпляра одного типа с разными данными:
 
 ```csharp
-fragments.CreateFragment<ChartViewModel>("Left", pointsA);   // аргументы уходят в конструктор
-fragments.CreateFragment<ChartViewModel>("Right", pointsB);
-fragments.SetFragment("Right", otherInstance);              // заменяет, предыдущий уничтожается
-fragments.Require<ChartViewModel>("Left");                  // типизированное чтение
-fragments.RemoveFragment("Right");
+fragments.KeyFragment.CreateFragment<ChartViewModel>("Left", pointsA);   // аргументы уходят в конструктор
+fragments.KeyFragment.CreateFragment<ChartViewModel>("Right", pointsB);
+fragments.KeyFragment.SetFragment("Right", otherInstance);              // заменяет, предыдущий уничтожается
+fragments.KeyFragment.Require<ChartViewModel>("Left");                  // типизированное чтение
+fragments.KeyFragment.RemoveFragment("Right");
 ```
 
 ```xml
@@ -251,10 +251,9 @@ fragments.RemoveFragment("Right");
 `CreateFragment` берёт зависимости конструктора из DI, а лишние аргументы передаёт в конструктор,
 поэтому фрагмент, которому нужны данные (`new ChartViewModel(points)`), всё равно создаёт контейнер.
 
-Два пути — два интерфейса: `ITypedFragments` для типов и `IFragmentSlots` для ключей. Оба отдаёт
-один scoped-объект `FragmentService`, он же владеет экземплярами (третья грань — `IFragmentStore`,
-единственный интерфейс с `Dispose`, и держит его только контейнер). Внедряйте тот, который нужен:
-экрану, заполняющему слоты, `GetOrCreate<T>()` не виден.
+Одна зависимость, два пути: `IFragmentService` отдаёт `TypeFragment` и `KeyFragment`, и оба ведут к
+одному scoped-объекту, поэтому фрагмент, созданный одним путём, виден другому. Там же владение
+экземплярами — единственный интерфейс с `Dispose` (`IFragmentStore`) вью-модели не выдаётся.
 
 Контролы берут сервис из собственного data context, который наследуется от экрана, поэтому фрагмент
 принадлежит экрану, который его показывает, и умирает вместе с ним. Замена слота или его очистка
@@ -304,9 +303,9 @@ WPF и Avalonia сами маршалят обновления скалярны�
 
 * `ConfigureServices(IServiceCollection)` — ваши регистрации; выполняются до сборки провайдера.
 * Сервисы фреймворка добавляются через `TryAdd…`, поэтому ваши реализации побеждают.
-* Время жизни: `INavigationService` — singleton, `ITypedFragments` / `IFragmentSlots` /
-  `IFragmentStore` (один инстанс на все три) и `IMessengerService` — scoped, один на scope экрана,
-  реализации `IFragment` — transient, `IViewModel` — scoped, `IWindowViewModel` — singleton.
+* Время жизни: `INavigationService` — singleton, `IFragmentService` (один инстанс на
+  `TypeFragment`, `KeyFragment` и `IFragmentStore`) и `IMessengerService` — scoped, один на scope
+  экрана, реализации `IFragment` — transient, `IViewModel` — scoped, `IWindowViewModel` — singleton.
 * Фрагменты регистрируются через фабрику, поэтому фрагмент с аргументами конструктора не ломает
   валидацию контейнера; такие аргументы передаются в `CreateFragment`.
 * Сканирование сборок явное: `AddKeel(typeof(App).Assembly)` либо, по умолчанию, стартовая сборка плюс

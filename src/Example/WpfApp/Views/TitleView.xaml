@@ -14,11 +14,10 @@
             <ColumnDefinition Width="399*" />
             <ColumnDefinition Width="401*" />
         </Grid.ColumnDefinitions>
-        <!-- Two slots: one BadgeViewModel per key, different data. The control takes the key,
-             the binding takes the dictionary; both stay in sync when the slot is replaced. -->
+        <!-- Two slots: one BadgeViewModel per key, different data. -->
         <StackPanel Grid.Column="0">
             <keel:KeyContent Key="Left" />
-            <ContentControl Content="{Binding Slots.Fragments[Right]}" />
+            <keel:KeyContent Key="Right" />
         </StackPanel>
         <!-- One TestViewModel for the whole screen. -->
         <keel:TypeContent Grid.Column="1"

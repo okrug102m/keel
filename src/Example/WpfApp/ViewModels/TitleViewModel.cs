@@ -10,25 +10,21 @@ namespace WpfApp.ViewModels;
 [View(typeof(TitleView))]
 public class TitleViewModel : ViewModel
 {
+    private readonly IFragmentService _fragments;
     private readonly IMessengerService _messenger;
 
-    public TitleViewModel(IFragmentSlots slots, IMessengerService messenger)
+    public TitleViewModel(IFragmentService fragments, IMessengerService messenger)
     {
-        Slots = slots;
+        _fragments = fragments;
         _messenger = messenger;
         _messenger.Subscribe<TestData>(Update);
     }
 
-    /// <summary>
-    /// Slot store of this screen. Exposed so the view can bind <c>Fragments[key]</c> directly.
-    /// </summary>
-    public IFragmentSlots Slots { get; }
-
     public override void OnCreated()
     {
-        // Slots are filled explicitly: one type, two instances, different data.
-        Slots.CreateFragment<BadgeViewModel>("Left", "left");
-        Slots.CreateFragment<BadgeViewModel>("Right", "right");
+        // Keyed fragments are filled explicitly: one type, two instances, different data.
+        _fragments.KeyFragment.CreateFragment<BadgeViewModel>("Left", "left");
+        _fragments.KeyFragment.CreateFragment<BadgeViewModel>("Right", "right");
 
         base.OnCreated();
     }

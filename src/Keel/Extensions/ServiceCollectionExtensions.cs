@@ -23,6 +23,7 @@ public static class ServiceCollectionExtensions
         // One instance behind three interfaces: ownership is shared, so the type cache and the slots
         // must live in the same object.
         services.TryAddScoped<FragmentService>();
+        services.TryAddScoped<IFragmentService>(provider => provider.GetRequiredService<FragmentService>());
         services.TryAddScoped<ITypedFragments>(provider => provider.GetRequiredService<FragmentService>());
         services.TryAddScoped<IFragmentSlots>(provider => provider.GetRequiredService<FragmentService>());
         services.TryAddScoped<IFragmentStore>(provider => provider.GetRequiredService<FragmentService>());
