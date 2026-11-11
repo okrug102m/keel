@@ -554,9 +554,28 @@ dotnet test tests/Keel.Tests/Keel.Tests.csproj
 dotnet test tests/Keel.Avalonia.Tests/Keel.Avalonia.Tests.csproj   # headless Avalonia, any OS
 ```
 
-Core tests run on any OS. WPF projects build on Linux and macOS through `EnableWindowsTargeting`
-(already enabled in `Directory.Build.props`); running the WPF and Avalonia samples needs a desktop
-session.
+```bash
+dotnet test tests/Keel.Wpf.Tests/Keel.Wpf.Tests.csproj              # WPF layer, Windows only
+```
+
+Core and Avalonia tests run on any OS. The WPF layer needs the Windows desktop runtime, so its tests run
+only on Windows; the projects themselves build on Linux and macOS through `EnableWindowsTargeting`
+(already enabled in `Directory.Build.props`). Running the samples needs a desktop session.
+
+## Release
+
+All three packages share one version, stored in `build/Version.props`:
+
+```bash
+scripts/bump.sh patch           # 1.0.0 → 1.0.1, commits and tags v1.0.1
+scripts/bump.sh 1.2.0 --push    # explicit version, commit, tag and push
+dotnet pack src/Keel -c Release -o artifacts
+dotnet pack src/Keel.Wpf -c Release -o artifacts
+dotnet pack src/Keel.Avalonia -c Release -o artifacts
+```
+
+Each package carries its XML docs, this README, the icon and — in `Keel` — the `[Observable]` and
+`[RelayCommand]` generator under `analyzers/dotnet/cs`.
 
 ## License
 

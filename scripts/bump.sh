@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Версия всех трёх пакетов живёт в build/Version.props: скрипт правит её там и коммитит.
+#
+#   scripts/bump.sh patch|minor|major   поднять часть версии
+#   scripts/bump.sh 1.4.0               поставить версию явно
+#   scripts/bump.sh patch --push        ещё и запушить (тег ставится тем же коммитом)
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+file="build/Version.props"
+usage="usage: scripts/bump.sh patch|minor|major|<X.Y.Z> [--push]"
+
+[[ $# -ge 1 ]] || { echo "$usage" >&2; exit 2; }
+
+current=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$file" | head -1)
+[[ -n "$current" ]] || { echo "no <Version> in $file" >&2; exit 1; }
+
+IFS=. read -r major minor patch <<< "$current"
+
+case "$1" in
+  major) next="$((major + 1)).0.0" ;;
+  minor) next="${major}.$((minor + 1)).0" ;;
+  patch) next="${major}.${minor}.$((patch + 1))" ;;
+  *.*.*) next="$1" ;;
+  *) echo "$usage" >&2; exit 2 ;;
+esac
+
+sed -i "s:<Version>${current}</Version>:<Version>${next}</Version>:" "$file"
+
+echo "$current -> $next"
+git add "$file"
+git commit -q -m "Release ${next}"
+git tag -a "v${next}" -m "Keel ${next}"
+
+if [[ "${2:-}" == "--push" ]]; then
+  git push origin HEAD --follow-tags
+  echo "pushed v${next}"
+else
+  echo "commit and tag v${next} are local, add --push to publish them"
+fi

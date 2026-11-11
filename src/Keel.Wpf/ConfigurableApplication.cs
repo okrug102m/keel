@@ -45,7 +45,12 @@ public abstract class ConfigurableApplication : Application
         base.OnExit(e);
     }
 
-    private void BuildContainer()
+    /// <summary>
+    /// Builds the provider from <see cref="ConfigureServices"/> and the framework services, and scans the
+    /// assemblies for view models. <see cref="Application.OnStartup"/> calls it; tests call it directly,
+    /// because <see cref="StartupEventArgs"/> cannot be constructed outside the framework.
+    /// </summary>
+    protected void BuildContainer()
     {
         var services = new ServiceCollection();
         ConfigureServices(services);

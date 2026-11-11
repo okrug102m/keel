@@ -556,8 +556,29 @@ dotnet test tests/Keel.Tests/Keel.Tests.csproj
 dotnet test tests/Keel.Avalonia.Tests/Keel.Avalonia.Tests.csproj   # headless Avalonia, любая ОС
 ```
 
-Тесты ядра идут на любой ОС. WPF-проекты собираются на Linux/macOS благодаря `EnableWindowsTargeting`
-(уже включён в `Directory.Build.props`); для запуска примеров WPF и Avalonia нужен десктоп-сеанс.
+```bash
+dotnet test tests/Keel.Wpf.Tests/Keel.Wpf.Tests.csproj              # WPF-слой, только Windows
+```
+
+Тесты ядра и Avalonia идут на любой ОС. WPF-слою нужен десктопный рантайм Windows, поэтому его тесты
+запускаются только на Windows; сами проекты собираются на Linux/macOS благодаря
+`EnableWindowsTargeting` (уже включён в `Directory.Build.props`). Для запуска примеров нужен
+десктоп-сеанс.
+
+## Релиз
+
+У всех трёх пакетов одна версия, она лежит в `build/Version.props`:
+
+```bash
+scripts/bump.sh patch           # 1.0.0 → 1.0.1, коммит и тег v1.0.1
+scripts/bump.sh 1.2.0 --push    # версия явно, коммит, тег и пуш
+dotnet pack src/Keel -c Release -o artifacts
+dotnet pack src/Keel.Wpf -c Release -o artifacts
+dotnet pack src/Keel.Avalonia -c Release -o artifacts
+```
+
+Каждый пакет несёт свои XML-доки, этот README, иконку, а `Keel` — ещё и генератор `[Observable]` и
+`[RelayCommand]` в `analyzers/dotnet/cs`.
 
 ## Лицензия
 

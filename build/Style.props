@@ -1,0 +1,44 @@
+<Project>
+
+  <!-- Общие правила сборки и анализа. Импортируется из Directory.Build.props:
+         <Import Project="build/Style.props" />                                      -->
+  <PropertyGroup>
+
+    <!-- Язык и компилятор.
+         LangVersion намеренно не задан: он наследуется от TargetFramework, поэтому
+         обновление TFM не приносит молча новые правила языка. `latest` разрешал бы
+         использовать то, чего в целевой платформе ещё нет. -->
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+
+    <!-- Предупреждение = недоделанное решение. Без этого стилевые правила остаются
+         советами, которые никто не читает. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+
+    <!-- Единственное исключение: NU1900 значит «базу уязвимостей проверить не удалось»
+         (сеть, таймаут), а не «уязвимость найдена». NU1901..NU1904 остаются ошибками. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1900</WarningsNotAsErrors>
+
+    <!-- Встроенные анализаторы .NET: recommended-профиль ловит реальные дефекты
+         (потерянный CancellationToken, неверный Dispose, культура) и почти не шумит. -->
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+
+    <!-- Главное: без этого .editorconfig влияет только на IDE, а сборка молчит. -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+
+    <!-- XML-документация генерируется ради IDE0005 (лишние using) и IDE0079.
+         CS1591 (нет документации на публичном члене) отключён: правило про доки
+         проверяется ревью, а не компилятором, иначе оно блокирует любой эксперимент. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+
+    <!-- Контейнеры и предсказуемость: не тянуть ICU, не зависеть от локали машины. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+
+    <!-- Детерминированная сборка: одинаковый вход — одинаковый бинарник. -->
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+</Project>

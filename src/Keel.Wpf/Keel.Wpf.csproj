@@ -6,15 +6,12 @@
     <AssemblyName>Keel.Wpf</AssemblyName>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
-    <Description>WPF integration for Keel: ConfigurableApplication with a Microsoft.Extensions.DependencyInjection composition root and attribute driven View-to-ViewModel data templates.</Description>
-    <PackageTags>wpf;mvvm;navigation;messenger;fragments</PackageTags>
+    <Description>WPF integration for Keel: ConfigurableApplication with a Microsoft.Extensions.DependencyInjection composition root, [View] data templates, and the TypeContent and KeyContent controls that render fragments from XAML.</Description>
+    <PackageTags>wpf;mvvm;navigation;fragments;events</PackageTags>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Keel/Keel.csproj" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.14" />
-  </ItemGroup>
-  <ItemGroup>
-    <None Include="../../README.md" Pack="true" PackagePath="\" Visible="false" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework'">
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />

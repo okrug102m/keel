@@ -1,0 +1,53 @@
+# Копия этого файла обязательна и в .github/workflows/build.yml: репозиторий зеркалится.
+# Гейт перед мержем: красный build на этом workflow должен запрещать слияние в master
+# (защита ветки в Forgejo, «Require status checks»).
+name: build
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # Метка раннера как в остальных репозиториях на этом сервере.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore
+
+      # Стиль проверяется сборкой (EnforceCodeStyleInBuild), но форматирование — только здесь.
+      - name: Format
+        run: dotnet format --verify-no-changes --no-restore
+
+      - name: Build
+        run: dotnet build --no-restore -c Release
+
+      - name: Test core
+        run: dotnet test tests/Keel.Tests/Keel.Tests.csproj --no-build -c Release
+
+      - name: Test Avalonia layer (headless)
+        run: dotnet test tests/Keel.Avalonia.Tests/Keel.Avalonia.Tests.csproj --no-build -c Release
+
+      # Пакет собирается тем же TFM-ом, что и библиотека: если analyzers/README/иконка
+      # перестанут попадать внутрь, NU5039 и NU5046 уронят этот шаг.
+      - name: Pack
+        run: |
+          dotnet pack src/Keel/Keel.csproj -c Release --no-build -o artifacts
+          dotnet pack src/Keel.Wpf/Keel.Wpf.csproj -c Release --no-build -o artifacts
+          dotnet pack src/Keel.Avalonia/Keel.Avalonia.csproj -c Release --no-build -o artifacts
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nupkg
+          path: artifacts/*.nupkg

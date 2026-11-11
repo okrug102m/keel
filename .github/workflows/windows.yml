@@ -1,0 +1,25 @@
+# Копия этого файла обязательна и в .github/workflows/windows.yml.
+# WPF-слой тестируется только на Windows: Microsoft.WindowsDesktop.App нет на Linux,
+# поэтому эти тесты не входят в основной гейт (build.yml) и запускаются вручную.
+name: windows
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+jobs:
+  wpf:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build
+        run: dotnet build -c Release
+
+      - name: Test WPF layer
+        run: dotnet test tests/Keel.Wpf.Tests/Keel.Wpf.Tests.csproj --no-build -c Release

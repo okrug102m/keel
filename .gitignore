@@ -3,7 +3,11 @@
 *.user
 *.userosscache
 *.sln.docstates
-build/
+# Артефакты сборки; исходные файлы правил, версии и иконки лежат здесь же и обязаны быть в репозитории.
+build/*
+!build/Style.props
+!build/Version.props
+!build/icon.png
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
 

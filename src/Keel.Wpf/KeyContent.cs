@@ -7,8 +7,8 @@ namespace Keel;
 /// <summary>
 /// Renders whatever sits under a key: <c>&lt;keel:KeyContent Key="Left" /&gt;</c>. The key is filled and
 /// replaced from code (<c>CreateFragment</c>, <c>SetFragment</c>), so two slots can show two instances
-/// of the same view model type with different data. Same as binding <c>Content</c> to
-/// <c>Fragments[key]</c>, but the key lives in the view instead of the view model.
+/// of the same view model type with different data. The key lives in the view, so the screen needs no
+/// property for it.
 /// </summary>
 public class KeyContent : FragmentContent
 {

@@ -1,0 +1,8 @@
+<Project>
+
+  <!-- Версию меняет только scripts/bump.sh: все три пакета выходят одной версией. -->
+  <PropertyGroup>
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+
+</Project>

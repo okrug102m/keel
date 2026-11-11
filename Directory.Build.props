@@ -3,14 +3,24 @@
   <!-- Правила кода и сборки: https://192.168.31.136:3000/rustam/CodeStyle -->
   <Import Project="build/Style.props" />
 
+  <!-- Единственное место, где живёт версия: scripts/bump.sh правит этот файл. -->
+  <Import Project="build/Version.props" />
+
   <PropertyGroup>
-    <Version>1.0.0</Version>
     <Product>Keel</Product>
     <RepositoryUrl>http://192.168.31.136:3000/rustam/Keel</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>http://192.168.31.136:3000/rustam/Keel</PackageProjectUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
   </PropertyGroup>
+
+  <!-- Одна копия README и иконки на все пакеты: дублировать этот ItemGroup в проектах не нужно. -->
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="\" Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)build/icon.png" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
 
 </Project>
