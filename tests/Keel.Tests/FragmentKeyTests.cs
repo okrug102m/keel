@@ -10,7 +10,7 @@ public class FragmentKeyTests
     private static ServiceProvider BuildContainer()
     {
         var services = new ServiceCollection();
-        services.AddScoped<IFragmentService, FragmentService>();
+        services.AddScoped<FragmentService>();
         services.AddTransient<TestFragment>();
         services.AddTransient<OtherTestFragment>();
         return services.BuildServiceProvider();
@@ -21,7 +21,7 @@ public class FragmentKeyTests
     {
         using var container = BuildContainer();
         using var scope = container.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
+        var service = scope.ServiceProvider.GetRequiredService<FragmentService>();
 
         var fragment = service.CreateFragment<TestFragment>("main");
 
@@ -36,7 +36,7 @@ public class FragmentKeyTests
     {
         using var container = BuildContainer();
         using var scope = container.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
+        var service = scope.ServiceProvider.GetRequiredService<FragmentService>();
 
         var first = service.CreateFragment<TestFragment>("main");
         var second = service.CreateFragment<OtherTestFragment>("main");
@@ -52,7 +52,7 @@ public class FragmentKeyTests
     {
         using var container = BuildContainer();
         using var scope = container.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
+        var service = scope.ServiceProvider.GetRequiredService<FragmentService>();
 
         var left = service.CreateFragment<TestFragment>("Left");
         var right = service.CreateFragment<TestFragment>("Right");
@@ -69,7 +69,7 @@ public class FragmentKeyTests
     {
         using var container = BuildContainer();
         using var scope = container.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
+        var service = scope.ServiceProvider.GetRequiredService<FragmentService>();
 
         var fragment = service.CreateFragment<ParameterizedFragment>("chart", 42, "sales");
 
@@ -82,7 +82,7 @@ public class FragmentKeyTests
     {
         using var container = BuildContainer();
         using var scope = container.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
+        var service = scope.ServiceProvider.GetRequiredService<FragmentService>();
         var fragment = service.GetOrCreate<TestFragment>();
 
         var exception = Assert.Throws<InvalidOperationException>(() => service.SetFragment("main", fragment));
@@ -96,7 +96,7 @@ public class FragmentKeyTests
     {
         using var container = BuildContainer();
         using var scope = container.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
+        var service = scope.ServiceProvider.GetRequiredService<FragmentService>();
         var fragment = service.CreateFragment<TestFragment>("main");
 
         Assert.Throws<InvalidOperationException>(() => service.SetFragment("other", fragment));
@@ -107,7 +107,7 @@ public class FragmentKeyTests
     {
         using var container = BuildContainer();
         using var scope = container.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
+        var service = scope.ServiceProvider.GetRequiredService<FragmentService>();
         var fragment = service.CreateFragment<TestFragment>("main");
 
         service.SetFragment("main", null);
@@ -122,7 +122,7 @@ public class FragmentKeyTests
     {
         using var container = BuildContainer();
         using var scope = container.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
+        var service = scope.ServiceProvider.GetRequiredService<FragmentService>();
 
         Assert.Null(service.Find("unknown"));
     }
@@ -132,7 +132,7 @@ public class FragmentKeyTests
     {
         using var container = BuildContainer();
         using var scope = container.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
+        var service = scope.ServiceProvider.GetRequiredService<FragmentService>();
 
         Assert.Throws<ArgumentException>(() => service.Find("  "));
     }
@@ -142,7 +142,7 @@ public class FragmentKeyTests
     {
         using var container = BuildContainer();
         using var scope = container.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
+        var service = scope.ServiceProvider.GetRequiredService<FragmentService>();
         service.CreateFragment<TestFragment>("main");
 
         Assert.Throws<KeyNotFoundException>(() => service.Require<OtherTestFragment>("main"));
@@ -154,7 +154,7 @@ public class FragmentKeyTests
     {
         using var container = BuildContainer();
         using var scope = container.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
+        var service = scope.ServiceProvider.GetRequiredService<FragmentService>();
         var changes = new List<(string Key, IFragment? Fragment)>();
         service.KeyChanged += (_, args) => changes.Add((args.Key, args.Fragment));
 
@@ -173,7 +173,7 @@ public class FragmentKeyTests
     {
         using var container = BuildContainer();
         using var scope = container.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
+        var service = scope.ServiceProvider.GetRequiredService<FragmentService>();
         var raised = 0;
         service.KeyChanged += (_, _) => raised++;
 
@@ -187,7 +187,7 @@ public class FragmentKeyTests
     {
         using var container = BuildContainer();
         var scope = container.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
+        var service = scope.ServiceProvider.GetRequiredService<FragmentService>();
         var typed = service.GetOrCreate<TestFragment>();
         var keyed = service.CreateFragment<OtherTestFragment>("main");
 
@@ -205,7 +205,7 @@ public class FragmentKeyTests
     {
         using var container = BuildContainer();
         using var scope = container.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
+        var service = scope.ServiceProvider.GetRequiredService<FragmentService>();
         var first = service.CreateFragment<TestFragment>("main");
 
         Assert.True(service.RemoveFragment("main"));

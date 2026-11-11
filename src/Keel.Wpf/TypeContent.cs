@@ -1,4 +1,5 @@
 using System.Windows;
+using Keel.Abstractions;
 
 namespace Keel;
 
@@ -30,7 +31,7 @@ public class TypeContent : FragmentContent
             return;
         }
 
-        Content = FindFragmentService()?.GetOrCreate(fragmentType);
+        Content = FindService<ITypedFragments>()?.GetOrCreate(fragmentType);
     }
 
     private static void OnDataChanged(DependencyObject obj, DependencyPropertyChangedEventArgs args)

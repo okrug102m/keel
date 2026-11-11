@@ -1,4 +1,5 @@
 using Avalonia;
+using Keel.Abstractions;
 
 namespace Keel;
 
@@ -27,7 +28,7 @@ public class TypeContent : FragmentContent
             return;
         }
 
-        Content = FindFragmentService()?.GetOrCreate(fragmentType);
+        Content = FindService<ITypedFragments>()?.GetOrCreate(fragmentType);
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)

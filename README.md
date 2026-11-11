@@ -203,7 +203,8 @@ navigation.Back();                                           // destroys the cur
 
 `Back()` throws `InvalidOperationException` when there is nothing to go back to. Each screen is
 resolved from its own service scope, which is disposed together with the screen, so scoped
-dependencies (`IFragmentService`, `IMessengerService`, your own) live exactly as long as the screen.
+dependencies (`ITypedFragments`, `IFragmentSlots`, `IMessengerService`, your own) live exactly as long
+as the screen.
 
 ## Fragments
 
@@ -250,15 +251,20 @@ fragments.RemoveFragment("Right");
 constructor, so a fragment that needs data (`new ChartViewModel(points)`) is still created by the
 container.
 
-Both controls take `IFragmentService` from the scope of the nearest view model, so a fragment belongs
-to the screen that shows it and dies with it. `KeyContent` subscribes to `IFragmentService.KeyChanged`,
-so replacing or emptying a slot re-renders the control immediately.
+The two paths are two interfaces: `ITypedFragments` for types and `IFragmentSlots` for keys. Both are
+served by one scoped object, `FragmentService`, which also owns the instances (`IFragmentStore` — the
+only interface with `Dispose`, and only the container holds it). Inject the one you need; a screen that
+fills slots never sees `GetOrCreate<T>()`.
+
+Both controls take their interface from the scope of the nearest view model, so a fragment belongs to
+the screen that shows it and dies with it. `KeyContent` subscribes to `IFragmentSlots.KeyChanged`, so
+replacing or emptying a slot re-renders the control immediately.
 
 One instance lives in one place: putting the same object into the type cache and into a slot, or into
 two slots, throws `InvalidOperationException` — otherwise `Dispose` would destroy it twice.
 
-`Fragments` is a read-only collection of live instances of both stores, in creation order, and `Keys`
-lists the filled slots.
+`IFragmentStore.Fragments` is a read-only collection of live instances of both stores, in creation
+order, and `IFragmentSlots.Keys` lists the filled slots.
 
 ## Messaging
 
@@ -297,9 +303,10 @@ Long-running work belongs in `AsyncRelayCommand` or an `async` method with `awai
 
 * `ConfigureServices(IServiceCollection)` — your registrations; they run before the provider is built.
 * Framework services are added with `TryAdd…`, so your own implementations win.
-* Lifetimes: `INavigationService` — singleton, `IFragmentService` / `IMessengerService` — scoped (one
-  per screen scope), `IFragment` implementations — transient, `IViewModel` — scoped,
-  `IWindowViewModel` — singleton.
+* Lifetimes: `INavigationService` — singleton, `ITypedFragments` / `IFragmentSlots` /
+  `IFragmentStore` (one instance behind all three) and `IMessengerService` — scoped, one per screen
+  scope, `IFragment` implementations — transient, `IViewModel` — scoped, `IWindowViewModel` —
+  singleton.
 * Fragments are registered through a factory, so a fragment with constructor arguments does not break
   the container validation; pass such arguments to `CreateFragment`.
 * Assembly scanning is explicit: `AddKeel(typeof(App).Assembly)` or, by default, the entry assembly

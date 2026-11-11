@@ -10,10 +10,10 @@ namespace AvaloniaApp.ViewModels;
 [View(typeof(TitleView))]
 public class TitleViewModel : ViewModel
 {
-    private readonly IFragmentService _fragments;
+    private readonly IFragmentSlots _fragments;
     private readonly IMessengerService _messenger;
 
-    public TitleViewModel(IFragmentService fragments, IMessengerService messenger)
+    public TitleViewModel(IFragmentSlots fragments, IMessengerService messenger)
     {
         _fragments = fragments;
         _messenger = messenger;

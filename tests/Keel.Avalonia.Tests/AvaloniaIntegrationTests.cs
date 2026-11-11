@@ -108,7 +108,8 @@ public class AvaloniaIntegrationTests
         {
             var app = (TestApp)Application.Current!;
             using var scope = app.AppContainer!.CreateScope();
-            var fragments = scope.ServiceProvider.GetRequiredService<IFragmentService>();
+            var fragments = scope.ServiceProvider.GetRequiredService<ITypedFragments>();
+            var store = scope.ServiceProvider.GetRequiredService<IFragmentStore>();
 
             var first = fragments.GetOrCreate<SampleFragment>();
             var second = fragments.GetOrCreate<SampleFragment>();
@@ -116,11 +117,11 @@ public class AvaloniaIntegrationTests
             Assert.Same(first, second);
             Assert.Equal(1, first.Created);
             Assert.Same(first, fragments.Require<SampleFragment>());
-            Assert.Single(fragments.Fragments);
+            Assert.Single(store.Fragments);
 
             Assert.True(fragments.Remove<SampleFragment>());
             Assert.Equal(1, first.Destroyed);
-            Assert.Empty(fragments.Fragments);
+            Assert.Empty(store.Fragments);
         });
     }
 
@@ -150,7 +151,7 @@ public class AvaloniaIntegrationTests
 
             var fragment = Assert.IsType<SampleFragment>(content.Content);
             Assert.Single(window.GetVisualDescendants().OfType<SampleFragmentView>());
-            Assert.Same(fragment, GetCurrent()!.Services.GetRequiredService<IFragmentService>().Require<SampleFragment>());
+            Assert.Same(fragment, GetCurrent()!.Services.GetRequiredService<ITypedFragments>().Require<SampleFragment>());
         });
     }
 
@@ -165,7 +166,7 @@ public class AvaloniaIntegrationTests
 
             navigation.NavigateTo<HomeViewModel>();
             var screen = GetCurrent()!;
-            var fragments = screen.Services.GetRequiredService<IFragmentService>();
+            var fragments = screen.Services.GetRequiredService<IFragmentSlots>();
 
             var left = fragments.CreateFragment<TitledFragment>("Left", "left");
             var right = fragments.CreateFragment<TitledFragment>("Right", "right");
@@ -208,7 +209,7 @@ public class AvaloniaIntegrationTests
 
             navigation.NavigateTo<HomeViewModel>();
             var screen = GetCurrent()!;
-            var fragments = screen.Services.GetRequiredService<IFragmentService>();
+            var fragments = screen.Services.GetRequiredService<IFragmentSlots>();
 
             var content = new KeyContent { Key = "Late" };
             var window = new Window

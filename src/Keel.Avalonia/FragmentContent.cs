@@ -6,8 +6,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Keel;
 
 /// <summary>
-/// Base for controls that render a fragment. The fragment comes from the <see cref="IFragmentService"/>
-/// of the scope that owns the nearest view model, so a fragment lives exactly as long as its screen.
+/// Base for controls that render a fragment. The fragment comes from the scope that owns the nearest
+/// view model, so a fragment lives exactly as long as its screen.
 /// </summary>
 public abstract class FragmentContent : ContentControl
 {
@@ -47,15 +47,15 @@ public abstract class FragmentContent : ContentControl
     }
 
     /// <summary>
-    /// Service of the nearest managed view model up the tree, or <c>null</c>.
+    /// Service <typeparamref name="T"/> of the nearest managed view model up the tree, or <c>null</c>.
     /// </summary>
-    protected IFragmentService? FindFragmentService()
+    protected T? FindService<T>() where T : class
     {
         for (StyledElement? current = this; current != null; current = current.Parent)
         {
             if (current.DataContext is IInternalManagedObject managed)
             {
-                return managed.Services.GetService<IFragmentService>();
+                return managed.Services.GetService<T>();
             }
         }
 

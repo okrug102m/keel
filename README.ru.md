@@ -201,8 +201,8 @@ navigation.Back();                                           // уничтожа
 ```
 
 `Back()` бросает `InvalidOperationException`, если возвращаться некуда. Каждый экран получается из
-своего scope, который освобождается вместе с экраном, поэтому scoped-зависимости (`IFragmentService`,
-`IMessengerService`, ваши собственные) живут ровно столько же, сколько экран.
+своего scope, который освобождается вместе с экраном, поэтому scoped-зависимости (`ITypedFragments`,
+`IFragmentSlots`, `IMessengerService`, ваши собственные) живут ровно столько же, сколько экран.
 
 ## Фрагменты
 
@@ -248,15 +248,20 @@ fragments.RemoveFragment("Right");
 `CreateFragment` берёт зависимости конструктора из DI, а лишние аргументы передаёт в конструктор,
 поэтому фрагмент, которому нужны данные (`new ChartViewModel(points)`), всё равно создаёт контейнер.
 
-Оба контрола достают `IFragmentService` из scope ближайшей модели, поэтому фрагмент принадлежит
-экрану, который его показывает, и умирает вместе с ним. `KeyContent` подписан на
-`IFragmentService.KeyChanged`, поэтому замена слота или его очистка сразу перерисовывают контрол.
+Два пути — два интерфейса: `ITypedFragments` для типов и `IFragmentSlots` для ключей. Оба отдаёт
+один scoped-объект `FragmentService`, он же владеет экземплярами (третья грань — `IFragmentStore`,
+единственный интерфейс с `Dispose`, и держит его только контейнер). Внедряйте тот, который нужен:
+экрану, заполняющему слоты, `GetOrCreate<T>()` не виден.
+
+Оба контрола достают свой интерфейс из scope ближайшей модели, поэтому фрагмент принадлежит экрану,
+который его показывает, и умирает вместе с ним. `KeyContent` подписан на `IFragmentSlots.KeyChanged`,
+поэтому замена слота или его очистка сразу перерисовывают контрол.
 
 Один инстанс живёт в одном месте: если положить один объект и в типовой кэш, и в слот — или в два
 слота, — бросается `InvalidOperationException`, иначе `Dispose` уничтожил бы его дважды.
 
-`Fragments` — только для чтения, живые экземпляры обоих хранилищ в порядке создания; `Keys` — список
-заполненных слотов.
+`IFragmentStore.Fragments` — только для чтения, живые экземпляры обоих хранилищ в порядке создания;
+`IFragmentSlots.Keys` — список заполненных слотов.
 
 ## Мессенджер
 
@@ -295,9 +300,9 @@ WPF и Avalonia сами маршалят обновления скалярны�
 
 * `ConfigureServices(IServiceCollection)` — ваши регистрации; выполняются до сборки провайдера.
 * Сервисы фреймворка добавляются через `TryAdd…`, поэтому ваши реализации побеждают.
-* Время жизни: `INavigationService` — singleton, `IFragmentService` / `IMessengerService` — scoped
-  (один на scope экрана), реализации `IFragment` — transient, `IViewModel` — scoped,
-  `IWindowViewModel` — singleton.
+* Время жизни: `INavigationService` — singleton, `ITypedFragments` / `IFragmentSlots` /
+  `IFragmentStore` (один инстанс на все три) и `IMessengerService` — scoped, один на scope экрана,
+  реализации `IFragment` — transient, `IViewModel` — scoped, `IWindowViewModel` — singleton.
 * Фрагменты регистрируются через фабрику, поэтому фрагмент с аргументами конструктора не ломает
   валидацию контейнера; такие аргументы передаются в `CreateFragment`.
 * Сканирование сборок явное: `AddKeel(typeof(App).Assembly)` либо, по умолчанию, стартовая сборка плюс

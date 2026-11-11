@@ -6,7 +6,7 @@ namespace Keel.Abstractions;
 public interface IInternalManagedObject
 {
     /// <summary>
-    /// Scope the object was created from. Scoped services — <see cref="IFragmentService"/>,
+    /// Scope the object was created from. Scoped services — <see cref="ITypedFragments"/>,
     /// <see cref="IMessengerService"/> and the application ones — live as long as this object does.
     /// </summary>
     IServiceProvider Services { get; }

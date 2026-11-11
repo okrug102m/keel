@@ -13,7 +13,7 @@ public class KeyContent : FragmentContent
     public static readonly StyledProperty<string?> KeyProperty =
       AvaloniaProperty.Register<KeyContent, string?>(nameof(Key));
 
-    private IFragmentService? _subscribed;
+    private IFragmentSlots? _subscribed;
 
     /// <summary>
     /// Key of the slot this control shows.
@@ -32,7 +32,7 @@ public class KeyContent : FragmentContent
             return;
         }
 
-        var service = FindFragmentService();
+        var service = FindService<IFragmentSlots>();
         Subscribe(service);
         Content = service?.Find(key);
     }
@@ -52,7 +52,7 @@ public class KeyContent : FragmentContent
         }
     }
 
-    private void Subscribe(IFragmentService? service)
+    private void Subscribe(IFragmentSlots? service)
     {
         if (ReferenceEquals(service, _subscribed))
         {

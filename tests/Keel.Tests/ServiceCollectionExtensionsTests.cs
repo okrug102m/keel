@@ -33,11 +33,38 @@ public class ServiceCollectionExtensionsTests
         using var second = provider.CreateScope();
 
         Assert.NotSame(
-            first.ServiceProvider.GetRequiredService<IFragmentService>(),
-            second.ServiceProvider.GetRequiredService<IFragmentService>());
+            first.ServiceProvider.GetRequiredService<IFragmentStore>(),
+            second.ServiceProvider.GetRequiredService<IFragmentStore>());
         Assert.NotSame(
             first.ServiceProvider.GetRequiredService<IMessengerService>(),
             second.ServiceProvider.GetRequiredService<IMessengerService>());
+    }
+
+    [Fact]
+    public void AddKeel_ResolvesOneFragmentServiceThroughAllThreeInterfaces()
+    {
+        var (services, _) = CreateServices();
+        using var provider = services.BuildServiceProvider();
+        using var scope = provider.CreateScope();
+
+        var store = scope.ServiceProvider.GetRequiredService<IFragmentStore>();
+
+        Assert.Same(store, scope.ServiceProvider.GetRequiredService<ITypedFragments>());
+        Assert.Same(store, scope.ServiceProvider.GetRequiredService<IFragmentSlots>());
+    }
+
+    [Fact]
+    public void AddKeel_DestroysAFragmentOnce_WhenTheScopeIsDisposed()
+    {
+        var (services, _) = CreateServices();
+        using var provider = services.BuildServiceProvider();
+        var scope = provider.CreateScope();
+        var fragments = scope.ServiceProvider.GetRequiredService<IFragmentSlots>();
+
+        var fragment = fragments.CreateFragment<TestFragment>("main");
+        scope.Dispose();
+
+        Assert.Equal(1, fragment.Destroyed);
     }
 
     [Fact]
