@@ -16,9 +16,11 @@ public class KeyContent : FragmentContent
       typeof(KeyContent),
       new PropertyMetadata(null, OnKeyPropertyChanged));
 
-    private IFragmentService? subscribed;
+    private IFragmentService? _subscribed;
 
-    /// <summary>Key of the slot this control shows.</summary>
+    /// <summary>
+    /// Key of the slot this control shows.
+    /// </summary>
     public string? Key
     {
         get => (string?)GetValue(KeyProperty);
@@ -50,21 +52,21 @@ public class KeyContent : FragmentContent
 
     private void Subscribe(IFragmentService? service)
     {
-        if (ReferenceEquals(service, subscribed))
+        if (ReferenceEquals(service, _subscribed))
         {
             return;
         }
 
-        if (subscribed != null)
+        if (_subscribed != null)
         {
-            subscribed.KeyChanged -= OnSlotChanged;
+            _subscribed.KeyChanged -= OnSlotChanged;
         }
 
-        subscribed = service;
+        _subscribed = service;
 
-        if (subscribed != null)
+        if (_subscribed != null)
         {
-            subscribed.KeyChanged += OnSlotChanged;
+            _subscribed.KeyChanged += OnSlotChanged;
         }
     }
 

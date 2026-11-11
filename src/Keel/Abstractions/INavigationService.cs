@@ -1,12 +1,18 @@
 namespace Keel.Abstractions;
 
-/// <summary>Stack-based navigation between <see cref="IViewModel"/> screens.</summary>
+/// <summary>
+/// Stack-based navigation between <see cref="IViewModel"/> screens.
+/// </summary>
 public interface INavigationService
 {
-    /// <summary>Raised after a screen becomes current.</summary>
+    /// <summary>
+    /// Raised after a screen becomes current.
+    /// </summary>
     event Action<IViewModel>? Navigated;
 
-    /// <summary>True when <see cref="Back"/> has a screen to return to.</summary>
+    /// <summary>
+    /// True when <see cref="Back"/> has a screen to return to.
+    /// </summary>
     bool CanGoBack { get; }
 
     /// <summary>
@@ -15,7 +21,9 @@ public interface INavigationService
     /// </summary>
     void NavigateTo<T>(bool saveHistory = false) where T : IViewModel;
 
-    /// <summary>Destroys the current screen and resumes the previous one.</summary>
+    /// <summary>
+    /// Destroys the current screen and resumes the previous one.
+    /// </summary>
     /// <exception cref="InvalidOperationException">There is no previous screen.</exception>
     void Back();
 }

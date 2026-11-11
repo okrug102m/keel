@@ -6,8 +6,8 @@ public class BindableBaseTests
 {
     private sealed class Sample : BindableBase
     {
-        private string? name;
-        private int age;
+        private string? _name;
+        private int _age;
 
         public Sample()
         {
@@ -18,11 +18,11 @@ public class BindableBaseTests
 
         public string? Name
         {
-            get => name;
-            set => SetProperty(ref name, value);
+            get => _name;
+            set => SetProperty(ref _name, value);
         }
 
-        public bool SetAge(int value, Action? onChanged = null) => SetProperty(ref age, value, onChanged);
+        public bool SetAge(int value, Action? onChanged = null) => SetProperty(ref _age, value, onChanged);
     }
 
     [Fact]

@@ -16,7 +16,9 @@ namespace Keel;
 /// </remarks>
 public abstract class ConfigurableApplication : Application
 {
-    /// <summary>Composition root. Available after <see cref="OnFrameworkInitializationCompleted"/> has run.</summary>
+    /// <summary>
+    /// Composition root. Available after <see cref="OnFrameworkInitializationCompleted"/> has run.
+    /// </summary>
     public IServiceProvider? AppContainer { get; private set; }
 
     /// <summary>
@@ -26,7 +28,9 @@ public abstract class ConfigurableApplication : Application
     /// </summary>
     public IReadOnlyList<Type> ViewModels { get; private set; } = Array.Empty<Type>();
 
-    /// <summary>Registers application-specific services. Called once, before the provider is built.</summary>
+    /// <summary>
+    /// Registers application-specific services. Called once, before the provider is built.
+    /// </summary>
     protected virtual void ConfigureServices(IServiceCollection services)
     {
     }

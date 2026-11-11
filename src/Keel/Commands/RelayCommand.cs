@@ -8,51 +8,53 @@ namespace Keel.Commands;
 /// </summary>
 public class RelayCommand : ICommand
 {
-    private readonly Action execute;
-    private readonly Func<bool>? canExecute;
+    private readonly Action _execute;
+    private readonly Func<bool>? _canExecute;
 
     public RelayCommand(Action execute, Func<bool>? canExecute = null)
     {
-        this.execute = execute ?? throw new ArgumentNullException(nameof(execute));
-        this.canExecute = canExecute;
+        _execute = execute ?? throw new ArgumentNullException(nameof(execute));
+        _canExecute = canExecute;
     }
 
     public event EventHandler? CanExecuteChanged;
 
-    public bool CanExecute(object? parameter) => canExecute == null || canExecute();
+    public bool CanExecute(object? parameter) => _canExecute == null || _canExecute();
 
     public void Execute(object? parameter)
     {
         if (CanExecute(parameter))
         {
-            execute();
+            _execute();
         }
     }
 
     public void RaiseCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
 }
 
-/// <summary>Synchronous <see cref="ICommand"/> with a typed parameter.</summary>
+/// <summary>
+/// Synchronous <see cref="ICommand"/> with a typed parameter.
+/// </summary>
 public class RelayCommand<T> : ICommand
 {
-    private readonly Action<T?> execute;
-    private readonly Predicate<T?>? canExecute;
+    private readonly Action<T?> _execute;
+    private readonly Predicate<T?>? _canExecute;
 
     public RelayCommand(Action<T?> execute, Predicate<T?>? canExecute = null)
     {
-        this.execute = execute ?? throw new ArgumentNullException(nameof(execute));
-        this.canExecute = canExecute;
+        _execute = execute ?? throw new ArgumentNullException(nameof(execute));
+        _canExecute = canExecute;
     }
 
     public event EventHandler? CanExecuteChanged;
 
-    public bool CanExecute(object? parameter) => canExecute == null || canExecute(Cast(parameter));
+    public bool CanExecute(object? parameter) => _canExecute == null || _canExecute(Cast(parameter));
 
     public void Execute(object? parameter)
     {
         if (CanExecute(parameter))
         {
-            execute(Cast(parameter));
+            _execute(Cast(parameter));
         }
     }
 

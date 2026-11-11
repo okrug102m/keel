@@ -10,6 +10,8 @@ namespace Keel.Attributes;
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = false, Inherited = false)]
 public sealed class RelayCommandAttribute : Attribute
 {
-    /// <summary>Name of a parameterless <c>bool</c> member used as <c>CanExecute</c>.</summary>
+    /// <summary>
+    /// Name of a parameterless <c>bool</c> member used as <c>CanExecute</c>.
+    /// </summary>
     public string? CanExecute { get; set; }
 }

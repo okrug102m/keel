@@ -11,10 +11,14 @@ namespace Keel;
 /// </summary>
 public abstract class FragmentContent : ContentControl
 {
-    /// <summary>Resolves the fragment and puts it into <see cref="ContentControl.Content"/>.</summary>
+    /// <summary>
+    /// Resolves the fragment and puts it into <see cref="ContentControl.Content"/>.
+    /// </summary>
     protected abstract void Update();
 
-    /// <summary>Releases subscriptions, if <see cref="Update"/> made any.</summary>
+    /// <summary>
+    /// Releases subscriptions, if <see cref="Update"/> made any.
+    /// </summary>
     protected virtual void Detach()
     {
     }
@@ -42,7 +46,9 @@ public abstract class FragmentContent : ContentControl
         }
     }
 
-    /// <summary>Service of the nearest managed view model up the tree, or <c>null</c>.</summary>
+    /// <summary>
+    /// Service of the nearest managed view model up the tree, or <c>null</c>.
+    /// </summary>
     protected IFragmentService? FindFragmentService()
     {
         for (StyledElement? current = this; current != null; current = current.Parent)

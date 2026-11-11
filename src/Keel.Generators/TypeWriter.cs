@@ -5,7 +5,9 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Keel.Generators;
 
-/// <summary>Builds the partial declarations that wrap generated members.</summary>
+/// <summary>
+/// Builds the partial declarations that wrap generated members.
+/// </summary>
 internal static class TypeWriter
 {
     public static bool IsPartial(INamedTypeSymbol type)
@@ -16,7 +18,9 @@ internal static class TypeWriter
             .Any(syntax => syntax.Modifiers.Any(SyntaxKind.PartialKeyword));
     }
 
-    /// <summary>Declaration headers from the outermost type to the innermost one.</summary>
+    /// <summary>
+    /// Declaration headers from the outermost type to the innermost one.
+    /// </summary>
     public static ImmutableArray<string> Headers(INamedTypeSymbol type)
     {
         var headers = new List<string>();

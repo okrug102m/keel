@@ -10,7 +10,9 @@ namespace Keel;
 /// </summary>
 public abstract class ConfigurableApplication : Application
 {
-    /// <summary>Composition root. Available after <see cref="Application.OnStartup"/> has run.</summary>
+    /// <summary>
+    /// Composition root. Available after <see cref="Application.OnStartup"/> has run.
+    /// </summary>
     public IServiceProvider? AppContainer { get; private set; }
 
     /// <summary>
@@ -29,7 +31,9 @@ public abstract class ConfigurableApplication : Application
         base.OnStartup(e);
     }
 
-    /// <summary>Registers application-specific services. Called once, before the provider is built.</summary>
+    /// <summary>
+    /// Registers application-specific services. Called once, before the provider is built.
+    /// </summary>
     protected virtual void ConfigureServices(IServiceCollection services)
     {
     }

@@ -11,9 +11,8 @@ namespace Keel.Services;
 /// </summary>
 public sealed class MessageService : IMessengerService
 {
-    private readonly object gate = new object();
-    private readonly Dictionary<Type, List<Subscription>> subscribers =
-      new Dictionary<Type, List<Subscription>>();
+    private readonly object _gate = new();
+    private readonly Dictionary<Type, List<Subscription>> _subscribers = new();
 
     public void Subscribe<T>(Action<T> handler)
     {
@@ -21,12 +20,12 @@ public sealed class MessageService : IMessengerService
 
         var subscription = Subscription<T>.Create(handler);
 
-        lock (gate)
+        lock (_gate)
         {
-            if (!subscribers.TryGetValue(typeof(T), out var list))
+            if (!_subscribers.TryGetValue(typeof(T), out var list))
             {
                 list = new List<Subscription>();
-                subscribers.Add(typeof(T), list);
+                _subscribers.Add(typeof(T), list);
             }
 
             list.Add(subscription);
@@ -37,9 +36,9 @@ public sealed class MessageService : IMessengerService
     {
         ArgumentNullException.ThrowIfNull(handler);
 
-        lock (gate)
+        lock (_gate)
         {
-            if (!subscribers.TryGetValue(typeof(T), out var list))
+            if (!_subscribers.TryGetValue(typeof(T), out var list))
             {
                 return;
             }
@@ -47,7 +46,7 @@ public sealed class MessageService : IMessengerService
             list.RemoveAll(subscription => subscription.Matches(handler));
             if (list.Count == 0)
             {
-                subscribers.Remove(typeof(T));
+                _subscribers.Remove(typeof(T));
             }
         }
     }
@@ -55,9 +54,9 @@ public sealed class MessageService : IMessengerService
     public void Publish<T>(T message)
     {
         Subscription[] snapshot;
-        lock (gate)
+        lock (_gate)
         {
-            if (!subscribers.TryGetValue(typeof(T), out var list) || list.Count == 0)
+            if (!_subscribers.TryGetValue(typeof(T), out var list) || list.Count == 0)
             {
                 return;
             }
@@ -102,24 +101,24 @@ public sealed class MessageService : IMessengerService
     {
         GC.SuppressFinalize(this);
 
-        lock (gate)
+        lock (_gate)
         {
-            subscribers.Clear();
+            _subscribers.Clear();
         }
     }
 
     private void Remove(List<Subscription> collected)
     {
-        lock (gate)
+        lock (_gate)
         {
-            foreach (var list in subscribers.Values)
+            foreach (var list in _subscribers.Values)
             {
                 list.RemoveAll(collected.Contains);
             }
 
-            foreach (var type in subscribers.Where(pair => pair.Value.Count == 0).Select(pair => pair.Key).ToArray())
+            foreach (var type in _subscribers.Where(pair => pair.Value.Count == 0).Select(pair => pair.Key).ToArray())
             {
-                subscribers.Remove(type);
+                _subscribers.Remove(type);
             }
         }
     }
@@ -133,15 +132,15 @@ public sealed class MessageService : IMessengerService
 
     private sealed class Subscription<T> : Subscription
     {
-        private readonly WeakReference? target;
-        private readonly MethodInfo method;
-        private readonly Action<object?, object?> invoker;
+        private readonly WeakReference? _target;
+        private readonly MethodInfo _method;
+        private readonly Action<object?, object?> _invoker;
 
         private Subscription(WeakReference? target, MethodInfo method, Action<object?, object?> invoker)
         {
-            this.target = target;
-            this.method = method;
-            this.invoker = invoker;
+            _target = target;
+            _method = method;
+            _invoker = invoker;
         }
 
         public static Subscription<T> Create(Action<T> handler)
@@ -168,26 +167,26 @@ public sealed class MessageService : IMessengerService
 
         public override bool TryInvoke(object? message)
         {
-            var instance = target?.Target;
-            if (target != null && instance == null)
+            var instance = _target?.Target;
+            if (_target != null && instance == null)
             {
                 return false;
             }
 
-            invoker(instance, message);
+            _invoker(instance, message);
             return true;
         }
 
         public override bool Matches(Delegate handler)
         {
-            if (handler.Method != method)
+            if (handler.Method != _method)
             {
                 return false;
             }
 
-            return target == null
+            return _target == null
               ? handler.Target == null
-              : ReferenceEquals(target.Target, handler.Target);
+              : ReferenceEquals(_target.Target, handler.Target);
         }
 
         private static bool IsCapturingClosure(object target)

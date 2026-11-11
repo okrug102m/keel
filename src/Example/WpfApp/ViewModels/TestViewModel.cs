@@ -9,16 +9,16 @@ using WpfApp.Views;
 namespace WpfApp.ViewModels;
 
 [SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable",
-    Justification = "CancellationTokenSource освобождается в OnDestroy — это хук каркаса, а не IDisposable")]
+    Justification = "The CancellationTokenSource is disposed in OnDestroy, which is a framework hook rather than IDisposable")]
 [View(typeof(TestView))]
 public partial class TestViewModel : Fragment
 {
-    private readonly IMessengerService messenger;
-    private readonly CancellationTokenSource cancellation = new CancellationTokenSource();
+    private readonly IMessengerService _messenger;
+    private readonly CancellationTokenSource _cancellation = new();
 
     public TestViewModel(IMessengerService messenger)
     {
-        this.messenger = messenger;
+        _messenger = messenger;
 
         Data = new TestData();
     }
@@ -27,13 +27,13 @@ public partial class TestViewModel : Fragment
 
     public override void OnCreated()
     {
-        _ = PublishProgressAsync(cancellation.Token);
+        _ = PublishProgressAsync(_cancellation.Token);
     }
 
     public override void OnDestroy()
     {
-        cancellation.Cancel();
-        cancellation.Dispose();
+        _cancellation.Cancel();
+        _cancellation.Dispose();
         base.OnDestroy();
     }
 
@@ -47,7 +47,7 @@ public partial class TestViewModel : Fragment
                 {
                     Data.ProgressValue++;
                     Data.ProgressValueSecond += 1.3;
-                    messenger.Publish(Data);
+                    _messenger.Publish(Data);
                 }
 
                 await Task.Delay(100, token).ConfigureAwait(false);

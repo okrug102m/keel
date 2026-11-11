@@ -4,28 +4,31 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Keel.Services;
 
-/// <inheritdoc />
+/// <summary>
+/// Caches fragments by type and by key in one scope; the instance lives until the scope or the
+/// service is disposed.
+/// </summary>
 public sealed class FragmentService : IFragmentService
 {
-    private readonly IServiceProvider provider;
-    private readonly Dictionary<Type, IFragment> byType = new();
-    private readonly Dictionary<string, IFragment> byKey = new(StringComparer.Ordinal);
-    private readonly List<string> keyOrder = new();
-    private readonly List<IFragment> ordered = new();
-    private readonly Dictionary<IFragment, object> owners = new(ReferenceComparer.Instance);
-    private bool disposed;
+    private readonly IServiceProvider _provider;
+    private readonly Dictionary<Type, IFragment> _byType = new();
+    private readonly Dictionary<string, IFragment> _byKey = new(StringComparer.Ordinal);
+    private readonly List<string> _keyOrder = new();
+    private readonly List<IFragment> _ordered = new();
+    private readonly Dictionary<IFragment, object> _owners = new(ReferenceComparer.Instance);
+    private bool _disposed;
 
     public FragmentService(IServiceProvider provider)
     {
         ArgumentNullException.ThrowIfNull(provider);
-        this.provider = provider;
+        _provider = provider;
     }
 
     public event EventHandler<FragmentKeyChangedEventArgs>? KeyChanged;
 
-    public IReadOnlyCollection<IFragment> Fragments => ordered;
+    public IReadOnlyCollection<IFragment> Fragments => _ordered;
 
-    public IReadOnlyCollection<string> Keys => keyOrder;
+    public IReadOnlyCollection<string> Keys => _keyOrder;
 
     public IFragment GetOrCreate(Type fragmentType)
     {
@@ -33,14 +36,14 @@ public sealed class FragmentService : IFragmentService
         EnsureFragmentType(fragmentType);
         ThrowIfDisposed();
 
-        if (byType.TryGetValue(fragmentType, out var cached))
+        if (_byType.TryGetValue(fragmentType, out var cached))
         {
             return cached;
         }
 
         var fragment = Resolve(fragmentType, []);
         Adopt(fragment, fragmentType);
-        byType.Add(fragmentType, fragment);
+        _byType.Add(fragmentType, fragment);
 
         return fragment;
     }
@@ -54,7 +57,7 @@ public sealed class FragmentService : IFragmentService
     {
         ThrowIfDisposed();
 
-        return byType.TryGetValue(typeof(T), out var fragment)
+        return _byType.TryGetValue(typeof(T), out var fragment)
           ? (T)fragment
           : throw new KeyNotFoundException($"Fragment '{typeof(T)}' has not been created yet. Use {nameof(GetOrCreate)}<T>().");
     }
@@ -63,7 +66,7 @@ public sealed class FragmentService : IFragmentService
     {
         ThrowIfDisposed();
 
-        if (byType.TryGetValue(typeof(T), out var cached))
+        if (_byType.TryGetValue(typeof(T), out var cached))
         {
             fragment = (T)cached;
             return true;
@@ -78,7 +81,7 @@ public sealed class FragmentService : IFragmentService
         ArgumentNullException.ThrowIfNull(fragmentType);
         ThrowIfDisposed();
 
-        if (!byType.Remove(fragmentType, out var fragment))
+        if (!_byType.Remove(fragmentType, out var fragment))
         {
             return false;
         }
@@ -97,7 +100,7 @@ public sealed class FragmentService : IFragmentService
         var slot = EnsureKey(key);
         ThrowIfDisposed();
 
-        return byKey.TryGetValue(slot, out var fragment) ? fragment : null;
+        return _byKey.TryGetValue(slot, out var fragment) ? fragment : null;
     }
 
     public T Require<T>(string key) where T : IFragment
@@ -151,12 +154,12 @@ public sealed class FragmentService : IFragmentService
         var slot = EnsureKey(key);
         ThrowIfDisposed();
 
-        if (!byKey.Remove(slot, out var fragment))
+        if (!_byKey.Remove(slot, out var fragment))
         {
             return false;
         }
 
-        keyOrder.Remove(slot);
+        _keyOrder.Remove(slot);
         Release(fragment);
         KeyChanged?.Invoke(this, new FragmentKeyChangedEventArgs(slot, null));
 
@@ -167,33 +170,33 @@ public sealed class FragmentService : IFragmentService
     {
         GC.SuppressFinalize(this);
 
-        if (disposed)
+        if (_disposed)
         {
             return;
         }
 
-        disposed = true;
+        _disposed = true;
 
-        for (var index = ordered.Count - 1; index >= 0; index--)
+        for (var index = _ordered.Count - 1; index >= 0; index--)
         {
-            ordered[index].OnDestroy();
+            _ordered[index].OnDestroy();
         }
 
-        ordered.Clear();
-        owners.Clear();
-        byType.Clear();
-        byKey.Clear();
-        keyOrder.Clear();
+        _ordered.Clear();
+        _owners.Clear();
+        _byType.Clear();
+        _byKey.Clear();
+        _keyOrder.Clear();
     }
 
     private void SetSlot(string key, IFragment fragment)
     {
-        if (byKey.TryGetValue(key, out var previous) && ReferenceEquals(previous, fragment))
+        if (_byKey.TryGetValue(key, out var previous) && ReferenceEquals(previous, fragment))
         {
             return;
         }
 
-        // Проверяем до изменения состояния: иначе занятый инстанс уже попал бы в слот.
+        // Checked before any mutation: otherwise an owned instance would already sit in the slot.
         EnsureNotOwned(fragment);
 
         if (previous != null)
@@ -202,49 +205,51 @@ public sealed class FragmentService : IFragmentService
         }
         else
         {
-            keyOrder.Add(key);
+            _keyOrder.Add(key);
         }
 
-        byKey[key] = fragment;
+        _byKey[key] = fragment;
         Adopt(fragment, key);
         KeyChanged?.Invoke(this, new FragmentKeyChangedEventArgs(key, fragment));
     }
 
     private void EnsureNotOwned(IFragment fragment)
     {
-        if (owners.TryGetValue(fragment, out var owner))
+        if (_owners.TryGetValue(fragment, out var owner))
         {
             throw new InvalidOperationException(
               $"Fragment '{fragment.GetType()}' is already cached as '{owner}'. An instance can live in one place only; create a new one instead.");
         }
     }
 
-    /// <summary>Takes ownership: the fragment gets the scope and <see cref="IInternalManagedObject.OnCreated"/>.</summary>
+    /// <summary>
+    /// Takes ownership: the fragment gets the scope and <see cref="IInternalManagedObject.OnCreated"/>.
+    /// </summary>
     private void Adopt(IFragment fragment, object owner)
     {
         EnsureNotOwned(fragment);
 
         if (fragment is IServiceProviderHost host)
         {
-            host.AttachServices(provider);
+            host.AttachServices(_provider);
         }
 
-        owners.Add(fragment, owner);
-        ordered.Add(fragment);
+        _owners.Add(fragment, owner);
+        _ordered.Add(fragment);
         fragment.OnCreated();
     }
 
     private void Release(IFragment fragment)
     {
-        owners.Remove(fragment);
-        ordered.Remove(fragment);
+        _owners.Remove(fragment);
+        _ordered.Remove(fragment);
         fragment.OnDestroy();
     }
 
     private IFragment Resolve(Type type, object?[] arguments)
     {
-        var instance = arguments.Length == 0 ? provider.GetService(type) : null;
-        instance ??= ActivatorUtilities.CreateInstance(provider, type, arguments!);
+        var instance = arguments.Length == 0 ? _provider.GetService(type) : null;
+        instance ??= ActivatorUtilities.CreateInstance(_provider, type, arguments!);
 
         return instance as IFragment
           ?? throw new InvalidOperationException($"The resolved instance of '{type}' is not an {nameof(IFragment)}.");
@@ -267,10 +272,12 @@ public sealed class FragmentService : IFragmentService
 
     private void ThrowIfDisposed()
     {
-        ObjectDisposedException.ThrowIf(disposed, this);
+        ObjectDisposedException.ThrowIf(_disposed, this);
     }
 
-    /// <summary>Instances are compared by reference: a view model may override <c>Equals</c>.</summary>
+    /// <summary>
+    /// Instances are compared by reference: a view model may override <c>Equals</c>.
+    /// </summary>
     private sealed class ReferenceComparer : IEqualityComparer<IFragment>
     {
         public static readonly ReferenceComparer Instance = new();

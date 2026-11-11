@@ -11,7 +11,9 @@ public class TypeContent : FragmentContent
     public static readonly StyledProperty<Type?> DataProperty =
       AvaloniaProperty.Register<TypeContent, Type?>(nameof(Data));
 
-    /// <summary>Fragment type to render, usually written as <c>{x:Type vm:ChartViewModel}</c>.</summary>
+    /// <summary>
+    /// Fragment type to render, usually written as <c>{x:Type vm:ChartViewModel}</c>.
+    /// </summary>
     public Type? Data
     {
         get => GetValue(DataProperty);

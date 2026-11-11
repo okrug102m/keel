@@ -14,7 +14,9 @@ public class TypeContent : FragmentContent
       typeof(TypeContent),
       new PropertyMetadata(null, OnDataChanged));
 
-    /// <summary>Fragment type to render, usually written as <c>{x:Type vm:ChartViewModel}</c>.</summary>
+    /// <summary>
+    /// Fragment type to render, usually written as <c>{x:Type vm:ChartViewModel}</c>.
+    /// </summary>
     public Type? Data
     {
         get => (Type?)GetValue(DataProperty);

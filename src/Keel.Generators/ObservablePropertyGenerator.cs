@@ -141,7 +141,9 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
         }
     }
 
-    /// <summary>Everything the emitter needs, or a diagnostic when the declaration is not supported.</summary>
+    /// <summary>
+    /// Everything the emitter needs, or a diagnostic when the declaration is not supported.
+    /// </summary>
     internal sealed record PropertyModel(
         string? Namespace,
         ImmutableArray<string> Headers,

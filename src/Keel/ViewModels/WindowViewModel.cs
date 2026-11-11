@@ -3,10 +3,12 @@ using Keel.Models;
 
 namespace Keel.ViewModels;
 
-/// <summary>Base class for the root view model that mirrors the current screen.</summary>
+/// <summary>
+/// Base class for the root view model that mirrors the current screen.
+/// </summary>
 public abstract class WindowViewModel : ManagedObject, IWindowViewModel
 {
-    private IViewModel? current;
+    private IViewModel? _current;
 
     protected WindowViewModel(INavigationService navigationService)
     {
@@ -18,8 +20,8 @@ public abstract class WindowViewModel : ManagedObject, IWindowViewModel
 
     public IViewModel? Current
     {
-        get => current;
-        private set => SetProperty(ref current, value);
+        get => _current;
+        private set => SetProperty(ref _current, value);
     }
 
     public override void OnCreated()

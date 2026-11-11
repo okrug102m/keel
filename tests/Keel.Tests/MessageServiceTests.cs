@@ -9,11 +9,11 @@ public class MessageServiceTests
 {
     private sealed class Subscriber
     {
-        private readonly MessageService? messenger;
+        private readonly MessageService? _messenger;
 
         public Subscriber(MessageService? messenger = null)
         {
-            this.messenger = messenger;
+            _messenger = messenger;
         }
 
         public List<int> Received { get; } = new List<int>();
@@ -27,13 +27,13 @@ public class MessageServiceTests
         public void Count(int value) => Reached++;
 
         [SuppressMessage("Performance", "CA1822:Mark members as static",
-            Justification = "Подписываемся на метод экземпляра, как и на остальные обработчики в этом тесте")]
+            Justification = "It subscribes an instance method, like every other handler in this test")]
         public void Throw(int value) => throw new InvalidOperationException("boom");
 
         public void HandleAndUnsubscribe(int value)
         {
             Received.Add(value);
-            messenger?.Unsubscribe<int>(HandleAndUnsubscribe);
+            _messenger?.Unsubscribe<int>(HandleAndUnsubscribe);
         }
     }
 

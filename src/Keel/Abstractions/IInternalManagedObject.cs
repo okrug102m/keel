@@ -1,6 +1,8 @@
 namespace Keel.Abstractions;
 
-/// <summary>Object created by the framework: it knows its scope and its lifecycle callbacks.</summary>
+/// <summary>
+/// Object created by the framework: it knows its scope and its lifecycle callbacks.
+/// </summary>
 public interface IInternalManagedObject
 {
     /// <summary>

@@ -4,7 +4,9 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace WpfApp;
 
-/// <summary>Логика взаимодействия для App.xaml</summary>
+/// <summary>
+/// Application root: builds the container, registers the views and shows the main window.
+/// </summary>
 public partial class App
 {
     protected override void OnStartup(StartupEventArgs e)

@@ -13,23 +13,23 @@ namespace Keel.Commands;
 /// </remarks>
 public sealed class AsyncRelayCommand : ICommand
 {
-    private readonly Func<Task> execute;
-    private readonly Func<bool>? canExecute;
-    private bool isExecuting;
+    private readonly Func<Task> _execute;
+    private readonly Func<bool>? _canExecute;
+    private bool _isExecuting;
 
     public AsyncRelayCommand(Func<Task> execute, Func<bool>? canExecute = null)
     {
-        this.execute = execute ?? throw new ArgumentNullException(nameof(execute));
-        this.canExecute = canExecute;
+        _execute = execute ?? throw new ArgumentNullException(nameof(execute));
+        _canExecute = canExecute;
     }
 
     public event EventHandler? CanExecuteChanged;
 
     public event Action<Exception>? ExecutionFailed;
 
-    public bool IsExecuting => isExecuting;
+    public bool IsExecuting => _isExecuting;
 
-    public bool CanExecute(object? parameter) => !isExecuting && (canExecute == null || canExecute());
+    public bool CanExecute(object? parameter) => !_isExecuting && (_canExecute == null || _canExecute());
 
     public async void Execute(object? parameter)
     {
@@ -38,12 +38,12 @@ public sealed class AsyncRelayCommand : ICommand
             return;
         }
 
-        isExecuting = true;
+        _isExecuting = true;
         RaiseCanExecuteChanged();
 
         try
         {
-            await execute();
+            await _execute();
         }
         catch (Exception exception)
         {
@@ -51,7 +51,7 @@ public sealed class AsyncRelayCommand : ICommand
         }
         finally
         {
-            isExecuting = false;
+            _isExecuting = false;
             RaiseCanExecuteChanged();
         }
     }

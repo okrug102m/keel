@@ -4,7 +4,9 @@ using System.ComponentModel;
 
 namespace Keel.Models;
 
-/// <summary>Dictionary that raises collection and property change notifications.</summary>
+/// <summary>
+/// Dictionary that raises collection and property change notifications.
+/// </summary>
 public class ObservableDictionary<TKey, TValue> :
   IDictionary<TKey, TValue>,
   IReadOnlyDictionary<TKey, TValue>,
@@ -12,7 +14,7 @@ public class ObservableDictionary<TKey, TValue> :
   INotifyPropertyChanged
   where TKey : notnull
 {
-    private IDictionary<TKey, TValue> dictionary;
+    private IDictionary<TKey, TValue> _dictionary;
 
     public ObservableDictionary()
       : this(new Dictionary<TKey, TValue>())
@@ -21,50 +23,50 @@ public class ObservableDictionary<TKey, TValue> :
 
     public ObservableDictionary(IDictionary<TKey, TValue> source)
     {
-        dictionary = new Dictionary<TKey, TValue>(source ?? throw new ArgumentNullException(nameof(source)));
+        _dictionary = new Dictionary<TKey, TValue>(source ?? throw new ArgumentNullException(nameof(source)));
     }
 
     public ObservableDictionary(IEqualityComparer<TKey> comparer)
     {
-        dictionary = new Dictionary<TKey, TValue>(comparer);
+        _dictionary = new Dictionary<TKey, TValue>(comparer);
     }
 
     public ObservableDictionary(IDictionary<TKey, TValue> source, IEqualityComparer<TKey> comparer)
     {
-        dictionary = new Dictionary<TKey, TValue>(
+        _dictionary = new Dictionary<TKey, TValue>(
           source ?? throw new ArgumentNullException(nameof(source)),
           comparer);
     }
 
     public ObservableDictionary(int capacity)
     {
-        dictionary = new Dictionary<TKey, TValue>(capacity);
+        _dictionary = new Dictionary<TKey, TValue>(capacity);
     }
 
     public ObservableDictionary(int capacity, IEqualityComparer<TKey> comparer)
     {
-        dictionary = new Dictionary<TKey, TValue>(capacity, comparer);
+        _dictionary = new Dictionary<TKey, TValue>(capacity, comparer);
     }
 
     public event NotifyCollectionChangedEventHandler? CollectionChanged;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    public int Count => dictionary.Count;
+    public int Count => _dictionary.Count;
 
-    public bool IsReadOnly => dictionary.IsReadOnly;
+    public bool IsReadOnly => _dictionary.IsReadOnly;
 
-    public ICollection<TKey> Keys => dictionary.Keys;
+    public ICollection<TKey> Keys => _dictionary.Keys;
 
-    IEnumerable<TKey> IReadOnlyDictionary<TKey, TValue>.Keys => dictionary.Keys;
+    IEnumerable<TKey> IReadOnlyDictionary<TKey, TValue>.Keys => _dictionary.Keys;
 
-    public ICollection<TValue> Values => dictionary.Values;
+    public ICollection<TValue> Values => _dictionary.Values;
 
-    IEnumerable<TValue> IReadOnlyDictionary<TKey, TValue>.Values => dictionary.Values;
+    IEnumerable<TValue> IReadOnlyDictionary<TKey, TValue>.Values => _dictionary.Values;
 
     public TValue this[TKey key]
     {
-        get => dictionary[key];
+        get => _dictionary[key];
         set => Insert(key, value, add: false);
     }
 
@@ -87,15 +89,15 @@ public class ObservableDictionary<TKey, TValue> :
             return;
         }
 
-        if (dictionary.Count == 0)
+        if (_dictionary.Count == 0)
         {
-            dictionary = new Dictionary<TKey, TValue>(items);
+            _dictionary = new Dictionary<TKey, TValue>(items);
         }
         else
         {
             foreach (var key in items.Keys)
             {
-                if (dictionary.ContainsKey(key))
+                if (_dictionary.ContainsKey(key))
                 {
                     throw new ArgumentException($"An item with the key '{key}' has already been added.", nameof(items));
                 }
@@ -103,7 +105,7 @@ public class ObservableDictionary<TKey, TValue> :
 
             foreach (var item in items)
             {
-                dictionary.Add(item);
+                _dictionary.Add(item);
             }
         }
 
@@ -114,7 +116,7 @@ public class ObservableDictionary<TKey, TValue> :
     {
         ArgumentNullException.ThrowIfNull(key);
 
-        if (!dictionary.Remove(key))
+        if (!_dictionary.Remove(key))
         {
             return false;
         }
@@ -125,7 +127,7 @@ public class ObservableDictionary<TKey, TValue> :
 
     public bool Remove(KeyValuePair<TKey, TValue> item)
     {
-        if (!dictionary.TryGetValue(item.Key, out var value) || !Equals(value, item.Value))
+        if (!_dictionary.TryGetValue(item.Key, out var value) || !Equals(value, item.Value))
         {
             return false;
         }
@@ -135,38 +137,38 @@ public class ObservableDictionary<TKey, TValue> :
 
     public bool ContainsKey(TKey key)
     {
-        return dictionary.ContainsKey(key);
+        return _dictionary.ContainsKey(key);
     }
 
     public bool Contains(KeyValuePair<TKey, TValue> item)
     {
-        return dictionary.Contains(item);
+        return _dictionary.Contains(item);
     }
 
     public bool TryGetValue(TKey key, out TValue value)
     {
-        return dictionary.TryGetValue(key, out value!);
+        return _dictionary.TryGetValue(key, out value!);
     }
 
     public void CopyTo(KeyValuePair<TKey, TValue>[] array, int arrayIndex)
     {
-        dictionary.CopyTo(array, arrayIndex);
+        _dictionary.CopyTo(array, arrayIndex);
     }
 
     public void Clear()
     {
-        if (dictionary.Count == 0)
+        if (_dictionary.Count == 0)
         {
             return;
         }
 
-        dictionary.Clear();
+        _dictionary.Clear();
         OnCollectionChanged();
     }
 
     public IEnumerator<KeyValuePair<TKey, TValue>> GetEnumerator()
     {
-        return dictionary.GetEnumerator();
+        return _dictionary.GetEnumerator();
     }
 
     IEnumerator IEnumerable.GetEnumerator()
@@ -178,7 +180,7 @@ public class ObservableDictionary<TKey, TValue> :
     {
         ArgumentNullException.ThrowIfNull(key);
 
-        if (dictionary.TryGetValue(key, out var current))
+        if (_dictionary.TryGetValue(key, out var current))
         {
             if (add)
             {
@@ -190,7 +192,7 @@ public class ObservableDictionary<TKey, TValue> :
                 return;
             }
 
-            dictionary[key] = value;
+            _dictionary[key] = value;
             OnCollectionChanged(
               new NotifyCollectionChangedEventArgs(
                 NotifyCollectionChangedAction.Replace,
@@ -200,7 +202,7 @@ public class ObservableDictionary<TKey, TValue> :
         }
         else
         {
-            dictionary[key] = value;
+            _dictionary[key] = value;
             OnCollectionChanged(
               new NotifyCollectionChangedEventArgs(
                 NotifyCollectionChangedAction.Add,

@@ -9,9 +9,9 @@ namespace Keel.Models;
 /// </summary>
 public abstract class ManagedObject : BindableBase, IInternalManagedObject, IServiceProviderHost
 {
-    private IServiceProvider services = EmptyServiceProvider.Instance;
+    private IServiceProvider _services = EmptyServiceProvider.Instance;
 
-    public IServiceProvider Services => services;
+    public IServiceProvider Services => _services;
 
     public virtual void OnCreated()
     {
@@ -24,6 +24,6 @@ public abstract class ManagedObject : BindableBase, IInternalManagedObject, ISer
     void IServiceProviderHost.AttachServices(IServiceProvider provider)
     {
         ArgumentNullException.ThrowIfNull(provider);
-        services = provider;
+        _services = provider;
     }
 }

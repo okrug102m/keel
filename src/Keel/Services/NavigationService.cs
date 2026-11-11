@@ -9,25 +9,25 @@ namespace Keel.Services;
 /// </summary>
 public class NavigationService : INavigationService, IDisposable
 {
-    private readonly IServiceScopeFactory scopeFactory;
-    private readonly Stack<NavigationElement> stack = new Stack<NavigationElement>(20);
+    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly Stack<NavigationElement> _stack = new(20);
 
     public NavigationService(IServiceScopeFactory scopeFactory)
     {
-        this.scopeFactory = scopeFactory ?? throw new ArgumentNullException(nameof(scopeFactory));
+        _scopeFactory = scopeFactory ?? throw new ArgumentNullException(nameof(scopeFactory));
     }
 
     public event Action<IViewModel>? Navigated;
 
-    public bool CanGoBack => stack.Count > 1;
+    public bool CanGoBack => _stack.Count > 1;
 
-    private NavigationElement? Current => stack.Count == 0 ? null : stack.Peek();
+    private NavigationElement? Current => _stack.Count == 0 ? null : _stack.Peek();
 
     public void NavigateTo<T>(bool saveHistory = false) where T : IViewModel
     {
         if (!saveHistory)
         {
-            while (stack.Count > 0)
+            while (_stack.Count > 0)
             {
                 ReleaseCurrentElement();
             }
@@ -35,8 +35,8 @@ public class NavigationService : INavigationService, IDisposable
 
         Current?.Pause();
 
-        var element = NavigationElement.Create<T>(scopeFactory.CreateScope());
-        stack.Push(element);
+        var element = NavigationElement.Create<T>(_scopeFactory.CreateScope());
+        _stack.Push(element);
         element.ViewModel.OnCreated();
         Navigated?.Invoke(element.ViewModel);
     }
@@ -55,14 +55,16 @@ public class NavigationService : INavigationService, IDisposable
         Navigated?.Invoke(element.ViewModel);
     }
 
-    /// <summary>Destroys every screen on the stack. Called when the application shuts down.</summary>
+    /// <summary>
+    /// Destroys every screen on the stack. Called when the application shuts down.
+    /// </summary>
     public void Dispose()
     {
         GC.SuppressFinalize(this);
 
-        while (stack.Count > 0)
+        while (_stack.Count > 0)
         {
-            var element = stack.Pop();
+            var element = _stack.Pop();
             element.Pause();
             element.ViewModel.OnDestroy();
             element.Scope.Dispose();
@@ -71,7 +73,7 @@ public class NavigationService : INavigationService, IDisposable
 
     private void ReleaseCurrentElement()
     {
-        var element = stack.Pop();
+        var element = _stack.Pop();
         element.Pause();
         element.ViewModel.OnDestroy();
         element.Scope.Dispose();
@@ -79,7 +81,7 @@ public class NavigationService : INavigationService, IDisposable
 
     private sealed class NavigationElement
     {
-        private bool paused;
+        private bool _paused;
 
         private NavigationElement(IServiceScope scope, IViewModel viewModel)
         {
@@ -113,18 +115,18 @@ public class NavigationService : INavigationService, IDisposable
 
         public void Pause()
         {
-            if (paused)
+            if (_paused)
             {
                 return;
             }
 
-            paused = true;
+            _paused = true;
             ViewModel.OnPause();
         }
 
         public void Resume()
         {
-            paused = false;
+            _paused = false;
             ViewModel.OnResume();
         }
     }

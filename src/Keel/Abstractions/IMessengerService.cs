@@ -1,6 +1,8 @@
 namespace Keel.Abstractions;
 
-/// <summary>In-process publish/subscribe channel.</summary>
+/// <summary>
+/// In-process publish/subscribe channel.
+/// </summary>
 public interface IMessengerService : IDisposable
 {
     /// <summary>

@@ -167,11 +167,11 @@ public class AvaloniaIntegrationTests
             var screen = GetCurrent()!;
             var fragments = screen.Services.GetRequiredService<IFragmentService>();
 
-            var left = fragments.CreateFragment<TitledFragment>("Left", "слева");
-            var right = fragments.CreateFragment<TitledFragment>("Right", "справа");
+            var left = fragments.CreateFragment<TitledFragment>("Left", "left");
+            var right = fragments.CreateFragment<TitledFragment>("Right", "right");
 
             Assert.NotSame(left, right);
-            Assert.Equal("слева", fragments.Require<TitledFragment>("Left").Title);
+            Assert.Equal("left", fragments.Require<TitledFragment>("Left").Title);
 
             var leftContent = new KeyContent { Key = "Left" };
             var rightContent = new KeyContent { Key = "Right" };
@@ -223,11 +223,11 @@ public class AvaloniaIntegrationTests
             Dispatcher.UIThread.RunJobs();
             Assert.Null(content.Content);
 
-            var first = fragments.CreateFragment<TitledFragment>("Late", "первый");
+            var first = fragments.CreateFragment<TitledFragment>("Late", "first");
             Dispatcher.UIThread.RunJobs();
             Assert.Same(first, content.Content);
 
-            var second = fragments.CreateFragment<TitledFragment>("Late", "второй");
+            var second = fragments.CreateFragment<TitledFragment>("Late", "second");
             Dispatcher.UIThread.RunJobs();
             Assert.Same(second, content.Content);
 

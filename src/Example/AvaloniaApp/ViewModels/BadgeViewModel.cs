@@ -4,7 +4,9 @@ using Keel.Models;
 
 namespace AvaloniaApp.ViewModels;
 
-/// <summary>Demo of a keyed slot: two instances of one type with different data on one screen.</summary>
+/// <summary>
+/// Demo of a keyed slot: two instances of one type with different data on one screen.
+/// </summary>
 [View(typeof(BadgeView))]
 public class BadgeViewModel : Fragment
 {

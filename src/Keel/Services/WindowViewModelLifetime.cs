@@ -4,36 +4,36 @@ namespace Keel.Services;
 
 /// <summary>
 /// Tracks the window view models created by the container: calls <c>OnCreated</c> right after
-/// construction and <c>OnDestroy</c> when the provider is disposed. Without it a window view model
+/// construction and <c>OnDestroy</c> when the provider is _disposed. Without it a window view model
 /// would never run its startup logic.
 /// </summary>
 public sealed class WindowViewModelLifetime : IDisposable
 {
-    private readonly List<IWindowViewModel> viewModels = new List<IWindowViewModel>();
-    private bool disposed;
+    private readonly List<IWindowViewModel> _viewModels = new List<IWindowViewModel>();
+    private bool _disposed;
 
     internal void Track(IWindowViewModel viewModel)
     {
-        ObjectDisposedException.ThrowIf(disposed, this);
+        ObjectDisposedException.ThrowIf(_disposed, this);
 
-        viewModels.Add(viewModel);
+        _viewModels.Add(viewModel);
     }
 
     public void Dispose()
     {
         GC.SuppressFinalize(this);
 
-        if (disposed)
+        if (_disposed)
         {
             return;
         }
 
-        disposed = true;
-        for (var index = viewModels.Count - 1; index >= 0; index--)
+        _disposed = true;
+        for (var index = _viewModels.Count - 1; index >= 0; index--)
         {
-            viewModels[index].OnDestroy();
+            _viewModels[index].OnDestroy();
         }
 
-        viewModels.Clear();
+        _viewModels.Clear();
     }
 }

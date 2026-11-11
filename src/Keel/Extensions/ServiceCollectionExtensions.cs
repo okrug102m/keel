@@ -42,8 +42,8 @@ public static class ServiceCollectionExtensions
             }
             else if (typeof(IFragment).IsAssignableFrom(type))
             {
-                // Через фабрику: у фрагмента бывают аргументы конструктора (CreateFragment с данными),
-                // а ValidateOnBuild не должен падать на типах, которые DI сам не построит.
+                // Through a factory: a fragment may take constructor arguments (CreateFragment with data),
+                // and ValidateOnBuild must not fail on types the container cannot build by itself.
                 services.TryAddTransient(type, provider => ActivatorUtilities.CreateInstance(provider, type));
             }
         }

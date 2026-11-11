@@ -169,7 +169,9 @@ public sealed class RelayCommandGenerator : IIncrementalGenerator
         }
     }
 
-    /// <summary>Everything the emitter needs, or a diagnostic when the method is not supported.</summary>
+    /// <summary>
+    /// Everything the emitter needs, or a diagnostic when the method is not supported.
+    /// </summary>
     internal sealed record CommandModel(
         string? Namespace,
         ImmutableArray<string> Headers,

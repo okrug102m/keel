@@ -3,7 +3,9 @@ using System.Runtime.CompilerServices;
 
 namespace Keel.Models;
 
-/// <summary>Minimal <see cref="INotifyPropertyChanged"/> implementation.</summary>
+/// <summary>
+/// Minimal <see cref="INotifyPropertyChanged"/> implementation.
+/// </summary>
 public abstract class BindableBase : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;

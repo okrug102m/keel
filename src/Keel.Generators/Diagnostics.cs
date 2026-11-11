@@ -2,7 +2,9 @@ using Microsoft.CodeAnalysis;
 
 namespace Keel.Generators;
 
-/// <summary>Diagnostics the generators report instead of emitting code that cannot compile.</summary>
+/// <summary>
+/// Diagnostics the generators report instead of emitting code that cannot compile.
+/// </summary>
 internal static class Diagnostics
 {
     public static readonly DiagnosticDescriptor TypeMustBePartial = new(
