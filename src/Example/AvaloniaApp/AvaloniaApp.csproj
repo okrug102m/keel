@@ -17,6 +17,8 @@
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false" />
     <ProjectReference Include="../../Keel.Avalonia/Keel.Avalonia.csproj" />
+    <!-- Keel.Avalonia embeds the core in its package, so the core is not a transitive reference. -->
+    <ProjectReference Include="../../Keel/Keel.csproj" />
     <ProjectReference Include="../../Keel.Avalonia.Generators/Keel.Avalonia.Generators.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false" />

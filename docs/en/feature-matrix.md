@@ -1,6 +1,6 @@
 # Feature matrix
 
-[English](feature-matrix.md) · [Русский](../ru/feature-matrix.md)
+**English** · [Русский](../ru/feature-matrix.md)
 
 Legend: ✅ available and demonstrated by the samples; ➖ not applicable to the platform.
 
@@ -25,7 +25,7 @@ Legend: ✅ available and demonstrated by the samples; ➖ not applicable to the
 | `Debouncer` | ✅ | gallery `Query` | [Core](core.md) |
 | `Throttler` | ✅ | gallery `RefreshCommand` | [Core](core.md) |
 | `DisposableBag` | ✅ | gallery subscriptions | [Core](core.md) |
-| `IUiDispatcher` | ✅ | platform registration; `Keel.Testing` | [Testing](testing-packaging.md) |
+| `IUiDispatcher` | ✅ | platform registration; `Keel.Testing` in the repository | [Testing](testing-packaging.md) |
 | Navigation stack, `saveHistory`, `Back` | ✅ | title → gallery → back | [Navigation](navigation-fragments.md) |
 | Navigation parameter and result | ✅ | title ↔ gallery | [Navigation](navigation-fragments.md) |
 | Async lifecycle hooks and `LifetimeToken` | ✅ | gallery `SaveAsync` | [Navigation](navigation-fragments.md) |
@@ -67,9 +67,10 @@ Legend: ✅ available and demonstrated by the samples; ➖ not applicable to the
 
 | Feature | Status | Docs |
 |---|---|---|
-| `Keel.Testing` recording dispatcher, dialog host, navigation recorder | ✅ | [Testing](testing-packaging.md) |
+| `Keel.Testing` recording dispatcher, dialog host, navigation recorder (repository project, not a package) | ✅ | [Testing](testing-packaging.md) |
 | Core, Avalonia, WPF, parity and generator tests | ✅ | [Testing](testing-packaging.md) |
 | `--smoke` startup for both samples | ✅ | [Testing](testing-packaging.md) |
 | `scripts/pack.sh` and `build/pack.ps1` | ✅ | [Packaging](testing-packaging.md) |
 | NuGet package verification (generators, README, icon, XML docs) | ✅ | [Packaging](testing-packaging.md) |
+| Publishing both packages to the Forgejo NuGet registry on a `v*` tag | ✅ | [Publishing](testing-packaging.md) |
 | Linux and Windows CI workflows | ✅ | [Packaging](testing-packaging.md) |

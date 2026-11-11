@@ -18,6 +18,7 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
     private const string AttributeMetadataName = "Keel.Attributes.ObservableAttribute";
     private const string NotifyPropertyChangedForMetadataName = "Keel.Attributes.NotifyPropertyChangedForAttribute";
     private const string NotifyCanExecuteChangedForMetadataName = "Keel.Attributes.NotifyCanExecuteChangedForAttribute";
+    private const string ValidatableMetadataName = "Keel.Abstractions.IValidatable";
 
     private static readonly SymbolDisplayFormat TypeFormat = SymbolDisplayFormat.FullyQualifiedFormat
         .AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
@@ -139,11 +140,34 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
             PropertyType: propertyType.ToDisplayString(TypeFormat),
             FieldName: fieldName,
             DeclaresField: declaresField,
+            Validates: Validates(containingType),
             ChangedFor: changedFor.ToImmutableArray(),
             Commands: commands.ToImmutableArray(),
             Location: location,
             Error: null,
             ErrorArguments: ImmutableArray<string>.Empty);
+    }
+
+    /// <summary>
+    /// A sealed type that does not implement <c>IValidatable</c> can never match the pattern the emitter would
+    /// write, so the setter drops the validation call instead of failing to compile.
+    /// </summary>
+    private static bool Validates(INamedTypeSymbol containingType)
+    {
+        if (!containingType.IsSealed)
+        {
+            return true;
+        }
+
+        foreach (var implemented in containingType.AllInterfaces)
+        {
+            if (implemented.ToDisplayString() == ValidatableMetadataName)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static string FieldNameFor(INamedTypeSymbol type, string propertyName)
@@ -213,11 +237,14 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
             source.Append("            SetProperty(ref ").Append(model.FieldName).AppendLine(", value);");
             source.Append("            On").Append(model.PropertyName).AppendLine("Changed(value);");
             source.AppendLine();
-            source.AppendLine("            if (this is global::Keel.Abstractions.IValidatable validatable)");
-            source.AppendLine("            {");
-            source.Append("                validatable.ValidateProperty(").Append(model.PropertyName)
-                .Append(", nameof(").Append(model.PropertyName).AppendLine("));");
-            source.AppendLine("            }");
+            if (model.Validates)
+            {
+                source.AppendLine("            if (this is global::Keel.Abstractions.IValidatable validatable)");
+                source.AppendLine("            {");
+                source.Append("                validatable.ValidateProperty(").Append(model.PropertyName)
+                    .Append(", nameof(").Append(model.PropertyName).AppendLine("));");
+                source.AppendLine("            }");
+            }
 
             foreach (var changed in model.ChangedFor)
             {
@@ -276,6 +303,7 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
         string PropertyType,
         string FieldName,
         bool DeclaresField,
+        bool Validates,
         ImmutableArray<string> ChangedFor,
         ImmutableArray<string> Commands,
         Location? Location,
@@ -291,6 +319,7 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
                 string.Empty,
                 string.Empty,
                 string.Empty,
+                false,
                 false,
                 ImmutableArray<string>.Empty,
                 ImmutableArray<string>.Empty,

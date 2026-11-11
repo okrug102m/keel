@@ -1,6 +1,6 @@
 # Behaviors, triggers, converters
 
-[English](behaviors-triggers-converters.md) · [Русский](../ru/behaviors-triggers-converters.md)
+**English** · [Русский](../ru/behaviors-triggers-converters.md)
 
 All helpers are attached properties with the same names in `Keel.Wpf` and `Keel.Avalonia`:
 

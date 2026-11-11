@@ -1,6 +1,6 @@
 # Core
 
-[English](core.md) · [Русский](../ru/core.md)
+**English** · [Русский](../ru/core.md)
 
 ## View models and change notification
 

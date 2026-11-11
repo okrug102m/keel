@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds every NuGet package into artifacts/ and verifies the important entries.
+# Builds both self-contained NuGet packages into artifacts/ and verifies the important entries.
 # Usage: ./scripts/pack.sh [Configuration] (default Release)
 set -euo pipefail
 
@@ -11,10 +11,8 @@ rm -rf "$output"
 mkdir -p "$output"
 
 projects=(
-  "src/Keel/Keel.csproj"
   "src/Keel.Wpf/Keel.Wpf.csproj"
   "src/Keel.Avalonia/Keel.Avalonia.csproj"
-  "src/Keel.Testing/Keel.Testing.csproj"
 )
 
 for project in "${projects[@]}"; do
@@ -58,30 +56,23 @@ verify() {
   echo "verified $(basename "$package")"
 }
 
-verify "Keel" \
-  "lib/net10.0/Keel.dll" \
-  "lib/net10.0/Keel.xml" \
-  "analyzers/dotnet/cs/Keel.Generators.dll" \
-  "README.md" \
-  "icon.png"
-
 verify "Keel.Wpf" \
+  "lib/net10.0-windows7.0/Keel.dll" \
+  "lib/net10.0-windows7.0/Keel.xml" \
   "lib/net10.0-windows7.0/Keel.Wpf.dll" \
   "lib/net10.0-windows7.0/Keel.Wpf.xml" \
+  "analyzers/dotnet/cs/Keel.Generators.dll" \
   "analyzers/dotnet/cs/Keel.Wpf.Generators.dll" \
   "README.md" \
   "icon.png"
 
 verify "Keel.Avalonia" \
+  "lib/net10.0/Keel.dll" \
+  "lib/net10.0/Keel.xml" \
   "lib/net10.0/Keel.Avalonia.dll" \
   "lib/net10.0/Keel.Avalonia.xml" \
+  "analyzers/dotnet/cs/Keel.Generators.dll" \
   "analyzers/dotnet/cs/Keel.Avalonia.Generators.dll" \
-  "README.md" \
-  "icon.png"
-
-verify "Keel.Testing" \
-  "lib/net10.0/Keel.Testing.dll" \
-  "lib/net10.0/Keel.Testing.xml" \
   "README.md" \
   "icon.png"
 

@@ -1,5 +1,7 @@
+using System.ComponentModel.DataAnnotations;
 using Keel.Attributes;
 using Keel.Commands;
+using Keel.Models;
 using Keel.ViewModels;
 
 namespace Keel.Tests;
@@ -63,6 +65,29 @@ public class ObservablePropertyGeneratorTests
 
         Assert.IsType<AsyncRelayCommand>(viewModel.RunCommand);
     }
+
+    [Fact]
+    public void SealedType_StillRaisesNotification()
+    {
+        var viewModel = new SealedViewModel();
+        var raised = new List<string?>();
+        viewModel.PropertyChanged += (_, args) => raised.Add(args.PropertyName);
+
+        viewModel.Count = 3;
+
+        Assert.Equal(3, viewModel.Count);
+        Assert.Equal([nameof(SealedViewModel.Count)], raised);
+    }
+
+    [Fact]
+    public void SealedValidatableType_StillReportsViolations()
+    {
+        var model = new SealedValidatableViewModel();
+
+        model.Amount = 50;
+
+        Assert.True(model.HasErrors);
+    }
 }
 
 public partial class GeneratedViewModel : ViewModel
@@ -89,4 +114,19 @@ public partial class GeneratedViewModel : ViewModel
         Calls++;
         return Task.CompletedTask;
     }
+}
+
+// A sealed type can never match the IValidatable pattern, so the generator must not write it.
+public sealed partial class SealedViewModel : ViewModel
+{
+    [Observable]
+    public partial int Count { get; set; }
+}
+
+// A sealed type that does implement IValidatable keeps the validation call.
+public sealed partial class SealedValidatableViewModel : ValidatableBase
+{
+    [Observable]
+    [Range(1, 10)]
+    public partial int Amount { get; set; }
 }

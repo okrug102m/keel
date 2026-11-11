@@ -16,7 +16,7 @@ scope своего экрана, канал глобальных событий,
 | [События, диалоги, окна](messaging-dialogs-windows.md) | Глобальные события, request/response, диалоги, окна |
 | [Platforms](platforms.md) | Точки входа WPF/Avalonia, связывание View и ViewModel, различия |
 | [Behaviors, триггеры, конвертеры](behaviors-triggers-converters.md) | Все XAML-помощники и различия платформ |
-| [Тесты и упаковка](testing-packaging.md) | `Keel.Testing`, тестовые проекты, NuGet, CI |
+| [Тесты и упаковка](testing-packaging.md) | Тестовые двойники, тестовые проекты, NuGet и публикация, CI |
 | [Матрица фич](feature-matrix.md) | Все фичи, статус и где показаны |
 
 ## Примеры

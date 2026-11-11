@@ -13,6 +13,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Keel.Avalonia/Keel.Avalonia.csproj" />
+    <!-- Keel.Avalonia embeds the core in its package, so the core is not a transitive reference. -->
+    <ProjectReference Include="../../src/Keel/Keel.csproj" />
     <ProjectReference Include="../../src/Keel.Avalonia.Generators/Keel.Avalonia.Generators.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false" />

@@ -1,6 +1,6 @@
 # Keel documentation
 
-[English](index.md) · [Русский](../ru/index.md)
+**English** · [Русский](../ru/index.md)
 
 Keel is a small MVVM framework for WPF and Avalonia: screens with a navigation stack, fragments cached in
 the scope of their screen, a global event channel, change notification and commands. The API is the same
@@ -16,7 +16,7 @@ in both platform packages; only the entry point and the property-generator attri
 | [Messaging, dialogs, windows](messaging-dialogs-windows.md) | Global events, request/response, dialogs, windows |
 | [Platforms](platforms.md) | WPF and Avalonia entry points, view model ↔ view binding, differences |
 | [Behaviors, triggers, converters](behaviors-triggers-converters.md) | Every XAML helper, with the platform differences |
-| [Testing and packaging](testing-packaging.md) | `Keel.Testing`, test projects, NuGet packing, CI |
+| [Testing and packaging](testing-packaging.md) | Test doubles, test projects, NuGet packing and publishing, CI |
 | [Feature matrix](feature-matrix.md) | Every feature, its status and where it is demonstrated |
 
 ## Samples

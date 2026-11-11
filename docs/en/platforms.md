@@ -1,6 +1,6 @@
 # Platforms
 
-[English](platforms.md) · [Русский](../ru/platforms.md)
+**English** · [Русский](../ru/platforms.md)
 
 `Keel.Wpf` and `Keel.Avalonia` expose the same types under the same namespaces, so the same C# and XAML
 works in either. The differences are the entry point, the property-generator attributes and a few input

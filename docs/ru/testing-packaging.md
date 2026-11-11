@@ -4,7 +4,8 @@
 
 ## Тесты
 
-`Keel.Testing` даёт тесту модели три шва без оконной системы:
+`Keel.Testing` — тестовый проект в этом репозитории, а не пакет — даёт тесту модели три шва без оконной
+системы:
 
 | Тип | Назначение |
 |---|---|
@@ -41,31 +42,43 @@ dotnet src/Example/AvaloniaApp/bin/Release/net10.0/AvaloniaApp.dll --smoke
 
 ## Упаковка
 
-Версия у всех пакетов одна, в `build/Version.props`. Собрать пакеты одной командой:
+Версия у обоих пакетов одна, в `build/Version.props`. Собрать пакеты одной командой:
 
 ```bash
 ./scripts/pack.sh          # Linux, macOS, Git Bash
 pwsh ./build/pack.ps1      # Windows PowerShell 7; для 5.1: powershell -NoProfile -File ./build/pack.ps1
 ```
 
-Оба скрипта запускают `dotnet pack -c Release -o artifacts` для `Keel`, `Keel.Wpf`, `Keel.Avalonia` и
-`Keel.Testing`, а затем проверяют содержимое пакетов.
+Оба скрипта запускают `dotnet pack -c Release -o artifacts` для `Keel.Wpf` и `Keel.Avalonia`, а затем
+проверяют содержимое пакетов. `Keel`, `Keel.Testing` и проекты генераторов не упаковываются.
 
 В каждом пакете:
 
-* `lib/<tfm>/<assembly>.dll` и XML-документация;
+* `lib/<tfm>/Keel.dll` и его XML-документация — ядро, отдельного пакета с ним нет;
+* `lib/<tfm>/Keel.Wpf.dll` или `Keel.Avalonia.dll` и XML-документация;
 * `README.md` и `icon.png`;
-* `analyzers/dotnet/cs` с нужным генератором:
-  `Keel.Generators.dll` в `Keel`, `Keel.Wpf.Generators.dll` в `Keel.Wpf`,
-  `Keel.Avalonia.Generators.dll` в `Keel.Avalonia`.
+* `analyzers/dotnet/cs` с обоими генераторами: `Keel.Generators.dll` (`[Observable]`,
+  `[RelayCommand]`) и `Keel.Wpf.Generators.dll` или `Keel.Avalonia.Generators.dll`.
 
-`Keel.Generators`, `Keel.Wpf.Generators` и `Keel.Avalonia.Generators` отдельно не публикуются: это
-детали реализации пакета, который их использует.
+Зависимости пакета — `Microsoft.Extensions.DependencyInjection` (у `Keel.Avalonia` ещё `Avalonia`);
+потребителю больше ничего не нужно.
+
+## Публикация
+
+`scripts/publish.sh` отправляет `artifacts/*.nupkg` в NuGet-реестр Forgejo владельца репозитория:
+
+```bash
+FORGEJO_URL=http://host:3000 NUGET_TOKEN=<токен с write:package> ./scripts/publish.sh
+```
+
+`--skip-duplicate` делает повторный запуск безопасным. Workflow `build` делает то же самое на теге `v*`,
+используя секрет репозитория `NUGET_TOKEN`.
 
 ## CI
 
 * `.forgejo/workflows/build.yml` и `.github/workflows/build.yml` — restore, `dotnet format
-  --verify-no-changes`, сборка, тесты ядра и headless Avalonia, упаковка и выгрузка артефактов.
+  --verify-no-changes`, сборка, тесты ядра и headless Avalonia, упаковка, выгрузка артефактов и на теге `v*`
+  публикация пакетов в NuGet-реестр Forgejo.
 * `.forgejo/workflows/windows.yml` и `.github/workflows/windows.yml` — сборка и WPF-тесты на
   `windows-latest`.
 

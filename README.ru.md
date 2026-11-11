@@ -9,7 +9,7 @@ Keel — небольшой MVVM-фреймворк для WPF и Avalonia: эк
 событий, уведомления об изменениях и команды. Он нужен приложениям, где экранов и переиспользуемых
 частей много, а тащить Prism или ReactiveUI — больше фреймворка, чем нужно для задачи.
 
-Единственная зависимость пакета — `Microsoft.Extensions.DependencyInjection.Abstractions`, и ничего не
+Набор зависимостей у каждого пакета — только `Microsoft.Extensions.DependencyInjection`, и ничего не
 работает за спиной: ни мониторинга, ни таймеров, ни рефлексии по геттерам. `[Observable]` и
 `[RelayCommand]` реализованы генератором исходников, который едет внутри пакета и работает на
 компиляции: включать при старте нечего, в рантайме платить не за что.
@@ -79,39 +79,57 @@ public partial class HomeViewModel : ViewModel
 
 ## Пакеты
 
-| Сборка | Целевая платформа | Что внутри |
+Пакета два. Отдельного пакета с ядром нет: сборка `Keel` и её генератор лежат внутри обоих.
+
+| Пакет | Целевая платформа | Что внутри |
 |---|---|---|
-| `Keel` | `net10.0` | абстракции, `BindableBase`, базовые классы моделей, навигация, фрагменты, глобальные события, команды и генератор `[Observable]`/`[RelayCommand]`; зависимости от UI нет |
-| `Keel.Wpf` | `net10.0-windows` | WPF-приложение `ConfigurableApplication`, связывание View и ViewModel, контролы `TypeContent` и `KeyContent` |
-| `Keel.Avalonia` | `net10.0` | Avalonia-приложение `ConfigurableApplication`, связывание View и ViewModel, контролы `TypeContent` и `KeyContent` |
-| `Keel.Testing` | `net10.0` | тестовые двойники: `RecordingUiDispatcher`, `DelegateDialogHost`, `NavigationRecorder` |
+| `Keel.Wpf` | `net10.0-windows` | всё ядро — абстракции, `BindableBase`, базовые классы моделей, навигация, фрагменты, глобальные события, команды — и генератор `[Observable]`/`[RelayCommand]`, WPF-приложение `ConfigurableApplication`, связывание View и ViewModel, контролы `TypeContent` и `KeyContent`, генератор `[DependencyProperty]`/`[AttachedProperty]` |
+| `Keel.Avalonia` | `net10.0` | то же ядро и тот же генератор, Avalonia-приложение `ConfigurableApplication`, связывание View и ViewModel, `TypeContent` и `KeyContent`, генератор `[StyledProperty]`/`[DirectProperty]`/`[AttachedProperty]` |
+
+Единственная зависимость обоих пакетов — `Microsoft.Extensions.DependencyInjection`. У `Keel.Avalonia`
+дополнительно `Avalonia`, у WPF-пакета — framework reference `Microsoft.WindowsDesktop.App.WPF`.
 
 ### Что откуда берётся
 
-| Что | Откуда | Зачем |
-|---|---|---|
-| `ViewModel`, `Fragment`, `BindableBase`, `ValidatableBase`, команды, навигация, messenger | `Keel` | логика и состояние, без UI |
-| `[Observable]`, `[RelayCommand]` | генератор в `Keel` | свойства и команды на этапе компиляции |
-| `ConfigurableApplication`, `TypeContent`, `KeyContent`, конвертеры, behaviors, триггеры | `Keel.Wpf` / `Keel.Avalonia` | интеграция с платформой |
-| `[DependencyProperty]` / `[StyledProperty]` и остальные | генератор в платформенном пакете | свойства контролов на этапе компиляции |
+Оба генератора кладутся в `analyzers/dotnet/cs`, поэтому одного `PackageReference` хватает на всё.
 
-Экран — это пара: view model с логикой и view с XAML. Связываются они на view model:
+| Что | Внутри пакета | Зачем |
+|---|---|---|
+| `ViewModel`, `Fragment`, `BindableBase`, `ValidatableBase`, команды, навигация, messenger | `lib/*/Keel.dll` | логика и состояние, без UI |
+| `[Observable]`, `[RelayCommand]` | `analyzers/dotnet/cs/Keel.Generators.dll` | свойства и команды на этапе компиляции |
+| `ConfigurableApplication`, `TypeContent`, `KeyContent`, конвертеры, behaviors, триггеры | `lib/*/Keel.Wpf.dll` или `Keel.Avalonia.dll` | интеграция с платформой |
+| `[DependencyProperty]` / `[StyledProperty]` и остальные | `analyzers/dotnet/cs/Keel.Wpf.Generators.dll` или `Keel.Avalonia.Generators.dll` | свойства контролов на этапе компиляции |
+
+### ViewModel и View
+
+Экран — это пара: **view model** с логикой и **view** с XAML. Связь объявляется на view model, и `[View]`
+указывает с неё на view.
 
 ```csharp
+// HomeViewModel.cs — модель называет свою вьюху
 [View(typeof(HomeView))]
-public partial class HomeViewModel : ViewModel
+public sealed partial class HomeViewModel : ViewModel
 {
     [Observable] public partial int Count { get; set; }
 }
 ```
 
 ```csharp
-// HomeView.xaml.cs — сторона XAML этой пары
+// HomeView.xaml.cs — вьюха, обычный контрол из того же приложения
 public sealed partial class HomeView : UserControl { }
 ```
 
-`HomeViewModel` — логика, `HomeView` — XAML в том же приложении, атрибут `[View]` называет пару.
-`UseKeelDataTemplates()` заставляет платформу рисовать `HomeView` везде, где привязан `HomeViewModel`.
+```xml
+<!-- HomeView.xaml — разметка этого контрола -->
+<UserControl x:Class="MyApp.Views.HomeView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation">
+    <TextBlock Text="{Binding Count}" />
+</UserControl>
+```
+
+Пара — это `HomeViewModel` → `HomeView`: атрибут стоит на модели, вьюха остаётся обычным контролом, руками
+ничего не регистрируется. `UseKeelDataTemplates()` превращает каждую такую пару в `DataTemplate`, поэтому
+привязка к `HomeViewModel` в любом месте рисует `HomeView`.
 
 ## WPF
 
@@ -642,10 +660,11 @@ var saved = await navigation.BackAsync(result: "saved");
 
 | Пакет | Что даёт |
 |---|---|
-| `Keel` | view models, фрагменты, навигация, messenger, команды, `[Observable]`, `[RelayCommand]` |
-| `Keel.Wpf` | `ConfigurableApplication`, шаблоны вью, `UiDispatcher`, `DialogHost`, WPF-генератор свойств |
-| `Keel.Avalonia` | то же для Avalonia с генератором свойств Avalonia |
-| `Keel.Testing` | `RecordingUiDispatcher`, `DelegateDialogHost`, `NavigationRecorder` |
+| `Keel.Wpf` | ядро (view models, фрагменты, навигация, messenger, команды, `[Observable]`, `[RelayCommand]`) плюс `ConfigurableApplication`, шаблоны вью, `UiDispatcher`, `DialogHost` и WPF-генератор свойств |
+| `Keel.Avalonia` | то же ядро плюс слой Avalonia и генератор свойств Avalonia |
+
+Тестовые двойники (`RecordingUiDispatcher`, `DelegateDialogHost`, `NavigationRecorder`) лежат в
+`src/Keel.Testing` и подключаются ссылкой на проект: отдельного пакета для них нет.
 
 Валидация работает через data annotations, отдельный пакет не нужен:
 
@@ -711,7 +730,7 @@ dotnet src/Example/AvaloniaApp/bin/Release/net10.0/AvaloniaApp.dll --smoke
 
 ## Релиз
 
-У всех четырёх пакетов одна версия, она лежит в `build/Version.props`:
+У обоих пакетов одна версия, она лежит в `build/Version.props`:
 
 ```bash
 scripts/bump.sh patch           # 1.0.0 → 1.0.1, коммит и тег v1.0.1
@@ -721,12 +740,11 @@ scripts/bump.sh 1.2.0 --push    # версия явно, коммит, тег и
 pwsh ./build/pack.ps1           # Windows PowerShell 7; для 5.1: powershell -NoProfile -File ./build/pack.ps1
 ```
 
-Скрипты упаковки собирают `Keel`, `Keel.Wpf`, `Keel.Avalonia` и `Keel.Testing` в `artifacts/` и проверяют
-содержимое пакетов.
+Скрипты упаковки собирают `Keel.Wpf` и `Keel.Avalonia` в `artifacts/` и проверяют содержимое обоих
+пакетов: сборку ядра, оба генератора, XML-доки, README и иконку.
 
-Каждый пакет несёт свои XML-доки, этот README, иконку и генератор, который к нему относится, в
-`analyzers/dotnet/cs`: `Keel.Generators.dll` в `Keel`, `Keel.Wpf.Generators.dll` в `Keel.Wpf` и
-`Keel.Avalonia.Generators.dll` в `Keel.Avalonia`.
+Пуш тега `v*` публикует пакеты в NuGet-реестр Forgejo через `scripts/publish.sh`; локальный запуск того же
+скрипта делает то же самое, а `--skip-duplicate` делает повторный прогон безопасным.
 
 ## Лицензия
 
@@ -734,8 +752,7 @@ MIT — см. [LICENSE](LICENSE).
 
 ## Платформенные пакеты
 
-`Keel.Avalonia` и `Keel.Wpf` — базовый слой платформы: оба ссылаются на ядро и добавляют только то, чему нужно
-окно.
+`Keel.Avalonia` и `Keel.Wpf` — единственные пакеты: каждый содержит ядро и добавляет то, чему нужно окно.
 
 | Область | Что есть |
 |---------|----------|

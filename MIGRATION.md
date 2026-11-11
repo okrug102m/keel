@@ -8,11 +8,11 @@ they carry meaning. There is no second base class, no separate command namespace
 
 | CommunityToolkit.Mvvm | Keel |
 |---|---|
-| `CommunityToolkit.Mvvm` | `Keel` + `Keel.Wpf` or `Keel.Avalonia` |
+| `CommunityToolkit.Mvvm` | `Keel.Wpf` or `Keel.Avalonia` — one package, the core is inside |
 | `ObservableObject` | `Keel.Models.BindableBase` (adds `INotifyPropertyChanging`) |
 | `ObservableValidator` | `Keel.Models.ValidatableBase` |
 
-The generator ships inside `Keel`, so there is no separate package to add.
+Both generators ship inside the platform package, so there is no separate package to add.
 
 ## Observable members
 

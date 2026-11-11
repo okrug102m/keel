@@ -1,6 +1,6 @@
 # Messaging, dialogs, windows
 
-[English](messaging-dialogs-windows.md) · [Русский](../ru/messaging-dialogs-windows.md)
+**English** · [Русский](../ru/messaging-dialogs-windows.md)
 
 ## Global event channel
 

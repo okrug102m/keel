@@ -25,7 +25,7 @@
 | `Debouncer` | ✅ | галерея `Query` | [Ядро](core.md) |
 | `Throttler` | ✅ | галерея `RefreshCommand` | [Ядро](core.md) |
 | `DisposableBag` | ✅ | подписки галереи | [Ядро](core.md) |
-| `IUiDispatcher` | ✅ | регистрация платформы; `Keel.Testing` | [Тесты](testing-packaging.md) |
+| `IUiDispatcher` | ✅ | регистрация платформы; `Keel.Testing` в репозитории | [Тесты](testing-packaging.md) |
 | Стек навигации, `saveHistory`, `Back` | ✅ | title → галерея → back | [Навигация](navigation-fragments.md) |
 | Параметр и результат навигации | ✅ | title ↔ галерея | [Навигация](navigation-fragments.md) |
 | Async-lifecycle и `LifetimeToken` | ✅ | галерея `SaveAsync` | [Навигация](navigation-fragments.md) |
@@ -67,9 +67,10 @@
 
 | Фича | Статус | Доки |
 |---|---|---|
-| `Keel.Testing`: dispatcher, dialog host, navigation recorder | ✅ | [Тесты](testing-packaging.md) |
+| `Keel.Testing`: dispatcher, dialog host, navigation recorder (проект репозитория, не пакет) | ✅ | [Тесты](testing-packaging.md) |
 | Тесты ядра, Avalonia, WPF, паритета и генераторов | ✅ | [Тесты](testing-packaging.md) |
 | `--smoke` у обоих примеров | ✅ | [Тесты](testing-packaging.md) |
 | `scripts/pack.sh` и `build/pack.ps1` | ✅ | [Упаковка](testing-packaging.md) |
 | Проверка содержимого NuGet (генераторы, README, иконка, XML-доки) | ✅ | [Упаковка](testing-packaging.md) |
+| Публикация обоих пакетов в NuGet-реестр Forgejo по тегу `v*` | ✅ | [Публикация](testing-packaging.md) |
 | CI на Linux и Windows | ✅ | [Упаковка](testing-packaging.md) |

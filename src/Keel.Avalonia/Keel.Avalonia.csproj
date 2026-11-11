@@ -4,23 +4,37 @@
     <RootNamespace>Keel</RootNamespace>
     <AssemblyName>Keel.Avalonia</AssemblyName>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <Description>Avalonia integration for Keel: ConfigurableApplication with a Microsoft.Extensions.DependencyInjection composition root, [View] data templates, and the TypeContent and KeyContent controls that render fragments from XAML.</Description>
-    <PackageTags>avalonia;mvvm;navigation;fragments;events</PackageTags>
+    <Description>Self-contained Avalonia package: the Keel core assembly, [Observable]/[RelayCommand], ConfigurableApplication, view model-view binding, the TypeContent and KeyContent controls, converters, behaviors, triggers and the [StyledProperty]/[DirectProperty]/[AttachedProperty] generator. The only package dependencies are Avalonia and Microsoft.Extensions.DependencyInjection.</Description>
+    <PackageTags>avalonia;mvvm;navigation;fragments;events;source-generator</PackageTags>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="12.1.6" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.14" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../Keel/Keel.csproj" />
-    <!-- The property generator ships inside the package: [StyledProperty] and friends work for a consumer
-         that references nothing besides Keel.Avalonia. -->
+    <!-- The core is compiled against but embedded into this package: there is no Keel package to depend on. -->
+    <ProjectReference Include="../Keel/Keel.csproj" PrivateAssets="all" />
     <ProjectReference Include="../Keel.Avalonia.Generators/Keel.Avalonia.Generators.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <!-- Both generators and the core assembly travel inside this package. -->
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)../Keel.Generators/bin/$(Configuration)/netstandard2.0/Keel.Generators.dll"
+          Pack="true"
+          PackagePath="analyzers/dotnet/cs"
+          Visible="false" />
     <None Include="$(MSBuildThisFileDirectory)../Keel.Avalonia.Generators/bin/$(Configuration)/netstandard2.0/Keel.Avalonia.Generators.dll"
           Pack="true"
           PackagePath="analyzers/dotnet/cs"
+          Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)../Keel/bin/$(Configuration)/net10.0/Keel.dll"
+          Pack="true"
+          PackagePath="lib/net10.0"
+          Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)../Keel/bin/$(Configuration)/net10.0/Keel.xml"
+          Pack="true"
+          PackagePath="lib/net10.0"
           Visible="false" />
   </ItemGroup>
   <!-- Converters that carry no platform types: one source, compiled into both platform packages. -->

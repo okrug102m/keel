@@ -1,6 +1,6 @@
 # Navigation and fragments
 
-[English](navigation-fragments.md) · [Русский](../ru/navigation-fragments.md)
+**English** · [Русский](../ru/navigation-fragments.md)
 
 ## Navigation stack
 

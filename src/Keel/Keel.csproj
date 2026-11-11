@@ -5,20 +5,15 @@
     <AssemblyName>Keel</AssemblyName>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
-    <Description>MVVM primitives for WPF and Avalonia: screens with a navigation stack, fragments cached in the scope of their screen, a global event channel and ICommand implementations. [Observable] and [RelayCommand] come from a source generator bundled into the package. The only dependency is Microsoft.Extensions.DependencyInjection.Abstractions; no UI dependency.</Description>
-    <PackageTags>mvvm;wpf;avalonia;navigation;fragments;events;source-generator</PackageTags>
+    <Description>MVVM primitives for WPF and Avalonia. The assembly and its [Observable]/[RelayCommand] generator are embedded into the Keel.Wpf and Keel.Avalonia packages; this project is not published on its own.</Description>
     <IsAotCompatible>true</IsAotCompatible>
+    <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Генератор едет внутри пакета Keel: consumers получают [Observable] и [RelayCommand]
-         без отдельного пакета. -->
+    <!-- The generator is built here and embedded into both platform packages. -->
     <ProjectReference Include="../Keel.Generators/Keel.Generators.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false" />
-    <None Include="$(MSBuildThisFileDirectory)../Keel.Generators/bin/$(Configuration)/netstandard2.0/Keel.Generators.dll"
-          Pack="true"
-          PackagePath="analyzers/dotnet/cs"
-          Visible="false" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.14" />

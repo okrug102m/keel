@@ -1,17 +1,19 @@
 # Getting started
 
-[English](getting-started.md) · [Русский](../ru/getting-started.md)
+**English** · [Русский](../ru/getting-started.md)
 
 ## Packages
 
+Two packages, each self-contained:
+
 | Package | Target | Contents |
 |---|---|---|
-| `Keel` | `net10.0` | Abstractions, `BindableBase`, base view models, navigation, fragments, messenger, commands, `[Observable]`/`[RelayCommand]` generator. No UI dependency. |
-| `Keel.Wpf` | `net10.0-windows` | WPF application root, view model ↔ view binding, `TypeContent`/`KeyContent`, converters, behaviors, triggers, `[DependencyProperty]`/`[AttachedProperty]` generator. |
-| `Keel.Avalonia` | `net10.0` | The same layer for Avalonia, with `[StyledProperty]`/`[DirectProperty]`/`[AttachedProperty]`. |
-| `Keel.Testing` | `net10.0` | Test doubles: recording dispatcher, dialog host, navigation recorder. |
+| `Keel.Wpf` | `net10.0-windows` | The core (`Keel.dll`: abstractions, `BindableBase`, base view models, navigation, fragments, messenger, commands) and its `[Observable]`/`[RelayCommand]` generator, the WPF application root, view model ↔ view binding, `TypeContent`/`KeyContent`, converters, behaviors, triggers, and the `[DependencyProperty]`/`[AttachedProperty]` generator. |
+| `Keel.Avalonia` | `net10.0` | The same core and generator, with the Avalonia layer and `[StyledProperty]`/`[DirectProperty]`/`[AttachedProperty]`. |
 
-The generators ship inside `Keel`, `Keel.Wpf` and `Keel.Avalonia`; no extra package is required.
+A project references one package and gets the core, both generators, the platform layer and the XML docs;
+the only package dependency is `Microsoft.Extensions.DependencyInjection` (`Keel.Avalonia` also depends on
+`Avalonia`).
 
 ## WPF application root
 

@@ -4,14 +4,16 @@
 
 ## Пакеты
 
+Пакета два, каждый самодостаточный:
+
 | Пакет | Целевая платформа | Что внутри |
 |---|---|---|
-| `Keel` | `net10.0` | Абстракции, `BindableBase`, базовые модели, навигация, фрагменты, messenger, команды, генератор `[Observable]`/`[RelayCommand]`. Зависимости от UI нет. |
-| `Keel.Wpf` | `net10.0-windows` | WPF-корень приложения, связывание View и ViewModel, `TypeContent`/`KeyContent`, конвертеры, behaviors, триггеры, генератор `[DependencyProperty]`/`[AttachedProperty]`. |
-| `Keel.Avalonia` | `net10.0` | Тот же слой для Avalonia с `[StyledProperty]`/`[DirectProperty]`/`[AttachedProperty]`. |
-| `Keel.Testing` | `net10.0` | Тестовые двойники: записывающий dispatcher, dialog host, navigation recorder. |
+| `Keel.Wpf` | `net10.0-windows` | Ядро (`Keel.dll`: абстракции, `BindableBase`, базовые модели, навигация, фрагменты, messenger, команды) и его генератор `[Observable]`/`[RelayCommand]`, WPF-корень приложения, связывание View и ViewModel, `TypeContent`/`KeyContent`, конвертеры, behaviors, триггеры, генератор `[DependencyProperty]`/`[AttachedProperty]`. |
+| `Keel.Avalonia` | `net10.0` | То же ядро и тот же генератор, слой Avalonia и `[StyledProperty]`/`[DirectProperty]`/`[AttachedProperty]`. |
 
-Генераторы едут внутри `Keel`, `Keel.Wpf` и `Keel.Avalonia`; отдельный пакет не нужен.
+Проект ссылается на один пакет и получает ядро, оба генератора, платформенный слой и XML-доки;
+единственная зависимость пакета — `Microsoft.Extensions.DependencyInjection` (у `Keel.Avalonia` ещё
+`Avalonia`).
 
 ## Корень WPF-приложения
 

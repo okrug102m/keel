@@ -5,20 +5,34 @@
     <RootNamespace>Keel</RootNamespace>
     <AssemblyName>Keel.Wpf</AssemblyName>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <Description>WPF integration for Keel: ConfigurableApplication with a Microsoft.Extensions.DependencyInjection composition root, [View] data templates, and the TypeContent and KeyContent controls that render fragments from XAML.</Description>
-    <PackageTags>wpf;mvvm;navigation;fragments;events</PackageTags>
+    <Description>Self-contained WPF package: the Keel core assembly, [Observable]/[RelayCommand], ConfigurableApplication, view model-view binding, the TypeContent and KeyContent controls, converters, behaviors, triggers and the [DependencyProperty]/[AttachedProperty] generator. The only package dependency is Microsoft.Extensions.DependencyInjection.</Description>
+    <PackageTags>wpf;mvvm;navigation;fragments;events;source-generator</PackageTags>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../Keel/Keel.csproj" />
+    <!-- The core is compiled against but embedded into this package: there is no Keel package to depend on. -->
+    <ProjectReference Include="../Keel/Keel.csproj" PrivateAssets="all" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.14" />
-    <!-- The property generator ships inside the package: [DependencyProperty] and [AttachedProperty] work for
-         a consumer that references nothing besides Keel.Wpf. -->
     <ProjectReference Include="../Keel.Wpf.Generators/Keel.Wpf.Generators.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <!-- Both generators and the core assembly travel inside this package. -->
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)../Keel.Generators/bin/$(Configuration)/netstandard2.0/Keel.Generators.dll"
+          Pack="true"
+          PackagePath="analyzers/dotnet/cs"
+          Visible="false" />
     <None Include="$(MSBuildThisFileDirectory)../Keel.Wpf.Generators/bin/$(Configuration)/netstandard2.0/Keel.Wpf.Generators.dll"
           Pack="true"
           PackagePath="analyzers/dotnet/cs"
+          Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)../Keel/bin/$(Configuration)/net10.0/Keel.dll"
+          Pack="true"
+          PackagePath="lib/net10.0-windows7.0"
+          Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)../Keel/bin/$(Configuration)/net10.0/Keel.xml"
+          Pack="true"
+          PackagePath="lib/net10.0-windows7.0"
           Visible="false" />
   </ItemGroup>
   <!-- Converters that carry no platform types: one source, compiled into both platform packages. -->

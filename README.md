@@ -9,10 +9,10 @@ reusable parts cached inside the screen that shows them, a global event channel,
 commands. It is meant for applications with many screens and many reusable parts, where dragging in Prism
 or ReactiveUI is more framework than the job needs.
 
-The only package dependency is `Microsoft.Extensions.DependencyInjection.Abstractions`, and nothing runs
-behind your back: no monitoring scope, no timers, no reflection over property getters. `[Observable]` and
-`[RelayCommand]` come from a source generator that ships inside the package and runs at compile time, so
-there is nothing to enable at startup and nothing to pay for at runtime.
+Each package depends only on `Microsoft.Extensions.DependencyInjection`, and nothing runs behind your back:
+no monitoring scope, no timers, no reflection over property getters. `[Observable]` and `[RelayCommand]` come
+from a source generator that ships inside the package and runs at compile time, so there is nothing to enable
+at startup and nothing to pay for at runtime.
 
 ## Why it exists
 
@@ -76,40 +76,57 @@ by URL, no hidden conventions. You register services, you write view models, you
 
 ## Packages
 
-| Assembly | Target | Contents |
+Two packages. There is no separate core package: the `Keel` assembly and its generator travel inside both.
+
+| Package | Target | Contents |
 |---|---|---|
-| `Keel` | `net10.0` | abstractions, `BindableBase`, view model bases, navigation, fragments, global events, commands, and the `[Observable]`/`[RelayCommand]` generator; no UI dependency |
-| `Keel.Wpf` | `net10.0-windows` | WPF `ConfigurableApplication`, view model ↔ view binding, the `TypeContent` and `KeyContent` controls |
-| `Keel.Avalonia` | `net10.0` | Avalonia `ConfigurableApplication`, view model ↔ view binding, the `TypeContent` and `KeyContent` controls |
-| `Keel.Testing` | `net10.0` | test doubles: `RecordingUiDispatcher`, `DelegateDialogHost`, `NavigationRecorder` |
+| `Keel.Wpf` | `net10.0-windows` | the whole core — abstractions, `BindableBase`, view model bases, navigation, fragments, global events, commands — plus the `[Observable]`/`[RelayCommand]` generator, the WPF `ConfigurableApplication`, view model ↔ view binding, `TypeContent` and `KeyContent`, and the `[DependencyProperty]`/`[AttachedProperty]` generator |
+| `Keel.Avalonia` | `net10.0` | the same core and the same generator, plus the Avalonia `ConfigurableApplication`, view model ↔ view binding, `TypeContent` and `KeyContent`, and the `[StyledProperty]`/`[DirectProperty]`/`[AttachedProperty]` generator |
+
+The only package dependency is `Microsoft.Extensions.DependencyInjection`. `Keel.Avalonia` also depends on
+`Avalonia`; the WPF package uses the `Microsoft.WindowsDesktop.App.WPF` framework reference.
 
 ### What comes from where
 
-| Piece | Comes from | Role |
-|---|---|---|
-| `ViewModel`, `Fragment`, `BindableBase`, `ValidatableBase`, commands, navigation, messenger | `Keel` | logic and state, no UI |
-| `[Observable]`, `[RelayCommand]` | generator in `Keel` | properties and commands at compile time |
-| `ConfigurableApplication`, `TypeContent`, `KeyContent`, converters, behaviors, triggers | `Keel.Wpf` / `Keel.Avalonia` | platform integration |
-| `[DependencyProperty]` / `[StyledProperty]` and friends | generator in the platform package | control properties at compile time |
+Both generators are placed in `analyzers/dotnet/cs`, so one `PackageReference` is enough for everything.
 
-A screen is a pair: a view model with the logic and a view with the XAML. They are connected on the view
-model:
+| Piece | Inside the package | Role |
+|---|---|---|
+| `ViewModel`, `Fragment`, `BindableBase`, `ValidatableBase`, commands, navigation, messenger | `lib/*/Keel.dll` | logic and state, no UI |
+| `[Observable]`, `[RelayCommand]` | `analyzers/dotnet/cs/Keel.Generators.dll` | properties and commands at compile time |
+| `ConfigurableApplication`, `TypeContent`, `KeyContent`, converters, behaviors, triggers | `lib/*/Keel.Wpf.dll` or `Keel.Avalonia.dll` | platform integration |
+| `[DependencyProperty]` / `[StyledProperty]` and friends | `analyzers/dotnet/cs/Keel.Wpf.Generators.dll` or `Keel.Avalonia.Generators.dll` | control properties at compile time |
+
+### View model and view
+
+A screen is a pair: a **view model** with the logic and a **view** with the XAML. The link is declared on the
+view model, and `[View]` points from it at the view.
 
 ```csharp
+// HomeViewModel.cs — the view model names its view
 [View(typeof(HomeView))]
-public partial class HomeViewModel : ViewModel
+public sealed partial class HomeViewModel : ViewModel
 {
     [Observable] public partial int Count { get; set; }
 }
 ```
 
 ```csharp
-// HomeView.xaml.cs — the XAML side of the pair
+// HomeView.xaml.cs — the view is a control from the same application
 public sealed partial class HomeView : UserControl { }
 ```
 
-`HomeViewModel` is the logic, `HomeView` is the XAML in the same application, and `[View]` names the pair.
-`UseKeelDataTemplates()` makes the platform render `HomeView` wherever `HomeViewModel` is bound.
+```xml
+<!-- HomeView.xaml — the XAML of that control -->
+<UserControl x:Class="MyApp.Views.HomeView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation">
+    <TextBlock Text="{Binding Count}" />
+</UserControl>
+```
+
+So the pair is `HomeViewModel` → `HomeView`: the attribute lives on the view model, the view is an ordinary
+control, and nothing is registered by hand. `UseKeelDataTemplates()` turns every such pair into a
+`DataTemplate`, so binding `HomeViewModel` anywhere renders `HomeView`.
 
 ## WPF
 
@@ -642,10 +659,11 @@ returned string, so the dialog path is exercised by the sample applications, not
 
 | Package | What it gives you |
 |---|---|
-| `Keel` | view models, fragments, navigation, messenger, commands, `[Observable]`, `[RelayCommand]` |
-| `Keel.Wpf` | `ConfigurableApplication`, view templates, `UiDispatcher`, `DialogHost`, the WPF property generator |
-| `Keel.Avalonia` | the same for Avalonia, with the Avalonia property generator |
-| `Keel.Testing` | `RecordingUiDispatcher`, `DelegateDialogHost`, `NavigationRecorder` |
+| `Keel.Wpf` | the core (view models, fragments, navigation, messenger, commands, `[Observable]`, `[RelayCommand]`) plus `ConfigurableApplication`, view templates, `UiDispatcher`, `DialogHost` and the WPF property generator |
+| `Keel.Avalonia` | the same core, plus the Avalonia layer and the Avalonia property generator |
+
+The test doubles (`RecordingUiDispatcher`, `DelegateDialogHost`, `NavigationRecorder`) live in
+`src/Keel.Testing` and are used through a project reference; they are not a package.
 
 Validation goes through data annotations, so a view model needs no extra package:
 
@@ -710,7 +728,7 @@ only on Windows; the projects themselves build on Linux and macOS through `Enabl
 
 ## Release
 
-All four packages share one version, stored in `build/Version.props`:
+Both packages share one version, stored in `build/Version.props`:
 
 ```bash
 scripts/bump.sh patch           # 1.0.0 → 1.0.1, commits and tags v1.0.1
@@ -720,12 +738,12 @@ scripts/bump.sh 1.2.0 --push    # explicit version, commit, tag and push
 pwsh ./build/pack.ps1           # Windows PowerShell 7; 5.1: powershell -NoProfile -File ./build/pack.ps1
 ```
 
-The pack scripts build `Keel`, `Keel.Wpf`, `Keel.Avalonia` and `Keel.Testing` into `artifacts/` and verify
-the package contents.
+The pack scripts build `Keel.Wpf` and `Keel.Avalonia` into `artifacts/` and verify the contents of both
+packages: the core assembly, both generators, the XML docs, the README and the icon.
 
-Each package carries its XML docs, this README, the icon and the generator that belongs to it under
-`analyzers/dotnet/cs`: `Keel.Generators.dll` in `Keel`, `Keel.Wpf.Generators.dll` in `Keel.Wpf` and
-`Keel.Avalonia.Generators.dll` in `Keel.Avalonia`.
+Pushing a `v*` tag publishes the packages to the Forgejo NuGet registry through
+`scripts/publish.sh`; running the same script locally does the same, and `--skip-duplicate` makes a repeated
+run harmless.
 
 ## License
 
@@ -733,8 +751,8 @@ MIT — see [LICENSE](LICENSE).
 
 ## Platform packages
 
-`Keel.Avalonia` and `Keel.Wpf` are the baseline platform layers; both reference the core and add only what
-needs a window system.
+`Keel.Avalonia` and `Keel.Wpf` are the only packages: each one contains the core and adds what needs a window
+system.
 
 | Area | What you get |
 |------|--------------|
