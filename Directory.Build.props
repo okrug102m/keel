@@ -4,7 +4,7 @@
   <Import Project="build/Style.props" />
 
   <PropertyGroup>
-    <Version>6.0.0</Version>
+    <Version>1.0.0</Version>
     <Product>Keel</Product>
     <RepositoryUrl>http://192.168.31.136:3000/rustam/Keel</RepositoryUrl>
     <RepositoryType>git</RepositoryType>

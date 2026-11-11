@@ -9,7 +9,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Keel", "src\Keel\Keel.cspro
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Keel.Wpf", "src\Keel.Wpf\Keel.Wpf.csproj", "{6A6D9362-1486-4CD5-96D9-F40F2F8C8D89}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Example", "src\Example\Example.csproj", "{86784A67-55ED-471B-B32E-347EA7203EA8}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WpfApp", "src\Example\WpfApp\WpfApp.csproj", "{86784A67-55ED-471B-B32E-347EA7203EA8}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
 EndProject
@@ -17,7 +17,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Keel.Tests", "tests\Keel.Te
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Keel.Avalonia", "src\Keel.Avalonia\Keel.Avalonia.csproj", "{78044513-3387-4479-A528-BF18F863ACA2}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Example.Avalonia", "src\Example.Avalonia\Example.Avalonia.csproj", "{23F5616D-4497-433C-AA54-19C81443F1A2}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AvaloniaApp", "src\Example\AvaloniaApp\AvaloniaApp.csproj", "{23F5616D-4497-433C-AA54-19C81443F1A2}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Keel.Avalonia.Tests", "tests\Keel.Avalonia.Tests\Keel.Avalonia.Tests.csproj", "{0936E005-B729-4E8C-8F2B-0ADB7940585A}"
 EndProject
