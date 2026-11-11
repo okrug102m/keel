@@ -693,6 +693,6 @@ needs a window system.
 | Windows | `IWindowService` opens a window around a view model in its own DI scope, modal or not, and disposes the scope with the window |
 | Dialogs | `DialogService` runs the dialog in its own scope with the lifecycle hooks; the platform supplies the window (`IDialogHost`) |
 | Converters | `InverseBool`, `NullToBool`, `StringEmptyToBool`, `EnumToBool`, `Compare`, `ByteSize`, `BoolToVisibility`, `NullToVisibility`, plus `{conv:...}` markup extensions |
-| Behaviors | `EventToCommand`, `KeyBinding` (Avalonia), `Focus`, `SelectAllOnFocus`, `ScrollToEnd` (Avalonia), `EnterKeyCommand`, `DoubleClickCommand`, `LongPressCommand` (Avalonia), `DropFilesCommand` (Avalonia), `PasswordBoxBinding` (WPF) — all released when the element leaves the tree |
-| Triggers (Avalonia) | `When`, `DataTrigger`, `MultiDataTrigger`, `PropertyTrigger`, `EventTrigger`, `ConditionalStyle` built on bindings only, no code evaluation |
-| Properties | `[StyledProperty]`, `[DirectProperty]` and `[AttachedProperty]` generate the Avalonia property, the change hooks and the default value from a partial member; the generator ships inside the package |
+| Behaviors | `EventToCommand`, `KeyBinding`, `Focus`, `SelectAllOnFocus`, `ScrollToEnd`, `EnterKeyCommand`, `DoubleClickCommand`, `LongPressCommand`, `DropFilesCommand` in both packages, plus `PasswordBoxBinding` (WPF) — all released when the element leaves the tree |
+| Triggers | `When`, `DataTrigger`, `MultiDataTrigger`, `PropertyTrigger`, `EventTrigger`, `ConditionalStyle` in both packages, built on bindings only, no code evaluation |
+| Properties | `[StyledProperty]`, `[DirectProperty]` and `[AttachedProperty]` for Avalonia; `[DependencyProperty]` and `[AttachedProperty]` for WPF. The property, hooks, flags and default value come from a partial member, and the generator ships inside the package |

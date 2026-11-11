@@ -12,6 +12,15 @@
   <ItemGroup>
     <ProjectReference Include="../Keel/Keel.csproj" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.14" />
+    <!-- The property generator ships inside the package: [DependencyProperty] and [AttachedProperty] work for
+         a consumer that references nothing besides Keel.Wpf. -->
+    <ProjectReference Include="../Keel.Wpf.Generators/Keel.Wpf.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
+    <None Include="$(MSBuildThisFileDirectory)../Keel.Wpf.Generators/bin/$(Configuration)/netstandard2.0/Keel.Wpf.Generators.dll"
+          Pack="true"
+          PackagePath="analyzers/dotnet/cs"
+          Visible="false" />
   </ItemGroup>
   <!-- Converters that carry no platform types: one source, compiled into both platform packages. -->
   <ItemGroup>

@@ -696,6 +696,6 @@ MIT — см. [LICENSE](LICENSE).
 | Окна | `IWindowService` открывает окно вокруг модели в собственном DI-scope, модально или нет, и гасит scope вместе с окном |
 | Диалоги | `DialogService` выполняет диалог в своём scope с lifecycle-хуками; окно даёт платформа (`IDialogHost`) |
 | Конвертеры | `InverseBool`, `NullToBool`, `StringEmptyToBool`, `EnumToBool`, `Compare`, `ByteSize`, `BoolToVisibility`, `NullToVisibility` и расширения разметки `{conv:...}` |
-| Поведения | `EventToCommand`, `KeyBinding` (Avalonia), `Focus`, `SelectAllOnFocus`, `ScrollToEnd` (Avalonia), `EnterKeyCommand`, `DoubleClickCommand`, `LongPressCommand` (Avalonia), `DropFilesCommand` (Avalonia), `PasswordBoxBinding` (WPF) — всё отписывается при выгрузке элемента |
-| Триггеры (Avalonia) | `When`, `DataTrigger`, `MultiDataTrigger`, `PropertyTrigger`, `EventTrigger`, `ConditionalStyle` — только на привязках, без вычисления кода |
-| Свойства | `[StyledProperty]`, `[DirectProperty]` и `[AttachedProperty]` генерируют свойство Avalonia, хуки и значение по умолчанию из partial-члена; генератор едет внутри пакета |
+| Поведения | `EventToCommand`, `KeyBinding`, `Focus`, `SelectAllOnFocus`, `ScrollToEnd`, `EnterKeyCommand`, `DoubleClickCommand`, `LongPressCommand`, `DropFilesCommand` в обоих пакетах, плюс `PasswordBoxBinding` (WPF) — всё отписывается при выгрузке элемента |
+| Триггеры | `When`, `DataTrigger`, `MultiDataTrigger`, `PropertyTrigger`, `EventTrigger`, `ConditionalStyle` в обоих пакетах — только на привязках, без вычисления кода |
+| Свойства | `[StyledProperty]`, `[DirectProperty]`, `[AttachedProperty]` для Avalonia; `[DependencyProperty]` и `[AttachedProperty]` для WPF. Свойство, хуки, флаги и значение по умолчанию берутся из partial-члена, генератор едет внутри пакета |
