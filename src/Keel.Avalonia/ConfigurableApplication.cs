@@ -1,6 +1,6 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
-using Keel.Avalonia.Extensions;
+using Keel.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Keel;
@@ -37,15 +37,7 @@ public abstract class ConfigurableApplication : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
-        if (AppContainer == null)
-        {
-            var services = new ServiceCollection();
-            ConfigureServices(services);
-            // AddKeelAvalonia registers the core plus the dispatcher, the view factory, the dialog host and
-            // the window service that need an Avalonia application.
-            ViewModels = services.AddKeelAvalonia();
-            AppContainer = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
-        }
+        BuildContainer();
 
         if (ApplicationLifetime is IControlledApplicationLifetime lifetime)
         {
@@ -53,6 +45,26 @@ public abstract class ConfigurableApplication : Application
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    /// <summary>
+    /// Builds the provider from <see cref="ConfigureServices"/> and the framework services, and scans the
+    /// assemblies for view models. <see cref="OnFrameworkInitializationCompleted"/> calls it; tests call it
+    /// directly, because the framework initialization cannot be triggered outside the framework.
+    /// </summary>
+    protected void BuildContainer()
+    {
+        if (AppContainer != null)
+        {
+            return;
+        }
+
+        var services = new ServiceCollection();
+        ConfigureServices(services);
+        // AddKeelAvalonia registers the core plus the dispatcher, the view factory, the dialog host and
+        // the window service that need an Avalonia application.
+        ViewModels = services.AddKeelAvalonia();
+        AppContainer = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
     }
 
     private void DisposeContainer()

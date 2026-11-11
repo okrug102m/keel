@@ -1,5 +1,5 @@
 using System.Windows;
-using Keel.Wpf.Extensions;
+using Keel.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Keel;

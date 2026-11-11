@@ -1,17 +1,16 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Windows;
 using Keel.Abstractions;
-using Keel.Services;
 using Keel.Views;
 
-namespace Keel.Wpf.Services;
+namespace Keel.Services;
 
 /// <summary>
 /// WPF <see cref="IViewFactory"/>: the view type comes from <see cref="ViewLocator"/> (<c>[View]</c> first,
 /// then the <c>FooViewModel</c> → <c>FooView</c> convention); an unknown type gets
-/// <see cref="WpfFallbackView"/>.
+/// <see cref="FallbackView"/>.
 /// </summary>
-public sealed class WpfViewFactory : IViewFactory
+public sealed class ViewFactory : IViewFactory
 {
     /// <inheritdoc />
     public Type? ResolveViewType(Type viewModelType) => ViewLocator.Resolve(viewModelType);
@@ -29,7 +28,7 @@ public sealed class WpfViewFactory : IViewFactory
 
         var view = viewType != null && Activator.CreateInstance(viewType) is FrameworkElement created
           ? (object)created
-          : new WpfFallbackView(viewModel.GetType());
+          : new FallbackView(viewModel.GetType());
 
         if (view is FrameworkElement element)
         {

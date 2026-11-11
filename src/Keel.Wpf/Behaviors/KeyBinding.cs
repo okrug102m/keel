@@ -4,20 +4,16 @@ using System.Windows.Input;
 namespace Keel.Behaviors;
 
 /// <summary>
-/// Keyboard shortcut: <c>keel:KeyBinding.Key="S" keel:KeyBinding.Modifiers="Ctrl"
-/// keel:KeyBinding.Command="{Binding Save}"</c>.
+/// Keyboard shortcut on an element: <c>keel:KeyBinding.Gesture="Ctrl+S" keel:KeyBinding.Command="{Binding Save}"</c>.
+/// The gesture is parsed by WPF, so key names and modifiers behave exactly as in input events.
 /// </summary>
 public static class KeyBinding
 {
-    /// <summary>Key of the shortcut.</summary>
-    public static readonly DependencyProperty KeyProperty =
-      DependencyProperty.RegisterAttached("Key", typeof(Key), typeof(KeyBinding), new PropertyMetadata(Key.None, OnChanged));
+    /// <summary>Gesture in WPF's notation, for example <c>Ctrl+Shift+P</c>.</summary>
+    public static readonly DependencyProperty GestureProperty =
+      DependencyProperty.RegisterAttached("Gesture", typeof(KeyGesture), typeof(KeyBinding), new PropertyMetadata(null, OnChanged));
 
-    /// <summary>Modifiers of the shortcut.</summary>
-    public static readonly DependencyProperty ModifiersProperty =
-      DependencyProperty.RegisterAttached("Modifiers", typeof(ModifierKeys), typeof(KeyBinding), new PropertyMetadata(ModifierKeys.None, OnChanged));
-
-    /// <summary>Command executed when the shortcut is pressed.</summary>
+    /// <summary>Command executed when the gesture matches.</summary>
     public static readonly DependencyProperty CommandProperty =
       DependencyProperty.RegisterAttached("Command", typeof(ICommand), typeof(KeyBinding), new PropertyMetadata(null, OnChanged));
 
@@ -25,17 +21,11 @@ public static class KeyBinding
     public static readonly DependencyProperty CommandParameterProperty =
       DependencyProperty.RegisterAttached("CommandParameter", typeof(object), typeof(KeyBinding), new PropertyMetadata(null));
 
-    /// <summary>Reads the key.</summary>
-    public static Key GetKey(DependencyObject target) => (Key)target.GetValue(KeyProperty);
+    /// <summary>Reads the gesture.</summary>
+    public static KeyGesture? GetGesture(DependencyObject target) => (KeyGesture?)target.GetValue(GestureProperty);
 
-    /// <summary>Sets the key.</summary>
-    public static void SetKey(DependencyObject target, Key value) => target.SetValue(KeyProperty, value);
-
-    /// <summary>Reads the modifiers.</summary>
-    public static ModifierKeys GetModifiers(DependencyObject target) => (ModifierKeys)target.GetValue(ModifiersProperty);
-
-    /// <summary>Sets the modifiers.</summary>
-    public static void SetModifiers(DependencyObject target, ModifierKeys value) => target.SetValue(ModifiersProperty, value);
+    /// <summary>Sets the gesture.</summary>
+    public static void SetGesture(DependencyObject target, KeyGesture? value) => target.SetValue(GestureProperty, value);
 
     /// <summary>Reads the command.</summary>
     public static ICommand? GetCommand(DependencyObject target) => (ICommand?)target.GetValue(CommandProperty);
@@ -43,25 +33,17 @@ public static class KeyBinding
     /// <summary>Sets the command.</summary>
     public static void SetCommand(DependencyObject target, ICommand? value) => target.SetValue(CommandProperty, value);
 
-    /// <summary>Reads the parameter.</summary>
+    /// <summary>Reads the command parameter.</summary>
     public static object? GetCommandParameter(DependencyObject target) => target.GetValue(CommandParameterProperty);
 
-    /// <summary>Sets the parameter.</summary>
+    /// <summary>Sets the command parameter.</summary>
     public static void SetCommandParameter(DependencyObject target, object? value) => target.SetValue(CommandParameterProperty, value);
 
     private static void OnChanged(DependencyObject target, DependencyPropertyChangedEventArgs args)
     {
+        _ = args;
+
         if (target is not FrameworkElement element)
-        {
-            return;
-        }
-
-        if (args.OldValue is not null && args.NewValue is null)
-        {
-            return;
-        }
-
-        if (GetCommand(element) is null || GetKey(element) == Key.None)
         {
             return;
         }
@@ -70,7 +52,7 @@ public static class KeyBinding
         {
             _ = sender;
 
-            if (keyArgs.Handled || keyArgs.Key != GetKey(element) || Keyboard.Modifiers != GetModifiers(element))
+            if (keyArgs.Handled || GetGesture(element) is not { } gesture || !gesture.Matches(element, keyArgs))
             {
                 return;
             }

@@ -2,24 +2,24 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using Keel.Abstractions;
+using Keel.Views;
 
-namespace Keel.Wpf.Services;
+namespace Keel.Services;
 
 /// <summary>
 /// Shows a dialog view model in a plain <see cref="Window"/>: the window hosts a <see cref="ContentControl"/>
 /// bound to the view model, so the application data template draws the view, and the window closes itself
 /// when the view model sets its result.
 /// </summary>
-public sealed class WpfDialogHost : IDialogHost
+public sealed class DialogHost : IDialogHost
 {
     /// <inheritdoc />
     public Task ShowAsync(object dialog, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(dialog);
 
-        var window = new Window
+        var window = new WindowView(new ContentControl { Content = dialog })
         {
-            Content = new ContentControl { Content = dialog },
             SizeToContent = SizeToContent.WidthAndHeight,
             WindowStartupLocation = WindowStartupLocation.CenterScreen,
             ShowInTaskbar = false,

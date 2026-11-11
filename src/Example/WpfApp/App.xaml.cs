@@ -13,7 +13,7 @@ public partial class App
     {
         base.OnStartup(e);
 
-        this.UseDataTemplatesBuilderByAttributes();
+        this.UseKeelDataTemplates();
 
         var container = AppContainer!;
         MainWindow = container.GetRequiredService<MainWindow>();

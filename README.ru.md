@@ -699,3 +699,27 @@ MIT — см. [LICENSE](LICENSE).
 | Поведения | `EventToCommand`, `KeyBinding`, `Focus`, `SelectAllOnFocus`, `ScrollToEnd`, `EnterKeyCommand`, `DoubleClickCommand`, `LongPressCommand`, `DropFilesCommand` в обоих пакетах, плюс `PasswordBoxBinding` (WPF) — всё отписывается при выгрузке элемента |
 | Триггеры | `When`, `DataTrigger`, `MultiDataTrigger`, `PropertyTrigger`, `EventTrigger`, `ConditionalStyle` в обоих пакетах — только на привязках, без вычисления кода |
 | Свойства | `[StyledProperty]`, `[DirectProperty]`, `[AttachedProperty]` для Avalonia; `[DependencyProperty]` и `[AttachedProperty]` для WPF. Свойство, хуки, флаги и значение по умолчанию берутся из partial-члена, генератор едет внутри пакета |
+
+### Одинаковый API в обоих пакетах
+
+Пакеты дают одинаковые типы в одинаковых пространствах имён, поэтому один и тот же C# и XAML работает и там, и там:
+
+* `ConfigurableApplication` с `AppContainer`, `ViewModels`, `ConfigureServices` и `BuildContainer`;
+* `Keel.Services.ViewFactory`, `WindowService`, `DialogHost`, `UiDispatcher`, `ViewModelTemplateSelector`;
+* `Keel.Views.FallbackView`, `WindowView`, `ViewDataTemplate`;
+* `Keel.Extensions.UseKeelDataTemplates()`;
+* поведения, триггеры и конвертеры — с одинаковыми именами attached-свойств и аксессоров.
+
+Расхождения намеренные и их немного:
+
+* `AddKeelAvalonia()` / `AddKeelWpf()` — точки входа в DI.
+* `[StyledProperty]` и `[DirectProperty]` есть только в Avalonia, `[DependencyProperty]` — только в WPF;
+  `[AttachedProperty]` есть в обоих. `BindsTwoWayByDefault` есть только в WPF: в Avalonia режим задаётся на привязке.
+* `PasswordBoxBinding` есть только в WPF: в Avalonia `TextBox` привязывается по `Text` с `PasswordChar`.
+* `KeyBinding.Gesture` разбирается платформой: `Ctrl+S` работает в обоих, а тип `KeyGesture` — платформенный.
+
+`UseKeelDataTemplates()` рисует все модели, найденные сканированием, в обоих пакетах. Модель, зарегистрированная
+в контейнере позже, в Avalonia получит шаблон в момент отрисовки; в WPF для такого места назначьте
+`ViewModelTemplateSelector` в `ContentTemplateSelector`, потому что WPF ищет неявный шаблон при показе содержимого.
+
+`tests/Keel.Parity.Tests` сравнивает пакеты и падает, если имя, attached-свойство или аксессор начинают расходиться.

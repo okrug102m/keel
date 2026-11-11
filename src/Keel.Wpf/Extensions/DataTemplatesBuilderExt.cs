@@ -5,11 +5,12 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Keel.Extensions;
 
-public static class ApplicationTemplatesExt
+public static class DataTemplatesBuilderExt
 {
     /// <summary>
     /// Registers a data template for every view model found by the scan: the <c>[View]</c> type when present,
-    /// otherwise the type the naming convention resolves. The selector from the package covers the rest.
+    /// otherwise the type the naming convention resolves, and <see cref="FallbackView"/> when neither finds one.
+    /// Calling it again only fills in missing templates.
     /// </summary>
     public static void UseKeelDataTemplates(this ConfigurableApplication app)
     {
@@ -21,9 +22,7 @@ public static class ApplicationTemplatesExt
               "The service provider is not built yet. Call UseKeelDataTemplates after base.OnStartup().");
         }
 
-        var views = app.AppContainer.GetService<IViewFactory>();
-
-        if (views == null || Application.Current == null)
+        if (app.AppContainer.GetService<IViewFactory>() is not { } views)
         {
             return;
         }
@@ -32,12 +31,20 @@ public static class ApplicationTemplatesExt
         {
             var key = new DataTemplateKey(viewModel);
 
-            if (Application.Current.Resources.Contains(key) || views.ResolveViewType(viewModel) is not { } viewType)
+            if (app.Resources.Contains(key))
             {
                 continue;
             }
 
-            Application.Current.Resources[key] = ViewTemplates.Create(viewType);
+            var viewType = views.ResolveViewType(viewModel) ?? typeof(FallbackView);
+
+            app.Resources[key] = new ViewDataTemplate(viewModel, viewType);
         }
     }
+
+    /// <summary>
+    /// Name kept for the applications written before the view factory existed; same as
+    /// <see cref="UseKeelDataTemplates"/>.
+    /// </summary>
+    public static void UseDataTemplatesBuilderByAttributes(this ConfigurableApplication app) => app.UseKeelDataTemplates();
 }

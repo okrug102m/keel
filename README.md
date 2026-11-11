@@ -696,3 +696,29 @@ needs a window system.
 | Behaviors | `EventToCommand`, `KeyBinding`, `Focus`, `SelectAllOnFocus`, `ScrollToEnd`, `EnterKeyCommand`, `DoubleClickCommand`, `LongPressCommand`, `DropFilesCommand` in both packages, plus `PasswordBoxBinding` (WPF) — all released when the element leaves the tree |
 | Triggers | `When`, `DataTrigger`, `MultiDataTrigger`, `PropertyTrigger`, `EventTrigger`, `ConditionalStyle` in both packages, built on bindings only, no code evaluation |
 | Properties | `[StyledProperty]`, `[DirectProperty]` and `[AttachedProperty]` for Avalonia; `[DependencyProperty]` and `[AttachedProperty]` for WPF. The property, hooks, flags and default value come from a partial member, and the generator ships inside the package |
+
+### Same API in both packages
+
+The packages expose the same types under the same namespaces, so the same C# and XAML works in either:
+
+* `ConfigurableApplication` with `AppContainer`, `ViewModels`, `ConfigureServices` and `BuildContainer`;
+* `Keel.Services.ViewFactory`, `WindowService`, `DialogHost`, `UiDispatcher`, `ViewModelTemplateSelector`;
+* `Keel.Views.FallbackView`, `WindowView`, `ViewDataTemplate`;
+* `Keel.Extensions.UseKeelDataTemplates()`;
+* the behaviors, the triggers and the converters, with the same attached property names and accessors.
+
+Differences are deliberate and few:
+
+* `AddKeelAvalonia()` / `AddKeelWpf()` are the entry points into dependency injection.
+* `[StyledProperty]` and `[DirectProperty]` exist only in Avalonia, `[DependencyProperty]` only in WPF;
+  `[AttachedProperty]` exists in both. `BindsTwoWayByDefault` is WPF-only: Avalonia sets the mode on the binding.
+* `PasswordBoxBinding` exists only in WPF: in Avalonia a `TextBox` binds `Text` and sets `PasswordChar`.
+* `KeyBinding.Gesture` is parsed by the platform: `Ctrl+S` works in both, while the `KeyGesture` type is the
+  platform one.
+
+`UseKeelDataTemplates()` renders every view model found by the scan in both packages. A view model registered in
+the container later gets a template in Avalonia at render time; in WPF assign `ViewModelTemplateSelector` to
+`ContentTemplateSelector` for that spot, because WPF resolves implicit templates when the content is shown.
+
+`tests/Keel.Parity.Tests` compares the two packages and fails when a name, an attached property or an accessor
+starts to drift.

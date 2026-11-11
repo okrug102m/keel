@@ -1,12 +1,12 @@
 using Avalonia.Threading;
 using Keel.Abstractions;
 
-namespace Keel.Avalonia.Services;
+namespace Keel.Services;
 
 /// <summary>
 /// <see cref="IUiDispatcher"/> over <see cref="Dispatcher.UIThread"/>.
 /// </summary>
-public sealed class AvaloniaUiDispatcher : IUiDispatcher
+public sealed class UiDispatcher : IUiDispatcher
 {
     /// <inheritdoc />
     public bool CheckAccess() => IsOnUiThread;

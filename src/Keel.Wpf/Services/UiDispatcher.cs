@@ -2,13 +2,13 @@ using System.Windows;
 using System.Windows.Threading;
 using Keel.Abstractions;
 
-namespace Keel.Wpf.Services;
+namespace Keel.Services;
 
 /// <summary>
 /// <see cref="IUiDispatcher"/> over the application dispatcher; falls back to the current thread's
 /// dispatcher when the application has not started yet, which is what tests and designers need.
 /// </summary>
-public sealed class WpfUiDispatcher : IUiDispatcher
+public sealed class UiDispatcher : IUiDispatcher
 {
     private static Dispatcher Target => Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
 

@@ -9,18 +9,41 @@ namespace Keel.Views;
 public sealed class FallbackView : ContentControl
 {
     /// <summary>
+    /// Creates the fallback without a type; it names the type of whatever data context it receives.
+    /// </summary>
+    public FallbackView()
+    {
+        DataContextChanged += (_, _) => Refresh();
+    }
+
+    /// <summary>
     /// Creates the fallback for <paramref name="viewModelType"/>.
     /// </summary>
     public FallbackView(Type viewModelType)
+      : this()
     {
         ArgumentNullException.ThrowIfNull(viewModelType);
 
         ViewModelType = viewModelType;
-        Content = $"No view for {viewModelType.FullName}";
     }
 
     /// <summary>
-    /// Type that has no view.
+    /// Type that has no view; when it is null the data context of the control is used.
     /// </summary>
-    public Type ViewModelType { get; }
+    public Type? ViewModelType
+    {
+        get;
+        set
+        {
+            field = value;
+            Refresh();
+        }
+    }
+
+    private void Refresh()
+    {
+        var type = ViewModelType ?? DataContext?.GetType();
+
+        Content = type == null ? "No view" : $"No view for {type.FullName}";
+    }
 }

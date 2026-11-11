@@ -2,21 +2,21 @@ using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Keel.Abstractions;
 
-namespace Keel.Avalonia.Services;
+namespace Keel.Services;
 
 /// <summary>
 /// Avalonia data template for every view model: it asks <see cref="IViewFactory"/> for the view, so a type
 /// without <c>[View]</c> still renders through the naming convention, and an unknown one gets the fallback
 /// view instead of an empty spot. Add it last: it matches anything that looks like a view model.
 /// </summary>
-public sealed class KeelDataTemplateSelector : IDataTemplate
+public sealed class ViewModelTemplateSelector : IDataTemplate
 {
     private readonly IViewFactory _views;
 
     /// <summary>
     /// Creates the selector over <paramref name="views"/>.
     /// </summary>
-    public KeelDataTemplateSelector(IViewFactory views)
+    public ViewModelTemplateSelector(IViewFactory views)
     {
         ArgumentNullException.ThrowIfNull(views);
 

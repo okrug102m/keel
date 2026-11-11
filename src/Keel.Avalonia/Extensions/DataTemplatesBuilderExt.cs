@@ -1,12 +1,12 @@
 using System.Reflection;
 using Keel.Abstractions;
 using Keel.Attributes;
-using Keel.Avalonia.Services;
+using Keel.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Keel.Extensions;
 
-public static class AvaloniaDataTemplatesBuilderExt
+public static class DataTemplatesBuilderExt
 {
     /// <summary>
     /// Registers the data templates: one per type marked with <see cref="ViewAttribute"/> and, at the end, the
@@ -36,9 +36,9 @@ public static class AvaloniaDataTemplatesBuilderExt
         }
 
         if (app.AppContainer.GetService<IViewFactory>() is { } views
-          && !app.DataTemplates.OfType<KeelDataTemplateSelector>().Any())
+          && !app.DataTemplates.OfType<ViewModelTemplateSelector>().Any())
         {
-            app.DataTemplates.Add(new KeelDataTemplateSelector(views));
+            app.DataTemplates.Add(new ViewModelTemplateSelector(views));
         }
     }
 

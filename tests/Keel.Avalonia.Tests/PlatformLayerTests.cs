@@ -3,9 +3,9 @@ using System.Windows.Input;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Styling;
-using Keel.Avalonia.Services;
 using Keel.Behaviors;
 using Keel.Converters;
+using Keel.Services;
 using Keel.Triggers;
 using Keel.Views;
 
@@ -72,7 +72,7 @@ public class PlatformLayerTests
     [Fact]
     public void ViewFactory_ResolvesByAttributeThenByConvention() => AvaloniaTestHost.Run(() =>
     {
-        var factory = new AvaloniaViewFactory();
+        var factory = new ViewFactory();
 
         Assert.Equal(typeof(ConventionView), factory.ResolveViewType(typeof(ConventionViewModel)));
         Assert.IsType<ConventionView>(factory.Create(new ConventionViewModel()));
@@ -167,7 +167,7 @@ public class PlatformLayerTests
     [Fact]
     public void Dispatcher_ReportsTheUiThread() => AvaloniaTestHost.Run(() =>
     {
-        var dispatcher = new AvaloniaUiDispatcher();
+        var dispatcher = new UiDispatcher();
 
         Assert.True(dispatcher.CheckAccess());
         Assert.True(dispatcher.IsOnUiThread);

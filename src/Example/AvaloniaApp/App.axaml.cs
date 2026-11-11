@@ -13,7 +13,7 @@ public partial class App : Keel.ConfigurableApplication
     {
         base.OnFrameworkInitializationCompleted();
 
-        this.UseDataTemplatesBuilderByAttributes();
+        this.UseKeelDataTemplates();
 
         var window = new MainWindow
         {

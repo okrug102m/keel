@@ -28,7 +28,7 @@ public static class DropFilesCommand
     public static object? GetCommandParameter(DependencyObject target) => target.GetValue(CommandParameterProperty);
 
     /// <summary>Sets the parameter.</summary>
-    public static void SetParameter(DependencyObject target, object? value) => target.SetValue(CommandParameterProperty, value);
+    public static void SetCommandParameter(DependencyObject target, object? value) => target.SetValue(CommandParameterProperty, value);
 
     private static void OnChanged(DependencyObject target, DependencyPropertyChangedEventArgs args)
     {

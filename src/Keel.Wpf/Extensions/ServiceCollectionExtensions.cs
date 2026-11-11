@@ -1,12 +1,10 @@
 using System.Reflection;
 using Keel.Abstractions;
-using Keel.Extensions;
 using Keel.Services;
-using Keel.Wpf.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
-namespace Keel.Wpf.Extensions;
+namespace Keel.Extensions;
 
 /// <summary>
 /// Composition of the WPF layer: the core services plus the ones that need a window system.
@@ -24,10 +22,10 @@ public static class ServiceCollectionExtensions
 
         var types = services.AddKeel(assemblies);
 
-        services.Replace(ServiceDescriptor.Singleton<IUiDispatcher, WpfUiDispatcher>());
-        services.Replace(ServiceDescriptor.Singleton<IDialogHost, WpfDialogHost>());
-        services.TryAddSingleton<IViewFactory, WpfViewFactory>();
-        services.TryAddSingleton<IWindowService, WpfWindowService>();
+        services.Replace(ServiceDescriptor.Singleton<IUiDispatcher, UiDispatcher>());
+        services.Replace(ServiceDescriptor.Singleton<IDialogHost, DialogHost>());
+        services.TryAddSingleton<IViewFactory, ViewFactory>();
+        services.TryAddSingleton<IWindowService, WindowService>();
         services.TryAddSingleton<IDialogService, DialogService>();
 
         return types;

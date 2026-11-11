@@ -1,12 +1,10 @@
 using System.Reflection;
 using Keel.Abstractions;
-using Keel.Avalonia.Services;
-using Keel.Extensions;
 using Keel.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
-namespace Keel.Avalonia.Extensions;
+namespace Keel.Extensions;
 
 /// <summary>
 /// Composition of the Avalonia layer: the core services plus the ones that need a window system.
@@ -24,10 +22,10 @@ public static class ServiceCollectionExtensions
 
         var types = services.AddKeel(assemblies);
 
-        services.Replace(ServiceDescriptor.Singleton<IUiDispatcher, AvaloniaUiDispatcher>());
-        services.Replace(ServiceDescriptor.Singleton<IDialogHost, AvaloniaDialogHost>());
-        services.TryAddSingleton<IViewFactory, AvaloniaViewFactory>();
-        services.TryAddSingleton<IWindowService, AvaloniaWindowService>();
+        services.Replace(ServiceDescriptor.Singleton<IUiDispatcher, UiDispatcher>());
+        services.Replace(ServiceDescriptor.Singleton<IDialogHost, DialogHost>());
+        services.TryAddSingleton<IViewFactory, ViewFactory>();
+        services.TryAddSingleton<IWindowService, WindowService>();
         services.TryAddSingleton<IDialogService, DialogService>();
 
         return types;

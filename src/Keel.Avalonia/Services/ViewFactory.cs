@@ -1,17 +1,16 @@
 using System.Diagnostics.CodeAnalysis;
 using Avalonia.Controls;
 using Keel.Abstractions;
-using Keel.Services;
 using Keel.Views;
 
-namespace Keel.Avalonia.Services;
+namespace Keel.Services;
 
 /// <summary>
 /// Avalonia <see cref="IViewFactory"/>: the view type comes from <see cref="ViewLocator"/>
 /// (<c>[View]</c> first, then the <c>FooViewModel</c> → <c>FooView</c> convention) and is created once per
 /// call; an unknown type gets <see cref="FallbackView"/>.
 /// </summary>
-public sealed class AvaloniaViewFactory : IViewFactory
+public sealed class ViewFactory : IViewFactory
 {
     /// <inheritdoc />
     public Type? ResolveViewType(Type viewModelType) => ViewLocator.Resolve(viewModelType);
