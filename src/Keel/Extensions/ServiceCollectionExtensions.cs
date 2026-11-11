@@ -26,6 +26,7 @@ namespace Keel.Extensions
       services.TryAddSingleton<INavigationService, NavigationService>();
       services.TryAddScoped<IFragmentService, FragmentService>();
       services.TryAddScoped<IMessengerService, MessageService>();
+      services.TryAddSingleton<WindowViewModelLifetime>();
 
       var types = CandidateAssemblies(assemblies)
         .SelectMany(GetTypes)
@@ -36,7 +37,7 @@ namespace Keel.Extensions
       foreach (var type in types)
       {
         if (typeof(IWindowViewModel).IsAssignableFrom(type))
-          services.TryAddSingleton(type);
+          services.TryAddSingleton(type, provider => CreateWindowViewModel(provider, type));
         else if (typeof(IViewModel).IsAssignableFrom(type))
           services.TryAddScoped(type);
         else if (typeof(IFragment).IsAssignableFrom(type))
@@ -44,6 +45,14 @@ namespace Keel.Extensions
       }
 
       return types.Where(IsRenderable).ToArray();
+    }
+
+    private static object CreateWindowViewModel(IServiceProvider provider, Type type)
+    {
+      var viewModel = (IWindowViewModel)ActivatorUtilities.CreateInstance(provider, type);
+      provider.GetRequiredService<WindowViewModelLifetime>().Track(viewModel);
+      viewModel.OnCreated();
+      return viewModel;
     }
 
     private static bool IsInstantiable(Type type)

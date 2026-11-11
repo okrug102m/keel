@@ -1,7 +1,7 @@
 # Keel
 
-A small MVVM framework for WPF: screen navigation with a stack, cached fragments (keyed view models),
-a publish/subscribe messenger, change notification and commands.
+A small MVVM framework for WPF and Avalonia: screen navigation with a stack, cached fragments (keyed
+view models), a publish/subscribe messenger, change notification and commands.
 
 No third-party libraries: the only package dependency is
 `Microsoft.Extensions.DependencyInjection.Abstractions`, and there is no hidden monitoring, no
@@ -10,7 +10,8 @@ background timers and no reflection over property getters.
 | Assembly | Targets | Contents |
 |---|---|---|
 | `Keel` | `net462`, `net10.0` | abstractions, `BindableBase`, view model bases, navigation, fragments, messenger, commands — **no WPF dependency** |
-| `Keel.Wpf` | `net462`, `net10.0-windows` | `ConfigurableApplication`, DI wiring, `[View]` data templates |
+| `Keel.Wpf` | `net462`, `net10.0-windows` | WPF `ConfigurableApplication` and `[View]` data templates |
+| `Keel.Avalonia` | `net8.0`, `net10.0` | the same for Avalonia (12.x) |
 
 ## Quick start
 
@@ -50,6 +51,41 @@ public partial class App
 `OnStartup` builds an `IServiceProvider` from your `ConfigureServices` plus the framework services,
 and scans the entry assembly for `IViewModel`, `IFragment` and `IWindowViewModel` implementations.
 `OnExit` disposes the provider, which destroys the screens left on the stack.
+
+## Avalonia
+
+The core, the DI setup, the notification model and the commands are shared; only the application root
+and the templates differ.
+
+```csharp
+// App.axaml: <keel:ConfigurableApplication xmlns:keel="clr-namespace:Keel;assembly=Keel.Avalonia" ... />
+public partial class App : Keel.ConfigurableApplication
+{
+    public override void Initialize() => AvaloniaXamlLoader.Load(this);
+
+    public override void OnFrameworkInitializationCompleted()
+    {
+        base.OnFrameworkInitializationCompleted();   // builds the service provider
+
+        this.UseDataTemplatesBuilderByAttributes();
+
+        var window = new MainWindow
+        {
+            DataContext = AppContainer!.GetRequiredService<MainWindowViewModel>()
+        };
+
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+            desktop.MainWindow = window;
+    }
+}
+```
+
+`[View(typeof(TestView))]` becomes a `ViewDataTemplate` in `Application.DataTemplates`, so a
+`ContentControl` bound to a screen renders its view without any extra markup. The provider is disposed
+on `IControlledApplicationLifetime.Exit`, which destroys the screens left on the stack.
+
+Full sample: `src/Example.Avalonia` (the WPF one is `src/Example`). Its headless tests in
+`tests/Keel.Avalonia.Tests` run on Linux without a display.
 
 ## Change notification
 
@@ -161,9 +197,9 @@ dead entries are pruned on the next publish. Capturing lambdas are rejected with
 
 ## Threading
 
-Nothing in the framework polls or blocks. `SetProperty` raises on the calling thread; WPF marshals
-scalar binding updates to the dispatcher by itself, so a background loop can update a bound property.
-`ObservableCollection` and other collections must still be changed on the UI thread.
+Nothing in the framework polls or blocks. `SetProperty` raises on the calling thread; WPF and Avalonia
+marshal scalar binding updates to the dispatcher by themselves, so a background loop can update a
+bound property. `ObservableCollection` and other collections must still be changed on the UI thread.
 Long-running work belongs in `AsyncRelayCommand` or an `async` method with `await Task.Delay` /
 `await I/O` — never `Task.Wait()` or `Task.Delay(...).Wait()`, which block a thread pool thread.
 
@@ -215,9 +251,13 @@ dotnet build
 dotnet test tests/Keel.Tests/Keel.Tests.csproj
 ```
 
+```bash
+dotnet test tests/Keel.Avalonia.Tests/Keel.Avalonia.Tests.csproj   # headless Avalonia, any OS
+```
+
 The core tests run on any OS. Building the WPF projects on Linux/macOS works with
-`EnableWindowsTargeting` (already set in `Directory.Build.props`); running the WPF sample requires
-Windows.
+`EnableWindowsTargeting` (already set in `Directory.Build.props`); running the WPF and Avalonia
+samples requires a desktop session (Windows, Linux with X11/Wayland, or macOS).
 
 ## License
 

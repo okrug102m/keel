@@ -1,0 +1,75 @@
+using Avalonia.Controls;
+using Keel.Abstractions;
+using Keel.Attributes;
+using Keel.Extensions;
+using Keel.Models;
+using Keel.ViewModels;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Keel.Avalonia.Tests;
+
+public sealed class TestApp : ConfigurableApplication
+{
+    protected override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<DetailsViewModel>();
+    }
+
+    public override void OnFrameworkInitializationCompleted()
+    {
+        base.OnFrameworkInitializationCompleted();
+        this.UseDataTemplatesBuilderByAttributes();
+    }
+}
+
+[View(typeof(HomeView))]
+public sealed class HomeViewModel : ViewModel
+{
+    public int Created { get; private set; }
+
+    public int Destroyed { get; private set; }
+
+    public override void OnCreated() => Created++;
+
+    public override void OnDestroy() => Destroyed++;
+}
+
+[View(typeof(DetailsView))]
+public sealed class DetailsViewModel : ViewModel
+{
+    public int Destroyed { get; private set; }
+
+    public override void OnDestroy() => Destroyed++;
+}
+
+public sealed class HomeView : UserControl
+{
+}
+
+public sealed class DetailsView : UserControl
+{
+}
+
+[View(typeof(SampleFragmentView))]
+public sealed class SampleFragment : Fragment
+{
+    public int Created { get; private set; }
+
+    public int Destroyed { get; private set; }
+
+    public override void OnCreated() => Created++;
+
+    public override void OnDestroy() => Destroyed++;
+}
+
+public sealed class SampleFragmentView : UserControl
+{
+}
+
+public sealed class ShellViewModel : WindowViewModel
+{
+    public ShellViewModel(INavigationService navigationService)
+        : base(navigationService)
+    {
+    }
+}

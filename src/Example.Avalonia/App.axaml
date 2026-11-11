@@ -1,0 +1,9 @@
+<keel:ConfigurableApplication xmlns="https://github.com/avaloniaui"
+                              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                              xmlns:keel="clr-namespace:Keel;assembly=Keel.Avalonia"
+                              x:Class="Example.App"
+                              RequestedThemeVariant="Default">
+    <Application.Styles>
+        <FluentTheme />
+    </Application.Styles>
+</keel:ConfigurableApplication>

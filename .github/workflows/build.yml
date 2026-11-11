@@ -22,8 +22,11 @@ jobs:
       - name: Build
         run: dotnet build --no-restore -c Release
 
-      - name: Test
+      - name: Test core
         run: dotnet test tests/Keel.Tests/Keel.Tests.csproj --no-build -c Release
+
+      - name: Test Avalonia layer (headless)
+        run: dotnet test tests/Keel.Avalonia.Tests/Keel.Avalonia.Tests.csproj --no-build -c Release
 
   windows:
     name: WPF build (windows)
