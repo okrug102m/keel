@@ -201,8 +201,20 @@ navigation.Back();                                           // уничтожа
 ```
 
 `Back()` бросает `InvalidOperationException`, если возвращаться некуда. Каждый экран получается из
-своего scope, который освобождается вместе с экраном, поэтому scoped-зависимости (`ITypedFragments`,
-`IFragmentSlots`, `IMessengerService`, ваши собственные) живут ровно столько же, сколько экран.
+своего scope, который освобождается вместе с экраном, поэтому scoped-зависимости (`IFragmentService`,
+`IMessengerService`, ваши собственные) живут ровно столько же, сколько экран.
+
+Навигацию решает экран, а не его часть. Фрагмент публикует намерение, а экран, который его показывает,
+решает, куда идти, — так часть не зависит от экрана, в который её поставили:
+
+```csharp
+// во фрагменте
+[RelayCommand]
+private void Open() => messenger.Publish(new OrderOpened(orderId));
+
+// в экране, который его хостит
+messenger.Subscribe<OrderOpened>(e => navigation.NavigateTo<OrderViewModel>(saveHistory: true));
+```
 
 ## Фрагменты
 
@@ -285,8 +297,8 @@ messenger.Unsubscribe<OrderUpdated>(OnOrderUpdated);
 | Колбэк | `ViewModel` (экраны) | `Fragment` (кэш) |
 |---|---|---|
 | `OnCreated` | после того как `NavigateTo` создал экран | на первом `GetOrCreate`/`CreateFragment`/`SetFragment` |
-| `OnPause` | когда сверху положили другой экран | — |
-| `OnResume` | когда `Back()` вернулся на экран | — |
+| `OnPause` | когда сверху положили другой экран | вместе с экраном: сервис паузит все живые фрагменты |
+| `OnResume` | когда `Back()` вернулся на экран | вместе с экраном |
 | `OnDestroy` | после ухода экрана из стека | по `Remove<T>()`/`RemoveFragment` или при диспоузе scope |
 
 ## Потоки

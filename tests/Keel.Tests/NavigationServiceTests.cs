@@ -11,6 +11,9 @@ public class NavigationServiceTests
         var services = new ServiceCollection();
         services.AddScoped<TestScreen>();
         services.AddScoped<OtherScreen>();
+        services.AddScoped<TestFragment>();
+        services.AddScoped<FragmentService>();
+        services.AddScoped<IFragmentService>(provider => provider.GetRequiredService<FragmentService>());
         return services.BuildServiceProvider();
     }
 
@@ -66,6 +69,31 @@ public class NavigationServiceTests
         Assert.Equal(1, first.Paused);
         Assert.Equal(0, first.Destroyed);
         Assert.True(navigation.CanGoBack);
+    }
+
+    [Fact]
+    public void CoveredScreen_PausesAndResumesItsFragments()
+    {
+        using var container = BuildContainer();
+        var navigation = CreateNavigation(container);
+        var visited = new List<IViewModel>();
+        navigation.Navigated += visited.Add;
+        navigation.NavigateTo<TestScreen>(saveHistory: true);
+        var first = (TestScreen)visited[0];
+        var fragment = first.Services
+          .GetRequiredService<IFragmentService>()
+          .KeyFragment
+          .CreateFragment<TestFragment>("main");
+
+        navigation.NavigateTo<OtherScreen>(saveHistory: true);
+
+        Assert.Equal(1, fragment.Paused);
+        Assert.Equal(0, fragment.Destroyed);
+
+        navigation.Back();
+
+        Assert.Equal(1, fragment.Resumed);
+        Assert.Equal(0, fragment.Destroyed);
     }
 
     [Fact]

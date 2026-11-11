@@ -203,8 +203,19 @@ navigation.Back();                                           // destroys the cur
 
 `Back()` throws `InvalidOperationException` when there is nothing to go back to. Each screen is
 resolved from its own service scope, which is disposed together with the screen, so scoped
-dependencies (`ITypedFragments`, `IFragmentSlots`, `IMessengerService`, your own) live exactly as long
-as the screen.
+dependencies (`IFragmentService`, `IMessengerService`, your own) live exactly as long as the screen.
+
+Navigation is the screen's decision, not a fragment's. A part publishes an intent and the screen that
+hosts it decides where to go, so the part stays independent of the screen it happens to sit in:
+
+```csharp
+// in a fragment
+[RelayCommand]
+private void Open() => messenger.Publish(new OrderOpened(orderId));
+
+// in the screen that hosts it
+messenger.Subscribe<OrderOpened>(e => navigation.NavigateTo<OrderViewModel>(saveHistory: true));
+```
 
 ## Fragments
 
@@ -290,8 +301,8 @@ delegate would be collected immediately.
 | Callback | `ViewModel` (screens) | `Fragment` (cached) |
 |---|---|---|
 | `OnCreated` | after `NavigateTo` resolved the screen | on the first `GetOrCreate`/`CreateFragment`/`SetFragment` |
-| `OnPause` | when another screen is pushed on top | — |
-| `OnResume` | when `Back()` returns to the screen | — |
+| `OnPause` | when another screen is pushed on top | with its screen: the service pauses every live fragment |
+| `OnResume` | when `Back()` returns to the screen | with its screen |
 | `OnDestroy` | after the screen left the stack | on `Remove<T>()`/`RemoveFragment`, or scope disposal |
 
 ## Threading

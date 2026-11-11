@@ -16,6 +16,43 @@ public class FragmentServiceTests
     }
 
     [Fact]
+    public void Pause_ThenResume_ReachesEveryFragmentOnce()
+    {
+        using var container = BuildContainer();
+        using var scope = container.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<FragmentService>();
+        var typed = service.GetOrCreate<TestFragment>();
+        var keyed = service.CreateFragment<OtherTestFragment>("main");
+
+        service.PauseAll();
+        service.PauseAll();
+        service.ResumeAll();
+        service.ResumeAll();
+
+        Assert.Equal(1, typed.Paused);
+        Assert.Equal(1, keyed.Paused);
+        Assert.Equal(1, typed.Resumed);
+        Assert.Equal(1, keyed.Resumed);
+    }
+
+    [Fact]
+    public void FragmentCreatedWhilePaused_StartsPaused()
+    {
+        using var container = BuildContainer();
+        using var scope = container.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<FragmentService>();
+
+        service.PauseAll();
+        var fragment = service.CreateFragment<TestFragment>("late");
+
+        Assert.Equal(1, fragment.Paused);
+
+        service.ResumeAll();
+
+        Assert.Equal(1, fragment.Resumed);
+    }
+
+    [Fact]
     public void GetOrCreate_ResolvesOnce_AndCachesByType()
     {
         using var container = BuildContainer();

@@ -8,9 +8,17 @@ public class TestFragment : Fragment
 {
     public int Created { get; private set; }
 
+    public int Paused { get; private set; }
+
+    public int Resumed { get; private set; }
+
     public int Destroyed { get; private set; }
 
     public override void OnCreated() => Created++;
+
+    public override void OnPause() => Paused++;
+
+    public override void OnResume() => Resumed++;
 
     public override void OnDestroy() => Destroyed++;
 }

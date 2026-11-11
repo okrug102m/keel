@@ -15,4 +15,15 @@ public interface IFragmentService : IDisposable
     /// Fragments identified by a key: named slots that any code fills and replaces.
     /// </summary>
     IFragmentSlots KeyFragment { get; }
+
+    /// <summary>
+    /// Pauses every live fragment. The navigation service calls it when the screen is covered by
+    /// another one, so parts stop their timers and subscriptions with the screen.
+    /// </summary>
+    void PauseAll();
+
+    /// <summary>
+    /// Resumes every live fragment when its screen comes back.
+    /// </summary>
+    void ResumeAll();
 }

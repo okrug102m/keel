@@ -17,6 +17,7 @@ public sealed class FragmentService : IFragmentService, ITypedFragments, IFragme
     private readonly List<IFragment> _ordered = new();
     private readonly Dictionary<IFragment, object> _owners = new(ReferenceComparer.Instance);
     private bool _disposed;
+    private bool _paused;
 
     public FragmentService(IServiceProvider provider)
     {
@@ -167,6 +168,40 @@ public sealed class FragmentService : IFragmentService, ITypedFragments, IFragme
         return true;
     }
 
+    public void PauseAll()
+    {
+        ThrowIfDisposed();
+
+        if (_paused)
+        {
+            return;
+        }
+
+        _paused = true;
+
+        for (var index = _ordered.Count - 1; index >= 0; index--)
+        {
+            _ordered[index].OnPause();
+        }
+    }
+
+    public void ResumeAll()
+    {
+        ThrowIfDisposed();
+
+        if (!_paused)
+        {
+            return;
+        }
+
+        _paused = false;
+
+        for (var index = 0; index < _ordered.Count; index++)
+        {
+            _ordered[index].OnResume();
+        }
+    }
+
     public void Dispose()
     {
         GC.SuppressFinalize(this);
@@ -232,6 +267,11 @@ public sealed class FragmentService : IFragmentService, ITypedFragments, IFragme
         _owners.Add(fragment, owner);
         _ordered.Add(fragment);
         fragment.OnCreated();
+
+        if (_paused)
+        {
+            fragment.OnPause();
+        }
     }
 
     private void Release(IFragment fragment)

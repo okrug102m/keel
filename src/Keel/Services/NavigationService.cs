@@ -121,13 +121,22 @@ public class NavigationService : INavigationService, IDisposable
             }
 
             _paused = true;
+            Fragments?.PauseAll();
             ViewModel.OnPause();
         }
 
         public void Resume()
         {
+            if (!_paused)
+            {
+                return;
+            }
+
             _paused = false;
             ViewModel.OnResume();
+            Fragments?.ResumeAll();
         }
+
+        private IFragmentService? Fragments => Scope.ServiceProvider.GetService<IFragmentService>();
     }
 }
