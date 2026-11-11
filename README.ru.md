@@ -1,0 +1,260 @@
+# Keel
+
+[English](README.md) · **Русский**
+
+Небольшой MVVM-каркас для WPF и Avalonia: навигация по экранам со стеком, кэшируемые фрагменты
+(экраны-части с ключом), publish/subscribe-мессенджер, уведомления об изменении свойств и команды.
+
+Никаких сторонних библиотек: единственная зависимость — `Microsoft.Extensions.DependencyInjection.Abstractions`.
+Нет скрытого мониторинга, нет фоновых таймеров, нет рефлексии по геттерам свойств.
+
+| Сборка | Целевые платформы | Что внутри |
+|---|---|---|
+| `Keel` | `net462`, `net8.0`, `net10.0` | абстракции, `BindableBase`, базовые классы моделей, навигация, фрагменты, мессенджер, команды — **без зависимости от WPF** |
+| `Keel.Wpf` | `net462`, `net10.0-windows` | WPF-приложение `ConfigurableApplication` и шаблоны по `[View]` |
+| `Keel.Avalonia` | `net8.0`, `net10.0` | то же самое для Avalonia (12.x) |
+
+## Быстрый старт (WPF)
+
+`App.xaml` — корень приложения берётся из сборки `Keel.Wpf`:
+
+```xml
+<keel:ConfigurableApplication x:Class="MyApp.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:keel="clr-namespace:Keel;assembly=Keel.Wpf" />
+```
+
+`App.xaml.cs`:
+
+```csharp
+public partial class App
+{
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);                     // строит провайдер сервисов
+
+        this.UseDataTemplatesBuilderByAttributes();
+
+        var services = AppContainer!;
+        MainWindow = services.GetRequiredService<MainWindow>();
+        MainWindow.DataContext = services.GetRequiredService<ShellViewModel>();
+        MainWindow.Show();
+    }
+
+    protected override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddSingleton(_ => new MainWindow());
+    }
+}
+```
+
+`OnStartup` собирает `IServiceProvider` из вашего `ConfigureServices` плюс сервисы каркаса и сканирует
+стартовую сборку на реализации `IViewModel`, `IFragment` и `IWindowViewModel`.
+`OnExit` диспозит провайдер, а тот уничтожает экраны, оставшиеся в стеке.
+
+## Avalonia
+
+Ядро, настройка DI, модель уведомлений и команды общие — отличаются только корень приложения и шаблоны.
+
+```csharp
+// App.axaml: <keel:ConfigurableApplication xmlns:keel="clr-namespace:Keel;assembly=Keel.Avalonia" ... />
+public partial class App : Keel.ConfigurableApplication
+{
+    public override void Initialize() => AvaloniaXamlLoader.Load(this);
+
+    public override void OnFrameworkInitializationCompleted()
+    {
+        base.OnFrameworkInitializationCompleted();   // строит провайдер сервисов
+
+        this.UseDataTemplatesBuilderByAttributes();
+
+        var window = new MainWindow
+        {
+            DataContext = AppContainer!.GetRequiredService<MainWindowViewModel>()
+        };
+
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+            desktop.MainWindow = window;
+    }
+}
+```
+
+`[View(typeof(TestView))]` превращается в `ViewDataTemplate` внутри `Application.DataTemplates`: `ContentControl`,
+привязанный к экрану, сам рисует его view без дополнительной разметки. Провайдер диспозится по событию
+`IControlledApplicationLifetime.Exit` и уничтожает экраны, оставшиеся в стеке.
+
+Полный пример: `src/Example.Avalonia` (WPF-версия — `src/Example`). Его headless-тесты в
+`tests/Keel.Avalonia.Tests` идут на Linux без дисплея.
+
+## Уведомления об изменениях
+
+`BindableBase` поднимает `PropertyChanged` только из `SetProperty` и только когда значение действительно
+изменилось (`EqualityComparer<T>.Default`):
+
+```csharp
+public class ProgressViewModel : ViewModel
+{
+    private double progress;
+
+    public double Progress
+    {
+        get => progress;
+        set => SetProperty(ref progress, value);   // значения равны — события нет
+    }
+}
+```
+
+Включать нечего, опроса в фоне нет: ни `ApplicationMonitorScope`, ни таймера на 15 мс, ни рефлексии по геттерам.
+Уведомление происходит ровно в момент присваивания нового значения, в том потоке, который его сделал.
+
+Если свойство вычисляется из других, поднимите уведомление вручную:
+
+```csharp
+public bool IsIdle => !IsRunning;
+
+public bool IsRunning
+{
+    get => isRunning;
+    set => SetProperty(ref isRunning, value, () => OnPropertyChanged(nameof(IsIdle)));
+}
+```
+
+## Команды
+
+```csharp
+public RelayCommand StartCommand { get; }
+public AsyncRelayCommand RefreshCommand { get; }
+
+StartCommand = new RelayCommand(() => timer.Start(), () => !IsRunning);
+RefreshCommand = new AsyncRelayCommand(RefreshAsync);
+
+async Task RefreshAsync()          // не блокирует UI-поток
+{
+    var data = await api.LoadAsync();
+    Data = data;
+}
+```
+
+* `RelayCommand` / `RelayCommand<T>` — синхронные, `CanExecuteChanged` поднимается только вызовом
+  `RaiseCanExecuteChanged()`.
+* `AsyncRelayCommand` — запускает задачу и сразу возвращает управление; на время выполнения снимает
+  `CanExecute`, поэтому второй клик не запустит параллельный прогон; ошибки отдаёт через `ExecutionFailed`.
+
+## Навигация
+
+```csharp
+navigation.NavigateTo<HomeViewModel>();                      // заменяет всю историю
+navigation.NavigateTo<DetailsViewModel>(saveHistory: true);  // оставляет текущий экран на паузе
+navigation.CanGoBack;
+navigation.Back();                                           // уничтожает текущий экран, возвращает предыдущий
+```
+
+`Back()` бросает `InvalidOperationException`, если возвращаться некуда. Каждый экран резолвится из
+собственного scope, который диспозится вместе с экраном, поэтому scoped-зависимости (`IFragmentService`,
+`IMessengerService`, ваши собственные) живут ровно столько же, сколько экран.
+
+## Фрагменты
+
+Фрагменты — это модели с ключом, живущие в кэше: для частичных представлений, которые должны переживать навигацию.
+
+```csharp
+var fragment = fragments.CreateFragment<ChartViewModel>("chart");  // сохраняет, вызывает OnCreated()
+fragments.SetFragment("chart", existingFragment);                  // заменяет, уничтожая предыдущий
+fragments.RemoveFragment("chart");                                 // уничтожает и убирает ключ
+```
+
+```xml
+<ContentControl Content="{Binding FragmentService.Fragments[chart]}" />
+```
+
+`Fragments` — это `IReadOnlyDictionary<string, IFragment>`. Внутренняя коллекция поднимает
+`INotifyCollectionChanged`, поэтому привязки работают, но менять кэш можно только методами выше.
+
+## Мессенджер
+
+```csharp
+messenger.Subscribe<OrderUpdated>(OnOrderUpdated);   // слабая ссылка на `this`
+messenger.Publish(new OrderUpdated(order));          // обработчики в вызывающем потоке
+messenger.Unsubscribe<OrderUpdated>(OnOrderUpdated);
+```
+
+`Publish` работает по снимку списка подписчиков (подписаться или отписаться внутри обработчика безопасно),
+вызывает все обработчики даже если один из них бросил исключение, а затем перебрасывает собранные исключения
+одним `AggregateException`. Подписки держат цель слабо — забытый `Unsubscribe` не течёт, мёртвые записи
+вычищаются при следующей публикации. Захватывающие лямбды отклоняются с `ArgumentException`: такой делегат
+был бы собран сборщиком мусора сразу же.
+
+## Жизненный цикл
+
+| Колбэк | `ViewModel` (экраны) | `Fragment` (кэш) |
+|---|---|---|
+| `OnCreated` | после того как `NavigateTo` создал экран | после того как фрагмент положен под ключ |
+| `OnPause` | когда сверху положили другой экран | — |
+| `OnResume` | когда `Back()` вернулся на экран | — |
+| `OnDestroy` | после ухода экрана из стека | при замене, `RemoveFragment` или диспоузе сервиса |
+
+## Потоки
+
+Каркас ничего не опрашивает и не блокирует. `SetProperty` поднимает событие в вызывающем потоке; WPF и
+Avalonia сами маршалят обновления скалярных привязок в диспетчер, поэтому фоновый цикл может менять
+привязанное свойство. А вот `ObservableCollection` и другие коллекции по-прежнему нужно менять в UI-потоке.
+Долгая работа — это `AsyncRelayCommand` или `async`-метод с `await Task.Delay` / `await` ввода-вывода;
+никогда `Task.Wait()` и `Task.Delay(...).Wait()` — они блокируют поток пула.
+
+## Внедрение зависимостей
+
+Точка сборки — `Microsoft.Extensions.DependencyInjection`:
+
+* `ConfigureServices(IServiceCollection)` — ваши регистрации; выполняются до сборки провайдера.
+* Сервисы каркаса добавляются через `TryAdd…`, поэтому ваши реализации побеждают.
+* Время жизни: `INavigationService` — singleton, `IFragmentService` / `IMessengerService` — scoped
+  (один на scope экрана), реализации `IFragment` — transient, `IViewModel` — scoped,
+  `IWindowViewModel` — singleton.
+* Сканирование сборок явное: `AddKeel(typeof(App).Assembly)` либо, по умолчанию, стартовая сборка плюс всё,
+  что уже загружено. `ForceLoadAssemblies()` нужен перед стартом только если ваши модели лежат в сборке,
+  которую пока никто не загрузил.
+* `AppContainer` — обычный `IServiceProvider`: `GetRequiredService<T>()`, `CreateScope()`, никакого
+  специфичного API контейнера учить не нужно.
+* Провайдер собирается с `ValidateOnBuild`: отсутствующая зависимость падает при старте, а не при первой навигации.
+
+## Переход с 3.x
+
+* Библиотека переименована из `FragmentManager` в `Keel`; пакет 3.x остаётся в NuGet и заморожен.
+  Соответственно изменились пространства имён, сборки и идентификаторы пакетов.
+* `Keel.Wpf` (новый пакет) содержит WPF-слой; ядро не зависит от UI. Поправьте `assembly=` в `App.xaml`.
+* `Autofac` → `Microsoft.Extensions.DependencyInjection`: `ConfigureContainer(ContainerBuilder)` стал
+  `ConfigureServices(IServiceCollection)`, `AppContainer.Resolve<T>()` — `AppContainer.GetRequiredService<T>()`,
+  `ILifetimeScope` — `IServiceScopeFactory` / `IServiceProvider`.
+* `Shuriken` убран. `ObservableViewModel` / `ObservableFragment` → `ViewModel` / `Fragment`,
+  автосвойства с `[Observable]` → обычные свойства с `SetProperty`, `UseShuriken()` удалён,
+  `Shuriken.Command` / `AsyncCommand` → `RelayCommand` / `AsyncRelayCommand`.
+* Цикл мониторинга свойств раз в 15 мс тоже убран: уведомления поднимают сеттеры.
+* `INavigationService.OnNavigated` → `Navigated`; добавлен `CanGoBack`.
+* `Back()` на корневом экране бросает `InvalidOperationException` (раньше был `NullReferenceException`).
+* `IFragmentService.RemoveFragment` убирает ключ (раньше оставлял его со значением `null` и падал в `Dispose`).
+  `IFragmentService` вызывает `OnCreated()` для созданных и заменённых фрагментов.
+* `IMessengerService.Publish` изолирует исключения, потокобезопасен, подписки слабые.
+* `IFragmentService.Fragments` — `IReadOnlyDictionary<string, IFragment>`.
+* Перегрузки `BindableBase.SetProperty(Action<T>, …)` удалены; `OnPropertyChanged` — protected.
+* `ConfigurableApplication` строит провайдер в `OnStartup`, `AppContainer` допускает `null`.
+* Целевые платформы: `net462` и `net10.0` / `net10.0-windows`, у Avalonia-слоя — `net8.0` / `net10.0`.
+
+## Сборка и тесты
+
+```bash
+dotnet build
+dotnet test tests/Keel.Tests/Keel.Tests.csproj
+```
+
+```bash
+dotnet test tests/Keel.Avalonia.Tests/Keel.Avalonia.Tests.csproj   # headless Avalonia, любая ОС
+```
+
+Тесты ядра идут на любой ОС. WPF-проекты собираются на Linux/macOS благодаря `EnableWindowsTargeting`
+(уже включён в `Directory.Build.props`); для запуска примеров WPF и Avalonia нужен десктоп-сеанс
+(Windows, Linux с X11/Wayland или macOS).
+
+## Лицензия
+
+MIT — см. [LICENSE](LICENSE).

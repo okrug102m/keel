@@ -1,5 +1,7 @@
 # Keel
 
+**English** · [Русский](README.ru.md)
+
 A small MVVM framework for WPF and Avalonia: screen navigation with a stack, cached fragments (keyed
 view models), a publish/subscribe messenger, change notification and commands.
 
@@ -9,7 +11,7 @@ background timers and no reflection over property getters.
 
 | Assembly | Targets | Contents |
 |---|---|---|
-| `Keel` | `net462`, `net10.0` | abstractions, `BindableBase`, view model bases, navigation, fragments, messenger, commands — **no WPF dependency** |
+| `Keel` | `net462`, `net8.0`, `net10.0` | abstractions, `BindableBase`, view model bases, navigation, fragments, messenger, commands — **no WPF dependency** |
 | `Keel.Wpf` | `net462`, `net10.0-windows` | WPF `ConfigurableApplication` and `[View]` data templates |
 | `Keel.Avalonia` | `net8.0`, `net10.0` | the same for Avalonia (12.x) |
 
