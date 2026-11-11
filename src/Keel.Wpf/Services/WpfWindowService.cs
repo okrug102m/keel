@@ -1,0 +1,61 @@
+using System.Windows;
+using Keel.Abstractions;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Keel.Wpf.Services;
+
+/// <summary>
+/// <see cref="IWindowService"/> for WPF: a window around the view of the view model, modal or not, completing
+/// when it closes. The view model comes from its own scope, which is disposed with the window.
+/// </summary>
+public sealed class WpfWindowService : IWindowService
+{
+    private readonly IServiceProvider _services;
+    private readonly IViewFactory _views;
+
+    /// <summary>
+    /// Creates the service over the container that owns the windows and the factory that draws them.
+    /// </summary>
+    public WpfWindowService(IServiceProvider services, IViewFactory views)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(views);
+
+        _services = services;
+        _views = views;
+    }
+
+    /// <inheritdoc />
+    public async Task ShowAsync<TViewModel>(bool modal = false, CancellationToken cancellationToken = default)
+      where TViewModel : class
+    {
+        using var scope = _services.GetRequiredService<IServiceScopeFactory>().CreateScope();
+        var viewModel = scope.ServiceProvider.GetRequiredService<TViewModel>();
+        var content = _views.Create(viewModel);
+
+        var window = new Window
+        {
+            Content = content,
+            SizeToContent = SizeToContent.WidthAndHeight,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            ResizeMode = ResizeMode.NoResize,
+        };
+
+        var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        window.Closed += (_, _) => closed.TrySetResult();
+
+        using var registration = cancellationToken.Register(() => window.Dispatcher.Invoke(window.Close));
+
+        if (modal && Application.Current?.MainWindow is { } owner)
+        {
+            window.Owner = owner;
+            window.ShowDialog();
+
+            return;
+        }
+
+        window.Show();
+
+        await closed.Task.ConfigureAwait(true);
+    }
+}

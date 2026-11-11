@@ -4,6 +4,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:keel="clr-namespace:Keel;assembly=Keel.Wpf"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:conv="clr-namespace:Keel.Converters;assembly=Keel.Wpf"
+             xmlns:behaviors="clr-namespace:Keel.Behaviors;assembly=Keel.Wpf"
              xmlns:vm="clr-namespace:WpfApp.ViewModels"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type = vm:TitleViewModel}"
@@ -14,6 +16,21 @@
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8">
             <Button Content="Представиться" Command="{Binding RenameCommand}" />
             <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Text="{Binding Greeting}" />
+            <!-- A converter keeps the placeholder out of the view model. -->
+            <TextBlock Margin="8,0,0,0"
+                       VerticalAlignment="Center"
+                       Foreground="Gray"
+                       Text="(no name yet)"
+                       Visibility="{Binding Greeting, Converter={conv:NullToVisibility}, ConverterParameter=Invert}" />
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,0,8,8">
+            <!-- Behaviors: Enter runs the command, focus selects the whole text. -->
+            <TextBox Width="220"
+                     behaviors:SelectAllOnFocus.Enabled="True"
+                     behaviors:EnterKeyCommand.Command="{Binding RenameCommand}" />
+            <TextBlock Margin="8,0,0,0"
+                       VerticalAlignment="Center"
+                       Text="Enter opens the dialog" />
         </StackPanel>
         <Grid>
             <Grid.ColumnDefinitions>

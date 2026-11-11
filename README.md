@@ -680,3 +680,19 @@ Each package carries its XML docs, this README, the icon and — in `Keel` — t
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+## Platform packages
+
+`Keel.Avalonia` and `Keel.Wpf` are the baseline platform layers; both reference the core and add only what
+needs a window system.
+
+| Area | What you get |
+|------|--------------|
+| Composition | `AddKeelAvalonia()` / `AddKeelWpf()` inside `ConfigurableApplication.ConfigureServices` |
+| Views | `IViewFactory` with `[View]` first, the `FooViewModel` → `FooView` convention second, a visible fallback view last; `UseKeelDataTemplates()` registers the templates |
+| Windows | `IWindowService` opens a window around a view model in its own DI scope, modal or not, and disposes the scope with the window |
+| Dialogs | `DialogService` runs the dialog in its own scope with the lifecycle hooks; the platform supplies the window (`IDialogHost`) |
+| Converters | `InverseBool`, `NullToBool`, `StringEmptyToBool`, `EnumToBool`, `Compare`, `ByteSize`, `BoolToVisibility`, `NullToVisibility`, plus `{conv:...}` markup extensions |
+| Behaviors | `EventToCommand`, `KeyBinding` (Avalonia), `Focus`, `SelectAllOnFocus`, `ScrollToEnd` (Avalonia), `EnterKeyCommand`, `DoubleClickCommand`, `LongPressCommand` (Avalonia), `DropFilesCommand` (Avalonia), `PasswordBoxBinding` (WPF) — all released when the element leaves the tree |
+| Triggers (Avalonia) | `When`, `DataTrigger`, `MultiDataTrigger`, `PropertyTrigger`, `EventTrigger`, `ConditionalStyle` built on bindings only, no code evaluation |
+| Properties | `[StyledProperty]`, `[DirectProperty]` and `[AttachedProperty]` generate the Avalonia property, the change hooks and the default value from a partial member; the generator ships inside the package |

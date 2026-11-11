@@ -13,6 +13,10 @@
     <ProjectReference Include="../Keel/Keel.csproj" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.14" />
   </ItemGroup>
+  <!-- Converters that carry no platform types: one source, compiled into both platform packages. -->
+  <ItemGroup>
+    <Compile Include="../Keel.Platform.Shared/Converters/*.cs" LinkBase="Converters/Shared" />
+  </ItemGroup>
   <ItemGroup Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework'">
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>

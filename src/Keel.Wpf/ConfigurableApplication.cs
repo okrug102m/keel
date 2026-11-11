@@ -1,9 +1,6 @@
 using System.Windows;
-using Keel.Abstractions;
-using Keel.Extensions;
-using Keel.Wpf.Services;
+using Keel.Wpf.Extensions;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Keel;
 
@@ -19,7 +16,7 @@ public abstract class ConfigurableApplication : Application
     public IServiceProvider? AppContainer { get; private set; }
 
     /// <summary>
-    /// View model and fragment types found by assembly scanning. <see cref="ApplicationDataTemplatesBuilderExt.UseDataTemplatesBuilderByAttributes"/>
+    /// View model and fragment types found by assembly scanning. <c>UseKeelDataTemplates</c>
     /// turns the ones marked with <see cref="Attributes.ViewAttribute"/> into data templates.
     /// </summary>
     public IReadOnlyList<Type> ViewModels { get; private set; } = Array.Empty<Type>();
@@ -57,10 +54,9 @@ public abstract class ConfigurableApplication : Application
     {
         var services = new ServiceCollection();
         ConfigureServices(services);
-        ViewModels = services.AddKeel();
-        // The messenger dispatches to the UI thread through this, so it replaces the immediate default.
-        services.Replace(ServiceDescriptor.Singleton<IUiDispatcher, WpfUiDispatcher>());
-        services.Replace(ServiceDescriptor.Singleton<IDialogHost, WpfDialogHost>());
+        // AddKeelWpf registers the core plus the dispatcher, the view factory, the dialog host and the
+        // window service that need a WPF application.
+        ViewModels = services.AddKeelWpf();
         AppContainer = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
     }
 }

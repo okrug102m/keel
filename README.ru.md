@@ -683,3 +683,19 @@ dotnet pack src/Keel.Avalonia -c Release -o artifacts
 ## Лицензия
 
 MIT — см. [LICENSE](LICENSE).
+
+## Платформенные пакеты
+
+`Keel.Avalonia` и `Keel.Wpf` — базовый слой платформы: оба ссылаются на ядро и добавляют только то, чему нужно
+окно.
+
+| Область | Что есть |
+|---------|----------|
+| Композиция | `AddKeelAvalonia()` / `AddKeelWpf()` в `ConfigurableApplication.ConfigureServices` |
+| Представления | `IViewFactory`: сначала `[View]`, потом соглашение `FooViewModel` → `FooView`, в конце видимая заглушка; `UseKeelDataTemplates()` регистрирует шаблоны |
+| Окна | `IWindowService` открывает окно вокруг модели в собственном DI-scope, модально или нет, и гасит scope вместе с окном |
+| Диалоги | `DialogService` выполняет диалог в своём scope с lifecycle-хуками; окно даёт платформа (`IDialogHost`) |
+| Конвертеры | `InverseBool`, `NullToBool`, `StringEmptyToBool`, `EnumToBool`, `Compare`, `ByteSize`, `BoolToVisibility`, `NullToVisibility` и расширения разметки `{conv:...}` |
+| Поведения | `EventToCommand`, `KeyBinding` (Avalonia), `Focus`, `SelectAllOnFocus`, `ScrollToEnd` (Avalonia), `EnterKeyCommand`, `DoubleClickCommand`, `LongPressCommand` (Avalonia), `DropFilesCommand` (Avalonia), `PasswordBoxBinding` (WPF) — всё отписывается при выгрузке элемента |
+| Триггеры (Avalonia) | `When`, `DataTrigger`, `MultiDataTrigger`, `PropertyTrigger`, `EventTrigger`, `ConditionalStyle` — только на привязках, без вычисления кода |
+| Свойства | `[StyledProperty]`, `[DirectProperty]` и `[AttachedProperty]` генерируют свойство Avalonia, хуки и значение по умолчанию из partial-члена; генератор едет внутри пакета |
