@@ -14,5 +14,18 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Keel/Keel.csproj" />
+    <!-- The property generator ships inside the package: [StyledProperty] and friends work for a consumer
+         that references nothing besides Keel.Avalonia. -->
+    <ProjectReference Include="../Keel.Avalonia.Generators/Keel.Avalonia.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
+    <None Include="$(MSBuildThisFileDirectory)../Keel.Avalonia.Generators/bin/$(Configuration)/netstandard2.0/Keel.Avalonia.Generators.dll"
+          Pack="true"
+          PackagePath="analyzers/dotnet/cs"
+          Visible="false" />
+  </ItemGroup>
+  <!-- Converters that carry no platform types: one source, compiled into both platform packages. -->
+  <ItemGroup>
+    <Compile Include="../Keel.Platform.Shared/Converters/*.cs" LinkBase="Converters/Shared" />
   </ItemGroup>
 </Project>

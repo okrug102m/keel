@@ -13,6 +13,9 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Keel.Avalonia/Keel.Avalonia.csproj" />
+    <ProjectReference Include="../../src/Keel.Avalonia.Generators/Keel.Avalonia.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

@@ -12,6 +12,12 @@ public interface IUiDispatcher
     bool IsOnUiThread { get; }
 
     /// <summary>
+    /// True when the calling thread is the UI thread. Same answer as <see cref="IsOnUiThread"/>, under the
+    /// name every UI framework uses; an implementation that has a real dispatcher overrides it.
+    /// </summary>
+    bool CheckAccess() => IsOnUiThread;
+
+    /// <summary>
     /// Queues <paramref name="action"/> and returns immediately.
     /// </summary>
     void Post(Action action);

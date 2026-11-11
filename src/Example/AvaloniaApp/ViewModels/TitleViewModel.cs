@@ -25,6 +25,12 @@ public partial class TitleViewModel : ViewModel
     [Observable]
     public partial string? Greeting { get; set; }
 
+    [Observable]
+    public partial int Score { get; set; }
+
+    [RelayCommand]
+    private void AddScore() => Score += 5;
+
     [RelayCommand]
     private async Task RenameAsync()
     {

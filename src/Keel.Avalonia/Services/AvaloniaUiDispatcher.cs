@@ -9,6 +9,9 @@ namespace Keel.Avalonia.Services;
 public sealed class AvaloniaUiDispatcher : IUiDispatcher
 {
     /// <inheritdoc />
+    public bool CheckAccess() => IsOnUiThread;
+
+    /// <inheritdoc />
     public bool IsOnUiThread => Dispatcher.UIThread.CheckAccess();
 
     /// <inheritdoc />

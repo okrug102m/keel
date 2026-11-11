@@ -31,7 +31,22 @@ public sealed class DialogService : IDialogService
       CancellationToken cancellationToken = default)
       where TDialog : DialogViewModel<TResult>
     {
-        var dialog = ActivatorUtilities.CreateInstance<TDialog>(_services);
+        // A dialog gets its own scope: the scoped services it touches (fragments, messenger, application
+        // services) live exactly as long as the window, not as long as the screen that opened it.
+        var scope = _services.GetService<IServiceScopeFactory>()?.CreateScope();
+        var provider = scope?.ServiceProvider ?? _services;
+        var dialog = ActivatorUtilities.CreateInstance<TDialog>(provider);
+
+        if (dialog is IServiceProviderHost providerHost)
+        {
+            providerHost.AttachServices(provider);
+        }
+
+        if (dialog is IInternalManagedObject managed)
+        {
+            managed.OnCreated();
+        }
+
         var host = _host.ShowAsync(dialog, cancellationToken);
 
         try
@@ -44,7 +59,13 @@ public sealed class DialogService : IDialogService
         }
         finally
         {
+            if (dialog is IInternalManagedObject created)
+            {
+                created.OnDestroy();
+            }
+
             await host.ConfigureAwait(true);
+            scope?.Dispose();
         }
     }
 }

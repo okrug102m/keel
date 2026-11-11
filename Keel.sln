@@ -33,6 +33,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Keel.Analyzers.CodeFixes", 
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Keel.Benchmarks", "tests\Keel.Benchmarks\Keel.Benchmarks.csproj", "{8C5553FD-973C-40E6-807E-B2F8B7856441}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Keel.Avalonia.Generators", "src\Keel.Avalonia.Generators\Keel.Avalonia.Generators.csproj", "{F64EA9A6-2510-4ABE-9742-3AEEDB3EA612}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -199,6 +201,18 @@ Global
 		{8C5553FD-973C-40E6-807E-B2F8B7856441}.Release|x64.Build.0 = Release|Any CPU
 		{8C5553FD-973C-40E6-807E-B2F8B7856441}.Release|x86.ActiveCfg = Release|Any CPU
 		{8C5553FD-973C-40E6-807E-B2F8B7856441}.Release|x86.Build.0 = Release|Any CPU
+		{F64EA9A6-2510-4ABE-9742-3AEEDB3EA612}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F64EA9A6-2510-4ABE-9742-3AEEDB3EA612}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F64EA9A6-2510-4ABE-9742-3AEEDB3EA612}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{F64EA9A6-2510-4ABE-9742-3AEEDB3EA612}.Debug|x64.Build.0 = Debug|Any CPU
+		{F64EA9A6-2510-4ABE-9742-3AEEDB3EA612}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{F64EA9A6-2510-4ABE-9742-3AEEDB3EA612}.Debug|x86.Build.0 = Debug|Any CPU
+		{F64EA9A6-2510-4ABE-9742-3AEEDB3EA612}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F64EA9A6-2510-4ABE-9742-3AEEDB3EA612}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F64EA9A6-2510-4ABE-9742-3AEEDB3EA612}.Release|x64.ActiveCfg = Release|Any CPU
+		{F64EA9A6-2510-4ABE-9742-3AEEDB3EA612}.Release|x64.Build.0 = Release|Any CPU
+		{F64EA9A6-2510-4ABE-9742-3AEEDB3EA612}.Release|x86.ActiveCfg = Release|Any CPU
+		{F64EA9A6-2510-4ABE-9742-3AEEDB3EA612}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -214,5 +228,6 @@ Global
 		{D4EF1197-01F7-4751-AF2B-118711BEFF6F} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{87AC43A9-3608-4B05-BC85-EE04624BB9F7} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{8C5553FD-973C-40E6-807E-B2F8B7856441} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{F64EA9A6-2510-4ABE-9742-3AEEDB3EA612} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 	EndGlobalSection
 EndGlobal

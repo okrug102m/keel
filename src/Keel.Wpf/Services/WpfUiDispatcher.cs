@@ -13,6 +13,9 @@ public sealed class WpfUiDispatcher : IUiDispatcher
     private static Dispatcher Target => Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
 
     /// <inheritdoc />
+    public bool CheckAccess() => IsOnUiThread;
+
+    /// <inheritdoc />
     public bool IsOnUiThread => Target.CheckAccess();
 
     /// <inheritdoc />

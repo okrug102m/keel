@@ -1,10 +1,7 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
-using Keel.Abstractions;
-using Keel.Avalonia.Services;
-using Keel.Extensions;
+using Keel.Avalonia.Extensions;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Keel;
 
@@ -26,8 +23,8 @@ public abstract class ConfigurableApplication : Application
 
     /// <summary>
     /// View model and fragment types found by assembly scanning.
-    /// <see cref="AvaloniaDataTemplatesBuilderExt.UseDataTemplatesBuilderByAttributes"/> turns the ones
-    /// marked with <see cref="Attributes.ViewAttribute"/> into data templates.
+    /// <c>UseKeelDataTemplates</c> turns the ones
+    /// marked with <see cref="Keel.Attributes.ViewAttribute"/> into data templates.
     /// </summary>
     public IReadOnlyList<Type> ViewModels { get; private set; } = Array.Empty<Type>();
 
@@ -44,10 +41,9 @@ public abstract class ConfigurableApplication : Application
         {
             var services = new ServiceCollection();
             ConfigureServices(services);
-            ViewModels = services.AddKeel();
-            // The messenger dispatches to the UI thread through this, so it replaces the immediate default.
-            services.Replace(ServiceDescriptor.Singleton<IUiDispatcher, AvaloniaUiDispatcher>());
-            services.Replace(ServiceDescriptor.Singleton<IDialogHost, AvaloniaDialogHost>());
+            // AddKeelAvalonia registers the core plus the dispatcher, the view factory, the dialog host and
+            // the window service that need an Avalonia application.
+            ViewModels = services.AddKeelAvalonia();
             AppContainer = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
         }
 

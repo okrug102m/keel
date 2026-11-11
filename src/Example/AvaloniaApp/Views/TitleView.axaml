@@ -1,15 +1,51 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="clr-namespace:Keel.Converters;assembly=Keel.Avalonia"
              xmlns:keel="clr-namespace:Keel;assembly=Keel.Avalonia"
+             xmlns:behaviors="clr-namespace:Keel.Behaviors;assembly=Keel.Avalonia"
+             xmlns:triggers="clr-namespace:Keel.Triggers;assembly=Keel.Avalonia"
+             xmlns:controls="clr-namespace:AvaloniaApp.Controls"
              xmlns:vm="clr-namespace:AvaloniaApp.ViewModels"
              x:Class="AvaloniaApp.Views.TitleView"
              Background="IndianRed">
+    <UserControl.Resources>
+        <!-- A style the DataTrigger turns on; the trigger itself holds no logic beyond the comparison. -->
+        <Style x:Key="HotScore" Selector="Border">
+            <Setter Property="Background" Value="Gold" />
+        </Style>
+    </UserControl.Resources>
+
     <DockPanel>
-        <!-- P1: a dialog returns a typed result that the screen binds to. -->
+        <!-- A dialog returns a typed result that the screen binds to; a converter hides the hint silently. -->
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="8">
             <Button Content="Представиться" Command="{Binding RenameCommand}" />
             <TextBlock Text="{Binding Greeting}" VerticalAlignment="Center" />
+            <TextBlock Text="(no name yet)"
+                       VerticalAlignment="Center"
+                       IsVisible="{Binding Greeting, Converter={conv:StringEmptyToBool}, ConverterParameter=Invert}" />
         </StackPanel>
+
+        <!-- Generated property: the control owns a styled property without registration code. -->
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="8,0,8,8">
+            <controls:ScoreControl Score="{Binding Score}" />
+            <Button Content="+5" Command="{Binding AddScoreCommand}" />
+            <TextBox Width="200"
+                     Watermark="Enter to greet"
+                     behaviors:SelectAllOnFocus.Enabled="True"
+                     behaviors:EnterKeyCommand.Command="{Binding RenameCommand}" />
+        </StackPanel>
+
+        <!-- DataTrigger: the border turns gold while the score is exactly 10. -->
+        <Border DockPanel.Dock="Top"
+                Margin="8,0,8,8"
+                Padding="8"
+                BorderThickness="1"
+                BorderBrush="Gray"
+                triggers:DataTrigger.Value="{Binding Score}"
+                triggers:DataTrigger.Equal="10"
+                triggers:DataTrigger.Style="{StaticResource HotScore}">
+            <TextBlock Text="Ten points exactly — gold border" />
+        </Border>
         <Grid ColumnDefinitions="*,*">
         <!-- Two slots: one BadgeViewModel per key, different data. -->
         <StackPanel Grid.Column="0">
