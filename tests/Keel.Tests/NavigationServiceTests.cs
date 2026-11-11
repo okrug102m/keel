@@ -1,8 +1,6 @@
-using System;
-using System.Collections.Generic;
-using Microsoft.Extensions.DependencyInjection;
 using Keel.Abstractions;
 using Keel.Services;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Keel.Tests;
 

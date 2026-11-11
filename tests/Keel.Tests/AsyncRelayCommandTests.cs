@@ -1,5 +1,3 @@
-using System;
-using System.Threading.Tasks;
 using Keel.Commands;
 
 namespace Keel.Tests;
@@ -12,7 +10,9 @@ public class AsyncRelayCommandTests
         command.CanExecuteChanged += (_, _) =>
         {
             if (!command.IsExecuting)
+            {
                 finished.TrySetResult();
+            }
         };
 
         return finished.Task.WaitAsync(TimeSpan.FromSeconds(5));

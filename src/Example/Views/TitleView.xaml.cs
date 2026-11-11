@@ -1,13 +1,12 @@
-﻿namespace Example.Views
+namespace Example.Views;
+
+/// <summary>
+/// Логика взаимодействия для TitleView.xaml
+/// </summary>
+public partial class TitleView
 {
-    /// <summary>
-    /// Логика взаимодействия для TitleView.xaml
-    /// </summary>
-    public partial class TitleView
+    public TitleView()
     {
-        public TitleView()
-        {
-            InitializeComponent();
-        }
+        InitializeComponent();
     }
 }

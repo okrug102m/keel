@@ -1,4 +1,3 @@
-using System;
 using Keel.Commands;
 
 namespace Keel.Tests;

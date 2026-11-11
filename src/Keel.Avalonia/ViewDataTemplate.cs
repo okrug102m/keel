@@ -1,19 +1,18 @@
-using System;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 
-namespace Keel
+namespace Keel;
+
+/// <summary>
+/// Data template that renders <see cref="ViewModelType"/> with <see cref="ViewType"/>. The mapping
+/// comes from the <see cref="Attributes.ViewAttribute"/>, not from naming conventions.
+/// </summary>
+public sealed class ViewDataTemplate : IDataTemplate
 {
-  /// <summary>
-  /// Data template that renders <see cref="ViewModelType"/> with <see cref="ViewType"/>. The mapping
-  /// comes from the <see cref="Attributes.ViewAttribute"/>, not from naming conventions.
-  /// </summary>
-  public sealed class ViewDataTemplate : IDataTemplate
-  {
     public ViewDataTemplate(Type viewModelType, Type viewType)
     {
-      ViewModelType = viewModelType ?? throw new ArgumentNullException(nameof(viewModelType));
-      ViewType = viewType ?? throw new ArgumentNullException(nameof(viewType));
+        ViewModelType = viewModelType ?? throw new ArgumentNullException(nameof(viewModelType));
+        ViewType = viewType ?? throw new ArgumentNullException(nameof(viewType));
     }
 
     public Type ViewModelType { get; }
@@ -24,11 +23,12 @@ namespace Keel
 
     public Control? Build(object? param)
     {
-      if (Activator.CreateInstance(ViewType) is not Control control)
-        throw new InvalidOperationException($"'{ViewType}' is not an Avalonia control.");
+        if (Activator.CreateInstance(ViewType) is not Control control)
+        {
+            throw new InvalidOperationException($"'{ViewType}' is not an Avalonia control.");
+        }
 
-      control.DataContext = param;
-      return control;
+        control.DataContext = param;
+        return control;
     }
-  }
 }

@@ -1,5 +1,5 @@
-using System;
-using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
+
 using System.Runtime.CompilerServices;
 using Keel.Services;
 
@@ -26,6 +26,8 @@ public class MessageServiceTests
 
         public void Count(int value) => Reached++;
 
+        [SuppressMessage("Performance", "CA1822:Mark members as static",
+            Justification = "Подписываемся на метод экземпляра, как и на остальные обработчики в этом тесте")]
         public void Throw(int value) => throw new InvalidOperationException("boom");
 
         public void HandleAndUnsubscribe(int value)

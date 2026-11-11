@@ -1,5 +1,3 @@
-using Keel.Abstractions;
-
 namespace Keel.Tests;
 
 public class WindowViewModelTests

@@ -1,23 +1,21 @@
-using System;
-using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Keel.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Keel
+namespace Keel;
+
+/// <summary>
+/// Avalonia <see cref="Application"/> that owns the composition root. The service provider is built
+/// during framework initialization and disposed when the application exits, which destroys every
+/// screen left on the navigation stack.
+/// </summary>
+/// <remarks>
+/// Call <c>base.OnFrameworkInitializationCompleted()</c> first: it builds the provider, so
+/// <see cref="AppContainer"/> is ready for the code that follows.
+/// </remarks>
+public abstract class ConfigurableApplication : Application
 {
-  /// <summary>
-  /// Avalonia <see cref="Application"/> that owns the composition root. The service provider is built
-  /// during framework initialization and disposed when the application exits, which destroys every
-  /// screen left on the navigation stack.
-  /// </summary>
-  /// <remarks>
-  /// Call <c>base.OnFrameworkInitializationCompleted()</c> first: it builds the provider, so
-  /// <see cref="AppContainer"/> is ready for the code that follows.
-  /// </remarks>
-  public abstract class ConfigurableApplication : Application
-  {
     /// <summary>Composition root. Available after <see cref="OnFrameworkInitializationCompleted"/> has run.</summary>
     public IServiceProvider? AppContainer { get; private set; }
 
@@ -35,24 +33,25 @@ namespace Keel
 
     public override void OnFrameworkInitializationCompleted()
     {
-      if (AppContainer == null)
-      {
-        var services = new ServiceCollection();
-        ConfigureServices(services);
-        ViewModels = services.AddKeel();
-        AppContainer = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
-      }
+        if (AppContainer == null)
+        {
+            var services = new ServiceCollection();
+            ConfigureServices(services);
+            ViewModels = services.AddKeel();
+            AppContainer = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
+        }
 
-      if (ApplicationLifetime is IControlledApplicationLifetime lifetime)
-        lifetime.Exit += (_, _) => DisposeContainer();
+        if (ApplicationLifetime is IControlledApplicationLifetime lifetime)
+        {
+            lifetime.Exit += (_, _) => DisposeContainer();
+        }
 
-      base.OnFrameworkInitializationCompleted();
+        base.OnFrameworkInitializationCompleted();
     }
 
     private void DisposeContainer()
     {
-      (AppContainer as IDisposable)?.Dispose();
-      AppContainer = null;
+        (AppContainer as IDisposable)?.Dispose();
+        AppContainer = null;
     }
-  }
 }

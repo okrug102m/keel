@@ -2,26 +2,25 @@ using System.Windows;
 using Keel.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Example
+namespace Example;
+
+/// <summary>Логика взаимодействия для App.xaml</summary>
+public partial class App
 {
-    /// <summary>Логика взаимодействия для App.xaml</summary>
-    public partial class App
+    protected override void OnStartup(StartupEventArgs e)
     {
-        protected override void OnStartup(StartupEventArgs e)
-        {
-            base.OnStartup(e);
+        base.OnStartup(e);
 
-            this.UseDataTemplatesBuilderByAttributes();
+        this.UseDataTemplatesBuilderByAttributes();
 
-            var container = AppContainer!;
-            MainWindow = container.GetRequiredService<MainWindow>();
-            MainWindow.DataContext = container.GetRequiredService<MainFragmentViewModel>();
-            MainWindow.Show();
-        }
+        var container = AppContainer!;
+        MainWindow = container.GetRequiredService<MainWindow>();
+        MainWindow.DataContext = container.GetRequiredService<MainFragmentViewModel>();
+        MainWindow.Show();
+    }
 
-        protected override void ConfigureServices(IServiceCollection services)
-        {
-            services.AddSingleton(_ => new MainWindow());
-        }
+    protected override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddSingleton(_ => new MainWindow());
     }
 }

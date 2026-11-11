@@ -9,6 +9,11 @@
     <PackageTags>wpf;mvvm;navigation;messenger;fragments</PackageTags>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Guards и внутренние помощники нужны UI-слоям того же каркаса. -->
+    <InternalsVisibleTo Include="Keel.Wpf" />
+    <InternalsVisibleTo Include="Keel.Avalonia" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.14" />
   </ItemGroup>
   <ItemGroup>

@@ -1,10 +1,10 @@
 using Keel.Abstractions;
 
-namespace Keel.Models
+namespace Keel.Models;
+
+/// <summary>Base class for fragments managed by <see cref="IFragmentService"/>.</summary>
+public abstract class Fragment : BindableBase, IFragment
 {
-  /// <summary>Base class for fragments managed by <see cref="IFragmentService"/>.</summary>
-  public abstract class Fragment : BindableBase, IFragment
-  {
     public virtual void OnCreated()
     {
     }
@@ -20,5 +20,4 @@ namespace Keel.Models
     public virtual void OnDestroy()
     {
     }
-  }
 }

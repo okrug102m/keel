@@ -1,7 +1,6 @@
-using System;
-using Microsoft.Extensions.DependencyInjection;
 using Keel.Abstractions;
 using Keel.Services;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Keel.Tests;
 

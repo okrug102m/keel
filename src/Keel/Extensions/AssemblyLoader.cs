@@ -1,11 +1,9 @@
-using System;
-using System.Collections.Generic;
 using System.Reflection;
 
-namespace Keel.Extensions
+namespace Keel.Extensions;
+
+public static class AssemblyLoader
 {
-  public static class AssemblyLoader
-  {
     /// <summary>
     /// Loads assemblies referenced by the assemblies already in the domain, so assembly scanning sees
     /// view models from projects that nothing has touched yet. Assemblies that cannot be loaded are
@@ -13,44 +11,47 @@ namespace Keel.Extensions
     /// </summary>
     public static void ForceLoadReferencedAssemblies()
     {
-      var domain = AppDomain.CurrentDomain;
-      var loaded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var domain = AppDomain.CurrentDomain;
+        var loaded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-      foreach (var assembly in domain.GetAssemblies())
-      {
-        var name = assembly.GetName().Name;
-        if (name != null)
-          loaded.Add(name);
-      }
-
-      foreach (var assembly in domain.GetAssemblies())
-      {
-        AssemblyName[] references;
-        try
+        foreach (var assembly in domain.GetAssemblies())
         {
-          references = assembly.GetReferencedAssemblies();
-        }
-        catch (Exception)
-        {
-          continue;
+            var name = assembly.GetName().Name;
+            if (name != null)
+            {
+                loaded.Add(name);
+            }
         }
 
-        foreach (var reference in references)
+        foreach (var assembly in domain.GetAssemblies())
         {
-          if (reference.Name == null || loaded.Contains(reference.Name))
-            continue;
+            AssemblyName[] references;
+            try
+            {
+                references = assembly.GetReferencedAssemblies();
+            }
+            catch (Exception)
+            {
+                continue;
+            }
 
-          try
-          {
-            domain.Load(reference);
-            loaded.Add(reference.Name);
-          }
-          catch (Exception)
-          {
-            // Optional or missing dependency: the scan skips it as well.
-          }
+            foreach (var reference in references)
+            {
+                if (reference.Name == null || loaded.Contains(reference.Name))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    domain.Load(reference);
+                    loaded.Add(reference.Name);
+                }
+                catch (Exception)
+                {
+                    // Optional or missing dependency: the scan skips it as well.
+                }
+            }
         }
-      }
     }
-  }
 }

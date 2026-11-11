@@ -1,20 +1,17 @@
-using System;
 using System.Collections;
-using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.ComponentModel;
-using System.Linq;
 
-namespace Keel.Models
+namespace Keel.Models;
+
+/// <summary>Dictionary that raises collection and property change notifications.</summary>
+public class ObservableDictionary<TKey, TValue> :
+  IDictionary<TKey, TValue>,
+  IReadOnlyDictionary<TKey, TValue>,
+  INotifyCollectionChanged,
+  INotifyPropertyChanged
+  where TKey : notnull
 {
-  /// <summary>Dictionary that raises collection and property change notifications.</summary>
-  public class ObservableDictionary<TKey, TValue> :
-    IDictionary<TKey, TValue>,
-    IReadOnlyDictionary<TKey, TValue>,
-    INotifyCollectionChanged,
-    INotifyPropertyChanged
-    where TKey : notnull
-  {
     private IDictionary<TKey, TValue> dictionary;
 
     public ObservableDictionary()
@@ -24,29 +21,29 @@ namespace Keel.Models
 
     public ObservableDictionary(IDictionary<TKey, TValue> source)
     {
-      dictionary = new Dictionary<TKey, TValue>(source ?? throw new ArgumentNullException(nameof(source)));
+        dictionary = new Dictionary<TKey, TValue>(source ?? throw new ArgumentNullException(nameof(source)));
     }
 
     public ObservableDictionary(IEqualityComparer<TKey> comparer)
     {
-      dictionary = new Dictionary<TKey, TValue>(comparer);
+        dictionary = new Dictionary<TKey, TValue>(comparer);
     }
 
     public ObservableDictionary(IDictionary<TKey, TValue> source, IEqualityComparer<TKey> comparer)
     {
-      dictionary = new Dictionary<TKey, TValue>(
-        source ?? throw new ArgumentNullException(nameof(source)),
-        comparer);
+        dictionary = new Dictionary<TKey, TValue>(
+          source ?? throw new ArgumentNullException(nameof(source)),
+          comparer);
     }
 
     public ObservableDictionary(int capacity)
     {
-      dictionary = new Dictionary<TKey, TValue>(capacity);
+        dictionary = new Dictionary<TKey, TValue>(capacity);
     }
 
     public ObservableDictionary(int capacity, IEqualityComparer<TKey> comparer)
     {
-      dictionary = new Dictionary<TKey, TValue>(capacity, comparer);
+        dictionary = new Dictionary<TKey, TValue>(capacity, comparer);
     }
 
     public event NotifyCollectionChangedEventHandler? CollectionChanged;
@@ -67,157 +64,172 @@ namespace Keel.Models
 
     public TValue this[TKey key]
     {
-      get => dictionary[key];
-      set => Insert(key, value, add: false);
+        get => dictionary[key];
+        set => Insert(key, value, add: false);
     }
 
     public void Add(TKey key, TValue value)
     {
-      Insert(key, value, add: true);
+        Insert(key, value, add: true);
     }
 
     public void Add(KeyValuePair<TKey, TValue> item)
     {
-      Insert(item.Key, item.Value, add: true);
+        Insert(item.Key, item.Value, add: true);
     }
 
     public void AddRange(IDictionary<TKey, TValue> items)
     {
-      if (items == null)
-        throw new ArgumentNullException(nameof(items));
-      if (items.Count == 0)
-        return;
+        Guards.NotNull(items, nameof(items));
 
-      if (dictionary.Count == 0)
-      {
-        dictionary = new Dictionary<TKey, TValue>(items);
-      }
-      else
-      {
-        foreach (var key in items.Keys)
+        if (items.Count == 0)
         {
-          if (dictionary.ContainsKey(key))
-            throw new ArgumentException($"An item with the key '{key}' has already been added.", nameof(items));
+            return;
         }
 
-        foreach (var item in items)
-          dictionary.Add(item);
-      }
+        if (dictionary.Count == 0)
+        {
+            dictionary = new Dictionary<TKey, TValue>(items);
+        }
+        else
+        {
+            foreach (var key in items.Keys)
+            {
+                if (dictionary.ContainsKey(key))
+                {
+                    throw new ArgumentException($"An item with the key '{key}' has already been added.", nameof(items));
+                }
+            }
 
-      OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, items.ToArray()));
+            foreach (var item in items)
+            {
+                dictionary.Add(item);
+            }
+        }
+
+        OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, items.ToArray()));
     }
 
     public bool Remove(TKey key)
     {
-      if (key == null)
-        throw new ArgumentNullException(nameof(key));
-      if (!dictionary.Remove(key))
-        return false;
+        Guards.NotNull(key, nameof(key));
 
-      OnCollectionChanged();
-      return true;
+        if (!dictionary.Remove(key))
+        {
+            return false;
+        }
+
+        OnCollectionChanged();
+        return true;
     }
 
     public bool Remove(KeyValuePair<TKey, TValue> item)
     {
-      if (!dictionary.TryGetValue(item.Key, out var value) || !Equals(value, item.Value))
-        return false;
+        if (!dictionary.TryGetValue(item.Key, out var value) || !Equals(value, item.Value))
+        {
+            return false;
+        }
 
-      return Remove(item.Key);
+        return Remove(item.Key);
     }
 
     public bool ContainsKey(TKey key)
     {
-      return dictionary.ContainsKey(key);
+        return dictionary.ContainsKey(key);
     }
 
     public bool Contains(KeyValuePair<TKey, TValue> item)
     {
-      return dictionary.Contains(item);
+        return dictionary.Contains(item);
     }
 
     public bool TryGetValue(TKey key, out TValue value)
     {
-      return dictionary.TryGetValue(key, out value!);
+        return dictionary.TryGetValue(key, out value!);
     }
 
     public void CopyTo(KeyValuePair<TKey, TValue>[] array, int arrayIndex)
     {
-      dictionary.CopyTo(array, arrayIndex);
+        dictionary.CopyTo(array, arrayIndex);
     }
 
     public void Clear()
     {
-      if (dictionary.Count == 0)
-        return;
+        if (dictionary.Count == 0)
+        {
+            return;
+        }
 
-      dictionary.Clear();
-      OnCollectionChanged();
+        dictionary.Clear();
+        OnCollectionChanged();
     }
 
     public IEnumerator<KeyValuePair<TKey, TValue>> GetEnumerator()
     {
-      return dictionary.GetEnumerator();
+        return dictionary.GetEnumerator();
     }
 
     IEnumerator IEnumerable.GetEnumerator()
     {
-      return GetEnumerator();
+        return GetEnumerator();
     }
 
     private void Insert(TKey key, TValue value, bool add)
     {
-      if (key == null)
-        throw new ArgumentNullException(nameof(key));
+        Guards.NotNull(key, nameof(key));
 
-      if (dictionary.TryGetValue(key, out var current))
-      {
-        if (add)
-          throw new ArgumentException($"An item with the key '{key}' has already been added.", nameof(key));
-        if (EqualityComparer<TValue>.Default.Equals(current, value))
-          return;
+        if (dictionary.TryGetValue(key, out var current))
+        {
+            if (add)
+            {
+                throw new ArgumentException($"An item with the key '{key}' has already been added.", nameof(key));
+            }
 
-        dictionary[key] = value;
-        OnCollectionChanged(
-          new NotifyCollectionChangedEventArgs(
-            NotifyCollectionChangedAction.Replace,
-            new KeyValuePair<TKey, TValue>(key, value),
-            new KeyValuePair<TKey, TValue>(key, current)),
-          countChanged: false);
-      }
-      else
-      {
-        dictionary[key] = value;
-        OnCollectionChanged(
-          new NotifyCollectionChangedEventArgs(
-            NotifyCollectionChangedAction.Add,
-            new KeyValuePair<TKey, TValue>(key, value)));
-      }
+            if (EqualityComparer<TValue>.Default.Equals(current, value))
+            {
+                return;
+            }
+
+            dictionary[key] = value;
+            OnCollectionChanged(
+              new NotifyCollectionChangedEventArgs(
+                NotifyCollectionChangedAction.Replace,
+                new KeyValuePair<TKey, TValue>(key, value),
+                new KeyValuePair<TKey, TValue>(key, current)),
+              countChanged: false);
+        }
+        else
+        {
+            dictionary[key] = value;
+            OnCollectionChanged(
+              new NotifyCollectionChangedEventArgs(
+                NotifyCollectionChangedAction.Add,
+                new KeyValuePair<TKey, TValue>(key, value)));
+        }
     }
 
     private void OnCollectionChanged()
     {
-      OnCollectionChanged(
-        new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset),
-        countChanged: true);
+        OnCollectionChanged(
+          new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset),
+          countChanged: true);
     }
 
     private void OnCollectionChanged(NotifyCollectionChangedEventArgs args, bool countChanged = true)
     {
-      if (countChanged)
-      {
-        OnPropertyChanged(nameof(Count));
-        OnPropertyChanged(nameof(Keys));
-        OnPropertyChanged(nameof(Values));
-      }
+        if (countChanged)
+        {
+            OnPropertyChanged(nameof(Count));
+            OnPropertyChanged(nameof(Keys));
+            OnPropertyChanged(nameof(Values));
+        }
 
-      OnPropertyChanged("Item[]");
-      CollectionChanged?.Invoke(this, args);
+        OnPropertyChanged("Item[]");
+        CollectionChanged?.Invoke(this, args);
     }
 
     private void OnPropertyChanged(string propertyName)
     {
-      PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
-  }
 }

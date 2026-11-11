@@ -1,17 +1,15 @@
-using System;
-using System.Collections.Generic;
 using System.Windows;
 using Keel.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Keel
+namespace Keel;
+
+/// <summary>
+/// WPF <see cref="Application"/> that owns the composition root. The service provider is built on
+/// startup and disposed on exit, which destroys every screen left on the navigation stack.
+/// </summary>
+public abstract class ConfigurableApplication : Application
 {
-  /// <summary>
-  /// WPF <see cref="Application"/> that owns the composition root. The service provider is built on
-  /// startup and disposed on exit, which destroys every screen left on the navigation stack.
-  /// </summary>
-  public abstract class ConfigurableApplication : Application
-  {
     /// <summary>Composition root. Available after <see cref="Application.OnStartup"/> has run.</summary>
     public IServiceProvider? AppContainer { get; private set; }
 
@@ -23,10 +21,12 @@ namespace Keel
 
     protected override void OnStartup(StartupEventArgs e)
     {
-      if (AppContainer == null)
-        BuildContainer();
+        if (AppContainer == null)
+        {
+            BuildContainer();
+        }
 
-      base.OnStartup(e);
+        base.OnStartup(e);
     }
 
     /// <summary>Registers application-specific services. Called once, before the provider is built.</summary>
@@ -36,17 +36,16 @@ namespace Keel
 
     protected override void OnExit(ExitEventArgs e)
     {
-      (AppContainer as IDisposable)?.Dispose();
-      AppContainer = null;
-      base.OnExit(e);
+        (AppContainer as IDisposable)?.Dispose();
+        AppContainer = null;
+        base.OnExit(e);
     }
 
     private void BuildContainer()
     {
-      var services = new ServiceCollection();
-      ConfigureServices(services);
-      ViewModels = services.AddKeel();
-      AppContainer = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
+        var services = new ServiceCollection();
+        ConfigureServices(services);
+        ViewModels = services.AddKeel();
+        AppContainer = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
     }
-  }
 }

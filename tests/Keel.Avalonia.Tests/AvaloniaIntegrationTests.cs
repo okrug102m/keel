@@ -1,6 +1,3 @@
-using System;
-using System.Linq;
-using System.Threading;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data;
@@ -30,7 +27,9 @@ public class AvaloniaIntegrationTests
             {
                 var app = (TestApp)Application.Current!;
                 if (app.AppContainer == null)
+                {
                     app.OnFrameworkInitializationCompleted();
+                }
 
                 return action();
             },

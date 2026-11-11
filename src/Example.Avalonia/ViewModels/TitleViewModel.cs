@@ -5,34 +5,33 @@ using Keel.Abstractions;
 using Keel.Attributes;
 using Keel.ViewModels;
 
-namespace Example.ViewModels
+namespace Example.ViewModels;
+
+[View(typeof(TitleView))]
+public class TitleViewModel : ViewModel
 {
-    [View(typeof(TitleView))]
-    public class TitleViewModel : ViewModel
+    private readonly IMessengerService messenger;
+
+    public TitleViewModel(IFragmentService fragmentService, IMessengerService messenger)
     {
-        private readonly IMessengerService messenger;
+        this.messenger = messenger;
 
-        public TitleViewModel(IFragmentService fragmentService, IMessengerService messenger)
-        {
-            this.messenger = messenger;
+        FragmentService = fragmentService;
+        FragmentService.CreateFragment<TestViewModel>("First");
 
-            FragmentService = fragmentService;
-            FragmentService.CreateFragment<TestViewModel>("First");
+        messenger.Subscribe<TestData>(Update);
+    }
 
-            messenger.Subscribe<TestData>(Update);
-        }
+    public IFragmentService FragmentService { get; }
 
-        public IFragmentService FragmentService { get; }
+    public override void OnDestroy()
+    {
+        messenger.Unsubscribe<TestData>(Update);
+        base.OnDestroy();
+    }
 
-        public override void OnDestroy()
-        {
-            messenger.Unsubscribe<TestData>(Update);
-            base.OnDestroy();
-        }
-
-        private void Update(TestData data)
-        {
-            Debug.WriteLine(data.ProgressValue);
-        }
+    private void Update(TestData data)
+    {
+        Debug.WriteLine(data.ProgressValue);
     }
 }

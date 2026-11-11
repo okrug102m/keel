@@ -1,9 +1,8 @@
 using Avalonia.Controls;
 
-namespace Example
+namespace Example;
+
+public partial class MainWindow : Window
 {
-    public partial class MainWindow : Window
-    {
-        public MainWindow() => InitializeComponent();
-    }
+    public MainWindow() => InitializeComponent();
 }

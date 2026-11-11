@@ -1,10 +1,8 @@
-using System;
+namespace Keel.Abstractions;
 
-namespace Keel.Abstractions
+/// <summary>Stack-based navigation between <see cref="IViewModel"/> screens.</summary>
+public interface INavigationService
 {
-  /// <summary>Stack-based navigation between <see cref="IViewModel"/> screens.</summary>
-  public interface INavigationService
-  {
     /// <summary>Raised after a screen becomes current.</summary>
     event Action<IViewModel>? Navigated;
 
@@ -20,5 +18,4 @@ namespace Keel.Abstractions
     /// <summary>Destroys the current screen and resumes the previous one.</summary>
     /// <exception cref="InvalidOperationException">There is no previous screen.</exception>
     void Back();
-  }
 }

@@ -1,18 +1,16 @@
-using System;
-using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
-namespace Keel.Models
+namespace Keel.Models;
+
+/// <summary>Minimal <see cref="INotifyPropertyChanged"/> implementation.</summary>
+public abstract class BindableBase : INotifyPropertyChanged
 {
-  /// <summary>Minimal <see cref="INotifyPropertyChanged"/> implementation.</summary>
-  public abstract class BindableBase : INotifyPropertyChanged
-  {
     public event PropertyChangedEventHandler? PropertyChanged;
 
     protected virtual bool SetProperty<T>(ref T storage, T value, [CallerMemberName] string? propertyName = null)
     {
-      return SetProperty(ref storage, value, null, propertyName);
+        return SetProperty(ref storage, value, null, propertyName);
     }
 
     protected virtual bool SetProperty<T>(
@@ -21,23 +19,24 @@ namespace Keel.Models
       Action? onChanged,
       [CallerMemberName] string? propertyName = null)
     {
-      if (EqualityComparer<T>.Default.Equals(storage, value))
-        return false;
+        if (EqualityComparer<T>.Default.Equals(storage, value))
+        {
+            return false;
+        }
 
-      storage = value;
-      onChanged?.Invoke();
-      OnPropertyChanged(propertyName);
-      return true;
+        storage = value;
+        onChanged?.Invoke();
+        OnPropertyChanged(propertyName);
+        return true;
     }
 
     protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
     {
-      OnPropertyChanged(new PropertyChangedEventArgs(propertyName));
+        OnPropertyChanged(new PropertyChangedEventArgs(propertyName));
     }
 
     protected virtual void OnPropertyChanged(PropertyChangedEventArgs args)
     {
-      PropertyChanged?.Invoke(this, args);
+        PropertyChanged?.Invoke(this, args);
     }
-  }
 }

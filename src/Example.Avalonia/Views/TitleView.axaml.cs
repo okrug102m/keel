@@ -1,9 +1,8 @@
 using Avalonia.Controls;
 
-namespace Example.Views
+namespace Example.Views;
+
+public partial class TitleView : UserControl
 {
-    public partial class TitleView : UserControl
-    {
-        public TitleView() => InitializeComponent();
-    }
+    public TitleView() => InitializeComponent();
 }

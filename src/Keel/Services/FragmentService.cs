@@ -1,15 +1,11 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using Keel.Abstractions;
 using Keel.Models;
-using Microsoft.Extensions.DependencyInjection;
 
-namespace Keel.Services
+namespace Keel.Services;
+
+/// <inheritdoc />
+public class FragmentService : IFragmentService
 {
-  /// <inheritdoc />
-  public class FragmentService : IFragmentService
-  {
     private readonly IServiceProvider provider;
     private readonly ObservableDictionary<string, IFragment> fragments =
       new ObservableDictionary<string, IFragment>();
@@ -17,82 +13,93 @@ namespace Keel.Services
 
     public FragmentService(IServiceProvider provider)
     {
-      this.provider = provider ?? throw new ArgumentNullException(nameof(provider));
+        this.provider = provider ?? throw new ArgumentNullException(nameof(provider));
     }
 
     public IReadOnlyDictionary<string, IFragment> Fragments => fragments;
 
     public T CreateFragment<T>(string key) where T : IFragment
     {
-      return (T)CreateFragment(key, typeof(T));
+        return (T)CreateFragment(key, typeof(T));
     }
 
     public object CreateFragment(string key, Type type)
     {
-      if (type == null)
-        throw new ArgumentNullException(nameof(type));
-      if (!typeof(IFragment).IsAssignableFrom(type))
-        throw new ArgumentException($"Type '{type}' does not implement {nameof(IFragment)}.", nameof(type));
-      ThrowIfDisposed();
+        Guards.NotNull(type, nameof(type));
 
-      var fragment = provider.GetService(type) as IFragment
-        ?? throw new InvalidOperationException($"The resolved instance of '{type}' is not an {nameof(IFragment)}.");
+        if (!typeof(IFragment).IsAssignableFrom(type))
+        {
+            throw new ArgumentException($"Type '{type}' does not implement {nameof(IFragment)}.", nameof(type));
+        }
 
-      SetFragment(key, fragment);
-      return fragment;
+        ThrowIfDisposed();
+
+        var fragment = provider.GetService(type) as IFragment
+          ?? throw new InvalidOperationException($"The resolved instance of '{type}' is not an {nameof(IFragment)}.");
+
+        SetFragment(key, fragment);
+        return fragment;
     }
 
     public void SetFragment<T>(string key, T existingFragment) where T : IFragment
     {
-      if (key == null)
-        throw new ArgumentNullException(nameof(key));
-      if (existingFragment == null)
-        throw new ArgumentNullException(nameof(existingFragment));
-      ThrowIfDisposed();
+        Guards.NotNull(key, nameof(key));
 
-      if (fragments.TryGetValue(key, out var previous))
-      {
-        if (ReferenceEquals(previous, existingFragment))
-          return;
+        Guards.NotNull(existingFragment, nameof(existingFragment));
 
-        fragments[key] = existingFragment;
-        previous.OnDestroy();
-      }
-      else
-      {
-        fragments.Add(key, existingFragment);
-      }
+        ThrowIfDisposed();
 
-      existingFragment.OnCreated();
+        if (fragments.TryGetValue(key, out var previous))
+        {
+            if (ReferenceEquals(previous, existingFragment))
+            {
+                return;
+            }
+
+            fragments[key] = existingFragment;
+            previous.OnDestroy();
+        }
+        else
+        {
+            fragments.Add(key, existingFragment);
+        }
+
+        existingFragment.OnCreated();
     }
 
     public void RemoveFragment(string key)
     {
-      if (key == null)
-        throw new ArgumentNullException(nameof(key));
-      if (!fragments.TryGetValue(key, out var fragment))
-        return;
+        Guards.NotNull(key, nameof(key));
 
-      fragments.Remove(key);
-      fragment.OnDestroy();
+        if (!fragments.TryGetValue(key, out var fragment))
+        {
+            return;
+        }
+
+        fragments.Remove(key);
+        fragment.OnDestroy();
     }
 
     public void Dispose()
     {
-      if (disposed)
-        return;
+        GC.SuppressFinalize(this);
 
-      disposed = true;
-      foreach (var fragment in fragments.Values.ToArray())
-        fragment.OnDestroy();
+        if (disposed)
+        {
+            return;
+        }
 
-      fragments.Clear();
+        disposed = true;
+        foreach (var fragment in fragments.Values.ToArray())
+        {
+            fragment.OnDestroy();
+        }
+
+        fragments.Clear();
     }
 
     private void ThrowIfDisposed()
     {
-      if (disposed)
-        throw new ObjectDisposedException(nameof(FragmentService));
+        Guards.ThrowIfDisposed(disposed, this);
     }
-  }
 }

@@ -1,9 +1,13 @@
 <Project>
+
+  <!-- Правила кода и сборки: https://192.168.31.136:3000/rustam/CodeStyle -->
+  <Import Project="build/Style.props" />
+
   <PropertyGroup>
+    <!-- net462 по умолчанию компилируется как C# 7.3, а библиотеке нужны file-scoped
+         namespace и nullable-аннотации. Runtime-фич новее платформы здесь нет. -->
     <LangVersion>latest</LangVersion>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>disable</ImplicitUsings>
-    <Deterministic>true</Deterministic>
+
     <Version>4.0.0</Version>
     <Product>Keel</Product>
     <RepositoryUrl>http://192.168.31.136:3000/rustam/Keel</RepositoryUrl>
@@ -12,4 +16,5 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
   </PropertyGroup>
+
 </Project>

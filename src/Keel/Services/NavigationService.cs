@@ -1,22 +1,20 @@
-using System;
-using System.Collections.Generic;
 using Keel.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Keel.Services
+namespace Keel.Services;
+
+/// <summary>
+/// Screen stack. Every screen is resolved from its own service scope, which is disposed together
+/// with the screen, so scoped dependencies live exactly as long as the screen.
+/// </summary>
+public class NavigationService : INavigationService, IDisposable
 {
-  /// <summary>
-  /// Screen stack. Every screen is resolved from its own service scope, which is disposed together
-  /// with the screen, so scoped dependencies live exactly as long as the screen.
-  /// </summary>
-  public class NavigationService : INavigationService, IDisposable
-  {
     private readonly IServiceScopeFactory scopeFactory;
     private readonly Stack<NavigationElement> stack = new Stack<NavigationElement>(20);
 
     public NavigationService(IServiceScopeFactory scopeFactory)
     {
-      this.scopeFactory = scopeFactory ?? throw new ArgumentNullException(nameof(scopeFactory));
+        this.scopeFactory = scopeFactory ?? throw new ArgumentNullException(nameof(scopeFactory));
     }
 
     public event Action<IViewModel>? Navigated;
@@ -27,95 +25,102 @@ namespace Keel.Services
 
     public void NavigateTo<T>(bool saveHistory = false) where T : IViewModel
     {
-      if (!saveHistory)
-      {
-        while (stack.Count > 0)
-          ReleaseCurrentElement();
-      }
+        if (!saveHistory)
+        {
+            while (stack.Count > 0)
+            {
+                ReleaseCurrentElement();
+            }
+        }
 
-      Current?.Pause();
+        Current?.Pause();
 
-      var element = NavigationElement.Create<T>(scopeFactory.CreateScope());
-      stack.Push(element);
-      element.ViewModel.OnCreated();
-      Navigated?.Invoke(element.ViewModel);
+        var element = NavigationElement.Create<T>(scopeFactory.CreateScope());
+        stack.Push(element);
+        element.ViewModel.OnCreated();
+        Navigated?.Invoke(element.ViewModel);
     }
 
     public void Back()
     {
-      if (!CanGoBack)
-        throw new InvalidOperationException("There is no previous screen in the navigation history.");
+        if (!CanGoBack)
+        {
+            throw new InvalidOperationException("There is no previous screen in the navigation history.");
+        }
 
-      ReleaseCurrentElement();
+        ReleaseCurrentElement();
 
-      var element = Current!;
-      element.Resume();
-      Navigated?.Invoke(element.ViewModel);
+        var element = Current!;
+        element.Resume();
+        Navigated?.Invoke(element.ViewModel);
     }
 
     /// <summary>Destroys every screen on the stack. Called when the application shuts down.</summary>
     public void Dispose()
     {
-      while (stack.Count > 0)
-      {
-        var element = stack.Pop();
-        element.Pause();
-        element.ViewModel.OnDestroy();
-        element.Scope.Dispose();
-      }
+        GC.SuppressFinalize(this);
+
+        while (stack.Count > 0)
+        {
+            var element = stack.Pop();
+            element.Pause();
+            element.ViewModel.OnDestroy();
+            element.Scope.Dispose();
+        }
     }
 
     private void ReleaseCurrentElement()
     {
-      var element = stack.Pop();
-      element.Pause();
-      element.ViewModel.OnDestroy();
-      element.Scope.Dispose();
+        var element = stack.Pop();
+        element.Pause();
+        element.ViewModel.OnDestroy();
+        element.Scope.Dispose();
     }
 
     private sealed class NavigationElement
     {
-      private bool paused;
+        private bool paused;
 
-      private NavigationElement(IServiceScope scope, IViewModel viewModel)
-      {
-        Scope = scope;
-        ViewModel = viewModel;
-      }
-
-      public IServiceScope Scope { get; }
-
-      public IViewModel ViewModel { get; }
-
-      public static NavigationElement Create<T>(IServiceScope scope) where T : IViewModel
-      {
-        try
+        private NavigationElement(IServiceScope scope, IViewModel viewModel)
         {
-          return new NavigationElement(
-            scope,
-            (IViewModel)scope.ServiceProvider.GetRequiredService(typeof(T)));
+            Scope = scope;
+            ViewModel = viewModel;
         }
-        catch
+
+        public IServiceScope Scope { get; }
+
+        public IViewModel ViewModel { get; }
+
+        public static NavigationElement Create<T>(IServiceScope scope) where T : IViewModel
         {
-          scope.Dispose();
-          throw;
+            try
+            {
+                return new NavigationElement(
+                  scope,
+                  (IViewModel)scope.ServiceProvider.GetRequiredService(typeof(T)));
+            }
+            catch
+            {
+                scope.Dispose();
+                throw;
+            }
         }
-      }
 
-      public void Pause()
-      {
-        if (paused)
-          return;
+        public void Pause()
+        {
+            if (paused)
+            {
+                return;
+            }
 
-        paused = true;
-        ViewModel.OnPause();
-      }
+            paused = true;
+            ViewModel.OnPause();
+        }
 
-      public void Resume()
-      {
-        paused = false;
-        ViewModel.OnResume();
-      }
+        public void Resume()
+        {
+            paused = false;
+            ViewModel.OnResume();
+        }
     }
-  }
 }

@@ -1,11 +1,8 @@
-using System;
-using System.Collections.Generic;
+namespace Keel.Abstractions;
 
-namespace Keel.Abstractions
+/// <summary>Creates and caches fragments (view models bound to a key).</summary>
+public interface IFragmentService : IDisposable
 {
-  /// <summary>Creates and caches fragments (view models bound to a key).</summary>
-  public interface IFragmentService : IDisposable
-  {
     /// <summary>
     /// Read-only view of the fragment cache. The returned instance raises
     /// <see cref="System.Collections.Specialized.INotifyCollectionChanged"/>, so it can be bound in XAML.
@@ -24,5 +21,4 @@ namespace Keel.Abstractions
 
     /// <summary>Destroys the fragment stored under <paramref name="key"/> and removes it from the cache.</summary>
     void RemoveFragment(string key);
-  }
 }
