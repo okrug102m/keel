@@ -7,6 +7,9 @@
     <AssemblyName>Example</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../Keel.Generators/Keel.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
     <ProjectReference Include="../Keel.Wpf/Keel.Wpf.csproj" />
   </ItemGroup>
 </Project>

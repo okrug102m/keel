@@ -7,7 +7,9 @@ view models), a publish/subscribe messenger, change notification and commands.
 
 No third-party libraries: the only package dependency is
 `Microsoft.Extensions.DependencyInjection.Abstractions`, and there is no hidden monitoring, no
-background timers and no reflection over property getters.
+background timers and no reflection over property getters. `[Observable]` and `[RelayCommand]` are
+implemented by a source generator that ships inside the package and runs at compile time, so there is
+nothing to enable at startup and nothing to pay for at runtime.
 
 | Assembly | Targets | Contents |
 |---|---|---|
@@ -92,24 +94,45 @@ Full sample: `src/Example.Avalonia` (the WPF one is `src/Example`). Its headless
 ## Change notification
 
 `BindableBase` raises `PropertyChanged` only from `SetProperty`, and only when the value really
-changed (`EqualityComparer<T>.Default`):
+changed (`EqualityComparer<T>.Default`). The property itself is one line: the generator writes the
+backing field and the setter.
 
 ```csharp
-public class ProgressViewModel : ViewModel
+public partial class ProgressViewModel : ViewModel
 {
-    private double progress;
+    [Observable]
+    public partial double Progress { get; set; }
+}
+```
 
-    public double Progress
-    {
-        get => progress;
-        set => SetProperty(ref progress, value);   // no event when the value is equal
-    }
+What the compiler sees:
+
+```csharp
+private double progress = default!;
+
+public partial double Progress
+{
+    get => progress;
+    set => SetProperty(ref progress, value);
 }
 ```
 
 There is nothing to enable and nothing polling in the background: no `ApplicationMonitorScope`, no
 15 ms timer, no reflection over getters. A notification happens exactly when a setter runs with a new
 value, on the thread that called the setter.
+
+Without the generator — C# 12 or older, where partial properties do not exist — write the property
+explicitly:
+
+```csharp
+private double progress;
+
+public double Progress
+{
+    get => progress;
+    set => SetProperty(ref progress, value);   // no event when the value is equal
+}
+```
 
 If a property is computed from other properties, raise it explicitly:
 
@@ -125,18 +148,34 @@ public bool IsRunning
 
 ## Commands
 
+The generator turns a parameterless method into a command:
+
+```csharp
+public partial class TestViewModel : Fragment
+{
+    [RelayCommand]
+    private void Start() => Data.IsActiv = true;
+
+    [RelayCommand(CanExecute = nameof(CanRefresh))]
+    private async Task RefreshAsync() => await api.LoadAsync();
+
+    public bool CanRefresh => !IsBusy;
+}
+```
+
+`Start()` becomes `StartCommand` (`RelayCommand`), `RefreshAsync()` becomes `RefreshCommand`
+(`AsyncRelayCommand`). `CanExecute` accepts a `bool` property or a parameterless `bool` method. A
+command is created on first access, so a view model with ten commands allocates nothing until the UI
+asks for them.
+
+Without the generator the same commands are written directly:
+
 ```csharp
 public RelayCommand StartCommand { get; }
 public AsyncRelayCommand RefreshCommand { get; }
 
 StartCommand = new RelayCommand(() => timer.Start(), () => !IsRunning);
 RefreshCommand = new AsyncRelayCommand(RefreshAsync);
-
-async Task RefreshAsync()          // does not block the UI thread
-{
-    var data = await api.LoadAsync();
-    Data = data;
-}
 ```
 
 * `RelayCommand` / `RelayCommand<T>` — synchronous, `CanExecuteChanged` is raised only by
@@ -232,9 +271,13 @@ Long-running work belongs in `AsyncRelayCommand` or an `async` method with `awai
   `ConfigureServices(IServiceCollection)`, `AppContainer.Resolve<T>()` became
   `AppContainer.GetRequiredService<T>()`, `ILifetimeScope` became `IServiceScopeFactory` /
   `IServiceProvider`.
-* `Shuriken` is gone. `ObservableViewModel` / `ObservableFragment` → `ViewModel` / `Fragment`,
-  `[Observable]` auto-properties → explicit properties with `SetProperty`, `UseShuriken()` removed,
-  `Shuriken.Command` / `AsyncCommand` → `RelayCommand` / `AsyncRelayCommand`.
+* `Shuriken` is gone; `ObservableViewModel` / `ObservableFragment` → `ViewModel` / `Fragment` and
+  `UseShuriken()` is removed.
+* `[Observable]` stays, but now it is a compile-time generator instead of runtime weaving: the
+  property must be declared `public partial T Name { get; set; }` and the class `partial`
+  (C# 13+, `<LangVersion>latest</LangVersion>`). No attribute on the class, no polling, no reflection.
+* `Shuriken.Command` / `AsyncCommand` → `[RelayCommand]` on a parameterless `void` or `Task` method;
+  the property name is the method name without `Async` plus `Command`.
 * The 15 ms property monitoring loop is gone as well: notifications are raised by the setters.
 * `INavigationService.OnNavigated` → `Navigated`; added `CanGoBack`.
 * `Back()` on the root screen throws `InvalidOperationException` (was `NullReferenceException`).

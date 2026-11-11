@@ -12,6 +12,9 @@
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.6" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="../Keel.Generators/Keel.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
     <ProjectReference Include="../Keel.Avalonia/Keel.Avalonia.csproj" />
   </ItemGroup>
 </Project>

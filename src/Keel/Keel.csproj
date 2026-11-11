@@ -9,6 +9,17 @@
     <PackageTags>wpf;mvvm;navigation;messenger;fragments</PackageTags>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Генератор едет внутри пакета Keel: consumers получают [Observable] и [RelayCommand]
+         без отдельного пакета. -->
+    <ProjectReference Include="../Keel.Generators/Keel.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
+    <None Include="$(MSBuildThisFileDirectory)../Keel.Generators/bin/$(Configuration)/netstandard2.0/Keel.Generators.dll"
+          Pack="true"
+          PackagePath="analyzers/dotnet/cs"
+          Visible="false" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- Guards и внутренние помощники нужны UI-слоям того же каркаса. -->
     <InternalsVisibleTo Include="Keel.Wpf" />
     <InternalsVisibleTo Include="Keel.Avalonia" />

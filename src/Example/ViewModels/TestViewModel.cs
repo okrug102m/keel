@@ -11,7 +11,7 @@ namespace Example.ViewModels;
 [SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable",
     Justification = "CancellationTokenSource освобождается в OnDestroy — это хук каркаса, а не IDisposable")]
 [View(typeof(TestView))]
-public class TestViewModel : Fragment
+public partial class TestViewModel : Fragment
 {
     private readonly IMessengerService messenger;
     private readonly CancellationTokenSource cancellation = new CancellationTokenSource();
@@ -21,15 +21,9 @@ public class TestViewModel : Fragment
         this.messenger = messenger;
 
         Data = new TestData();
-        StartCommand = new RelayCommand(() => Data.IsActiv = true);
-        StopCommand = new RelayCommand(() => Data.IsActiv = false);
     }
 
     public TestData Data { get; }
-
-    public RelayCommand StartCommand { get; }
-
-    public RelayCommand StopCommand { get; }
 
     public override void OnCreated()
     {
@@ -63,4 +57,10 @@ public class TestViewModel : Fragment
         {
         }
     }
+
+    [RelayCommand]
+    private void Start() => Data.IsActiv = true;
+
+    [RelayCommand]
+    private void Stop() => Data.IsActiv = false;
 }

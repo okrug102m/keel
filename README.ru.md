@@ -6,7 +6,9 @@
 (экраны-части с ключом), publish/subscribe-мессенджер, уведомления об изменении свойств и команды.
 
 Никаких сторонних библиотек: единственная зависимость — `Microsoft.Extensions.DependencyInjection.Abstractions`.
-Нет скрытого мониторинга, нет фоновых таймеров, нет рефлексии по геттерам свойств.
+Нет скрытого мониторинга, нет фоновых таймеров, нет рефлексии по геттерам свойств. `[Observable]` и
+`[RelayCommand]` — это генератор исходников, который едет внутри пакета и работает на компиляции:
+включать при старте нечего, в рантайме платить не за что.
 
 | Сборка | Целевые платформы | Что внутри |
 |---|---|---|
@@ -90,23 +92,42 @@ public partial class App : Keel.ConfigurableApplication
 ## Уведомления об изменениях
 
 `BindableBase` поднимает `PropertyChanged` только из `SetProperty` и только когда значение действительно
-изменилось (`EqualityComparer<T>.Default`):
+изменилось (`EqualityComparer<T>.Default`). Само свойство — одна строка: поле и сеттер дописывает генератор.
 
 ```csharp
-public class ProgressViewModel : ViewModel
+public partial class ProgressViewModel : ViewModel
 {
-    private double progress;
+    [Observable]
+    public partial double Progress { get; set; }
+}
+```
 
-    public double Progress
-    {
-        get => progress;
-        set => SetProperty(ref progress, value);   // значения равны — события нет
-    }
+Что видит компилятор:
+
+```csharp
+private double progress = default!;
+
+public partial double Progress
+{
+    get => progress;
+    set => SetProperty(ref progress, value);
 }
 ```
 
 Включать нечего, опроса в фоне нет: ни `ApplicationMonitorScope`, ни таймера на 15 мс, ни рефлексии по геттерам.
 Уведомление происходит ровно в момент присваивания нового значения, в том потоке, который его сделал.
+
+Без генератора — на C# 12 и старше, где partial-свойств ещё нет, — свойство пишется руками:
+
+```csharp
+private double progress;
+
+public double Progress
+{
+    get => progress;
+    set => SetProperty(ref progress, value);   // значения равны — события нет
+}
+```
 
 Если свойство вычисляется из других, поднимите уведомление вручную:
 
@@ -122,18 +143,34 @@ public bool IsRunning
 
 ## Команды
 
+Генератор превращает метод без параметров в команду:
+
+```csharp
+public partial class TestViewModel : Fragment
+{
+    [RelayCommand]
+    private void Start() => Data.IsActiv = true;
+
+    [RelayCommand(CanExecute = nameof(CanRefresh))]
+    private async Task RefreshAsync() => await api.LoadAsync();
+
+    public bool CanRefresh => !IsBusy;
+}
+```
+
+`Start()` становится `StartCommand` (`RelayCommand`), `RefreshAsync()` — `RefreshCommand`
+(`AsyncRelayCommand`). В `CanExecute` можно указать `bool`-свойство или метод без параметров,
+возвращающий `bool`. Команда создаётся при первом обращении, поэтому модель с десятью командами
+ничего не аллоцирует, пока UI их не запросит.
+
+Без генератора те же команды пишутся напрямую:
+
 ```csharp
 public RelayCommand StartCommand { get; }
 public AsyncRelayCommand RefreshCommand { get; }
 
 StartCommand = new RelayCommand(() => timer.Start(), () => !IsRunning);
 RefreshCommand = new AsyncRelayCommand(RefreshAsync);
-
-async Task RefreshAsync()          // не блокирует UI-поток
-{
-    var data = await api.LoadAsync();
-    Data = data;
-}
 ```
 
 * `RelayCommand` / `RelayCommand<T>` — синхронные, `CanExecuteChanged` поднимается только вызовом
@@ -226,9 +263,13 @@ Avalonia сами маршалят обновления скалярных пр�
 * `Autofac` → `Microsoft.Extensions.DependencyInjection`: `ConfigureContainer(ContainerBuilder)` стал
   `ConfigureServices(IServiceCollection)`, `AppContainer.Resolve<T>()` — `AppContainer.GetRequiredService<T>()`,
   `ILifetimeScope` — `IServiceScopeFactory` / `IServiceProvider`.
-* `Shuriken` убран. `ObservableViewModel` / `ObservableFragment` → `ViewModel` / `Fragment`,
-  автосвойства с `[Observable]` → обычные свойства с `SetProperty`, `UseShuriken()` удалён,
-  `Shuriken.Command` / `AsyncCommand` → `RelayCommand` / `AsyncRelayCommand`.
+* `Shuriken` убран; `ObservableViewModel` / `ObservableFragment` → `ViewModel` / `Fragment`,
+  `UseShuriken()` удалён.
+* `[Observable]` остался, но теперь это генератор на компиляции, а не рантайм-плетение: свойство
+  объявляется как `public partial T Name { get; set; }`, класс — `partial` (C# 13+,
+  `<LangVersion>latest</LangVersion>`). Атрибута на классе нет, опроса нет, рефлексии нет.
+* `Shuriken.Command` / `AsyncCommand` → `[RelayCommand]` на методе без параметров, возвращающем
+  `void` или `Task`; имя свойства — имя метода без `Async` плюс `Command`.
 * Цикл мониторинга свойств раз в 15 мс тоже убран: уведомления поднимают сеттеры.
 * `INavigationService.OnNavigated` → `Navigated`; добавлен `CanGoBack`.
 * `Back()` на корневом экране бросает `InvalidOperationException` (раньше был `NullReferenceException`).

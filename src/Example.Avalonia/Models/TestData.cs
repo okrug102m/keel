@@ -1,28 +1,16 @@
+using Keel.Attributes;
 using Keel.Models;
 
 namespace Example.Models;
 
-public class TestData : BindableBase
+public partial class TestData : BindableBase
 {
-    private double progressValue;
-    private double progressValueSecond;
-    private bool isActiv;
+    [Observable]
+    public partial double ProgressValue { get; set; }
 
-    public double ProgressValue
-    {
-        get => progressValue;
-        set => SetProperty(ref progressValue, value);
-    }
+    [Observable]
+    public partial double ProgressValueSecond { get; set; }
 
-    public double ProgressValueSecond
-    {
-        get => progressValueSecond;
-        set => SetProperty(ref progressValueSecond, value);
-    }
-
-    public bool IsActiv
-    {
-        get => isActiv;
-        set => SetProperty(ref isActiv, value);
-    }
+    [Observable]
+    public partial bool IsActiv { get; set; }
 }
