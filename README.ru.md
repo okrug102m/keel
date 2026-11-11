@@ -196,8 +196,10 @@ navigation.Back();                                           // уничтожа
 
 ## Фрагменты
 
-Фрагмент — это модель переиспользуемой части экрана. Она определяется своим типом (никаких ключей и
-реестров) и живёт в scope того экрана, который её показывает:
+Фрагмент — модель переиспользуемой части экрана. Она живёт в scope экрана, который её показывает, и
+определяется двумя способами.
+
+**По типу** — один экземпляр на тип на экран, создаётся при первом обращении:
 
 ```csharp
 var chart = fragments.GetOrCreate<ChartViewModel>();   // создаёт один раз, OnCreated() на первом вызове
@@ -206,18 +208,43 @@ fragments.TryGet<ChartViewModel>(out var existing);    // false вместо и�
 fragments.Remove<ChartViewModel>();                    // уничтожает; следующее обращение создаст новый
 ```
 
-В XAML достаточно типа: `KeelContent` берёт фрагмент из своего scope и рисует его через шаблон `[View]`.
-
 ```xml
-<keel:KeelContent Data="{x:Type vm:ChartViewModel}" />
+<keel:TypeContent Data="{x:Type vm:ChartViewModel}" />
 ```
 
-Контрол достаёт `IFragmentService` из scope ближайшей модели (`IInternalManagedObject.Services`), поэтому
-фрагмент принадлежит экрану, который его показывает, и умирает вместе с ним. Два экземпляра одной части —
-это два класса (`LeftChartViewModel : ChartViewModel`, `RightChartViewModel : ChartViewModel`); компилятор
-держит их разными, в отличие от строковых ключей.
+**По ключу** — именованный слот, который заполняет и заменяет любой код; так два места могут показать
+два экземпляра одного типа с разными данными:
 
-`Fragments` — только для чтения, экземпляры в порядке создания.
+```csharp
+fragments.CreateFragment<ChartViewModel>("Left", pointsA);   // аргументы уходят в конструктор
+fragments.CreateFragment<ChartViewModel>("Right", pointsB);
+fragments.SetFragment("Right", otherInstance);              // заменяет, предыдущий уничтожается
+fragments.Require<ChartViewModel>("Left");                  // типизированное чтение
+fragments.RemoveFragment("Right");
+```
+
+```xml
+<keel:KeyContent Key="Left" />
+<keel:KeyContent Key="Right" />
+```
+
+| Что нужно | Чем делать |
+|---|---|
+| Часть, которая существует один раз на экран (шапка, сайдбар, «та же сводка в двух местах») | `TypeContent` → `GetOrCreate<T>()` |
+| Несколько мест с одним типом и разными данными | `KeyContent` + `CreateFragment<T>(key, …)` |
+| Готовый инстанс, собранный вручную или полученный извне | `KeyContent` + `SetFragment(key, instance)` |
+| N одинаковых элементов, лента, список | не слоты: `ItemsControl` + коллекция |
+
+Оба контрола берут `IFragmentService` из scope ближайшей модели (`IInternalManagedObject.Services`),
+поэтому фрагмент принадлежит экрану, который его показывает, и умирает вместе с ним. `KeyContent`
+подписан на `IFragmentService.KeyChanged`, поэтому замена слота или его очистка сразу перерисовывают
+контрол.
+
+Один инстанс живёт в одном месте: если положить один объект и в типовой кэш, и в слот — или в два
+слота, — бросается `InvalidOperationException`, иначе `Dispose` уничтожил бы его дважды.
+
+`Fragments` — только для чтения, живые экземпляры обоих хранилищ в порядке создания; `Keys` — список
+заполненных слотов.
 
 ## Мессенджер
 
@@ -266,9 +293,23 @@ Avalonia сами маршалят обновления скалярных пр�
   специфичного API контейнера учить не нужно.
 * Провайдер собирается с `ValidateOnBuild`: отсутствующая зависимость падает при старте, а не при первой навигации.
 
+## Переход с 5.x
+
+В 6.0 ключи вернулись рядом с типами, теперь сосуществуют обе идентичности.
+
+* `KeelContent` → `TypeContent` (свойство `Data` то же). `KeyContent` новый: он показывает то, что
+  лежит под `Key`, а не кэшированный экземпляр типа.
+* У `IFragmentService` снова есть ключевой путь: `CreateFragment<T>(key, args)`, `SetFragment`,
+  `RemoveFragment`, `Find`, `Require<T>(key)`, `TryGet<T>(key, out …)`, `Keys`, `KeyChanged`.
+  `CreateFragment` принимает аргументы конструктора, зависимости по-прежнему приходят из DI.
+* `Fragments` остаётся `IReadOnlyCollection<IFragment>` и теперь покрывает оба хранилища.
+* Фрагменты регистрируются через фабрику (`ActivatorUtilities`), поэтому фрагмент с аргументами
+  конструктора больше не ломает `ValidateOnBuild`; такие аргументы передаются в `CreateFragment`.
+* Два экземпляра одного типа больше не требуют подклассов — достаточно двух ключей.
+
 ## Переход с 4.x
 
-5.0 — релиз «типы вместо строк», слоя совместимости нет.
+5.0 был релизом «типы вместо строк», слоя совместимости в нём нет.
 
 * Фрагменты определяются типом: `CreateFragment<T>("key")` → `GetOrCreate<T>()`, `SetFragment` удалён,
   `RemoveFragment("key")` → `Remove<T>()`, `Fragments["key"]` → `Require<T>()` / `TryGet<T>()`.

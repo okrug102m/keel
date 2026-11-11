@@ -42,7 +42,9 @@ public static class ServiceCollectionExtensions
             }
             else if (typeof(IFragment).IsAssignableFrom(type))
             {
-                services.TryAddTransient(type);
+                // Через фабрику: у фрагмента бывают аргументы конструктора (CreateFragment с данными),
+                // а ValidateOnBuild не должен падать на типах, которые DI сам не построит.
+                services.TryAddTransient(type, provider => ActivatorUtilities.CreateInstance(provider, type));
             }
         }
 

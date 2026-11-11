@@ -125,7 +125,7 @@ public class AvaloniaIntegrationTests
     }
 
     [Fact]
-    public void KeelContent_RendersTheFragmentFoundByType()
+    public void TypeContent_RendersTheFragmentFoundByType()
     {
         Run(() =>
         {
@@ -135,7 +135,7 @@ public class AvaloniaIntegrationTests
 
             navigation.NavigateTo<HomeViewModel>();
 
-            var content = new KeelContent { Data = typeof(SampleFragment) };
+            var content = new TypeContent { Data = typeof(SampleFragment) };
             var window = new Window
             {
                 Content = content,
@@ -151,6 +151,89 @@ public class AvaloniaIntegrationTests
             var fragment = Assert.IsType<SampleFragment>(content.Content);
             Assert.Single(window.GetVisualDescendants().OfType<SampleFragmentView>());
             Assert.Same(fragment, GetCurrent()!.Services.GetRequiredService<IFragmentService>().Require<SampleFragment>());
+        });
+    }
+
+    [Fact]
+    public void KeyContent_ShowsTwoInstancesOfOneType_WithDifferentData()
+    {
+        Run(() =>
+        {
+            var app = (TestApp)Application.Current!;
+            var navigation = app.AppContainer!.GetRequiredService<INavigationService>();
+            _ = app.AppContainer!.GetRequiredService<ShellViewModel>();
+
+            navigation.NavigateTo<HomeViewModel>();
+            var screen = GetCurrent()!;
+            var fragments = screen.Services.GetRequiredService<IFragmentService>();
+
+            var left = fragments.CreateFragment<TitledFragment>("Left", "слева");
+            var right = fragments.CreateFragment<TitledFragment>("Right", "справа");
+
+            Assert.NotSame(left, right);
+            Assert.Equal("слева", fragments.Require<TitledFragment>("Left").Title);
+
+            var leftContent = new KeyContent { Key = "Left" };
+            var rightContent = new KeyContent { Key = "Right" };
+            var panel = new StackPanel();
+            panel.Children.Add(leftContent);
+            panel.Children.Add(rightContent);
+
+            var window = new Window
+            {
+                Content = panel,
+                DataContext = screen,
+                Width = 400,
+                Height = 300,
+            };
+
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            Assert.Same(left, leftContent.Content);
+            Assert.Same(right, rightContent.Content);
+            Assert.Equal(2, window.GetVisualDescendants().OfType<TitledFragmentView>().Count());
+        });
+    }
+
+    [Fact]
+    public void KeyContent_ReRenders_WhenTheSlotIsReplaced()
+    {
+        Run(() =>
+        {
+            var app = (TestApp)Application.Current!;
+            var navigation = app.AppContainer!.GetRequiredService<INavigationService>();
+            _ = app.AppContainer!.GetRequiredService<ShellViewModel>();
+
+            navigation.NavigateTo<HomeViewModel>();
+            var screen = GetCurrent()!;
+            var fragments = screen.Services.GetRequiredService<IFragmentService>();
+
+            var content = new KeyContent { Key = "Late" };
+            var window = new Window
+            {
+                Content = content,
+                DataContext = screen,
+                Width = 400,
+                Height = 300,
+            };
+
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            Assert.Null(content.Content);
+
+            var first = fragments.CreateFragment<TitledFragment>("Late", "первый");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Same(first, content.Content);
+
+            var second = fragments.CreateFragment<TitledFragment>("Late", "второй");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Same(second, content.Content);
+
+            fragments.RemoveFragment("Late");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Null(content.Content);
         });
     }
 

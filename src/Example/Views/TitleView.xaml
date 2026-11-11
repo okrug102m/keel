@@ -14,7 +14,13 @@
             <ColumnDefinition Width="399*" />
             <ColumnDefinition Width="401*" />
         </Grid.ColumnDefinitions>
-        <keel:KeelContent Grid.Column="1"
+        <!-- Two slots: one BadgeViewModel per key, different data. -->
+        <StackPanel Grid.Column="0">
+            <keel:KeyContent Key="Left" />
+            <keel:KeyContent Key="Right" />
+        </StackPanel>
+        <!-- One TestViewModel for the whole screen. -->
+        <keel:TypeContent Grid.Column="1"
                           Data="{x:Type vm:TestViewModel}" />
     </Grid>
 </UserControl>

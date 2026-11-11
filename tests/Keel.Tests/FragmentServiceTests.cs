@@ -69,15 +69,16 @@ public class FragmentServiceTests
     }
 
     [Fact]
-    public void GetOrCreate_WithUnregisteredType_Throws()
+    public void GetOrCreate_WithUnregisteredType_BuildsItWithoutRegistration()
     {
         using var container = BuildContainer();
         using var scope = container.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
 
-        var exception = Assert.Throws<InvalidOperationException>(() => service.GetOrCreate<UnregisteredFragment>());
+        var fragment = service.GetOrCreate<UnregisteredFragment>();
 
-        Assert.Contains("is not registered", exception.Message);
+        Assert.IsType<UnregisteredFragment>(fragment);
+        Assert.Same(scope.ServiceProvider, fragment.Services);
     }
 
     [Fact]

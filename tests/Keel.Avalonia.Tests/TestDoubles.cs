@@ -66,6 +66,21 @@ public sealed class SampleFragmentView : UserControl
 {
 }
 
+[View(typeof(TitledFragmentView))]
+public sealed class TitledFragment : Fragment
+{
+    public TitledFragment(string title)
+    {
+        Title = title;
+    }
+
+    public string Title { get; }
+}
+
+public sealed class TitledFragmentView : UserControl
+{
+}
+
 public sealed class ShellViewModel : WindowViewModel
 {
     public ShellViewModel(INavigationService navigationService)

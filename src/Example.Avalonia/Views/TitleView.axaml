@@ -4,5 +4,14 @@
              xmlns:vm="clr-namespace:Example.ViewModels"
              x:Class="Example.Views.TitleView"
              Background="IndianRed">
-    <keel:KeelContent Data="{x:Type vm:TestViewModel}" />
+    <Grid ColumnDefinitions="*,*">
+        <!-- Two slots: one BadgeViewModel per key, different data. -->
+        <StackPanel Grid.Column="0">
+            <keel:KeyContent Key="Left" />
+            <keel:KeyContent Key="Right" />
+        </StackPanel>
+        <!-- One TestViewModel for the whole screen. -->
+        <keel:TypeContent Grid.Column="1"
+                          Data="{x:Type vm:TestViewModel}" />
+    </Grid>
 </UserControl>

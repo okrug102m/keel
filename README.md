@@ -202,8 +202,10 @@ dependencies (`IFragmentService`, `IMessengerService`, your own) live exactly as
 
 ## Fragments
 
-A fragment is a view model of a reusable part of a screen. It is identified by its type — no keys, no
-registry — and cached in the scope of the screen that uses it:
+A fragment is a view model of a reusable part of a screen. It lives in the scope of the screen that
+shows it and is identified in two ways.
+
+**By type** — one instance per type per screen, created on first access:
 
 ```csharp
 var chart = fragments.GetOrCreate<ChartViewModel>();   // resolved once, OnCreated() on the first call
@@ -212,19 +214,43 @@ fragments.TryGet<ChartViewModel>(out var existing);    // false instead of throw
 fragments.Remove<ChartViewModel>();                    // destroys it, the next access creates a fresh one
 ```
 
-In XAML the type is enough: `KeelContent` takes the fragment from the scope it lives in and renders
-it through the `[View]` template.
-
 ```xml
-<keel:KeelContent Data="{x:Type vm:ChartViewModel}" />
+<keel:TypeContent Data="{x:Type vm:ChartViewModel}" />
 ```
 
-The control reads `IFragmentService` from the nearest view model's scope
-(`IInternalManagedObject.Services`), so a fragment belongs to the screen that shows it and dies with
-it. Two instances of the same part are two classes — `LeftChartViewModel : ChartViewModel`,
-`RightChartViewModel : ChartViewModel` — which the compiler keeps distinct, unlike string keys.
+**By key** — a named slot that any code fills and replaces, so two places can show two instances of one
+type with different data:
 
-`Fragments` is a read-only collection of the cached instances, in creation order.
+```csharp
+fragments.CreateFragment<ChartViewModel>("Left", pointsA);   // arguments go to the constructor
+fragments.CreateFragment<ChartViewModel>("Right", pointsB);
+fragments.SetFragment("Right", anotherInstance);            // replaces, the previous one is destroyed
+fragments.Require<ChartViewModel>("Left");                  // typed read
+fragments.RemoveFragment("Right");
+```
+
+```xml
+<keel:KeyContent Key="Left" />
+<keel:KeyContent Key="Right" />
+```
+
+| Need | Use |
+|---|---|
+| A part that exists once per screen (header, sidebar, the same summary in two places) | `TypeContent` → `GetOrCreate<T>()` |
+| Several places with one type and different data | `KeyContent` + `CreateFragment<T>(key, …)` |
+| A pre-built instance, or one received from elsewhere | `KeyContent` + `SetFragment(key, instance)` |
+| N identical items, a feed, a list | not slots: `ItemsControl` + a collection |
+
+Both controls take `IFragmentService` from the scope of the nearest view model
+(`IInternalManagedObject.Services`), so a fragment belongs to the screen that shows it and dies with
+it. `KeyContent` subscribes to `IFragmentService.KeyChanged`, so replacing or emptying a slot
+re-renders it.
+
+One instance lives in one place: putting the same object into the type cache and into a slot, or into
+two slots, throws `InvalidOperationException` — otherwise `Dispose` would destroy it twice.
+
+`Fragments` is a read-only collection of live instances of both stores, in creation order, and `Keys`
+lists the filled slots.
 
 ## Messaging
 
@@ -274,9 +300,23 @@ Long-running work belongs in `AsyncRelayCommand` or an `async` method with `awai
 * The provider is built with `ValidateOnBuild`, so a missing dependency fails at startup instead of
   at the first navigation.
 
+## Migrating from 5.x
+
+6.0 brings keys back next to types, so both identities coexist again.
+
+* `KeelContent` → `TypeContent` (same `Data` property). `KeyContent` is new: it renders whatever sits
+  under `Key`, not the cached instance of a type.
+* `IFragmentService` has the keyed path again: `CreateFragment<T>(key, args)`, `SetFragment`,
+  `RemoveFragment`, `Find`, `Require<T>(key)`, `TryGet<T>(key, out …)`, `Keys`, `KeyChanged`.
+  `CreateFragment` takes constructor arguments now, dependencies still come from DI.
+* `Fragments` stays `IReadOnlyCollection<IFragment>` and now covers both stores.
+* Fragments are registered through a factory (`ActivatorUtilities`), so a fragment with constructor
+  arguments no longer breaks `ValidateOnBuild`; pass such arguments to `CreateFragment`.
+* Two instances of one type no longer need subclasses — two keys are enough.
+
 ## Migrating from 4.x
 
-5.0 is the "types instead of strings" release; there is no compatibility shim.
+5.0 was the "types instead of strings" release; there is no compatibility shim.
 
 * Fragments are identified by their type: `CreateFragment<T>("key")` → `GetOrCreate<T>()`,
   `SetFragment` is gone, `RemoveFragment("key")` → `Remove<T>()`, `Fragments["key"]` →
