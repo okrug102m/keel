@@ -22,7 +22,7 @@ views, and XAML composes them.
 
 | Task | Plain WPF / Avalonia | Keel |
 |---|---|---|
-| Notify about a change | field, property and a `SetProperty` call — about 8 lines per property | `[Observable] public partial int Count { get; set; }` |
+| Notify about a change | field, property and a `SetProperty` call — about 8 lines per property | `[Observable]` over a `partial` property |
 | Map a view model to its view | a `DataTemplate` block in `App.xaml` for every view | `[View(typeof(HomeView))]` on the class |
 | A command | an `ICommand` field, `CanExecute`, manual `RaiseCanExecuteChanged()` calls | `[RelayCommand]` on a method |
 | A part inside a screen | `ContentControl`, a property, a template, manual replacement and notification | `<keel:KeyContent Key="Left" />` or `<keel:TypeContent … />` |
@@ -43,9 +43,9 @@ with the number of screens, parts and commands in the application.
 // without Keel
 public sealed class HomeViewModel : INotifyPropertyChanged
 {
-    private int count;
+    private int _count;
     public event PropertyChangedEventHandler? PropertyChanged;
-    public int Count { get => count; set { count = value; PropertyChanged?.Invoke(this, new(nameof(Count))); } }
+    public int Count { get => _count; set { _count = value; PropertyChanged?.Invoke(this, new(nameof(Count))); } }
     public ICommand StartCommand { get; }
     public HomeViewModel() => StartCommand = new RelayCommand(() => Count++);
 }
@@ -61,8 +61,11 @@ public sealed class HomeViewModel : INotifyPropertyChanged
 [View(typeof(HomeView))]
 public partial class HomeViewModel : ViewModel
 {
-    [Observable] public partial int Count { get; set; }
-    [RelayCommand] private void Start() => Count++;
+    [Observable]
+    public partial int Count { get; set; }
+
+    [RelayCommand]
+    private void Start() => Count++;
 }
 ```
 
@@ -281,12 +284,12 @@ public partial class ProgressViewModel : ViewModel
 What the compiler sees:
 
 ```csharp
-private double progress = default!;
+private double _progress = default!;
 
 public partial double Progress
 {
-    get => progress;
-    set => SetProperty(ref progress, value);
+    get => _progress;
+    set => SetProperty(ref _progress, value);
 }
 ```
 
@@ -294,24 +297,26 @@ A notification happens exactly when a setter runs with a new value, on the threa
 If you prefer to write it yourself, nothing breaks:
 
 ```csharp
-private double progress;
+private double _progress;
 
 public double Progress
 {
-    get => progress;
-    set => SetProperty(ref progress, value);   // no event when the value is equal
+    get => _progress;
+    set => SetProperty(ref _progress, value);   // no event when the value is equal
 }
 ```
 
 A property computed from others is raised explicitly:
 
 ```csharp
+private bool _isRunning;
+
 public bool IsIdle => !IsRunning;
 
 public bool IsRunning
 {
-    get => isRunning;
-    set => SetProperty(ref isRunning, value, () => OnPropertyChanged(nameof(IsIdle)));
+    get => _isRunning;
+    set => SetProperty(ref _isRunning, value, () => OnPropertyChanged(nameof(IsIdle)));
 }
 ```
 

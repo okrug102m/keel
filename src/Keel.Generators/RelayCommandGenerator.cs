@@ -131,7 +131,7 @@ public sealed class RelayCommandGenerator : IIncrementalGenerator
             }
 
             var commandType = model.IsAsync ? AsyncRelayCommandType : RelayCommandType;
-            var fieldName = char.ToLowerInvariant(model.CommandName[0]) + model.CommandName.Substring(1);
+            var fieldName = "_" + char.ToLowerInvariant(model.CommandName[0]) + model.CommandName.Substring(1);
             var canExecute = model.CanExecute == null
                 ? null
                 : model.CanExecuteIsMethod ? model.CanExecute : "() => " + model.CanExecute;

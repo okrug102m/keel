@@ -22,7 +22,7 @@ MVVM работает на обеих платформах из коробки, 
 
 | Задача | Обычные WPF / Avalonia | Keel |
 |---|---|---|
-| Сообщить об изменении | поле, свойство и вызов `SetProperty` — около 8 строк на свойство | `[Observable] public partial int Count { get; set; }` |
+| Сообщить об изменении | поле, свойство и вызов `SetProperty` — около 8 строк на свойство | `[Observable]` над `partial`-свойством |
 | Связать модель с её вьюхой | блок `DataTemplate` в `App.xaml` на каждую вьюху | `[View(typeof(HomeView))]` на классе |
 | Команда | поле `ICommand`, `CanExecute`, ручные вызовы `RaiseCanExecuteChanged()` | `[RelayCommand]` на методе |
 | Часть внутри экрана | `ContentControl`, свойство, шаблон, ручная замена и уведомление | `<keel:KeyContent Key="Left" />` или `<keel:TypeContent … />` |
@@ -43,9 +43,9 @@ MVVM работает на обеих платформах из коробки, 
 // без Keel
 public sealed class HomeViewModel : INotifyPropertyChanged
 {
-    private int count;
+    private int _count;
     public event PropertyChangedEventHandler? PropertyChanged;
-    public int Count { get => count; set { count = value; PropertyChanged?.Invoke(this, new(nameof(Count))); } }
+    public int Count { get => _count; set { _count = value; PropertyChanged?.Invoke(this, new(nameof(Count))); } }
     public ICommand StartCommand { get; }
     public HomeViewModel() => StartCommand = new RelayCommand(() => Count++);
 }
@@ -63,7 +63,8 @@ public sealed class HomeViewModel : INotifyPropertyChanged
 [View(typeof(HomeView))]
 public partial class HomeViewModel : ViewModel
 {
-    [Observable] public partial int Count { get; set; }
+    [Observable]
+    public partial int Count { get; set; }
 
     [RelayCommand]
     private void Start() => Count++;
@@ -286,12 +287,12 @@ public partial class ProgressViewModel : ViewModel
 Что видит компилятор:
 
 ```csharp
-private double progress = default!;
+private double _progress = default!;
 
 public partial double Progress
 {
-    get => progress;
-    set => SetProperty(ref progress, value);
+    get => _progress;
+    set => SetProperty(ref _progress, value);
 }
 ```
 
@@ -299,24 +300,26 @@ public partial double Progress
 вызвал сеттер. Если писать руками — ничего не ломается:
 
 ```csharp
-private double progress;
+private double _progress;
 
 public double Progress
 {
-    get => progress;
-    set => SetProperty(ref progress, value);   // для равного значения события нет
+    get => _progress;
+    set => SetProperty(ref _progress, value);   // для равного значения события нет
 }
 ```
 
 Свойство, вычисляемое из других, поднимается явно:
 
 ```csharp
+private bool _isRunning;
+
 public bool IsIdle => !IsRunning;
 
 public bool IsRunning
 {
-    get => isRunning;
-    set => SetProperty(ref isRunning, value, () => OnPropertyChanged(nameof(IsIdle)));
+    get => _isRunning;
+    set => SetProperty(ref _isRunning, value, () => OnPropertyChanged(nameof(IsIdle)));
 }
 ```
 
