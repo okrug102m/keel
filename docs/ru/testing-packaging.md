@@ -71,8 +71,9 @@ pwsh ./build/pack.ps1      # Windows PowerShell 7; для 5.1: powershell -NoPro
 FORGEJO_URL=http://host:3000 NUGET_TOKEN=<токен с write:package> ./scripts/publish.sh
 ```
 
-`--skip-duplicate` делает повторный запуск безопасным. Workflow `build` делает то же самое на теге `v*`,
-используя секрет репозитория `NUGET_TOKEN`.
+`--skip-duplicate` делает повторный запуск безопасным, а каждый пакет привязывается к репозиторию и
+поэтому виден во вкладке Packages репозитория. Workflow `build` делает то же самое на теге `v*`, используя
+секрет репозитория `NUGET_TOKEN`.
 
 ## CI
 

@@ -742,8 +742,8 @@ The pack scripts build `Keel.Wpf` and `Keel.Avalonia` into `artifacts/` and veri
 packages: the core assembly, both generators, the XML docs, the README and the icon.
 
 Pushing a `v*` tag publishes the packages to the Forgejo NuGet registry through
-`scripts/publish.sh`; running the same script locally does the same, and `--skip-duplicate` makes a repeated
-run harmless.
+`scripts/publish.sh` and links them to the repository, so they appear under its Packages tab; running the
+same script locally does the same, and `--skip-duplicate` makes a repeated run harmless.
 
 ## License
 

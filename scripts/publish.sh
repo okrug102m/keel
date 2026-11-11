@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Publishes the packages from artifacts/ to the Forgejo NuGet registry of the repository owner.
+# Publishes the packages from artifacts/ to the Forgejo NuGet registry of the repository owner and links them
+# to the repository, so they show up in its Packages tab.
 # Usage: FORGEJO_URL=http://host:3000 NUGET_TOKEN=<token> ./scripts/publish.sh [owner]
 #
 # The token needs the write:package scope. Without FORGEJO_URL or NUGET_TOKEN the script reports why it
@@ -12,6 +13,7 @@ output="$root/artifacts"
 server="${FORGEJO_URL:-}"
 token="${NUGET_TOKEN:-}"
 owner="${1:-${GITHUB_REPOSITORY_OWNER:-${FORGEJO_REPOSITORY_OWNER:-}}}"
+repository="${FORGEJO_REPOSITORY:-${GITHUB_REPOSITORY#*/}}"
 
 if [[ -z "$server" || -z "$token" ]]; then
   echo "FORGEJO_URL and NUGET_TOKEN are not set, nothing to publish"
@@ -51,6 +53,25 @@ EOF
 for package in "${packages[@]}"; do
   echo "publishing $(basename "$package") to $source_url"
   dotnet nuget push "$package" --source forgejo --configfile "$config" --api-key "$token" --skip-duplicate
+
+  # A push only fills the owner registry. Linking the package to the repository is what puts it on the
+  # repository Packages page, and it survives later versions of the same package.
+  name="$(basename "$package" .nupkg | sed -E 's/\.[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.-]+)?$//')"
+  link_url="${server%/}/api/v1/packages/$owner/nuget/$name/-/link/$repository"
+
+  if ! command -v curl >/dev/null 2>&1; then
+    echo "curl is missing, skipped linking $name to $repository"
+    continue
+  fi
+
+  status="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: token $token" -X POST "$link_url")"
+
+  case "$status" in
+    201|204) echo "linked $name to $repository" ;;
+    # Forgejo answers 400 for a package that already points at the repository.
+    400) echo "$name is already linked to $repository" ;;
+    *) echo "could not link $name to $repository (HTTP $status)" >&2 ;;
+  esac
 done
 
 echo "published ${#packages[@]} package(s) to the $owner registry"

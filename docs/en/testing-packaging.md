@@ -71,7 +71,8 @@ The package dependencies are `Microsoft.Extensions.DependencyInjection` (plus `A
 FORGEJO_URL=http://host:3000 NUGET_TOKEN=<token with write:package> ./scripts/publish.sh
 ```
 
-`--skip-duplicate` makes a repeated run harmless. The `build` workflow does the same on a `v*` tag, using the
+`--skip-duplicate` makes a repeated run harmless, and each package is linked to the repository, so it shows
+up on the repository's Packages page. The `build` workflow does the same on a `v*` tag, using the
 `NUGET_TOKEN` repository secret.
 
 ## CI
