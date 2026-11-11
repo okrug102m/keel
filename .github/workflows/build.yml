@@ -23,7 +23,7 @@ jobs:
         run: dotnet build --no-restore -c Release
 
       - name: Test
-        run: dotnet test tests/FragmentManager.Tests/FragmentManager.Tests.csproj --no-build -c Release
+        run: dotnet test tests/Keel.Tests/Keel.Tests.csproj --no-build -c Release
 
   windows:
     name: WPF build (windows)

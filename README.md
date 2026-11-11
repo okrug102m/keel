@@ -1,4 +1,4 @@
-# FragmentManager
+# Keel
 
 A small MVVM framework for WPF: screen navigation with a stack, cached fragments (keyed view models),
 a publish/subscribe messenger, change notification and commands.
@@ -9,18 +9,18 @@ background timers and no reflection over property getters.
 
 | Assembly | Targets | Contents |
 |---|---|---|
-| `FragmentManager` | `net462`, `net10.0` | abstractions, `BindableBase`, view model bases, navigation, fragments, messenger, commands — **no WPF dependency** |
-| `FragmentManager.Wpf` | `net462`, `net10.0-windows` | `ConfigurableApplication`, DI wiring, `[View]` data templates |
+| `Keel` | `net462`, `net10.0` | abstractions, `BindableBase`, view model bases, navigation, fragments, messenger, commands — **no WPF dependency** |
+| `Keel.Wpf` | `net462`, `net10.0-windows` | `ConfigurableApplication`, DI wiring, `[View]` data templates |
 
 ## Quick start
 
-`App.xaml` — the application root is the `FragmentManager.Wpf` assembly:
+`App.xaml` — the application root is the `Keel.Wpf` assembly:
 
 ```xml
-<fragmentManager:ConfigurableApplication x:Class="MyApp.App"
+<keel:ConfigurableApplication x:Class="MyApp.App"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:fragmentManager="clr-namespace:FragmentManager;assembly=FragmentManager.Wpf" />
+    xmlns:keel="clr-namespace:Keel;assembly=Keel.Wpf" />
 ```
 
 `App.xaml.cs`:
@@ -176,7 +176,7 @@ Long-running work belongs in `AsyncRelayCommand` or an `async` method with `awai
 * Lifetimes: `INavigationService` — singleton, `IFragmentService` / `IMessengerService` — scoped
   (one per screen scope), `IFragment` implementations — transient, `IViewModel` — scoped,
   `IWindowViewModel` — singleton.
-* Assembly scanning is explicit: `AddFragmentManager(typeof(App).Assembly)` or, by default, the entry
+* Assembly scanning is explicit: `AddKeel(typeof(App).Assembly)` or, by default, the entry
   assembly plus everything already loaded. Call `ForceLoadAssemblies()` before startup only if your
   view models live in an assembly that nothing touches yet.
 * `AppContainer` is a plain `IServiceProvider`: `GetRequiredService<T>()`, `CreateScope()`, no
@@ -186,7 +186,9 @@ Long-running work belongs in `AsyncRelayCommand` or an `async` method with `awai
 
 ## Migrating from 3.x
 
-* `FragmentManager.Wpf` (new package) holds the WPF layer; the core assembly is UI-agnostic.
+* The library was renamed from `FragmentManager` to `Keel`; the 3.x package stays on NuGet and is
+  frozen. Namespaces, assemblies and package ids changed accordingly.
+* `Keel.Wpf` (new package) holds the WPF layer; the core assembly is UI-agnostic.
   Update `assembly=` in `App.xaml`.
 * `Autofac` → `Microsoft.Extensions.DependencyInjection`: `ConfigureContainer(ContainerBuilder)` became
   `ConfigureServices(IServiceCollection)`, `AppContainer.Resolve<T>()` became
@@ -210,7 +212,7 @@ Long-running work belongs in `AsyncRelayCommand` or an `async` method with `awai
 
 ```bash
 dotnet build
-dotnet test tests/FragmentManager.Tests/FragmentManager.Tests.csproj
+dotnet test tests/Keel.Tests/Keel.Tests.csproj
 ```
 
 The core tests run on any OS. Building the WPF projects on Linux/macOS works with

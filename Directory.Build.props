@@ -5,8 +5,8 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <Deterministic>true</Deterministic>
     <Version>4.0.0</Version>
-    <Product>FragmentManager</Product>
-    <RepositoryUrl>https://github.com/okrug102m/FragmentManager</RepositoryUrl>
+    <Product>Keel</Product>
+    <RepositoryUrl>http://192.168.31.136:3000/rustam/Keel</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>

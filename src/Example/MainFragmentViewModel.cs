@@ -1,6 +1,6 @@
 using Example.ViewModels;
-using FragmentManager.Abstractions;
-using FragmentManager.ViewModels;
+using Keel.Abstractions;
+using Keel.ViewModels;
 
 namespace Example
 {

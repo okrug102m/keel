@@ -1,5 +1,5 @@
 using System.Windows;
-using FragmentManager.Extensions;
+using Keel.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Example

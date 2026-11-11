@@ -3,10 +3,10 @@ using System.Threading;
 using System.Threading.Tasks;
 using Example.Models;
 using Example.Views;
-using FragmentManager.Abstractions;
-using FragmentManager.Attributes;
-using FragmentManager.Commands;
-using FragmentManager.Models;
+using Keel.Abstractions;
+using Keel.Attributes;
+using Keel.Commands;
+using Keel.Models;
 
 namespace Example.ViewModels
 {

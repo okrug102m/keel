@@ -1,9 +1,9 @@
 using System.Diagnostics;
 using Example.Models;
 using Example.Views;
-using FragmentManager.Abstractions;
-using FragmentManager.Attributes;
-using FragmentManager.ViewModels;
+using Keel.Abstractions;
+using Keel.Attributes;
+using Keel.ViewModels;
 
 namespace Example.ViewModels
 {

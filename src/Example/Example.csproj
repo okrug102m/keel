@@ -7,6 +7,6 @@
     <AssemblyName>Example</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../FragmentManager.Wpf/FragmentManager.Wpf.csproj" />
+    <ProjectReference Include="../Keel.Wpf/Keel.Wpf.csproj" />
   </ItemGroup>
 </Project>
