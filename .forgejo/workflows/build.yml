@@ -44,7 +44,17 @@ jobs:
       - name: Pack
         run: bash ./scripts/pack.sh
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload artifacts (GitHub)
+        if: ${{ github.server_url == 'https://github.com' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: nupkg
+          path: artifacts/*.nupkg
+
+      # Forgejo's Actions runner does not support @actions/artifact v2 (upload-artifact v4).
+      - name: Upload artifacts (Forgejo)
+        if: ${{ github.server_url != 'https://github.com' }}
+        uses: actions/upload-artifact@v3
         with:
           name: nupkg
           path: artifacts/*.nupkg
