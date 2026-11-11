@@ -1,6 +1,9 @@
 using System.Windows;
+using Keel.Abstractions;
 using Keel.Extensions;
+using Keel.Wpf.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Keel;
 
@@ -55,6 +58,8 @@ public abstract class ConfigurableApplication : Application
         var services = new ServiceCollection();
         ConfigureServices(services);
         ViewModels = services.AddKeel();
+        // The messenger dispatches to the UI thread through this, so it replaces the immediate default.
+        services.Replace(ServiceDescriptor.Singleton<IUiDispatcher, WpfUiDispatcher>());
         AppContainer = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
     }
 }

@@ -1,0 +1,61 @@
+using Keel.Abstractions;
+using Keel.Services;
+using Keel.ViewModels;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Keel.Tests;
+
+public class P1DialogTests
+{
+    [Fact]
+    public async Task Dialog_ReturnsTheTypedResult()
+    {
+        using var provider = new ServiceCollection().BuildServiceProvider();
+        var service = new DialogService(provider, new ConfirmingHost("typed"));
+
+        var result = await service.ShowAsync<NameDialog, string>();
+
+        Assert.Equal("typed", result);
+    }
+
+    [Fact]
+    public async Task Dialog_CancelReturnsDefault()
+    {
+        using var provider = new ServiceCollection().BuildServiceProvider();
+        var service = new DialogService(provider, new CancellingHost());
+
+        Assert.Null(await service.ShowAsync<NameDialog, string>());
+    }
+
+    public sealed class NameDialog : DialogViewModel<string>
+    {
+        public void Confirm(string value) => Close(value);
+
+        public void Decline() => Cancel();
+    }
+
+    private sealed class ConfirmingHost : IDialogHost
+    {
+        private readonly string _value;
+
+        public ConfirmingHost(string value)
+        {
+            _value = value;
+        }
+
+        public Task ShowAsync(object dialog, CancellationToken cancellationToken)
+        {
+            ((NameDialog)dialog).Confirm(_value);
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class CancellingHost : IDialogHost
+    {
+        public Task ShowAsync(object dialog, CancellationToken cancellationToken)
+        {
+            ((NameDialog)dialog).Decline();
+            return Task.CompletedTask;
+        }
+    }
+}

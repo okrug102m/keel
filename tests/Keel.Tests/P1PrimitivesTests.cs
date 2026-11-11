@@ -1,0 +1,186 @@
+using System.Collections.Specialized;
+using Keel.Collections;
+using Keel.Models;
+using Keel.Services;
+
+namespace Keel.Tests;
+
+public class P1PrimitivesTests
+{
+    [Fact]
+    public void DisposableBag_DisposesInReverseOrder()
+    {
+        var order = new List<int>();
+        var bag = new DisposableBag();
+
+        bag.Add(new ActionDisposable(() => order.Add(1)));
+        bag.Add(new ActionDisposable(() => order.Add(2)));
+        bag.Dispose();
+        bag.Dispose();
+
+        Assert.Equal([2, 1], order);
+    }
+
+    [Fact]
+    public void DisposableBag_AfterDispose_RejectsNewItems()
+    {
+        var bag = new DisposableBag();
+        bag.Dispose();
+
+        Assert.Throws<ObjectDisposedException>(() => bag.Add(new ActionDisposable(() => { })));
+    }
+
+    [Fact]
+    public async Task Debouncer_RunsTheLastActionOnly()
+    {
+        var runs = 0;
+        using var debouncer = new Debouncer();
+
+        debouncer.Debounce(TimeSpan.FromMilliseconds(30), () => runs++);
+        debouncer.Debounce(TimeSpan.FromMilliseconds(30), () => runs += 10);
+
+        await Task.Delay(200);
+
+        Assert.Equal(10, runs);
+    }
+
+    [Fact]
+    public void Debouncer_Cancel_DropsThePendingAction()
+    {
+        var runs = 0;
+        using var debouncer = new Debouncer();
+
+        debouncer.Debounce(TimeSpan.FromMilliseconds(20), () => runs++);
+        debouncer.Cancel();
+
+        Thread.Sleep(150);
+
+        Assert.Equal(0, runs);
+    }
+
+    [Fact]
+    public void Throttler_RunsOncePerInterval()
+    {
+        var runs = 0;
+        var throttler = new Throttler();
+
+        Assert.True(throttler.Throttle(TimeSpan.FromMilliseconds(80), () => runs++));
+        Assert.False(throttler.Throttle(TimeSpan.FromMilliseconds(80), () => runs++));
+
+        Thread.Sleep(120);
+
+        Assert.True(throttler.Throttle(TimeSpan.FromMilliseconds(80), () => runs++));
+        Assert.Equal(2, runs);
+    }
+
+    [Fact]
+    public void ObservableRangeCollection_AddRange_RaisesOneReset()
+    {
+        var collection = new ObservableRangeCollection<int>();
+        var actions = Record(collection);
+
+        collection.AddRange([1, 2, 3]);
+
+        Assert.Equal([1, 2, 3], collection);
+        Assert.Single(actions);
+    }
+
+    [Fact]
+    public void ObservableRangeCollection_ReplaceAll_RaisesOneReset()
+    {
+        var collection = new ObservableRangeCollection<int> { 1 };
+        var actions = Record(collection);
+
+        collection.ReplaceAll([7, 8]);
+
+        Assert.Equal([7, 8], collection);
+        Assert.Single(actions);
+    }
+
+    [Fact]
+    public void ObservableRangeCollection_ApplySort_OrdersInPlace()
+    {
+        var collection = new ObservableRangeCollection<int> { 3, 1, 2 };
+        var actions = Record(collection);
+
+        collection.ApplySort(Comparer<int>.Default);
+
+        Assert.Equal([1, 2, 3], collection);
+        Assert.Single(actions);
+    }
+
+    [Fact]
+    public void ObservableRangeCollection_RemoveAll_RemovesEveryMatch()
+    {
+        var collection = new ObservableRangeCollection<int> { 1, 2, 3, 4 };
+
+        var removed = collection.RemoveAll(value => value % 2 == 0);
+
+        Assert.Equal(2, removed);
+        Assert.Equal([1, 3], collection);
+    }
+
+    [Fact]
+    public async Task BusyState_TracksBusyAndError()
+    {
+        var busy = new BusyState();
+        var gate = new TaskCompletionSource();
+
+        var running = busy.RunAsync(async () => await gate.Task);
+
+        Assert.True(busy.IsBusy);
+
+        gate.SetResult();
+        Assert.True(await running);
+        Assert.False(busy.IsBusy);
+        Assert.Null(busy.Error);
+
+        Assert.False(await busy.RunAsync(() => throw new InvalidOperationException("boom")));
+        Assert.Equal("boom", busy.Error);
+        Assert.IsType<InvalidOperationException>(busy.Exception);
+        Assert.False(busy.IsBusy);
+    }
+
+    [Fact]
+    public async Task BusyState_CancellationIsNotAnError()
+    {
+        var busy = new BusyState();
+        using var cancellation = new CancellationTokenSource();
+
+        await cancellation.CancelAsync();
+
+        Assert.False(await busy.RunAsync(token => Task.Delay(Timeout.Infinite, token), cancellation.Token));
+        Assert.Null(busy.Error);
+        Assert.False(busy.IsBusy);
+    }
+
+    private static List<NotifyCollectionChangedAction> Record<T>(ObservableRangeCollection<T> collection)
+    {
+        var actions = new List<NotifyCollectionChangedAction>();
+        collection.CollectionChanged += (_, args) =>
+        {
+            if (args.Action != NotifyCollectionChangedAction.Reset)
+            {
+                actions.Add(args.Action);
+            }
+            else
+            {
+                actions.Add(NotifyCollectionChangedAction.Reset);
+            }
+        };
+
+        return actions;
+    }
+
+    private sealed class ActionDisposable : IDisposable
+    {
+        private readonly Action _dispose;
+
+        public ActionDisposable(Action dispose)
+        {
+            _dispose = dispose;
+        }
+
+        public void Dispose() => _dispose();
+    }
+}

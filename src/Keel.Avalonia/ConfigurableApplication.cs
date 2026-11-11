@@ -1,7 +1,10 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
+using Keel.Abstractions;
+using Keel.Avalonia.Services;
 using Keel.Extensions;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Keel;
 
@@ -42,6 +45,8 @@ public abstract class ConfigurableApplication : Application
             var services = new ServiceCollection();
             ConfigureServices(services);
             ViewModels = services.AddKeel();
+            // The messenger dispatches to the UI thread through this, so it replaces the immediate default.
+            services.Replace(ServiceDescriptor.Singleton<IUiDispatcher, AvaloniaUiDispatcher>());
             AppContainer = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
         }
 

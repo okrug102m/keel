@@ -543,6 +543,33 @@ I/O — never `Task.Wait()` or `Task.Delay(...).Wait()`, which block a thread po
 * `src/Example/AvaloniaApp` — an Avalonia application: a window, one screen that hosts one typed fragment
   and two keyed slots, commands on a fragment, and events between a part and its screen.
 
+## Infrastructure
+
+The pieces every application writes by hand, with the same rules as the rest of Keel: no hidden threads, no
+timers that poll, and an explicit way out of every state.
+
+| Type | Problem it solves |
+|---|---|
+| `ObservableRangeCollection<T>` | `AddRange`, `ReplaceAll`, `ApplySort`, `RemoveAll` — one `Reset` per call instead of one event per item |
+| `Debouncer` | a search box: one run after the user stops typing |
+| `Throttler` | a refresh button: at most one run per interval |
+| `IUiDispatcher` | one seam for the UI thread; WPF and Avalonia register their own, tests get `ImmediateUiDispatcher` |
+| `BusyState` | `IsBusy`, `Error`, `Exception` and `RunAsync`, so a view binds to the state of an operation |
+| `IDialogService` + `DialogViewModel<TResult>` | a dialog returns a typed result as a task, the caller awaits it |
+| `DisposableBag` | one place to release every subscription of a screen |
+| `IMessengerService` | `IDisposable` subscriptions, weak or strong, filters, async handlers, request/response, per-subscription error policy and optional dispatch to the UI thread |
+
+```csharp
+public BusyState Loading { get; } = new();
+
+private readonly DisposableBag subscriptions = new();
+
+public override void OnCreated() => subscriptions.Add(Messenger.Subscribe<Saved>(OnSaved));
+
+[RelayCommand]
+private Task RefreshAsync() => Loading.RunAsync(LoadAsync);
+```
+
 ## Coming from CommunityToolkit.Mvvm
 
 The P0 feature set is the one CommunityToolkit.Mvvm provides: observable members with hooks and dependent

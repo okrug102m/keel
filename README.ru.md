@@ -545,6 +545,33 @@ WPF и Avalonia сами маршалят обновления скалярны�
 * `src/Example/AvaloniaApp` — Avalonia-приложение: окно, один экран с типовым фрагментом и двумя
   ключевыми слотами, команды на фрагменте и события между частью и её экраном.
 
+## Инфраструктура
+
+То, что обычно пишут руками в каждом приложении, с теми же правилами, что и остальной Keel: никаких
+скрытых потоков, никаких опросов по таймеру и явный выход из каждого состояния.
+
+| Тип | Какую задачу решает |
+|---|---|
+| `ObservableRangeCollection<T>` | `AddRange`, `ReplaceAll`, `ApplySort`, `RemoveAll` — один `Reset` на вызов вместо события на элемент |
+| `Debouncer` | поле поиска: один запуск после того, как ввод остановился |
+| `Throttler` | кнопка обновления: не больше одного запуска за интервал |
+| `IUiDispatcher` | единственный шов для UI-потока; WPF и Avalonia регистрируют свою реализацию, тесты получают `ImmediateUiDispatcher` |
+| `BusyState` | `IsBusy`, `Error`, `Exception` и `RunAsync` — вью привязывается к состоянию операции |
+| `IDialogService` + `DialogViewModel<TResult>` | диалог возвращает типизированный результат задачей, вызывающий его ждёт |
+| `DisposableBag` | одно место, где освобождаются все подписки экрана |
+| `IMessengerService` | подписки-`IDisposable`, слабые и сильные, фильтры, async-обработчики, request/response, политика ошибок на подписку и опциональный проброс в UI-поток |
+
+```csharp
+public BusyState Loading { get; } = new();
+
+private readonly DisposableBag subscriptions = new();
+
+public override void OnCreated() => subscriptions.Add(Messenger.Subscribe<Saved>(OnSaved));
+
+[RelayCommand]
+private Task RefreshAsync() => Loading.RunAsync(LoadAsync);
+```
+
 ## Переход с CommunityToolkit.Mvvm
 
 Набор P0 — это то, что даёт CommunityToolkit.Mvvm: наблюдаемые члены с хуками и зависимыми уведомлениями,
