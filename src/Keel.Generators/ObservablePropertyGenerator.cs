@@ -8,14 +8,16 @@ using Microsoft.CodeAnalysis.Text;
 namespace Keel.Generators;
 
 /// <summary>
-/// Turns <c>[Observable] public partial T Name { get; set; }</c> into a backed property whose setter
-/// calls <c>SetProperty</c>. The notification is raised by the setter, so no runtime monitoring and no
-/// reflection over getters is involved.
+/// Implements <c>[Observable]</c> members: a partial property gets a backing field and a setter that raises
+/// the notifications, a field gets the property. The setter runs the changing hook, writes the value through
+/// <c>SetProperty</c>, runs the changed hook, raises the dependent properties and notifies the commands.
 /// </summary>
 [Generator(LanguageNames.CSharp)]
 public sealed class ObservablePropertyGenerator : IIncrementalGenerator
 {
     private const string AttributeMetadataName = "Keel.Attributes.ObservableAttribute";
+    private const string NotifyPropertyChangedForMetadataName = "Keel.Attributes.NotifyPropertyChangedForAttribute";
+    private const string NotifyCanExecuteChangedForMetadataName = "Keel.Attributes.NotifyCanExecuteChangedForAttribute";
 
     private static readonly SymbolDisplayFormat TypeFormat = SymbolDisplayFormat.FullyQualifiedFormat
         .AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
@@ -25,7 +27,7 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
         var models = context.SyntaxProvider
             .ForAttributeWithMetadataName(
                 AttributeMetadataName,
-                static (node, _) => node is PropertyDeclarationSyntax,
+                static (node, _) => node is PropertyDeclarationSyntax or VariableDeclaratorSyntax,
                 static (syntaxContext, _) => CreateModel(syntaxContext))
             .Where(static model => model is not null)
             .Collect();
@@ -35,11 +37,16 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
 
     private static PropertyModel? CreateModel(GeneratorAttributeSyntaxContext context)
     {
-        if (context.TargetSymbol is not IPropertySymbol property || context.TargetNode is not PropertyDeclarationSyntax syntax)
+        return context.TargetSymbol switch
         {
-            return null;
-        }
+            IPropertySymbol property when context.TargetNode is PropertyDeclarationSyntax syntax => FromProperty(property, syntax),
+            IFieldSymbol field when context.TargetNode is VariableDeclaratorSyntax syntax => FromField(field, syntax),
+            _ => null,
+        };
+    }
 
+    private static PropertyModel? FromProperty(IPropertySymbol property, PropertyDeclarationSyntax syntax)
+    {
         var location = syntax.Identifier.GetLocation();
         var containingType = property.ContainingType;
 
@@ -63,18 +70,80 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
             return PropertyModel.Failed(Diagnostics.TypeHasNoSetProperty, location, TypeWriter.DisplayName(containingType));
         }
 
+        return Model(containingType, property.Name, property.Type, FieldNameFor(containingType, property.Name), true, property.GetAttributes(), location);
+    }
+
+    private static PropertyModel? FromField(IFieldSymbol field, VariableDeclaratorSyntax syntax)
+    {
+        var location = syntax.Identifier.GetLocation();
+        var containingType = field.ContainingType;
+
+        if (!TypeWriter.IsPartial(containingType))
+        {
+            return PropertyModel.Failed(Diagnostics.TypeMustBePartial, location, TypeWriter.DisplayName(containingType));
+        }
+
+        if (!TypeWriter.HasSetProperty(containingType))
+        {
+            return PropertyModel.Failed(Diagnostics.TypeHasNoSetProperty, location, TypeWriter.DisplayName(containingType));
+        }
+
+        if (field.IsReadOnly || field.IsConst || field.IsStatic || !field.DeclaredAccessibility.HasFlag(Accessibility.Private))
+        {
+            return PropertyModel.Failed(Diagnostics.FieldMustBePrivateInstance, location, field.Name);
+        }
+
+        var propertyName = PropertyNameFor(field.Name);
+
+        if (containingType.GetMembers(propertyName).Length > 0)
+        {
+            return PropertyModel.Failed(Diagnostics.FieldPropertyNameTaken, location, field.Name, propertyName);
+        }
+
+        return Model(containingType, propertyName, field.Type, field.Name, false, field.GetAttributes(), location);
+    }
+
+    private static PropertyModel Model(
+      INamedTypeSymbol containingType,
+      string propertyName,
+      ITypeSymbol propertyType,
+      string fieldName,
+      bool declaresField,
+      ImmutableArray<AttributeData> attributes,
+      Location location)
+    {
+        var changedFor = new List<string>();
+        var commands = new List<string>();
+
+        foreach (var attribute in attributes)
+        {
+            var name = attribute.AttributeClass?.ToDisplayString();
+
+            if (name == NotifyPropertyChangedForMetadataName && attribute.ConstructorArguments.Length == 1)
+            {
+                changedFor.Add((string)attribute.ConstructorArguments[0].Value!);
+            }
+            else if (name == NotifyCanExecuteChangedForMetadataName && attribute.ConstructorArguments.Length == 1)
+            {
+                commands.Add((string)attribute.ConstructorArguments[0].Value!);
+            }
+        }
+
         return new PropertyModel(
             Namespace: containingType.ContainingNamespace.IsGlobalNamespace
                 ? null
                 : containingType.ContainingNamespace.ToDisplayString(),
             Headers: TypeWriter.Headers(containingType),
             TypeName: TypeWriter.DisplayName(containingType),
-            PropertyName: property.Name,
-            PropertyType: property.Type.ToDisplayString(TypeFormat),
-            FieldName: FieldNameFor(containingType, property.Name),
+            PropertyName: propertyName,
+            PropertyType: propertyType.ToDisplayString(TypeFormat),
+            FieldName: fieldName,
+            DeclaresField: declaresField,
+            ChangedFor: changedFor.ToImmutableArray(),
+            Commands: commands.ToImmutableArray(),
             Location: location,
             Error: null,
-            ErrorArgument: null);
+            ErrorArguments: ImmutableArray<string>.Empty);
     }
 
     private static string FieldNameFor(INamedTypeSymbol type, string propertyName)
@@ -89,13 +158,31 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
         return candidate;
     }
 
+    private static string PropertyNameFor(string fieldName)
+    {
+        var name = fieldName;
+
+        if (name.StartsWith("_", StringComparison.Ordinal))
+        {
+            name = name.Substring(1);
+        }
+        else if (name.StartsWith("m_", StringComparison.Ordinal))
+        {
+            name = name.Substring(2);
+        }
+
+        return name.Length == 0
+            ? name
+            : char.ToUpperInvariant(name[0]) + name.Substring(1);
+    }
+
     private static void Emit(SourceProductionContext context, ImmutableArray<PropertyModel> models)
     {
         foreach (var model in models)
         {
             if (model.Error != null)
             {
-                context.ReportDiagnostic(Diagnostic.Create(model.Error, model.Location, model.ErrorArgument));
+                context.ReportDiagnostic(Diagnostic.Create(model.Error, model.Location, model.ErrorArguments.ToArray()));
                 continue;
             }
 
@@ -104,13 +191,44 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
             source.AppendLine("#nullable enable");
             source.AppendLine();
             WriteTypeOpening(source, model.Namespace, model.Headers);
-            source.Append("    private ").Append(model.PropertyType).Append(' ').Append(model.FieldName).AppendLine(" = default!;");
-            source.AppendLine();
-            source.Append("    public partial ").Append(model.PropertyType).Append(' ').Append(model.PropertyName).AppendLine();
+
+            if (model.DeclaresField)
+            {
+                source.Append("    private ").Append(model.PropertyType).Append(' ').Append(model.FieldName).AppendLine(" = default!;");
+                source.AppendLine();
+            }
+
+            source.Append("    public ").Append(model.DeclaresField ? "partial " : string.Empty).Append(model.PropertyType).Append(' ').Append(model.PropertyName).AppendLine();
             source.AppendLine("    {");
             source.Append("        get => ").Append(model.FieldName).AppendLine(";");
-            source.Append("        set => SetProperty(ref ").Append(model.FieldName).AppendLine(", value);");
+            source.AppendLine("        set");
+            source.AppendLine("        {");
+            source.Append("            if (global::System.Collections.Generic.EqualityComparer<").Append(model.PropertyType)
+                .Append(">.Default.Equals(").Append(model.FieldName).AppendLine(", value))");
+            source.AppendLine("            {");
+            source.AppendLine("                return;");
+            source.AppendLine("            }");
+            source.AppendLine();
+            source.Append("            On").Append(model.PropertyName).AppendLine("Changing(value);");
+            source.Append("            SetProperty(ref ").Append(model.FieldName).AppendLine(", value);");
+            source.Append("            On").Append(model.PropertyName).AppendLine("Changed(value);");
+
+            foreach (var changed in model.ChangedFor)
+            {
+                source.Append("            OnPropertyChanged(nameof(").Append(changed).AppendLine("));");
+            }
+
+            foreach (var command in model.Commands)
+            {
+                source.Append("            ").Append(command).AppendLine(".NotifyCanExecuteChanged();");
+            }
+
+            source.AppendLine("        }");
             source.AppendLine("    }");
+            source.AppendLine();
+            source.Append("    partial void On").Append(model.PropertyName).Append("Changing(").Append(model.PropertyType).AppendLine(" value);");
+            source.AppendLine();
+            source.Append("    partial void On").Append(model.PropertyName).Append("Changed(").Append(model.PropertyType).AppendLine(" value);");
             WriteTypeClosing(source, model.Headers.Length);
 
             var hintName = model.TypeName.Replace('<', '_').Replace('>', '_') + "." + model.PropertyName + ".g.cs";
@@ -151,13 +269,28 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
         string PropertyName,
         string PropertyType,
         string FieldName,
+        bool DeclaresField,
+        ImmutableArray<string> ChangedFor,
+        ImmutableArray<string> Commands,
         Location? Location,
         DiagnosticDescriptor? Error,
-        string? ErrorArgument)
+        ImmutableArray<string> ErrorArguments)
     {
-        public static PropertyModel Failed(DiagnosticDescriptor error, Location? location, string argument)
+        public static PropertyModel Failed(DiagnosticDescriptor error, Location? location, params string[] arguments)
         {
-            return new PropertyModel(null, ImmutableArray<string>.Empty, string.Empty, string.Empty, string.Empty, string.Empty, location, error, argument);
+            return new PropertyModel(
+                null,
+                ImmutableArray<string>.Empty,
+                string.Empty,
+                string.Empty,
+                string.Empty,
+                string.Empty,
+                false,
+                ImmutableArray<string>.Empty,
+                ImmutableArray<string>.Empty,
+                location,
+                error,
+                arguments.ToImmutableArray());
         }
     }
 }

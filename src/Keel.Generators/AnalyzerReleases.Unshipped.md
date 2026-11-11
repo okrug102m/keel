@@ -9,6 +9,8 @@ KEEL001 | Keel.Generators | Error | The containing type must be partial
 KEEL002 | Keel.Generators | Error | The property must be partial
 KEEL003 | Keel.Generators | Error | The property must have a getter and a setter
 KEEL004 | Keel.Generators | Error | The type does not derive from BindableBase
-KEEL010 | Keel.Generators | Error | The command method must be parameterless
-KEEL011 | Keel.Generators | Error | The command method must return void or Task
-KEEL012 | Keel.Generators | Error | The CanExecute member must be a parameterless bool method or a bool property
+KEEL005 | Keel.Generators | Error | The observable field must be a private instance field
+KEEL006 | Keel.Generators | Error | The generated property name is already used
+KEEL010 | Keel.Generators | Error | The command method takes too many parameters
+KEEL011 | Keel.Generators | Error | The command method must return void, Task, Task<T> or a ValueTask
+KEEL012 | Keel.Generators | Error | The CanExecute member must be a bool member with the same signature

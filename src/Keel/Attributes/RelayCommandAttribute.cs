@@ -1,17 +1,40 @@
 namespace Keel.Attributes;
 
 /// <summary>
-/// Turns a parameterless method into a <c>RelayCommand</c> or <c>AsyncRelayCommand</c> property:
-/// <c>Start()</c> becomes <c>StartCommand</c>, <c>RefreshAsync()</c> becomes <c>RefreshCommand</c>.
+/// Turns a method into a command property: <c>Start()</c> becomes <c>StartCommand</c>,
+/// <c>RefreshAsync()</c> becomes <c>RefreshCommand</c>.
 /// </summary>
 /// <remarks>
-/// The containing type must be <c>partial</c>; <c>Keel.Generators</c> writes the property at compile time.
+/// Supported shapes: no parameter or one parameter, plus an optional trailing
+/// <see cref="System.Threading.CancellationToken"/>; return <c>void</c>, <c>Task</c>, <c>Task&lt;T&gt;</c>,
+/// <c>ValueTask</c> or <c>ValueTask&lt;T&gt;</c>. A method that returns a task gets an
+/// <c>AsyncRelayCommand</c>, a method that returns nothing gets a <c>RelayCommand</c>.
+/// The containing type must be <c>partial</c>.
 /// </remarks>
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = false, Inherited = false)]
 public sealed class RelayCommandAttribute : Attribute
 {
     /// <summary>
-    /// Name of a parameterless <c>bool</c> member used as <c>CanExecute</c>.
+    /// Name of the <c>bool</c> member used as <c>CanExecute</c>: a property, a parameterless method or, for a
+    /// command with a parameter, a method that takes the same parameter.
     /// </summary>
     public string? CanExecute { get; set; }
+
+    /// <summary>
+    /// When true, a call made while the command is running starts another execution instead of being
+    /// ignored. Asynchronous commands only.
+    /// </summary>
+    public bool AllowConcurrentExecutions { get; set; }
+
+    /// <summary>
+    /// When true, a failed execution leaves the task faulted instead of only being reported through
+    /// <c>ExecutionFailed</c>. Asynchronous commands only.
+    /// </summary>
+    public bool FlowExceptionsToTaskScheduler { get; set; }
+
+    /// <summary>
+    /// When true, a second command named <c>&lt;Name&gt;CancelCommand</c> is generated next to the first one
+    /// and cancels the running execution. Asynchronous commands only.
+    /// </summary>
+    public bool IncludeCancelCommand { get; set; }
 }

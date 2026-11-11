@@ -1,26 +1,40 @@
-using System.Windows.Input;
-
 namespace Keel.Commands;
 
 /// <summary>
-/// Synchronous <see cref="ICommand"/> over a delegate. <see cref="CanExecuteChanged"/> is raised
-/// only when <see cref="RaiseCanExecuteChanged"/> is called, never on a timer.
+/// Synchronous command over a delegate. <see cref="CanExecuteChanged"/> is raised only when
+/// <see cref="NotifyCanExecuteChanged"/> is called, never on a timer.
 /// </summary>
-public class RelayCommand : ICommand
+public class RelayCommand : IRelayCommand
 {
     private readonly Action _execute;
     private readonly Func<bool>? _canExecute;
 
-    public RelayCommand(Action execute, Func<bool>? canExecute = null)
+    /// <summary>
+    /// Creates a command that always can run.
+    /// </summary>
+    public RelayCommand(Action execute)
+        : this(execute, null)
     {
-        _execute = execute ?? throw new ArgumentNullException(nameof(execute));
+    }
+
+    /// <summary>
+    /// Creates a command with a <c>CanExecute</c> predicate.
+    /// </summary>
+    public RelayCommand(Action execute, Func<bool>? canExecute)
+    {
+        ArgumentNullException.ThrowIfNull(execute);
+
+        _execute = execute;
         _canExecute = canExecute;
     }
 
+    /// <inheritdoc />
     public event EventHandler? CanExecuteChanged;
 
+    /// <inheritdoc />
     public bool CanExecute(object? parameter) => _canExecute == null || _canExecute();
 
+    /// <inheritdoc />
     public void Execute(object? parameter)
     {
         if (CanExecute(parameter))
@@ -29,49 +43,69 @@ public class RelayCommand : ICommand
         }
     }
 
-    public void RaiseCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
+    /// <inheritdoc />
+    public void NotifyCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>
+    /// Alias of <see cref="NotifyCanExecuteChanged"/>.
+    /// </summary>
+    public void RaiseCanExecuteChanged() => NotifyCanExecuteChanged();
 }
 
 /// <summary>
-/// Synchronous <see cref="ICommand"/> with a typed parameter.
+/// Synchronous command with a typed parameter.
 /// </summary>
-public class RelayCommand<T> : ICommand
+/// <typeparam name="T">Type of the parameter; <c>null</c> is passed as <c>default</c>.</typeparam>
+public class RelayCommand<T> : IRelayCommand<T>
 {
     private readonly Action<T?> _execute;
     private readonly Predicate<T?>? _canExecute;
 
-    public RelayCommand(Action<T?> execute, Predicate<T?>? canExecute = null)
+    /// <summary>
+    /// Creates a command that always can run.
+    /// </summary>
+    public RelayCommand(Action<T?> execute)
+        : this(execute, null)
     {
-        _execute = execute ?? throw new ArgumentNullException(nameof(execute));
+    }
+
+    /// <summary>
+    /// Creates a command with a <c>CanExecute</c> predicate over the parameter.
+    /// </summary>
+    public RelayCommand(Action<T?> execute, Predicate<T?>? canExecute)
+    {
+        ArgumentNullException.ThrowIfNull(execute);
+
+        _execute = execute;
         _canExecute = canExecute;
     }
 
+    /// <inheritdoc />
     public event EventHandler? CanExecuteChanged;
 
-    public bool CanExecute(object? parameter) => _canExecute == null || _canExecute(Cast(parameter));
+    /// <inheritdoc />
+    public bool CanExecute(object? parameter) => CanExecute(CommandParameter.Cast<T>(parameter));
 
-    public void Execute(object? parameter)
+    /// <inheritdoc />
+    public bool CanExecute(T? parameter) => _canExecute == null || _canExecute(parameter);
+
+    /// <inheritdoc />
+    public void Execute(object? parameter) => Execute(CommandParameter.Cast<T>(parameter));
+
+    /// <inheritdoc />
+    public void Execute(T? parameter)
     {
         if (CanExecute(parameter))
         {
-            _execute(Cast(parameter));
+            _execute(parameter);
         }
     }
 
-    public void RaiseCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
+    /// <inheritdoc />
+    public void NotifyCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
 
-    private static T? Cast(object? parameter)
-    {
-        if (parameter is T typed)
-        {
-            return typed;
-        }
-
-        if (parameter == null && default(T?) == null)
-        {
-            return default;
-        }
-
-        throw new ArgumentException($"Command parameter must be of type {typeof(T)}.", nameof(parameter));
-    }
+    /// <summary>
+    /// Alias of <see cref="NotifyCanExecuteChanged"/>.
+    /// </summary>
+    public void RaiseCanExecuteChanged() => NotifyCanExecuteChanged();
 }

@@ -39,10 +39,26 @@ internal static class Diagnostics
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
+    public static readonly DiagnosticDescriptor FieldMustBePrivateInstance = new(
+        id: "KEEL005",
+        title: "The observable field must be a private instance field",
+        messageFormat: "'{0}' must be a private, mutable, instance field: [Observable] turns it into a property and keeps its initializer",
+        category: "Keel.Generators",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor FieldPropertyNameTaken = new(
+        id: "KEEL006",
+        title: "The generated property name is already used",
+        messageFormat: "Field '{0}' would generate property '{1}', which already exists: rename the field or drop [Observable] from it",
+        category: "Keel.Generators",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
     public static readonly DiagnosticDescriptor CommandMustBeParameterless = new(
         id: "KEEL010",
-        title: "The command method must be parameterless",
-        messageFormat: "Method '{0}' has parameters: [RelayCommand] supports parameterless methods only",
+        title: "The command method takes too many parameters",
+        messageFormat: "Method '{0}' has parameters: [RelayCommand] supports no parameter or a single one, plus an optional CancellationToken",
         category: "Keel.Generators",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
@@ -57,7 +73,7 @@ internal static class Diagnostics
 
     public static readonly DiagnosticDescriptor CommandReturnType = new(
         id: "KEEL011",
-        title: "The command method must return void or Task",
+        title: "The command method must return void, Task, Task<T> or a ValueTask",
         messageFormat: "Method '{0}' returns '{1}': [RelayCommand] supports 'void' and 'Task'",
         category: "Keel.Generators",
         defaultSeverity: DiagnosticSeverity.Error,

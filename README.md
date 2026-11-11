@@ -543,6 +543,13 @@ I/O — never `Task.Wait()` or `Task.Delay(...).Wait()`, which block a thread po
 * `src/Example/AvaloniaApp` — an Avalonia application: a window, one screen that hosts one typed fragment
   and two keyed slots, commands on a fragment, and events between a part and its screen.
 
+## Coming from CommunityToolkit.Mvvm
+
+The P0 feature set is the one CommunityToolkit.Mvvm provides: observable members with hooks and dependent
+notifications, `[RelayCommand]` with parameters, `Task`/`ValueTask` and cancellation, and the typed command
+interfaces. `MIGRATION.md` maps every attribute and type one to one, including the differences in
+`AsyncRelayCommand` state.
+
 ## Building and testing
 
 ```bash
