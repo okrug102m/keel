@@ -254,3 +254,10 @@ dotnet_diagnostic.IDE1006.severity = warning
 dotnet_diagnostic.CA1707.severity = none
 # Литеральный массив внутри Assert читается лучше, чем поле, заведённое ради анализатора.
 dotnet_diagnostic.CA1861.severity = none
+# [RelayCommand] превращает приватный метод в свойство на этапе генерации; форматтер
+# генераторы не запускает и видит такой метод неиспользуемым.
+dotnet_diagnostic.IDE0051.severity = none
+
+# То же для примеров: все команды объявлены приватными и используются генератором.
+[src/Example/**/*.cs]
+dotnet_diagnostic.IDE0051.severity = none

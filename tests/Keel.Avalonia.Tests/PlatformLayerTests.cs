@@ -61,12 +61,13 @@ public class PlatformLayerTests
     }
 
     [Fact]
-    public void ByteSizeConverter_FormatsSizes()
+    public void ByteSizeConverter_AcceptsIntAndLong()
     {
         var converter = new ByteSizeConverter();
 
+        Assert.Equal("1.5 KB", converter.Convert(1536, typeof(string), null, CultureInfo.InvariantCulture));
         Assert.Equal("1.5 KB", converter.Convert(1536L, typeof(string), null, CultureInfo.InvariantCulture));
-        Assert.Equal("512 B", converter.Convert(512L, typeof(string), "0", CultureInfo.InvariantCulture));
+        Assert.Equal("512 B", converter.Convert(512, typeof(string), "0", CultureInfo.InvariantCulture));
     }
 
     [Fact]

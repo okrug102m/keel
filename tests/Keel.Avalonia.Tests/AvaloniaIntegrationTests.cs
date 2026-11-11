@@ -156,6 +156,26 @@ public class AvaloniaIntegrationTests
     }
 
     [Fact]
+    public void TypeContent_ClearsTheContent_WhenTheDataTypeIsRemoved()
+    {
+        Run(() =>
+        {
+            var app = (TestApp)Application.Current!;
+            var navigation = app.AppContainer!.GetRequiredService<INavigationService>();
+            _ = app.AppContainer!.GetRequiredService<ShellViewModel>();
+            navigation.NavigateTo<HomeViewModel>();
+
+            var content = new TypeContent { DataContext = GetCurrent(), Data = typeof(SampleFragment) };
+
+            Assert.NotNull(content.Content);
+
+            content.Data = null;
+
+            Assert.Null(content.Content);
+        });
+    }
+
+    [Fact]
     public void KeyContent_ShowsTwoInstancesOfOneType_WithDifferentData()
     {
         Run(() =>

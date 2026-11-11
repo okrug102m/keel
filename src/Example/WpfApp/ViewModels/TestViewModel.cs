@@ -50,7 +50,9 @@ public partial class TestViewModel : Fragment
                     _messenger.Publish(Data);
                 }
 
-                await Task.Delay(100, token).ConfigureAwait(false);
+                // The loop starts on the UI thread (OnCreated); keeping the context means the bound
+                // properties are raised on the dispatcher, as both WPF and Avalonia expect.
+                await Task.Delay(100, token).ConfigureAwait(true);
             }
         }
         catch (OperationCanceledException)

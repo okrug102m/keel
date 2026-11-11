@@ -26,29 +26,30 @@ public static class Focus
 
     private static void OnOnAttachChanged(Control control, AvaloniaPropertyChangedEventArgs args)
     {
-        BehaviorSupport.Release(control);
-
-        if (!args.GetNewValue<bool>())
+        BehaviorSupport.Replace(control, typeof(Focus), () =>
         {
-            return;
-        }
+            if (!args.GetNewValue<bool>())
+            {
+                return null;
+            }
 
-        if (TopLevel.GetTopLevel(control) is not null)
-        {
-            control.Focus();
-            return;
-        }
+            if (TopLevel.GetTopLevel(control) is not null)
+            {
+                control.Focus();
+                return null;
+            }
 
-        void focusOnAttach(object? sender, VisualTreeAttachmentEventArgs attachment)
-        {
-            _ = sender;
-            _ = attachment;
+            void focusOnAttach(object? sender, VisualTreeAttachmentEventArgs attachment)
+            {
+                _ = sender;
+                _ = attachment;
 
-            control.Focus();
-            control.DetachedFromVisualTree -= focusOnAttach;
-        }
+                control.AttachedToVisualTree -= focusOnAttach;
+                control.Focus();
+            }
 
-        control.AttachedToVisualTree += focusOnAttach;
-        BehaviorSupport.Track(control, new ActionSubscription(() => control.AttachedToVisualTree -= focusOnAttach));
+            control.AttachedToVisualTree += focusOnAttach;
+            return new ActionSubscription(() => control.AttachedToVisualTree -= focusOnAttach);
+        });
     }
 }

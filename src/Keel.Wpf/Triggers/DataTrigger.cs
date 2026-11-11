@@ -43,12 +43,20 @@ public static class DataTrigger
     {
         _ = args;
 
-        if (target is not FrameworkElement element || GetStyle(element) is not { } style)
+        if (target is not FrameworkElement element)
         {
             return;
         }
 
-        TriggerSupport.Apply(element, style, TriggerSupport.AreEqual(GetValue(element), GetEqual(element)));
-        TriggerSupport.RemoveOnUnload(element, style);
+        Keel.Behaviors.BehaviorSupport.Replace(element, typeof(DataTrigger), () =>
+        {
+            if (GetStyle(element) is not { } style)
+            {
+                return null;
+            }
+
+            TriggerSupport.Apply(element, style, TriggerSupport.AreEqual(GetValue(element), GetEqual(element)));
+            return new Keel.Behaviors.ActionSubscription(() => TriggerSupport.Apply(element, style, active: false));
+        });
     }
 }

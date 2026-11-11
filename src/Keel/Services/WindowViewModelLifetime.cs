@@ -31,7 +31,14 @@ public sealed class WindowViewModelLifetime : IDisposable
         _disposed = true;
         for (var index = _viewModels.Count - 1; index >= 0; index--)
         {
-            _viewModels[index].OnDestroy();
+            try
+            {
+                _viewModels[index].OnDestroy();
+            }
+            catch
+            {
+                // One broken window view model must not stop the container shutdown.
+            }
         }
 
         _viewModels.Clear();

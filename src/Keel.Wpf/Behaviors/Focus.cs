@@ -20,20 +20,29 @@ public static class Focus
 
     private static void OnChanged(DependencyObject target, DependencyPropertyChangedEventArgs args)
     {
-        if (target is not FrameworkElement element || args.NewValue is not true)
+        if (target is not FrameworkElement element)
         {
             return;
         }
 
-        void loaded(object sender, RoutedEventArgs eventArgs)
+        BehaviorSupport.Replace(element, typeof(Focus), () =>
         {
-            _ = sender;
-            _ = eventArgs;
+            if (args.NewValue is not true)
+            {
+                return null;
+            }
 
-            element.Loaded -= loaded;
-            _ = element.Focus();
-        }
+            void loaded(object sender, RoutedEventArgs eventArgs)
+            {
+                _ = sender;
+                _ = eventArgs;
 
-        element.Loaded += loaded;
+                element.Loaded -= loaded;
+                _ = element.Focus();
+            }
+
+            element.Loaded += loaded;
+            return new ActionSubscription(() => element.Loaded -= loaded);
+        });
     }
 }

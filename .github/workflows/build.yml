@@ -39,13 +39,10 @@ jobs:
       - name: Test Avalonia layer (headless)
         run: dotnet test tests/Keel.Avalonia.Tests/Keel.Avalonia.Tests.csproj --no-build -c Release
 
-      # Пакет собирается тем же TFM-ом, что и библиотека: если analyzers/README/иконка
-      # перестанут попадать внутрь, NU5039 и NU5046 уронят этот шаг.
+      # The package is built by the same TFM as the library: if analyzers/README/icon stop
+      # landing inside, the verification in the script fails.
       - name: Pack
-        run: |
-          dotnet pack src/Keel/Keel.csproj -c Release --no-build -o artifacts
-          dotnet pack src/Keel.Wpf/Keel.Wpf.csproj -c Release --no-build -o artifacts
-          dotnet pack src/Keel.Avalonia/Keel.Avalonia.csproj -c Release --no-build -o artifacts
+        run: bash ./scripts/pack.sh
 
       - uses: actions/upload-artifact@v4
         with:

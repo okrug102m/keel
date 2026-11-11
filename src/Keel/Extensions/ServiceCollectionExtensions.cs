@@ -11,7 +11,8 @@ public static class ServiceCollectionExtensions
 {
     /// <summary>
     /// Registers the framework services and every <see cref="IViewModel"/>, <see cref="IFragment"/> and
-    /// <see cref="IWindowViewModel"/> found in the given assemblies (the entry assembly by default).
+    /// <see cref="IWindowViewModel"/> found in the given assemblies (the entry assembly and the loaded
+    /// assemblies that reference Keel by default).
     /// </summary>
     /// <returns>The discovered view model and fragment types, used to build data templates.</returns>
     [UnconditionalSuppressMessage(
@@ -105,7 +106,14 @@ public static class ServiceCollectionExtensions
             return explicitAssemblies.Distinct();
         }
 
-        var assemblies = new HashSet<Assembly>(AppDomain.CurrentDomain.GetAssemblies().Where(IsScannable));
+        var keel = typeof(IViewModel).Assembly.GetName().Name;
+
+        // Scanning every assembly in the domain (System.*, UI frameworks, NuGet dependencies) is slow and
+        // can only ever find framework types in assemblies that reference Keel, so the default scan is
+        // limited to them plus the entry assembly.
+        var assemblies = new HashSet<Assembly>(
+          AppDomain.CurrentDomain.GetAssemblies().Where(assembly => IsScannable(assembly) && ReferencesKeel(assembly, keel)));
+
         var entryAssembly = Assembly.GetEntryAssembly();
         if (entryAssembly != null)
         {
@@ -113,6 +121,28 @@ public static class ServiceCollectionExtensions
         }
 
         return assemblies;
+    }
+
+    [UnconditionalSuppressMessage(
+      "Trimming",
+      "IL2026",
+      Justification = "The reference list is used only to narrow the assembly scan; a trimmed app roots its view models explicitly.")]
+    private static bool ReferencesKeel(Assembly assembly, string? keel)
+    {
+        if (keel == null)
+        {
+            return false;
+        }
+
+        try
+        {
+            return assembly.GetReferencedAssemblies()
+              .Any(reference => string.Equals(reference.Name, keel, StringComparison.OrdinalIgnoreCase));
+        }
+        catch (Exception exception) when (exception is NotSupportedException or FileNotFoundException)
+        {
+            return false;
+        }
     }
 
     [UnconditionalSuppressMessage(

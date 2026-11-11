@@ -30,29 +30,34 @@ public static class EnterKeyCommand
 
     private static void OnChanged(DependencyObject target, DependencyPropertyChangedEventArgs args)
     {
-        if (target is not FrameworkElement element || args.NewValue is null)
+        _ = args;
+
+        if (target is not FrameworkElement element)
         {
             return;
         }
 
-        void keyDown(object sender, KeyEventArgs keyArgs)
+        BehaviorSupport.Replace(element, typeof(EnterKeyCommand), () =>
         {
-            _ = sender;
-
-            if (keyArgs.Key != Key.Enter || keyArgs.Handled)
+            void keyDown(object sender, KeyEventArgs keyArgs)
             {
-                return;
+                _ = sender;
+
+                if (keyArgs.Key != Key.Enter || keyArgs.Handled)
+                {
+                    return;
+                }
+
+                var parameter = GetCommandParameter(element) ?? (element as System.Windows.Controls.TextBox)?.Text;
+
+                if (BehaviorSupport.TryExecute(GetCommand(element), parameter))
+                {
+                    keyArgs.Handled = true;
+                }
             }
 
-            var parameter = GetCommandParameter(element) ?? (element as System.Windows.Controls.TextBox)?.Text;
-
-            if (BehaviorSupport.TryExecute(GetCommand(element), parameter))
-            {
-                keyArgs.Handled = true;
-            }
-        }
-
-        element.PreviewKeyDown += keyDown;
-        BehaviorSupport.OnUnloaded(element, () => element.PreviewKeyDown -= keyDown);
+            element.PreviewKeyDown += keyDown;
+            return new ActionSubscription(() => element.PreviewKeyDown -= keyDown);
+        });
     }
 }

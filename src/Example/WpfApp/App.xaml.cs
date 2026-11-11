@@ -1,6 +1,8 @@
 using System.Windows;
+using Keel.Abstractions;
 using Keel.Extensions;
 using Microsoft.Extensions.DependencyInjection;
+using WpfApp.ViewModels;
 
 namespace WpfApp;
 
@@ -19,6 +21,13 @@ public partial class App
         MainWindow = container.GetRequiredService<MainWindow>();
         MainWindow.DataContext = container.GetRequiredService<MainFragmentViewModel>();
         MainWindow.Show();
+
+        // A deterministic startup check for CI: open the feature gallery instead of waiting for a click.
+        if (e.Args.Contains("--smoke"))
+        {
+            container.GetRequiredService<INavigationService>()
+              .NavigateTo<FeaturesViewModel>("smoke", saveHistory: true);
+        }
     }
 
     protected override void ConfigureServices(IServiceCollection services)

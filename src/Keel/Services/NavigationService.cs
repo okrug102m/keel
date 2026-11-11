@@ -43,6 +43,8 @@ public class NavigationService : INavigationService, IDisposable
       bool saveHistory = false,
       CancellationToken cancellationToken = default) where T : IViewModel
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         if (!saveHistory)
         {
             while (_stack.Count > 0)
@@ -51,21 +53,53 @@ public class NavigationService : INavigationService, IDisposable
             }
         }
 
-        if (Current != null)
+        var previous = Current;
+        var wasPaused = previous?.IsPaused == true;
+
+        if (previous != null)
         {
-            await Current.PauseAsync().ConfigureAwait(true);
+            await previous.PauseAsync().ConfigureAwait(true);
         }
 
-        cancellationToken.ThrowIfCancellationRequested();
+        // Only resume the screen we paused ourselves: a screen that was already paused belongs to an
+        // older navigation and must stay paused if this one fails.
+        var pausedByUs = previous != null && !wasPaused;
+        NavigationElement? element = null;
 
-        var element = NavigationElement.Create<T>(_scopeFactory.CreateScope(), parameter);
-        _stack.Push(element);
+        try
+        {
+            cancellationToken.ThrowIfCancellationRequested();
 
-        element.NotifyNavigatedTo();
-        element.ViewModel.OnCreated();
-        Navigated?.Invoke(element.ViewModel);
+            element = NavigationElement.Create<T>(_scopeFactory.CreateScope(), parameter);
+            _stack.Push(element);
 
-        await element.ViewModel.OnCreatedAsync(element.LifetimeToken).ConfigureAwait(true);
+            element.NotifyNavigatedTo();
+            element.ViewModel.OnCreated();
+            Navigated?.Invoke(element.ViewModel);
+
+            await element.ViewModel.OnCreatedAsync(element.LifetimeToken).ConfigureAwait(true);
+        }
+        catch
+        {
+            // A half-created screen must not stay on the stack with a live scope.
+            if (element != null)
+            {
+                if (ReferenceEquals(Current, element))
+                {
+                    _stack.Pop();
+                }
+
+                await DestroyElementAsync(element).ConfigureAwait(true);
+            }
+
+            if (pausedByUs && previous != null)
+            {
+                previous.Resume();
+                Navigated?.Invoke(previous.ViewModel);
+            }
+
+            throw;
+        }
     }
 
     public void Back()
@@ -85,9 +119,19 @@ public class NavigationService : INavigationService, IDisposable
             throw new InvalidOperationException("There is no previous screen in the navigation history.");
         }
 
-        await ReleaseCurrentElementAsync().ConfigureAwait(true);
-
+        // Cancellation must not destroy the screen the caller is still looking at.
         cancellationToken.ThrowIfCancellationRequested();
+
+        try
+        {
+            await ReleaseCurrentElementAsync().ConfigureAwait(true);
+        }
+        catch
+        {
+            // The top screen is gone; make sure the one below it is live again before reporting the failure.
+            Current?.Resume();
+            throw;
+        }
 
         var element = Current!;
         element.Resume();
@@ -105,11 +149,23 @@ public class NavigationService : INavigationService, IDisposable
         while (_stack.Count > 0)
         {
             var element = _stack.Pop();
-            element.Pause();
-            element.ViewModel.OnDestroy();
-            element.ViewModel.OnDestroyAsync(element.LifetimeToken).GetAwaiter().GetResult();
-            element.CancelLifetime();
-            element.Scope.Dispose();
+
+            try
+            {
+                // The screen scope may already be disposed by the container; do not touch it from
+                // shutdown code, and never let one bad OnDestroy abort the rest of the shutdown.
+                element.ViewModel.OnDestroy();
+                element.ViewModel.OnDestroyAsync(element.LifetimeToken).GetAwaiter().GetResult();
+            }
+            catch
+            {
+                // Shutdown must continue for the remaining screens.
+            }
+            finally
+            {
+                element.CancelLifetime();
+                element.Scope.Dispose();
+            }
         }
     }
 
@@ -117,14 +173,42 @@ public class NavigationService : INavigationService, IDisposable
     {
         var element = _stack.Pop();
 
-        await element.PauseAsync().ConfigureAwait(true);
-        element.ViewModel.OnDestroy();
+        try
+        {
+            await element.PauseAsync().ConfigureAwait(true);
+            element.ViewModel.OnDestroy();
 
-        // The lifetime token is still alive here: the hook may still need it to finish.
-        await element.ViewModel.OnDestroyAsync(element.LifetimeToken).ConfigureAwait(true);
+            // The lifetime token is still alive here: the hook may still need it to finish.
+            await element.ViewModel.OnDestroyAsync(element.LifetimeToken).ConfigureAwait(true);
+        }
+        finally
+        {
+            element.CancelLifetime();
+            element.Scope.Dispose();
+        }
+    }
 
-        element.CancelLifetime();
-        element.Scope.Dispose();
+    /// <summary>
+    /// Destroys a screen that never finished opening. Cleanup failures are swallowed: the navigation
+    /// failure is the one the caller has to see.
+    /// </summary>
+    private static async Task DestroyElementAsync(NavigationElement element)
+    {
+        try
+        {
+            element.Pause();
+            element.ViewModel.OnDestroy();
+            await element.ViewModel.OnDestroyAsync(element.LifetimeToken).ConfigureAwait(true);
+        }
+        catch
+        {
+            // The original navigation exception is rethrown by the caller.
+        }
+        finally
+        {
+            element.CancelLifetime();
+            element.Scope.Dispose();
+        }
     }
 
     private sealed class NavigationElement : IDisposable
@@ -146,6 +230,8 @@ public class NavigationService : INavigationService, IDisposable
         public object? Parameter { get; }
 
         public CancellationToken LifetimeToken => _lifetime.Token;
+
+        public bool IsPaused => _paused;
 
         public static NavigationElement Create<T>(IServiceScope scope, object? parameter) where T : IViewModel
         {

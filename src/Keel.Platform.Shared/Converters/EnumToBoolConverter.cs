@@ -11,11 +11,9 @@ public sealed class EnumToBoolConverter : ConverterBase<object?, bool>
     /// <inheritdoc />
     protected override bool Convert(object? value, object? parameter, CultureInfo culture)
     {
-        var equal = Enum.Equals(value, parameter)
+        return Enum.Equals(value, parameter)
           || (value != null && parameter != null
             && string.Equals(value.ToString(), parameter.ToString(), StringComparison.OrdinalIgnoreCase));
-
-        return ConverterHelpers.IsInverted(parameter: null) ? !equal : equal;
     }
 
     /// <inheritdoc />

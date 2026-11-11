@@ -30,29 +30,34 @@ public static class DoubleClickCommand
 
     private static void OnChanged(DependencyObject target, DependencyPropertyChangedEventArgs args)
     {
-        if (target is not FrameworkElement element || args.NewValue is null)
+        _ = args;
+
+        if (target is not FrameworkElement element)
         {
             return;
         }
 
-        void mouseDown(object sender, MouseButtonEventArgs mouseArgs)
+        BehaviorSupport.Replace(element, typeof(DoubleClickCommand), () =>
         {
-            _ = sender;
-
-            if (mouseArgs.ClickCount != 2)
+            void mouseDown(object sender, MouseButtonEventArgs mouseArgs)
             {
-                return;
+                _ = sender;
+
+                if (mouseArgs.ClickCount != 2)
+                {
+                    return;
+                }
+
+                var parameter = GetCommandParameter(element) ?? element.DataContext;
+
+                if (BehaviorSupport.TryExecute(GetCommand(element), parameter))
+                {
+                    mouseArgs.Handled = true;
+                }
             }
 
-            var parameter = GetCommandParameter(element) ?? element.DataContext;
-
-            if (BehaviorSupport.TryExecute(GetCommand(element), parameter))
-            {
-                mouseArgs.Handled = true;
-            }
-        }
-
-        element.MouseLeftButtonDown += mouseDown;
-        BehaviorSupport.OnUnloaded(element, () => element.MouseLeftButtonDown -= mouseDown);
+            element.MouseLeftButtonDown += mouseDown;
+            return new ActionSubscription(() => element.MouseLeftButtonDown -= mouseDown);
+        });
     }
 }

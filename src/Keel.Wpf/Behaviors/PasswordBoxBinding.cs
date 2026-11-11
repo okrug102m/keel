@@ -22,10 +22,10 @@ public static class PasswordBoxBinding
       DependencyProperty.RegisterAttached("Updating", typeof(bool), typeof(PasswordBoxBinding), new PropertyMetadata(false));
 
     /// <summary>Reads the bound password.</summary>
-    public static string GetBoundPassword(DependencyObject target) => (string)target.GetValue(BoundPasswordProperty);
+    public static string GetBoundPassword(DependencyObject target) => target.GetValue(BoundPasswordProperty) as string ?? string.Empty;
 
     /// <summary>Sets the bound password.</summary>
-    public static void SetBoundPassword(DependencyObject target, string value) => target.SetValue(BoundPasswordProperty, value);
+    public static void SetBoundPassword(DependencyObject target, string? value) => target.SetValue(BoundPasswordProperty, value ?? string.Empty);
 
     private static void OnBoundPasswordChanged(DependencyObject target, DependencyPropertyChangedEventArgs args)
     {

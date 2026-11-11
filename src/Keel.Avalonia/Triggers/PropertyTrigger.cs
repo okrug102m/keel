@@ -23,19 +23,18 @@ public static class PropertyTrigger
     public static readonly AttachedProperty<Style?> StyleProperty =
       AvaloniaProperty.RegisterAttached<Control, Control, Style?>("Style");
 
+    private static readonly object ObservationKey = typeof(PropertyTrigger);
+    private static readonly object StyleKey = (typeof(PropertyTrigger), "Style");
+
     static PropertyTrigger()
     {
-        PropertyProperty.Changed.AddClassHandler<Control>((control, _) => Rewire(control));
-        EqualProperty.Changed.AddClassHandler<Control>((control, _) => Evaluate(control));
-        StyleProperty.Changed.AddClassHandler<Control>((control, args) =>
+        PropertyProperty.Changed.AddClassHandler<Control>((control, _) =>
         {
-            if (args.OldValue is Style previous)
-            {
-                _ = control.Styles.Remove(previous);
-            }
-
+            Rewire(control);
             Evaluate(control);
         });
+        EqualProperty.Changed.AddClassHandler<Control>((control, _) => ApplyCurrentStyle(control));
+        StyleProperty.Changed.AddClassHandler<Control>((control, _) => Evaluate(control));
     }
 
     /// <summary>Reads the watched property name.</summary>
@@ -58,41 +57,52 @@ public static class PropertyTrigger
 
     private static void Rewire(Control control)
     {
-        Behaviors.BehaviorSupport.Release(control);
-
-        if (GetProperty(control) is not { Length: > 0 } propertyName)
+        Behaviors.BehaviorSupport.Replace(control, ObservationKey, () =>
         {
-            return;
-        }
+            var property = FindProperty(control);
 
-        var property = AvaloniaPropertyRegistry.Instance.FindRegistered(control.GetType(), propertyName);
+            if (property is null)
+            {
+                return null;
+            }
 
-        if (property == null)
-        {
-            return;
-        }
-
-        var subscription = control.GetObservable(property)
-          .Subscribe(new Observer(_ => Evaluate(control)));
-
-        Behaviors.BehaviorSupport.Track(control, subscription);
+            return control
+              .GetObservable(property)
+              .Subscribe(new Observer(_ => ApplyCurrentStyle(control)));
+        });
     }
 
     private static void Evaluate(Control control)
     {
-        if (GetStyle(control) is not { } style || GetProperty(control) is not { Length: > 0 } propertyName)
+        Behaviors.BehaviorSupport.Replace(control, StyleKey, () =>
         {
-            return;
-        }
+            if (GetStyle(control) is not { } style)
+            {
+                return null;
+            }
 
-        var property = AvaloniaPropertyRegistry.Instance.FindRegistered(control.GetType(), propertyName);
+            ApplyCurrentStyle(control);
+            return new Behaviors.ActionSubscription(() => TriggerSupport.Apply(control, style, active: false));
+        });
+    }
 
-        if (property == null)
+    private static void ApplyCurrentStyle(Control control)
+    {
+        var property = FindProperty(control);
+
+        if (GetStyle(control) is not { } style || property is null)
         {
             return;
         }
 
         TriggerSupport.Apply(control, style, TriggerSupport.AreEqual(control.GetValue(property), GetEqual(control)));
+    }
+
+    private static AvaloniaProperty? FindProperty(Control control)
+    {
+        return GetProperty(control) is { Length: > 0 } propertyName
+          ? AvaloniaPropertyRegistry.Instance.FindRegistered(control.GetType(), propertyName)
+          : null;
     }
 
     private sealed class Observer : IObserver<object?>

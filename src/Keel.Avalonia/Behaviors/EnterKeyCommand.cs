@@ -39,30 +39,31 @@ public static class EnterKeyCommand
 
     private static void Rewire(Control control)
     {
-        BehaviorSupport.Release(control);
-
-        if (GetCommand(control) is null)
+        BehaviorSupport.Replace(control, typeof(EnterKeyCommand), () =>
         {
-            return;
-        }
-
-        void keyDown(object? sender, KeyEventArgs args)
-        {
-            if (args.Handled || args.Key != Key.Enter || args.KeyModifiers.HasFlag(KeyModifiers.Shift))
+            if (GetCommand(control) is null)
             {
-                return;
+                return null;
             }
 
-            var parameter = GetCommandParameter(control) ?? (control as TextBox)?.Text;
-
-            if (GetCommand(control)?.CanExecute(parameter) == true)
+            void keyDown(object? sender, KeyEventArgs args)
             {
-                GetCommand(control)!.Execute(parameter);
-                args.Handled = true;
-            }
-        }
+                if (args.Handled || args.Key != Key.Enter || args.KeyModifiers.HasFlag(KeyModifiers.Shift))
+                {
+                    return;
+                }
 
-        control.KeyDown += keyDown;
-        BehaviorSupport.Track(control, new ActionSubscription(() => control.KeyDown -= keyDown));
+                var parameter = GetCommandParameter(control) ?? (control as TextBox)?.Text;
+
+                if (GetCommand(control)?.CanExecute(parameter) == true)
+                {
+                    GetCommand(control)!.Execute(parameter);
+                    args.Handled = true;
+                }
+            }
+
+            control.KeyDown += keyDown;
+            return new ActionSubscription(() => control.KeyDown -= keyDown);
+        });
     }
 }

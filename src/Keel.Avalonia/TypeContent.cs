@@ -25,6 +25,7 @@ public class TypeContent : FragmentContent
     {
         if (Data is not { } fragmentType)
         {
+            Content = null;
             return;
         }
 

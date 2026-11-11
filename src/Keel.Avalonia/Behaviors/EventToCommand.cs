@@ -8,7 +8,7 @@ namespace Keel.Behaviors;
 
 /// <summary>
 /// Subscribes to any CLR or routed event by name and runs the command:
-/// <c>&lt;Button keel:EventToCommand.Event="PointerPressed" keel:EventToCommand.Command="{Binding Select}" /&gt;</c>.
+/// <c>&lt;Button keel:EventToCommand.Event="Click" keel:EventToCommand.Command="{Binding Select}" /&gt;</c>.
 /// The handler is removed when the control leaves the visual tree.
 /// </summary>
 public static class EventToCommand
@@ -55,32 +55,61 @@ public static class EventToCommand
       Justification = "The event is named in XAML by the application; the control type is rooted by the view that uses it.")]
     private static void Rewire(Control control)
     {
-        BehaviorSupport.Release(control);
-
-        if (GetEvent(control) is not { Length: > 0 } name || GetCommand(control) is null)
+        BehaviorSupport.Replace(control, typeof(EventToCommand), () =>
         {
-            return;
-        }
-
-        var eventInfo = control.GetType().GetEvent(name, BindingFlags.Instance | BindingFlags.Public);
-
-        if (eventInfo?.EventHandlerType is null)
-        {
-            return;
-        }
-
-        EventHandler handler = (_, args) =>
-        {
-            var command = GetCommand(control);
-            var parameter = GetCommandParameter(control) ?? args;
-
-            if (command?.CanExecute(parameter) == true)
+            if (GetEvent(control) is not { Length: > 0 } name || GetCommand(control) is null)
             {
-                command.Execute(parameter);
+                return null;
             }
-        };
 
-        eventInfo.AddEventHandler(control, handler);
-        BehaviorSupport.Track(control, new ActionSubscription(() => eventInfo.RemoveEventHandler(control, handler)));
+            var eventInfo = control.GetType().GetEvent(name, BindingFlags.Instance | BindingFlags.Public);
+            var handlerType = eventInfo?.EventHandlerType;
+            var parameters = handlerType?.GetMethod("Invoke")?.GetParameters();
+
+            if (eventInfo is null || handlerType is null || parameters is not { Length: 2 })
+            {
+                return null;
+            }
+
+            // Generic event handlers (Button.Click is EventHandler<RoutedEventArgs>) need a delegate
+            // whose signature matches exactly; a plain EventHandler is not accepted.
+            var forwarderType = typeof(EventForwarder<>).MakeGenericType(parameters[1].ParameterType);
+            var forwarder = Activator.CreateInstance(forwarderType, control);
+            var handler = forwarder is null
+              ? null
+              : Delegate.CreateDelegate(handlerType, forwarder, nameof(EventForwarder<object>.Forward), ignoreCase: false, throwOnBindFailure: false);
+
+            if (handler is null)
+            {
+                return null;
+            }
+
+            eventInfo.AddEventHandler(control, handler);
+            return new ActionSubscription(() => eventInfo.RemoveEventHandler(control, handler));
+        });
+    }
+}
+
+/// <summary>
+/// Adapter that turns an event with any <typeparamref name="TArgs"/> into a command execution with the
+/// event arguments as parameter.
+/// </summary>
+internal sealed class EventForwarder<TArgs>
+{
+    private readonly Control _control;
+
+    public EventForwarder(Control control) => _control = control;
+
+    public void Forward(object? sender, TArgs args)
+    {
+        _ = sender;
+
+        var command = EventToCommand.GetCommand(_control);
+        var parameter = EventToCommand.GetCommandParameter(_control) ?? args;
+
+        if (command?.CanExecute(parameter) == true)
+        {
+            command.Execute(parameter);
+        }
     }
 }

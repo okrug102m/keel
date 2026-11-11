@@ -89,24 +89,18 @@ public class ObservableDictionary<TKey, TValue> :
             return;
         }
 
-        if (_dictionary.Count == 0)
+        // The dictionary is never replaced: its comparer is part of the instance contract.
+        foreach (var key in items.Keys)
         {
-            _dictionary = new Dictionary<TKey, TValue>(items);
+            if (_dictionary.ContainsKey(key))
+            {
+                throw new ArgumentException($"An item with the key '{key}' has already been added.", nameof(items));
+            }
         }
-        else
-        {
-            foreach (var key in items.Keys)
-            {
-                if (_dictionary.ContainsKey(key))
-                {
-                    throw new ArgumentException($"An item with the key '{key}' has already been added.", nameof(items));
-                }
-            }
 
-            foreach (var item in items)
-            {
-                _dictionary.Add(item);
-            }
+        foreach (var item in items)
+        {
+            _dictionary.Add(item);
         }
 
         OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, items.ToArray()));

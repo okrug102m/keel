@@ -18,6 +18,12 @@ public partial class ScoreControl : TextBlock
     [StyledProperty(DefaultValue = 0, Changed = nameof(OnScoreChanged))]
     public partial int Score { get; set; }
 
+    [DirectProperty]
+    public partial string? Caption { get; set; }
+
+    [AttachedProperty]
+    public static partial bool GetIsPinned(AvaloniaObject target);
+
     private static string Format(int score) => $"Score: {score}";
 
     private void OnScoreChanged(AvaloniaPropertyChangedEventArgs args) => Text = Format(args.GetNewValue<int>());

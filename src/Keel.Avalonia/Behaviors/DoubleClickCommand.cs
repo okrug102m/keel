@@ -38,32 +38,33 @@ public static class DoubleClickCommand
 
     private static void Rewire(Control control)
     {
-        BehaviorSupport.Release(control);
-
-        if (GetCommand(control) is null)
+        BehaviorSupport.Replace(control, typeof(DoubleClickCommand), () =>
         {
-            return;
-        }
-
-        void pointerPressed(object? sender, PointerPressedEventArgs args)
-        {
-            _ = sender;
-
-            if (args.ClickCount != 2)
+            if (GetCommand(control) is null)
             {
-                return;
+                return null;
             }
 
-            var parameter = GetCommandParameter(control) ?? control.DataContext;
-
-            if (GetCommand(control)?.CanExecute(parameter) == true)
+            void pointerPressed(object? sender, PointerPressedEventArgs args)
             {
-                GetCommand(control)!.Execute(parameter);
-                args.Handled = true;
-            }
-        }
+                _ = sender;
 
-        control.PointerPressed += pointerPressed;
-        BehaviorSupport.Track(control, new ActionSubscription(() => control.PointerPressed -= pointerPressed));
+                if (args.ClickCount != 2)
+                {
+                    return;
+                }
+
+                var parameter = GetCommandParameter(control) ?? control.DataContext;
+
+                if (GetCommand(control)?.CanExecute(parameter) == true)
+                {
+                    GetCommand(control)!.Execute(parameter);
+                    args.Handled = true;
+                }
+            }
+
+            control.PointerPressed += pointerPressed;
+            return new ActionSubscription(() => control.PointerPressed -= pointerPressed);
+        });
     }
 }

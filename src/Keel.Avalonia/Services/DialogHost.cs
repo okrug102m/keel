@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Threading;
 using Keel.Abstractions;
 using Keel.Views;
 
@@ -19,6 +18,11 @@ public sealed class DialogHost : IDialogHost
     {
         ArgumentNullException.ThrowIfNull(dialog);
 
+        if (cancellationToken.IsCancellationRequested)
+        {
+            return;
+        }
+
         var window = new WindowView(new ContentControl { Content = dialog })
         {
             SizeToContent = SizeToContent.WidthAndHeight,
@@ -30,7 +34,7 @@ public sealed class DialogHost : IDialogHost
 
         window.Closed += (_, _) => closed.TrySetResult();
 
-        using var registration = cancellationToken.Register(() => Dispatcher.UIThread.Post(() => Close(window)));
+        using var registration = cancellationToken.Register(() => WindowCloser.Close(window));
 
         if (dialog is IDialogResultSource source)
         {
@@ -53,17 +57,6 @@ public sealed class DialogHost : IDialogHost
     private static async Task CloseWhenResultIsSetAsync(IDialogResultSource source, Window window)
     {
         await source.Result.ConfigureAwait(true);
-        Close(window);
-    }
-
-    private static void Close(Window window)
-    {
-        if (!Dispatcher.UIThread.CheckAccess())
-        {
-            Dispatcher.UIThread.Post(() => Close(window));
-            return;
-        }
-
-        window.Close();
+        WindowCloser.Close(window);
     }
 }

@@ -163,8 +163,10 @@ public sealed class FragmentService : IFragmentService, ITypedFragments, IFragme
             return false;
         }
 
-        Release(fragment);
+        // The key goes first: the control bound to the slot must not see a destroyed fragment,
+        // even when OnDestroy throws.
         _byKey.Remove(slot);
+        Release(fragment);
 
         return true;
     }
@@ -216,7 +218,14 @@ public sealed class FragmentService : IFragmentService, ITypedFragments, IFragme
 
         for (var index = _ordered.Count - 1; index >= 0; index--)
         {
-            _ordered[index].OnDestroy();
+            try
+            {
+                _ordered[index].OnDestroy();
+            }
+            catch
+            {
+                // One broken fragment must not stop the scope cleanup.
+            }
         }
 
         _ordered.Clear();
@@ -241,7 +250,17 @@ public sealed class FragmentService : IFragmentService, ITypedFragments, IFragme
         }
 
         _byKey[key] = fragment;
-        Adopt(fragment, key);
+
+        try
+        {
+            Adopt(fragment, key);
+        }
+        catch
+        {
+            // Do not leave a fragment whose OnCreated failed in the slot.
+            _byKey.Remove(key);
+            throw;
+        }
     }
 
     private void EnsureNotOwned(IFragment fragment)
@@ -267,11 +286,22 @@ public sealed class FragmentService : IFragmentService, ITypedFragments, IFragme
 
         _owners.Add(fragment, owner);
         _ordered.Add(fragment);
-        fragment.OnCreated();
 
-        if (_paused)
+        try
         {
-            fragment.OnPause();
+            fragment.OnCreated();
+
+            if (_paused)
+            {
+                fragment.OnPause();
+            }
+        }
+        catch
+        {
+            // A fragment whose OnCreated failed is not cached: leave no half-owned instance behind.
+            _owners.Remove(fragment);
+            _ordered.Remove(fragment);
+            throw;
         }
     }
 

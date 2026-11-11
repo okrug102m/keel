@@ -27,15 +27,7 @@ public static class When
     static When()
     {
         ConditionProperty.Changed.AddClassHandler<Control>((control, _) => Evaluate(control));
-        StyleProperty.Changed.AddClassHandler<Control>((control, args) =>
-        {
-            if (args.OldValue is Style previous)
-            {
-                _ = control.Styles.Remove(previous);
-            }
-
-            Evaluate(control);
-        });
+        StyleProperty.Changed.AddClassHandler<Control>((control, _) => Evaluate(control));
     }
 
     /// <summary>Reads the condition.</summary>
@@ -52,11 +44,15 @@ public static class When
 
     internal static void Evaluate(Control control)
     {
-        if (GetStyle(control) is not { } style)
+        Behaviors.BehaviorSupport.Replace(control, typeof(When), () =>
         {
-            return;
-        }
+            if (GetStyle(control) is not { } style)
+            {
+                return null;
+            }
 
-        TriggerSupport.Apply(control, style, TriggerSupport.IsOn(GetCondition(control)));
+            TriggerSupport.Apply(control, style, TriggerSupport.IsOn(GetCondition(control)));
+            return new Behaviors.ActionSubscription(() => TriggerSupport.Apply(control, style, active: false));
+        });
     }
 }

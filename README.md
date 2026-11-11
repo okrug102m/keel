@@ -2,6 +2,8 @@
 
 **English** · [Русский](README.ru.md)
 
+📚 [Documentation](docs/en/index.md) · [Документация](docs/ru/index.md)
+
 Keel is a small MVVM framework for WPF and Avalonia: screens with a navigation stack, fragments —
 reusable parts cached inside the screen that shows them, a global event channel, change notification and
 commands. It is meant for applications with many screens and many reusable parts, where dragging in Prism
@@ -79,6 +81,8 @@ by URL, no hidden conventions. You register services, you write view models, you
 | `Keel` | `net10.0` | abstractions, `BindableBase`, view model bases, navigation, fragments, global events, commands, and the `[Observable]`/`[RelayCommand]` generator; no UI dependency |
 | `Keel.Wpf` | `net10.0-windows` | WPF `ConfigurableApplication`, `[View]` data templates, the `TypeContent` and `KeyContent` controls |
 | `Keel.Avalonia` | `net10.0` | Avalonia `ConfigurableApplication`, `[View]` data templates, the `TypeContent` and `KeyContent` controls |
+| `Keel.Testing` | `net10.0` | test doubles: `RecordingUiDispatcher`, `DelegateDialogHost`, `NavigationRecorder` |
+| `Keel.Analyzers` | analyzer | CommunityToolkit.Mvvm migration diagnostics and a code fix |
 
 ## WPF
 
@@ -510,9 +514,9 @@ channel dies with the screen.
 
 ## Threading
 
-Nothing in the framework polls or blocks. `SetProperty` raises on the calling thread; WPF and Avalonia
-marshal scalar binding updates to the dispatcher by themselves, so a background loop can update a bound
-property. `ObservableCollection` and other collections must still be changed on the UI thread.
+Nothing in the framework polls or blocks. `SetProperty` raises on the calling thread. WPF marshals scalar
+binding updates to its dispatcher, but Avalonia does not guarantee that, and collections must be changed on
+the UI thread. Keep the UI context in a background loop or marshal through `IUiDispatcher`.
 Long-running work belongs in `AsyncRelayCommand` or an `async` method with `await Task.Delay` / `await`
 I/O — never `Task.Wait()` or `Task.Delay(...).Wait()`, which block a thread pool thread.
 
@@ -529,8 +533,8 @@ I/O — never `Task.Wait()` or `Task.Delay(...).Wait()`, which block a thread po
 * Fragments are registered through a factory, so a fragment with constructor arguments does not break the
   container validation; pass such arguments to `CreateFragment`.
 * Assembly scanning is explicit: `AddKeel(typeof(App).Assembly)` or, by default, the entry assembly plus
-  everything already loaded. Call `ForceLoadAssemblies()` before startup only if your view models live in
-  an assembly that nothing touches yet.
+  the loaded assemblies that reference Keel. Call `ForceLoadAssemblies()` before startup only if your view
+  models live in an assembly that nothing touches yet.
 * `AppContainer` is a plain `IServiceProvider`: `GetRequiredService<T>()`, `CreateScope()`, no
   container-specific API to learn.
 * The provider is built with `ValidateOnBuild`, so a missing dependency fails at startup instead of at the
@@ -539,9 +543,12 @@ I/O — never `Task.Wait()` or `Task.Delay(...).Wait()`, which block a thread po
 ## Samples
 
 * `src/Example/WpfApp` — a WPF application: a shell window, one screen that hosts one typed fragment and
-  two keyed slots, commands on a fragment, and events between a part and its screen.
-* `src/Example/AvaloniaApp` — an Avalonia application: a window, one screen that hosts one typed fragment
-  and two keyed slots, commands on a fragment, and events between a part and its screen.
+  two keyed slots, commands on a fragment, and a feature gallery with every behavior, trigger, converter,
+  dialog, window, navigation result and messenger path. Run it with `WpfApp.exe --smoke` to open the gallery
+  directly.
+* `src/Example/AvaloniaApp` — the same application for Avalonia; `AvaloniaApp --smoke` opens the gallery.
+
+The gallery is the executable version of the [feature matrix](docs/en/feature-matrix.md).
 
 ## Infrastructure
 
@@ -609,8 +616,8 @@ returned string, so the dialog path is exercised by the sample applications, not
 | Package | What it gives you |
 |---|---|
 | `Keel` | view models, fragments, navigation, messenger, commands, `[Observable]`, `[RelayCommand]` |
-| `Keel.Wpf` | `ConfigurableApplication`, view templates, `WpfUiDispatcher`, `WpfDialogHost` |
-| `Keel.Avalonia` | the same for Avalonia |
+| `Keel.Wpf` | `ConfigurableApplication`, view templates, `UiDispatcher`, `DialogHost`, the WPF property generator |
+| `Keel.Avalonia` | the same for Avalonia, with the Avalonia property generator |
 | `Keel.Testing` | `RecordingUiDispatcher`, `DelegateDialogHost`, `NavigationRecorder` |
 | `Keel.Analyzers` | `KEEL100`/`KEEL101` and a code fix that rewrites CommunityToolkit.Mvvm constructs |
 
@@ -658,24 +665,41 @@ dotnet test tests/Keel.Avalonia.Tests/Keel.Avalonia.Tests.csproj   # headless Av
 dotnet test tests/Keel.Wpf.Tests/Keel.Wpf.Tests.csproj              # WPF layer, Windows only
 ```
 
+```bash
+dotnet test tests/Keel.Parity.Tests/Keel.Parity.Tests.csproj        # WPF/Avalonia source parity
+dotnet test tests/Keel.Wpf.Generators.Tests/Keel.Wpf.Generators.Tests.csproj
+dotnet test tests/Keel.Avalonia.Generators.Tests/Keel.Avalonia.Generators.Tests.csproj
+```
+
+The samples have a deterministic startup check:
+
+```bash
+dotnet src/Example/WpfApp/bin/Release/net10.0-windows/WpfApp.dll --smoke
+dotnet src/Example/AvaloniaApp/bin/Release/net10.0/AvaloniaApp.dll --smoke
+```
+
 Core and Avalonia tests run on any OS. The WPF layer needs the Windows desktop runtime, so its tests run
 only on Windows; the projects themselves build on Linux and macOS through `EnableWindowsTargeting`
 (already enabled in `Directory.Build.props`). Running the samples needs a desktop session.
 
 ## Release
 
-All three packages share one version, stored in `build/Version.props`:
+All five packages share one version, stored in `build/Version.props`:
 
 ```bash
 scripts/bump.sh patch           # 1.0.0 → 1.0.1, commits and tags v1.0.1
 scripts/bump.sh 1.2.0 --push    # explicit version, commit, tag and push
-dotnet pack src/Keel -c Release -o artifacts
-dotnet pack src/Keel.Wpf -c Release -o artifacts
-dotnet pack src/Keel.Avalonia -c Release -o artifacts
+
+./scripts/pack.sh               # Linux, macOS, Git Bash
+pwsh ./build/pack.ps1           # Windows PowerShell 7; 5.1: powershell -NoProfile -File ./build/pack.ps1
 ```
 
-Each package carries its XML docs, this README, the icon and — in `Keel` — the `[Observable]` and
-`[RelayCommand]` generator under `analyzers/dotnet/cs`.
+The pack scripts build `Keel`, `Keel.Wpf`, `Keel.Avalonia`, `Keel.Testing` and `Keel.Analyzers` into
+`artifacts/` and verify the package contents.
+
+Each package carries its XML docs, this README, the icon and the analyzer that belongs to it under
+`analyzers/dotnet/cs`: `Keel.Generators.dll` in `Keel`, `Keel.Wpf.Generators.dll` in `Keel.Wpf`,
+`Keel.Avalonia.Generators.dll` in `Keel.Avalonia`, the analyzer and code fix in `Keel.Analyzers`.
 
 ## License
 

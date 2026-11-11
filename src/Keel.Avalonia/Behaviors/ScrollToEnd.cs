@@ -28,48 +28,66 @@ public static class ScrollToEnd
 
     private static void OnEnabledChanged(Control control, AvaloniaPropertyChangedEventArgs args)
     {
-        BehaviorSupport.Release(control);
-
-        if (!args.GetNewValue<bool>() || control is not ItemsControl items)
+        BehaviorSupport.Replace(control, typeof(ScrollToEnd), () =>
         {
-            return;
-        }
-
-        void scroll() => ScrollToLast(control);
-
-        void follow(object? source)
-        {
-            if (source is INotifyCollectionChanged observable)
+            if (!args.GetNewValue<bool>() || control is not ItemsControl items)
             {
-                observable.CollectionChanged += itemsChanged;
-                BehaviorSupport.Track(items, new ActionSubscription(() => observable.CollectionChanged -= itemsChanged));
+                return null;
             }
-        }
 
-        void itemsChanged(object? sender, NotifyCollectionChangedEventArgs change)
-        {
-            _ = sender;
-            _ = change;
+            void scroll() => ScrollToLast(control);
 
-            scroll();
-        }
-
-        void sourceChanged(object? sender, AvaloniaPropertyChangedEventArgs change)
-        {
-            _ = sender;
-
-            if (change.Property == ItemsControl.ItemsSourceProperty)
+            void itemsChanged(object? sender, NotifyCollectionChangedEventArgs change)
             {
-                follow(change.NewValue);
+                _ = sender;
+                _ = change;
+
                 scroll();
             }
-        }
 
-        follow(items.ItemsSource);
-        items.PropertyChanged += sourceChanged;
-        BehaviorSupport.Track(items, new ActionSubscription(() => items.PropertyChanged -= sourceChanged));
+            INotifyCollectionChanged? followed = null;
 
-        scroll();
+            void follow(object? source)
+            {
+                if (followed != null)
+                {
+                    followed.CollectionChanged -= itemsChanged;
+                    followed = null;
+                }
+
+                if (source is INotifyCollectionChanged observable)
+                {
+                    followed = observable;
+                    observable.CollectionChanged += itemsChanged;
+                }
+            }
+
+            void sourceChanged(object? sender, AvaloniaPropertyChangedEventArgs change)
+            {
+                _ = sender;
+
+                if (change.Property == ItemsControl.ItemsSourceProperty)
+                {
+                    follow(change.NewValue);
+                    scroll();
+                }
+            }
+
+            follow(items.ItemsSource);
+            items.PropertyChanged += sourceChanged;
+            scroll();
+
+            return new ActionSubscription(() =>
+            {
+                if (followed != null)
+                {
+                    followed.CollectionChanged -= itemsChanged;
+                    followed = null;
+                }
+
+                items.PropertyChanged -= sourceChanged;
+            });
+        });
     }
 
     private static void ScrollToLast(Control control)

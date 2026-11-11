@@ -16,6 +16,10 @@
     </UserControl.Resources>
 
     <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="8">
+            <Button Content="Открыть галерею" Command="{Binding OpenFeaturesCommand}" />
+            <TextBlock Text="{Binding Result}" Foreground="DimGray" VerticalAlignment="Center" />
+        </StackPanel>
         <!-- A dialog returns a typed result that the screen binds to; a converter hides the hint silently. -->
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="8">
             <Button Content="Представиться" Command="{Binding RenameCommand}" />
@@ -30,7 +34,7 @@
             <controls:ScoreControl Score="{Binding Score}" />
             <Button Content="+5" Command="{Binding AddScoreCommand}" />
             <TextBox Width="200"
-                     Watermark="Enter to greet"
+                     PlaceholderText="Enter to greet"
                      behaviors:SelectAllOnFocus.Enabled="True"
                      behaviors:EnterKeyCommand.Command="{Binding RenameCommand}" />
         </StackPanel>

@@ -27,22 +27,23 @@ public static class SelectAllOnFocus
 
     private static void OnEnabledChanged(TextBox textBox, AvaloniaPropertyChangedEventArgs args)
     {
-        BehaviorSupport.Release(textBox);
-
-        if (!args.GetNewValue<bool>())
+        BehaviorSupport.Replace(textBox, typeof(SelectAllOnFocus), () =>
         {
-            return;
-        }
+            if (!args.GetNewValue<bool>())
+            {
+                return null;
+            }
 
-        void gotFocus(object? sender, FocusChangedEventArgs focusArgs)
-        {
-            _ = sender;
-            _ = focusArgs;
+            void gotFocus(object? sender, FocusChangedEventArgs focusArgs)
+            {
+                _ = sender;
+                _ = focusArgs;
 
-            textBox.SelectAll();
-        }
+                textBox.SelectAll();
+            }
 
-        textBox.GotFocus += gotFocus;
-        BehaviorSupport.Track(textBox, new ActionSubscription(() => textBox.GotFocus -= gotFocus));
+            textBox.GotFocus += gotFocus;
+            return new ActionSubscription(() => textBox.GotFocus -= gotFocus);
+        });
     }
 }

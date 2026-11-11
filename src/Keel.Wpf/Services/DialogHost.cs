@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Threading;
 using Keel.Abstractions;
 using Keel.Views;
 
@@ -17,6 +16,11 @@ public sealed class DialogHost : IDialogHost
     public Task ShowAsync(object dialog, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(dialog);
+
+        if (cancellationToken.IsCancellationRequested)
+        {
+            return Task.CompletedTask;
+        }
 
         var window = new WindowView(new ContentControl { Content = dialog })
         {
@@ -37,7 +41,7 @@ public sealed class DialogHost : IDialogHost
 
         window.Closed += (_, _) => closed.TrySetResult();
 
-        using var registration = cancellationToken.Register(() => Close(window));
+        using var registration = cancellationToken.Register(() => WindowCloser.Close(window));
 
         if (dialog is IDialogResultSource source)
         {
@@ -53,20 +57,6 @@ public sealed class DialogHost : IDialogHost
     private static async Task CloseWhenResultIsSetAsync(IDialogResultSource source, Window window)
     {
         await source.Result.ConfigureAwait(true);
-        Close(window);
-    }
-
-    private static void Close(Window window)
-    {
-        if (!window.Dispatcher.CheckAccess())
-        {
-            window.Dispatcher.Invoke(() => Close(window), DispatcherPriority.Normal);
-            return;
-        }
-
-        if (window.IsLoaded)
-        {
-            window.Close();
-        }
+        WindowCloser.Close(window);
     }
 }

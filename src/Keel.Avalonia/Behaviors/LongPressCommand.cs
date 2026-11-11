@@ -50,83 +50,83 @@ public static class LongPressCommand
 
     private static void Rewire(Control control)
     {
-        BehaviorSupport.Release(control);
-
-        if (GetCommand(control) is null)
+        BehaviorSupport.Replace(control, typeof(LongPressCommand), () =>
         {
-            return;
-        }
-
-        CancellationTokenSource? pending = null;
-
-        void cancel()
-        {
-            pending?.Cancel();
-            pending?.Dispose();
-            pending = null;
-        }
-
-        void pointerReleased(object? sender, PointerReleasedEventArgs args)
-        {
-            _ = sender;
-            _ = args;
-
-            cancel();
-        }
-
-        void captureLost(object? sender, PointerCaptureLostEventArgs args)
-        {
-            _ = sender;
-            _ = args;
-
-            cancel();
-        }
-
-        async void pointerPressed(object? sender, PointerPressedEventArgs args)
-        {
-            _ = sender;
-
-            pending?.Cancel();
-
-            var source = new CancellationTokenSource();
-            pending = source;
-
-            try
+            if (GetCommand(control) is null)
             {
-                await Task.Delay(Math.Max(GetDelay(control), 1), source.Token).ConfigureAwait(true);
-            }
-            catch (OperationCanceledException)
-            {
-                return;
+                return null;
             }
 
-            var parameter = GetCommandParameter(control) ?? control.DataContext;
+            CancellationTokenSource? pending = null;
 
-            if (GetCommand(control)?.CanExecute(parameter) == true)
+            void cancel()
             {
-                GetCommand(control)!.Execute(parameter);
-                args.Handled = true;
-            }
-
-            source.Dispose();
-
-            if (ReferenceEquals(pending, source))
-            {
+                pending?.Cancel();
+                pending?.Dispose();
                 pending = null;
             }
-        }
 
-        control.PointerPressed += pointerPressed;
-        control.PointerReleased += pointerReleased;
-        control.PointerCaptureLost += captureLost;
+            void pointerReleased(object? sender, PointerReleasedEventArgs args)
+            {
+                _ = sender;
+                _ = args;
 
-        BehaviorSupport.Track(control, new ActionSubscription(() =>
-        {
-            control.PointerPressed -= pointerPressed;
-            control.PointerReleased -= pointerReleased;
-            control.PointerCaptureLost -= captureLost;
-            pending?.Cancel();
-            pending?.Dispose();
-        }));
+                cancel();
+            }
+
+            void captureLost(object? sender, PointerCaptureLostEventArgs args)
+            {
+                _ = sender;
+                _ = args;
+
+                cancel();
+            }
+
+            async void pointerPressed(object? sender, PointerPressedEventArgs args)
+            {
+                _ = sender;
+
+                pending?.Cancel();
+
+                var source = new CancellationTokenSource();
+                pending = source;
+
+                try
+                {
+                    await Task.Delay(Math.Max(GetDelay(control), 1), source.Token).ConfigureAwait(true);
+                }
+                catch (OperationCanceledException)
+                {
+                    return;
+                }
+
+                var parameter = GetCommandParameter(control) ?? control.DataContext;
+
+                if (GetCommand(control)?.CanExecute(parameter) == true)
+                {
+                    GetCommand(control)!.Execute(parameter);
+                    args.Handled = true;
+                }
+
+                source.Dispose();
+
+                if (ReferenceEquals(pending, source))
+                {
+                    pending = null;
+                }
+            }
+
+            control.PointerPressed += pointerPressed;
+            control.PointerReleased += pointerReleased;
+            control.PointerCaptureLost += captureLost;
+
+            return new ActionSubscription(() =>
+            {
+                control.PointerPressed -= pointerPressed;
+                control.PointerReleased -= pointerReleased;
+                control.PointerCaptureLost -= captureLost;
+                cancel();
+            });
+        });
     }
 }

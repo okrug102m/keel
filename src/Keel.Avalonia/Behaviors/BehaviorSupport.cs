@@ -5,21 +5,44 @@ using Avalonia.Controls;
 namespace Keel.Behaviors;
 
 /// <summary>
-/// Bookkeeping shared by the behaviors: one subscription per control, released when the control leaves the
-/// visual tree so a recycled template does not keep a live handler.
+/// Bookkeeping shared by the Avalonia behaviors: every behavior owns one subscription per control, keyed by
+/// the behavior itself. Re-applying a behavior replaces only its own subscription, and leaving the visual
+/// tree releases every subscription of the control.
 /// </summary>
 internal static class BehaviorSupport
 {
-    private static readonly ConditionalWeakTable<Control, List<IDisposable>> Subscriptions = new();
+    private static readonly ConditionalWeakTable<Control, SubscriptionSet> Subscriptions = new();
 
     /// <summary>
-    /// Adds <paramref name="subscription"/> to the control's list; when the control is detached, every
-    /// subscription of that control is disposed and forgotten.
+    /// Replaces the subscription of <paramref name="key"/> with the one <paramref name="attach"/> returns.
     /// </summary>
-    public static void Track(Control control, IDisposable subscription)
+    public static void Replace(Control control, object key, Func<IDisposable?> attach)
     {
-        Subscriptions.GetOrCreateValue(control).Add(subscription);
-        control.DetachedFromVisualTree += OnDetached;
+        ArgumentNullException.ThrowIfNull(control);
+        ArgumentNullException.ThrowIfNull(key);
+        ArgumentNullException.ThrowIfNull(attach);
+
+        var set = Subscriptions.GetValue(control, _ => new SubscriptionSet());
+
+        if (set.Items.Remove(key, out var previous))
+        {
+            previous.Dispose();
+        }
+
+        var created = attach();
+
+        if (created is null)
+        {
+            return;
+        }
+
+        set.Items[key] = created;
+
+        if (!set.Hooked)
+        {
+            set.Hooked = true;
+            control.DetachedFromVisualTree += OnDetached;
+        }
     }
 
     /// <summary>
@@ -27,26 +50,67 @@ internal static class BehaviorSupport
     /// </summary>
     public static void Release(Control control)
     {
-        if (!Subscriptions.TryGetValue(control, out var list))
+        if (!Subscriptions.TryGetValue(control, out var set))
         {
             return;
         }
 
-        foreach (var subscription in list)
+        if (set.Hooked)
+        {
+            control.DetachedFromVisualTree -= OnDetached;
+            set.Hooked = false;
+        }
+
+        foreach (var subscription in set.Items.Values)
         {
             subscription.Dispose();
         }
 
-        list.Clear();
+        set.Items.Clear();
+        Subscriptions.Remove(control);
+    }
+
+    /// <summary>
+    /// Releases only the subscription of <paramref name="key"/>.
+    /// </summary>
+    public static void Release(Control control, object key)
+    {
+        if (!Subscriptions.TryGetValue(control, out var set))
+        {
+            return;
+        }
+
+        if (set.Items.Remove(key, out var subscription))
+        {
+            subscription.Dispose();
+        }
+
+        if (set.Items.Count == 0)
+        {
+            if (set.Hooked)
+            {
+                control.DetachedFromVisualTree -= OnDetached;
+            }
+
+            Subscriptions.Remove(control);
+        }
     }
 
     private static void OnDetached(object? sender, VisualTreeAttachmentEventArgs args)
     {
+        _ = args;
+
         if (sender is Control control)
         {
-            control.DetachedFromVisualTree -= OnDetached;
             Release(control);
         }
+    }
+
+    private sealed class SubscriptionSet
+    {
+        public Dictionary<object, IDisposable> Items { get; } = new();
+
+        public bool Hooked { get; set; }
     }
 }
 

@@ -189,7 +189,16 @@ public sealed class MessageService : IMessengerService
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        return Task.FromResult(responder(request));
+        // A responder is synchronous, but the API is task based: a throwing responder must surface as a
+        // faulted task, not as a synchronous exception the caller cannot await.
+        try
+        {
+            return Task.FromResult(responder(request));
+        }
+        catch (Exception exception)
+        {
+            return Task.FromException<TResponse>(exception);
+        }
     }
 
     /// <inheritdoc />

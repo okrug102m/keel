@@ -21,20 +21,28 @@ public static class SelectAllOnFocus
 
     private static void OnChanged(DependencyObject target, DependencyPropertyChangedEventArgs args)
     {
-        if (target is not TextBox box || args.NewValue is not true)
+        if (target is not TextBox box)
         {
             return;
         }
 
-        void focused(object sender, RoutedEventArgs eventArgs)
+        BehaviorSupport.Replace(box, typeof(SelectAllOnFocus), () =>
         {
-            _ = sender;
-            _ = eventArgs;
+            if (args.NewValue is not true)
+            {
+                return null;
+            }
 
-            box.SelectAll();
-        }
+            void focused(object sender, RoutedEventArgs eventArgs)
+            {
+                _ = sender;
+                _ = eventArgs;
 
-        box.GotKeyboardFocus += focused;
-        BehaviorSupport.OnUnloaded(box, () => box.GotKeyboardFocus -= focused);
+                box.SelectAll();
+            }
+
+            box.GotKeyboardFocus += focused;
+            return new ActionSubscription(() => box.GotKeyboardFocus -= focused);
+        });
     }
 }

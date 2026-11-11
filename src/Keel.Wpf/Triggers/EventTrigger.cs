@@ -51,39 +51,62 @@ public static class EventTrigger
     {
         _ = args;
 
-        if (target is not FrameworkElement element
-          || GetStyle(element) is not { } style
-          || GetEvent(element) is not { Length: > 0 } eventName)
+        if (target is not FrameworkElement element)
         {
             return;
         }
 
-        var eventInfo = element.GetType().GetEvent(eventName, BindingFlags.Instance | BindingFlags.Public);
-        var handlerType = eventInfo?.EventHandlerType;
-
-        if (eventInfo is null || handlerType is null)
+        Keel.Behaviors.BehaviorSupport.Replace(element, typeof(EventTrigger), () =>
         {
-            return;
-        }
+            if (GetStyle(element) is not { } style || GetEvent(element) is not { Length: > 0 } eventName)
+            {
+                return null;
+            }
 
-        var forwarder = new StyleForwarder(element, style);
-        var handler = Delegate.CreateDelegate(handlerType, forwarder, nameof(StyleForwarder.Forward), ignoreCase: false, throwOnBindFailure: false);
+            var eventInfo = element.GetType().GetEvent(eventName, BindingFlags.Instance | BindingFlags.Public);
+            var handlerType = eventInfo?.EventHandlerType;
+            var parameters = handlerType?.GetMethod("Invoke")?.GetParameters();
 
-        if (handler is null)
-        {
-            return;
-        }
+            if (eventInfo is null || handlerType is null || parameters is not { Length: 2 })
+            {
+                return null;
+            }
 
-        eventInfo.AddEventHandler(element, handler);
-        Keel.Behaviors.BehaviorSupport.OnUnloaded(element, () => eventInfo.RemoveEventHandler(element, handler));
-        TriggerSupport.RemoveOnUnload(element, style);
+            var forwarderType = typeof(StyleForwarder<>).MakeGenericType(parameters[1].ParameterType);
+            var forwarder = Activator.CreateInstance(forwarderType, element, style);
+            var handler = forwarder is null
+              ? null
+              : Delegate.CreateDelegate(handlerType, forwarder, nameof(StyleForwarder<object>.Forward), ignoreCase: false, throwOnBindFailure: false);
+
+            if (handler is null)
+            {
+                return null;
+            }
+
+            eventInfo.AddEventHandler(element, handler);
+
+            return new Keel.Behaviors.ActionSubscription(() =>
+            {
+                eventInfo.RemoveEventHandler(element, handler);
+                (forwarder as StyleForwarderBase)?.Stop();
+                TriggerSupport.Apply(element, style, active: false);
+            });
+        });
     }
 }
 
 /// <summary>
 /// Applies the style on every event and takes it away after the duration, restarting the timer each time.
 /// </summary>
-internal sealed class StyleForwarder
+internal abstract class StyleForwarderBase
+{
+    public abstract void Stop();
+}
+
+/// <summary>
+/// Applies the style on every event and takes it away after the duration, restarting the timer each time.
+/// </summary>
+internal sealed class StyleForwarder<TArgs> : StyleForwarderBase
 {
     private readonly FrameworkElement _element;
     private readonly Style _style;
@@ -95,7 +118,7 @@ internal sealed class StyleForwarder
         _style = style;
     }
 
-    public void Forward(object? sender, object? args)
+    public void Forward(object? sender, TArgs args)
     {
         _ = sender;
         _ = args;
@@ -113,5 +136,14 @@ internal sealed class StyleForwarder
             TriggerSupport.Apply(_element, _style, active: false);
         };
         _timer.Start();
+    }
+
+    /// <summary>
+    /// Stops the pending removal timer; called when the trigger is detached from the element.
+    /// </summary>
+    public override void Stop()
+    {
+        _timer?.Stop();
+        _timer = null;
     }
 }

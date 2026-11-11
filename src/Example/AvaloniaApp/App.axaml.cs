@@ -1,5 +1,7 @@
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using AvaloniaApp.ViewModels;
+using Keel.Abstractions;
 using Keel.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -23,6 +25,13 @@ public partial class App : Keel.ConfigurableApplication
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.MainWindow = window;
+        }
+
+        // A deterministic startup check for CI: open the feature gallery instead of waiting for a click.
+        if (Environment.GetCommandLineArgs().Contains("--smoke"))
+        {
+            AppContainer!.GetRequiredService<INavigationService>()
+              .NavigateTo<FeaturesViewModel>("smoke", saveHistory: true);
         }
     }
 

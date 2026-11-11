@@ -21,6 +21,10 @@
     </UserControl.Resources>
 
     <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8">
+            <Button Content="Открыть галерею" Command="{Binding OpenFeaturesCommand}" />
+            <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Foreground="DimGray" Text="{Binding Result}" />
+        </StackPanel>
         <!-- P1: a dialog returns a typed result that the screen binds to. -->
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8">
             <Button Content="Представиться" Command="{Binding RenameCommand}" />

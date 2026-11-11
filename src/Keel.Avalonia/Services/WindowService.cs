@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Threading;
 using Keel.Abstractions;
 using Keel.Views;
 using Microsoft.Extensions.DependencyInjection;
@@ -36,29 +35,50 @@ public sealed class WindowService : IWindowService
     public async Task ShowAsync<TViewModel>(bool modal = false, CancellationToken cancellationToken = default)
       where TViewModel : class
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         using var scope = _services.GetRequiredService<IServiceScopeFactory>().CreateScope();
         var viewModel = scope.ServiceProvider.GetRequiredService<TViewModel>();
-        var content = _views.Create(viewModel) as Control ?? new FallbackView(viewModel.GetType());
 
-        var window = new WindowView(content)
+        // A window view model is owned by the container: its OnCreated/OnDestroy already run with the
+        // application. Every other managed object gets the same lifecycle a dialog gets.
+        var managed = viewModel is IWindowViewModel ? null : viewModel as IInternalManagedObject;
+
+        try
         {
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            SizeToContent = SizeToContent.WidthAndHeight,
-            CanResize = false,
-        };
+            if (managed is IServiceProviderHost providerHost)
+            {
+                providerHost.AttachServices(scope.ServiceProvider);
+            }
 
-        var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        window.Closed += (_, _) => closed.TrySetResult();
+            managed?.OnCreated();
 
-        using var registration = cancellationToken.Register(() => Dispatcher.UIThread.Post(window.Close));
+            var content = _views.Create(viewModel) as Control ?? new FallbackView(viewModel.GetType());
 
-        if (modal && MainWindow is { } owner)
-        {
-            await window.ShowDialog(owner).ConfigureAwait(true);
-            return;
+            var window = new WindowView(content)
+            {
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                SizeToContent = SizeToContent.WidthAndHeight,
+                CanResize = false,
+            };
+
+            var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            window.Closed += (_, _) => closed.TrySetResult();
+
+            using var registration = cancellationToken.Register(() => WindowCloser.Close(window));
+
+            if (modal && MainWindow is { } owner)
+            {
+                await window.ShowDialog(owner).ConfigureAwait(true);
+                return;
+            }
+
+            window.Show();
+            await closed.Task.ConfigureAwait(true);
         }
-
-        window.Show();
-        await closed.Task.ConfigureAwait(true);
+        finally
+        {
+            managed?.OnDestroy();
+        }
     }
 }

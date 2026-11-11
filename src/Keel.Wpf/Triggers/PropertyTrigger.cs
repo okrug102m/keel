@@ -45,31 +45,41 @@ public static class PropertyTrigger
     {
         _ = args;
 
-        if (target is not FrameworkElement element
-          || GetStyle(element) is not { } style
-          || GetProperty(element) is not { Length: > 0 } propertyName)
+        if (target is not FrameworkElement element)
         {
             return;
         }
 
-        var descriptor = DependencyPropertyDescriptor.FromName(propertyName, element.GetType(), element.GetType());
-
-        if (descriptor is null)
+        Keel.Behaviors.BehaviorSupport.Replace(element, typeof(PropertyTrigger), () =>
         {
-            return;
-        }
+            if (GetStyle(element) is not { } style || GetProperty(element) is not { Length: > 0 } propertyName)
+            {
+                return null;
+            }
 
-        void evaluate(object? sender, EventArgs changed)
-        {
-            _ = sender;
+            var descriptor = DependencyPropertyDescriptor.FromName(propertyName, element.GetType(), element.GetType());
 
-            TriggerSupport.Apply(element, style, TriggerSupport.AreEqual(descriptor.GetValue(element), GetEqual(element)));
-        }
+            if (descriptor is null)
+            {
+                return null;
+            }
 
-        descriptor.AddValueChanged(element, evaluate);
-        Keel.Behaviors.BehaviorSupport.OnUnloaded(element, () => descriptor.RemoveValueChanged(element, evaluate));
+            void evaluate(object? sender, EventArgs changed)
+            {
+                _ = sender;
+                _ = changed;
 
-        evaluate(element, EventArgs.Empty);
-        TriggerSupport.RemoveOnUnload(element, style);
+                TriggerSupport.Apply(element, style, TriggerSupport.AreEqual(descriptor.GetValue(element), GetEqual(element)));
+            }
+
+            descriptor.AddValueChanged(element, evaluate);
+            evaluate(element, EventArgs.Empty);
+
+            return new Keel.Behaviors.ActionSubscription(() =>
+            {
+                descriptor.RemoveValueChanged(element, evaluate);
+                TriggerSupport.Apply(element, style, active: false);
+            });
+        });
     }
 }

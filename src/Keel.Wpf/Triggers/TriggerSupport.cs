@@ -88,12 +88,4 @@ internal static class TriggerSupport
         element.ClearValue(AppliedStyleProperty);
         element.ClearValue(SavedStyleProperty);
     }
-
-    /// <summary>
-    /// Releases the style when the element leaves the tree, so a recycled container starts clean.
-    /// </summary>
-    public static void RemoveOnUnload(FrameworkElement element, Style style)
-    {
-        Keel.Behaviors.BehaviorSupport.OnUnloaded(element, () => Apply(element, style, active: false));
-    }
 }

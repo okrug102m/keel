@@ -1,4 +1,5 @@
 using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -23,44 +24,88 @@ public static class ScrollToEnd
 
     private static void OnChanged(DependencyObject target, DependencyPropertyChangedEventArgs args)
     {
-        if (target is not ItemsControl items || args.NewValue is not true)
+        if (target is not ItemsControl items)
         {
             return;
         }
 
-        void scroll()
+        BehaviorSupport.Replace(items, typeof(ScrollToEnd), () =>
         {
-            var viewer = FindViewer(items);
+            if (args.NewValue is not true)
+            {
+                return null;
+            }
 
-            viewer?.ScrollToEnd();
-        }
+            void scroll()
+            {
+                var viewer = FindViewer(items);
 
-        void itemsChanged(object? sender, NotifyCollectionChangedEventArgs change)
-        {
-            _ = sender;
-            _ = change;
+                viewer?.ScrollToEnd();
+            }
 
+            void itemsChanged(object? sender, NotifyCollectionChangedEventArgs change)
+            {
+                _ = sender;
+                _ = change;
+
+                scroll();
+            }
+
+            void sizeChanged(object sender, SizeChangedEventArgs sizeArgs)
+            {
+                _ = sender;
+                _ = sizeArgs;
+
+                scroll();
+            }
+
+            INotifyCollectionChanged? followed = null;
+
+            void follow(object? source)
+            {
+                if (followed != null)
+                {
+                    followed.CollectionChanged -= itemsChanged;
+                    followed = null;
+                }
+
+                if (source is INotifyCollectionChanged observable)
+                {
+                    followed = observable;
+                    observable.CollectionChanged += itemsChanged;
+                }
+            }
+
+            var sourceDescriptor = DependencyPropertyDescriptor.FromProperty(
+              ItemsControl.ItemsSourceProperty,
+              typeof(ItemsControl));
+
+            void sourceChanged(object? sender, EventArgs changed)
+            {
+                _ = sender;
+                _ = changed;
+
+                follow(items.ItemsSource);
+                scroll();
+            }
+
+            follow(items.ItemsSource);
+            sourceDescriptor?.AddValueChanged(items, sourceChanged);
+            items.SizeChanged += sizeChanged;
             scroll();
-        }
 
-        void sizeChanged(object sender, SizeChangedEventArgs sizeArgs)
-        {
-            _ = sender;
-            _ = sizeArgs;
+            return new ActionSubscription(() =>
+            {
+                if (followed != null)
+                {
+                    followed.CollectionChanged -= itemsChanged;
+                    followed = null;
+                }
 
-            scroll();
-        }
-
-        if (items.ItemsSource is INotifyCollectionChanged observable)
-        {
-            observable.CollectionChanged += itemsChanged;
-            BehaviorSupport.OnUnloaded(items, () => observable.CollectionChanged -= itemsChanged);
-        }
-
-        items.SizeChanged += sizeChanged;
-        BehaviorSupport.OnUnloaded(items, () => items.SizeChanged -= sizeChanged);
-
-        scroll();
+                sourceDescriptor?.RemoveValueChanged(items, sourceChanged);
+                items.SizeChanged -= sizeChanged;
+            });
+        });
     }
 
     private static ScrollViewer? FindViewer(DependencyObject root)

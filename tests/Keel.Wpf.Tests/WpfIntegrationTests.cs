@@ -1,7 +1,11 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using Keel.Abstractions;
+using Keel.Behaviors;
+using Keel.Triggers;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Keel.Wpf.Tests;
@@ -30,8 +34,11 @@ public class WpfIntegrationTests
     {
         UiThread.Run(() =>
         {
-            var home = Assert.IsType<DataTemplate>(App().Resources[new DataTemplateKey(typeof(HomeViewModel))]);
-            var details = Assert.IsType<DataTemplate>(App().Resources[new DataTemplateKey(typeof(DetailsViewModel))]);
+            var home = Assert.IsAssignableFrom<DataTemplate>(App().Resources[new DataTemplateKey(typeof(HomeViewModel))]);
+            var details = Assert.IsAssignableFrom<DataTemplate>(App().Resources[new DataTemplateKey(typeof(DetailsViewModel))]);
+
+            Assert.IsType<HomeView>(home.LoadContent());
+            Assert.IsType<DetailsView>(details.LoadContent());
 
             Assert.Equal(typeof(HomeViewModel), home.DataType);
             Assert.Equal(typeof(DetailsViewModel), details.DataType);
@@ -44,10 +51,23 @@ public class WpfIntegrationTests
         UiThread.Run(() =>
         {
             var host = new ContentControl { Content = Current(), Width = 400, Height = 300 };
+            var window = new Window { Content = host, Width = 400, Height = 300 };
 
-            LayOut(host);
+            window.Show();
+            try
+            {
+                LayOut(window);
 
-            Assert.Single(Descendants<HomeView>(host));
+                var descendants = Descendants<HomeView>(host).ToArray();
+                Assert.True(
+                  descendants.Length == 1,
+                  $"Content={host.Content?.GetType().Name}; Template={host.ContentTemplate?.GetType().Name}; " +
+                  $"Visual={string.Join(", ", Descendants<DependencyObject>(host).Select(item => item.GetType().Name))}");
+            }
+            finally
+            {
+                window.Close();
+            }
         });
     }
 
@@ -63,6 +83,21 @@ public class WpfIntegrationTests
 
             Assert.Equal(1, fragment.Created);
             Assert.Same(fragment, screen.Services.GetRequiredService<ITypedFragments>().Require<SampleFragment>());
+        });
+    }
+
+    [Fact]
+    public void TypeContent_ClearsTheContent_WhenTheDataTypeIsRemoved()
+    {
+        UiThread.Run(() =>
+        {
+            var content = new TypeContent { DataContext = Current(), Data = typeof(SampleFragment) };
+
+            Assert.NotNull(content.Content);
+
+            content.Data = null;
+
+            Assert.Null(content.Content);
         });
     }
 
@@ -119,21 +154,69 @@ public class WpfIntegrationTests
         });
     }
 
+    [Fact]
+    public void EventToCommand_IsNotDuplicated_WhenTheCommandChanges()
+    {
+        UiThread.Run(() =>
+        {
+            var button = new Button();
+            var first = new CountingCommand();
+            var second = new CountingCommand();
+
+            EventToCommand.SetEvent(button, "Click");
+            EventToCommand.SetCommand(button, first);
+            EventToCommand.SetCommand(button, second);
+
+            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            Assert.Equal(0, first.Executions);
+            Assert.Equal(1, second.Executions);
+        });
+    }
+
+    [Fact]
+    public void PropertyTrigger_DoesNotDetachEventToCommand()
+    {
+        UiThread.Run(() =>
+        {
+            var button = new Button();
+            var command = new CountingCommand();
+
+            EventToCommand.SetEvent(button, "Click");
+            EventToCommand.SetCommand(button, command);
+
+            PropertyTrigger.SetProperty(button, "IsMouseOver");
+            PropertyTrigger.SetEqual(button, true);
+            PropertyTrigger.SetStyle(button, new Style(typeof(Button)));
+
+            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            Assert.Equal(1, command.Executions);
+        });
+    }
+
     private static TestApp App() => (TestApp)Application.Current!;
 
     private static IViewModel Current()
     {
         var app = App();
         var navigation = app.AppContainer!.GetRequiredService<INavigationService>();
+
+        // The shell subscribes to Navigated in its constructor, so it has to exist before navigation.
+        var shell = app.AppContainer!.GetRequiredService<ShellViewModel>();
         navigation.NavigateTo<HomeViewModel>();
 
-        return app.AppContainer!.GetRequiredService<ShellViewModel>().Current!;
+        return shell.Current!;
     }
 
     private static void LayOut(FrameworkElement element)
     {
         element.Measure(new Size(element.Width, element.Height));
         element.Arrange(new Rect(0, 0, element.Width, element.Height));
+        element.UpdateLayout();
+
+        // The implicit data template is applied by a dispatcher operation, not by Measure alone.
+        element.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
         element.UpdateLayout();
     }
 
@@ -154,5 +237,20 @@ public class WpfIntegrationTests
                 yield return nested;
             }
         }
+    }
+
+    private sealed class CountingCommand : ICommand
+    {
+        public int Executions { get; private set; }
+
+        public event EventHandler? CanExecuteChanged
+        {
+            add { }
+            remove { }
+        }
+
+        public bool CanExecute(object? parameter) => true;
+
+        public void Execute(object? parameter) => Executions++;
     }
 }

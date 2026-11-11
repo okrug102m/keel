@@ -55,6 +55,16 @@ public class ObservableDictionaryTests
     }
 
     [Fact]
+    public void AddRange_PreservesTheComparer_WhenTheDictionaryIsEmpty()
+    {
+        var dictionary = new ObservableDictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+        dictionary.AddRange(new Dictionary<string, int> { ["Key"] = 1 });
+
+        Assert.True(dictionary.ContainsKey("key"));
+    }
+
+    [Fact]
     public void Remove_WithUnknownKey_ReturnsFalse_AndDoesNotRaise()
     {
         var dictionary = new ObservableDictionary<string, int> { ["a"] = 1 };

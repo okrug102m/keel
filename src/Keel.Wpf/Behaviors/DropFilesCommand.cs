@@ -32,54 +32,67 @@ public static class DropFilesCommand
 
     private static void OnChanged(DependencyObject target, DependencyPropertyChangedEventArgs args)
     {
-        if (target is not UIElement element || args.NewValue is null)
+        if (target is not UIElement element)
         {
             return;
         }
 
-        element.AllowDrop = true;
-
-        void dragOver(object sender, DragEventArgs dragArgs)
+        if (args.NewValue is null)
         {
-            _ = sender;
-
-            dragArgs.Effects = dragArgs.Data.GetDataPresent(DataFormats.FileDrop)
-              ? DragDropEffects.Copy
-              : DragDropEffects.None;
-
-            dragArgs.Handled = true;
-        }
-
-        void drop(object sender, DragEventArgs dragArgs)
-        {
-            _ = sender;
-
-            if (dragArgs.Data.GetData(DataFormats.FileDrop) is not string[] paths || paths.Length == 0)
+            if (element is FrameworkElement frameworkElement)
             {
-                return;
+                BehaviorSupport.Release(frameworkElement, typeof(DropFilesCommand));
             }
 
-            var parameter = GetCommandParameter(element) ?? paths;
+            return;
+        }
 
-            if (BehaviorSupport.TryExecute(GetCommand(element), parameter))
+        if (element is not FrameworkElement owner)
+        {
+            return;
+        }
+
+        BehaviorSupport.Replace(owner, typeof(DropFilesCommand), () =>
+        {
+            element.AllowDrop = true;
+
+            void dragOver(object sender, DragEventArgs dragArgs)
             {
+                _ = sender;
+
+                dragArgs.Effects = dragArgs.Data.GetDataPresent(DataFormats.FileDrop)
+                  ? DragDropEffects.Copy
+                  : DragDropEffects.None;
+
                 dragArgs.Handled = true;
             }
-        }
 
-        element.DragOver += dragOver;
-        element.Drop += drop;
+            void drop(object sender, DragEventArgs dragArgs)
+            {
+                _ = sender;
 
-        void detach()
-        {
-            element.DragOver -= dragOver;
-            element.Drop -= drop;
-            element.AllowDrop = false;
-        }
+                if (dragArgs.Data.GetData(DataFormats.FileDrop) is not string[] paths || paths.Length == 0)
+                {
+                    return;
+                }
 
-        if (element is FrameworkElement frameworkElement)
-        {
-            BehaviorSupport.OnUnloaded(frameworkElement, detach);
-        }
+                var parameter = GetCommandParameter(element) ?? paths;
+
+                if (BehaviorSupport.TryExecute(GetCommand(element), parameter))
+                {
+                    dragArgs.Handled = true;
+                }
+            }
+
+            element.DragOver += dragOver;
+            element.Drop += drop;
+
+            return new ActionSubscription(() =>
+            {
+                element.DragOver -= dragOver;
+                element.Drop -= drop;
+                element.AllowDrop = false;
+            });
+        });
     }
 }

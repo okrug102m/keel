@@ -49,30 +49,31 @@ public static class KeyBinding
 
     private static void Rewire(Control control)
     {
-        BehaviorSupport.Release(control);
-
-        if (GetGesture(control) is not { } gesture || GetCommand(control) is null)
+        BehaviorSupport.Replace(control, typeof(KeyBinding), () =>
         {
-            return;
-        }
-
-        void keyDown(object? sender, KeyEventArgs args)
-        {
-            if (args.Handled || !gesture.Matches(args))
+            if (GetGesture(control) is not { } gesture || GetCommand(control) is null)
             {
-                return;
+                return null;
             }
 
-            var parameter = GetCommandParameter(control) ?? args;
-
-            if (GetCommand(control)?.CanExecute(parameter) == true)
+            void keyDown(object? sender, KeyEventArgs args)
             {
-                GetCommand(control)!.Execute(parameter);
-                args.Handled = true;
-            }
-        }
+                if (args.Handled || !gesture.Matches(args))
+                {
+                    return;
+                }
 
-        control.KeyDown += keyDown;
-        BehaviorSupport.Track(control, new ActionSubscription(() => control.KeyDown -= keyDown));
+                var parameter = GetCommandParameter(control) ?? args;
+
+                if (GetCommand(control)?.CanExecute(parameter) == true)
+                {
+                    GetCommand(control)!.Execute(parameter);
+                    args.Handled = true;
+                }
+            }
+
+            control.KeyDown += keyDown;
+            return new ActionSubscription(() => control.KeyDown -= keyDown);
+        });
     }
 }

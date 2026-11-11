@@ -52,16 +52,24 @@ public static class MultiDataTrigger
     {
         _ = args;
 
-        if (target is not FrameworkElement element || GetStyle(element) is not { } style)
+        if (target is not FrameworkElement element)
         {
             return;
         }
 
-        var active = TriggerSupport.IsOn(GetFirst(element))
-          && TriggerSupport.IsOn(GetSecond(element))
-          && (GetThird(element) is null || TriggerSupport.IsOn(GetThird(element)));
+        Keel.Behaviors.BehaviorSupport.Replace(element, typeof(MultiDataTrigger), () =>
+        {
+            if (GetStyle(element) is not { } style)
+            {
+                return null;
+            }
 
-        TriggerSupport.Apply(element, style, active);
-        TriggerSupport.RemoveOnUnload(element, style);
+            var active = TriggerSupport.IsOn(GetFirst(element))
+              && TriggerSupport.IsOn(GetSecond(element))
+              && (GetThird(element) is null || TriggerSupport.IsOn(GetThird(element)));
+
+            TriggerSupport.Apply(element, style, active);
+            return new Keel.Behaviors.ActionSubscription(() => TriggerSupport.Apply(element, style, active: false));
+        });
     }
 }

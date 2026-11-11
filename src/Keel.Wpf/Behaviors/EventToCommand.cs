@@ -59,41 +59,50 @@ public static class EventToCommand
       Justification = "The event is named in XAML by the application; the element type is rooted by its view.")]
     private static void Rewire(FrameworkElement element)
     {
-        if (GetEvent(element) is not { Length: > 0 } name || GetCommand(element) is null)
+        BehaviorSupport.Replace(element, typeof(EventToCommand), () =>
         {
-            return;
-        }
+            if (GetEvent(element) is not { Length: > 0 } name || GetCommand(element) is null)
+            {
+                return null;
+            }
 
-        var eventInfo = element.GetType().GetEvent(name, BindingFlags.Instance | BindingFlags.Public);
-        var handlerType = eventInfo?.EventHandlerType;
+            var eventInfo = element.GetType().GetEvent(name, BindingFlags.Instance | BindingFlags.Public);
+            var handlerType = eventInfo?.EventHandlerType;
+            var parameters = handlerType?.GetMethod("Invoke")?.GetParameters();
 
-        if (eventInfo is null || handlerType is null)
-        {
-            return;
-        }
+            if (eventInfo is null || handlerType is null || parameters is not { Length: 2 })
+            {
+                return null;
+            }
 
-        var handler = Delegate.CreateDelegate(handlerType, new EventForwarder(element), nameof(EventForwarder.Forward), ignoreCase: false, throwOnBindFailure: false);
+            var forwarderType = typeof(EventForwarder<>).MakeGenericType(parameters[1].ParameterType);
+            var forwarder = Activator.CreateInstance(forwarderType, element);
+            var handler = forwarder is null
+              ? null
+              : Delegate.CreateDelegate(handlerType, forwarder, nameof(EventForwarder<object>.Forward), ignoreCase: false, throwOnBindFailure: false);
 
-        if (handler is null)
-        {
-            return;
-        }
+            if (handler is null)
+            {
+                return null;
+            }
 
-        eventInfo.AddEventHandler(element, handler);
-        BehaviorSupport.OnUnloaded(element, () => eventInfo.RemoveEventHandler(element, handler));
+            eventInfo.AddEventHandler(element, handler);
+            return new ActionSubscription(() => eventInfo.RemoveEventHandler(element, handler));
+        });
     }
 }
 
 /// <summary>
-/// Adapter that turns any event signature into a command execution with the event arguments as parameter.
+/// Adapter that turns an event with any <typeparamref name="TArgs"/> into a command execution with the
+/// event arguments as parameter.
 /// </summary>
-internal sealed class EventForwarder
+internal sealed class EventForwarder<TArgs>
 {
     private readonly FrameworkElement _element;
 
     public EventForwarder(FrameworkElement element) => _element = element;
 
-    public void Forward(object? sender, object? args)
+    public void Forward(object? sender, TArgs args)
     {
         _ = sender;
 

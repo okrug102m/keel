@@ -48,25 +48,27 @@ public static class KeyBinding
             return;
         }
 
-        void keyDown(object sender, KeyEventArgs keyArgs)
+        BehaviorSupport.Replace(element, typeof(KeyBinding), () =>
         {
-            _ = sender;
-
-            if (keyArgs.Handled || GetGesture(element) is not { } gesture || !gesture.Matches(element, keyArgs))
+            void keyDown(object sender, KeyEventArgs keyArgs)
             {
-                return;
+                _ = sender;
+
+                if (keyArgs.Handled || GetGesture(element) is not { } gesture || !gesture.Matches(element, keyArgs))
+                {
+                    return;
+                }
+
+                var parameter = GetCommandParameter(element) ?? keyArgs;
+
+                if (BehaviorSupport.TryExecute(GetCommand(element), parameter))
+                {
+                    keyArgs.Handled = true;
+                }
             }
 
-            var parameter = GetCommandParameter(element) ?? keyArgs;
-
-            if (BehaviorSupport.TryExecute(GetCommand(element), parameter))
-            {
-                keyArgs.Handled = true;
-            }
-        }
-
-        element.PreviewKeyDown -= keyDown;
-        element.PreviewKeyDown += keyDown;
-        BehaviorSupport.OnUnloaded(element, () => element.PreviewKeyDown -= keyDown);
+            element.PreviewKeyDown += keyDown;
+            return new ActionSubscription(() => element.PreviewKeyDown -= keyDown);
+        });
     }
 }

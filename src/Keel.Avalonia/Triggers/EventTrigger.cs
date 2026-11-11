@@ -30,6 +30,7 @@ public static class EventTrigger
     static EventTrigger()
     {
         EventProperty.Changed.AddClassHandler<Control>((control, _) => Rewire(control));
+        StyleProperty.Changed.AddClassHandler<Control>((control, _) => Rewire(control));
         DurationProperty.Changed.AddClassHandler<Control>((control, _) => Rewire(control));
     }
 
@@ -57,36 +58,88 @@ public static class EventTrigger
       Justification = "The event is named in XAML by the application; the control type is rooted by its view.")]
     private static void Rewire(Control control)
     {
-        Behaviors.BehaviorSupport.Release(control);
-
-        if (GetEvent(control) is not { Length: > 0 } name || GetStyle(control) is not { } style)
+        Behaviors.BehaviorSupport.Replace(control, typeof(EventTrigger), () =>
         {
-            return;
-        }
-
-        var eventInfo = control.GetType().GetEvent(name, BindingFlags.Instance | BindingFlags.Public);
-
-        if (eventInfo?.EventHandlerType is null)
-        {
-            return;
-        }
-
-        EventHandler handler = (_, _) =>
-        {
-            TriggerSupport.Apply(control, style, active: true);
-
-            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(Math.Max(GetDuration(control), 1)) };
-            timer.Tick += (_, _) =>
+            if (GetEvent(control) is not { Length: > 0 } name || GetStyle(control) is not { } style)
             {
-                timer.Stop();
-                TriggerSupport.Apply(control, style, active: false);
-            };
-            timer.Start();
-        };
+                return null;
+            }
 
-        eventInfo.AddEventHandler(control, handler);
-        Behaviors.BehaviorSupport.Track(
-          control,
-          new Behaviors.ActionSubscription(() => eventInfo.RemoveEventHandler(control, handler)));
+            var eventInfo = control.GetType().GetEvent(name, BindingFlags.Instance | BindingFlags.Public);
+            var handlerType = eventInfo?.EventHandlerType;
+            var parameters = handlerType?.GetMethod("Invoke")?.GetParameters();
+
+            if (eventInfo is null || handlerType is null || parameters is not { Length: 2 })
+            {
+                return null;
+            }
+
+            var forwarderType = typeof(StyleForwarder<>).MakeGenericType(parameters[1].ParameterType);
+            var forwarder = Activator.CreateInstance(forwarderType, control, style);
+            var handler = forwarder is null
+              ? null
+              : Delegate.CreateDelegate(handlerType, forwarder, nameof(StyleForwarder<object>.Forward), ignoreCase: false, throwOnBindFailure: false);
+
+            if (handler is null)
+            {
+                return null;
+            }
+
+            eventInfo.AddEventHandler(control, handler);
+
+            return new Behaviors.ActionSubscription(() =>
+            {
+                eventInfo.RemoveEventHandler(control, handler);
+                (forwarder as StyleForwarderBase)?.Stop();
+                TriggerSupport.Apply(control, style, active: false);
+            });
+        });
+    }
+}
+
+/// <summary>
+/// Non-generic handle used to stop a style forwarder when the trigger is detached.
+/// </summary>
+internal abstract class StyleForwarderBase
+{
+    public abstract void Stop();
+}
+
+/// <summary>
+/// Applies the style on every event and takes it away after the duration, restarting the timer each time.
+/// </summary>
+internal sealed class StyleForwarder<TArgs> : StyleForwarderBase
+{
+    private readonly Control _control;
+    private readonly Style _style;
+    private DispatcherTimer? _timer;
+
+    public StyleForwarder(Control control, Style style)
+    {
+        _control = control;
+        _style = style;
+    }
+
+    public void Forward(object? sender, TArgs args)
+    {
+        _ = sender;
+        _ = args;
+
+        TriggerSupport.Apply(_control, _style, active: true);
+
+        _timer?.Stop();
+        _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(Math.Max(EventTrigger.GetDuration(_control), 1)) };
+        _timer.Tick += (_, _) =>
+        {
+            _timer?.Stop();
+            TriggerSupport.Apply(_control, _style, active: false);
+        };
+        _timer.Start();
+    }
+
+    public override void Stop()
+    {
+        _timer?.Stop();
+        _timer = null;
     }
 }

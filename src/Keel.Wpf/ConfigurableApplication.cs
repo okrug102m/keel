@@ -52,6 +52,11 @@ public abstract class ConfigurableApplication : Application
     /// </summary>
     protected void BuildContainer()
     {
+        if (AppContainer != null)
+        {
+            return;
+        }
+
         var services = new ServiceCollection();
         ConfigureServices(services);
         // AddKeelWpf registers the core plus the dispatcher, the view factory, the dialog host and the

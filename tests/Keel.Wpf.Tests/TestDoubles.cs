@@ -1,3 +1,4 @@
+using System.Windows;
 using System.Windows.Controls;
 using Keel.Abstractions;
 using Keel.Attributes;
@@ -16,7 +17,12 @@ public sealed class TestApp : ConfigurableApplication
     /// </summary>
     public static TestApp Start()
     {
-        var app = new TestApp();
+        var app = new TestApp
+        {
+            // The test assembly owns one application for the whole run; closing a test window must not
+            // shut it down and clear Application.Current for the tests that follow.
+            ShutdownMode = ShutdownMode.OnExplicitShutdown,
+        };
         app.BuildContainer();
         app.UseDataTemplatesBuilderByAttributes();
         return app;

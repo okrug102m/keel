@@ -39,51 +39,52 @@ public static class DropFilesCommand
 
     private static void Rewire(Control control)
     {
-        BehaviorSupport.Release(control);
-
-        if (GetCommand(control) is null)
+        BehaviorSupport.Replace(control, typeof(DropFilesCommand), () =>
         {
-            return;
-        }
-
-        DragDrop.SetAllowDrop(control, true);
-
-        void dragOver(object? sender, DragEventArgs args)
-        {
-            _ = sender;
-
-            args.DragEffects = HasFiles(args) ? DragDropEffects.Copy : DragDropEffects.None;
-        }
-
-        void drop(object? sender, DragEventArgs args)
-        {
-            _ = sender;
-
-            var paths = Paths(args);
-
-            if (paths.Length == 0)
+            if (GetCommand(control) is null)
             {
-                return;
+                return null;
             }
 
-            var parameter = GetCommandParameter(control) ?? paths;
+            DragDrop.SetAllowDrop(control, true);
 
-            if (GetCommand(control)?.CanExecute(parameter) == true)
+            void dragOver(object? sender, DragEventArgs args)
             {
-                GetCommand(control)!.Execute(parameter);
-                args.Handled = true;
+                _ = sender;
+
+                args.DragEffects = HasFiles(args) ? DragDropEffects.Copy : DragDropEffects.None;
             }
-        }
 
-        control.AddHandler(DragDrop.DragOverEvent, dragOver);
-        control.AddHandler(DragDrop.DropEvent, drop);
+            void drop(object? sender, DragEventArgs args)
+            {
+                _ = sender;
 
-        BehaviorSupport.Track(control, new ActionSubscription(() =>
-        {
-            control.RemoveHandler(DragDrop.DragOverEvent, dragOver);
-            control.RemoveHandler(DragDrop.DropEvent, drop);
-            DragDrop.SetAllowDrop(control, false);
-        }));
+                var paths = Paths(args);
+
+                if (paths.Length == 0)
+                {
+                    return;
+                }
+
+                var parameter = GetCommandParameter(control) ?? paths;
+
+                if (GetCommand(control)?.CanExecute(parameter) == true)
+                {
+                    GetCommand(control)!.Execute(parameter);
+                    args.Handled = true;
+                }
+            }
+
+            control.AddHandler(DragDrop.DragOverEvent, dragOver);
+            control.AddHandler(DragDrop.DropEvent, drop);
+
+            return new ActionSubscription(() =>
+            {
+                control.RemoveHandler(DragDrop.DragOverEvent, dragOver);
+                control.RemoveHandler(DragDrop.DropEvent, drop);
+                DragDrop.SetAllowDrop(control, false);
+            });
+        });
     }
 
     private static bool HasFiles(DragEventArgs args) => args.DataTransfer?.TryGetFiles()?.Length > 0;

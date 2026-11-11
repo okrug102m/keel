@@ -32,15 +32,7 @@ public static class MultiDataTrigger
         FirstProperty.Changed.AddClassHandler<Control>((control, _) => Evaluate(control));
         SecondProperty.Changed.AddClassHandler<Control>((control, _) => Evaluate(control));
         ThirdProperty.Changed.AddClassHandler<Control>((control, _) => Evaluate(control));
-        StyleProperty.Changed.AddClassHandler<Control>((control, args) =>
-        {
-            if (args.OldValue is Style previous)
-            {
-                _ = control.Styles.Remove(previous);
-            }
-
-            Evaluate(control);
-        });
+        StyleProperty.Changed.AddClassHandler<Control>((control, _) => Evaluate(control));
     }
 
     /// <summary>Reads the first condition.</summary>
@@ -69,15 +61,19 @@ public static class MultiDataTrigger
 
     private static void Evaluate(Control control)
     {
-        if (GetStyle(control) is not { } style)
+        Behaviors.BehaviorSupport.Replace(control, typeof(MultiDataTrigger), () =>
         {
-            return;
-        }
+            if (GetStyle(control) is not { } style)
+            {
+                return null;
+            }
 
-        var active = TriggerSupport.IsOn(GetFirst(control))
-          && TriggerSupport.IsOn(GetSecond(control))
-          && (GetThird(control) is null || TriggerSupport.IsOn(GetThird(control)));
+            var active = TriggerSupport.IsOn(GetFirst(control))
+              && TriggerSupport.IsOn(GetSecond(control))
+              && (GetThird(control) is null || TriggerSupport.IsOn(GetThird(control)));
 
-        TriggerSupport.Apply(control, style, active);
+            TriggerSupport.Apply(control, style, active);
+            return new Behaviors.ActionSubscription(() => TriggerSupport.Apply(control, style, active: false));
+        });
     }
 }

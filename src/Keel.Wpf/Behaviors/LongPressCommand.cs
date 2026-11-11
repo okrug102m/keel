@@ -43,67 +43,76 @@ public static class LongPressCommand
 
     private static void OnChanged(DependencyObject target, DependencyPropertyChangedEventArgs args)
     {
-        if (target is not FrameworkElement element || args.NewValue is null)
+        _ = args;
+
+        if (target is not FrameworkElement element)
         {
             return;
         }
 
-        DispatcherTimer? timer = null;
-
-        void stop()
+        BehaviorSupport.Replace(element, typeof(LongPressCommand), () =>
         {
-            timer?.Stop();
-            timer = null;
-        }
-
-        void down(object sender, MouseButtonEventArgs mouseArgs)
-        {
-            _ = sender;
-
-            stop();
-
-            timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(Math.Max(GetDelay(element), 1)) };
-
-            timer.Tick += (_, _) =>
+            if (GetCommand(element) is null)
             {
+                return null;
+            }
+
+            DispatcherTimer? timer = null;
+
+            void stop()
+            {
+                timer?.Stop();
+                timer = null;
+            }
+
+            void down(object sender, MouseButtonEventArgs mouseArgs)
+            {
+                _ = sender;
+                _ = mouseArgs;
+
                 stop();
 
-                var parameter = GetCommandParameter(element) ?? element.DataContext;
+                timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(Math.Max(GetDelay(element), 1)) };
 
-                _ = BehaviorSupport.TryExecute(GetCommand(element), parameter);
-            };
+                timer.Tick += (_, _) =>
+                {
+                    stop();
 
-            timer.Start();
+                    var parameter = GetCommandParameter(element) ?? element.DataContext;
 
-            _ = mouseArgs;
-        }
+                    _ = BehaviorSupport.TryExecute(GetCommand(element), parameter);
+                };
 
-        void up(object sender, MouseButtonEventArgs mouseArgs)
-        {
-            _ = sender;
-            _ = mouseArgs;
+                timer.Start();
+            }
 
-            stop();
-        }
+            void up(object sender, MouseButtonEventArgs mouseArgs)
+            {
+                _ = sender;
+                _ = mouseArgs;
 
-        void lost(object sender, MouseEventArgs mouseArgs)
-        {
-            _ = sender;
-            _ = mouseArgs;
+                stop();
+            }
 
-            stop();
-        }
+            void lost(object sender, MouseEventArgs mouseArgs)
+            {
+                _ = sender;
+                _ = mouseArgs;
 
-        element.PreviewMouseLeftButtonDown += down;
-        element.PreviewMouseLeftButtonUp += up;
-        element.LostMouseCapture += lost;
+                stop();
+            }
 
-        BehaviorSupport.OnUnloaded(element, () =>
-        {
-            element.PreviewMouseLeftButtonDown -= down;
-            element.PreviewMouseLeftButtonUp -= up;
-            element.LostMouseCapture -= lost;
-            stop();
+            element.PreviewMouseLeftButtonDown += down;
+            element.PreviewMouseLeftButtonUp += up;
+            element.LostMouseCapture += lost;
+
+            return new ActionSubscription(() =>
+            {
+                element.PreviewMouseLeftButtonDown -= down;
+                element.PreviewMouseLeftButtonUp -= up;
+                element.LostMouseCapture -= lost;
+                stop();
+            });
         });
     }
 }

@@ -31,40 +31,52 @@ public sealed class DialogService : IDialogService
       CancellationToken cancellationToken = default)
       where TDialog : DialogViewModel<TResult>
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         // A dialog gets its own scope: the scoped services it touches (fragments, messenger, application
         // services) live exactly as long as the window, not as long as the screen that opened it.
         var scope = _services.GetService<IServiceScopeFactory>()?.CreateScope();
-        var provider = scope?.ServiceProvider ?? _services;
-        var dialog = ActivatorUtilities.CreateInstance<TDialog>(provider);
-
-        if (dialog is IServiceProviderHost providerHost)
-        {
-            providerHost.AttachServices(provider);
-        }
-
-        if (dialog is IInternalManagedObject managed)
-        {
-            managed.OnCreated();
-        }
-
-        var host = _host.ShowAsync(dialog, cancellationToken);
 
         try
         {
-            return await dialog.Result.WaitAsync(cancellationToken).ConfigureAwait(true);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            return default;
+            var provider = scope?.ServiceProvider ?? _services;
+            var dialog = ActivatorUtilities.CreateInstance<TDialog>(provider);
+
+            if (dialog is IServiceProviderHost providerHost)
+            {
+                providerHost.AttachServices(provider);
+            }
+
+            var managed = dialog as IInternalManagedObject;
+
+            try
+            {
+                managed?.OnCreated();
+
+                var host = _host.ShowAsync(dialog, cancellationToken);
+
+                try
+                {
+                    return await dialog.Result.WaitAsync(cancellationToken).ConfigureAwait(true);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    return default;
+                }
+                finally
+                {
+                    // The result may be set before the window has finished closing; wait for the host too.
+                    await host.ConfigureAwait(true);
+                }
+            }
+            finally
+            {
+                // Always destroy the dialog, even when construction or the host threw.
+                managed?.OnDestroy();
+            }
         }
         finally
         {
-            if (dialog is IInternalManagedObject created)
-            {
-                created.OnDestroy();
-            }
-
-            await host.ConfigureAwait(true);
             scope?.Dispose();
         }
     }
