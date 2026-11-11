@@ -2,26 +2,91 @@
 
 [English](README.md) · **Русский**
 
-Небольшой MVVM-фреймворк для WPF и Avalonia: экраны со стеком навигации, кэшируемые фрагменты,
-мессенджер с подписками, уведомления об изменениях и команды.
+Keel — небольшой MVVM-фреймворк для WPF и Avalonia: экраны со стеком навигации, фрагменты
+(переиспользуемые части, которые живут в scope экрана, который их показывает), канал глобальных
+событий, уведомления об изменениях и команды. Он нужен приложениям, где экранов и переиспользуемых
+частей много, а тащить Prism или ReactiveUI — больше фреймворка, чем нужно для задачи.
 
-Одна зависимость — `Microsoft.Extensions.DependencyInjection.Abstractions` — и ничего, что работает
-за спиной: ни мониторинга, ни таймеров, ни рефлексии по геттерам. `[Observable]` и `[RelayCommand]`
-реализованы генератором исходников, который едет внутри пакета и работает на компиляции: включать при
-старте нечего, в рантайме платить не за что.
+Единственная зависимость пакета — `Microsoft.Extensions.DependencyInjection.Abstractions`, и ничего не
+работает за спиной: ни мониторинга, ни таймеров, ни рефлексии по геттерам. `[Observable]` и
+`[RelayCommand]` реализованы генератором исходников, который едет внутри пакета и работает на
+компиляции: включать при старте нечего, в рантайме платить не за что.
+
+## Зачем это нужно
+
+MVVM работает на обеих платформах из коробки, но каждое приложение пишет одну и ту же обвязку руками:
+`INotifyPropertyChanged` в каждой модели, `DataTemplate` на каждую вьюху в `App.xaml`, обёртки
+`ICommand`, жонглирование `ContentControl`, чтобы поставить часть внутрь экрана, ручные scope'ы
+сервисов и подписки на события, из-за которых мёртвые модели остаются живыми. Keel убирает обвязку и
+оставляет остальное: вы пишете модели и вьюхи, а разметка их компонует.
+
+| Задача | Обычные WPF / Avalonia | Keel |
+|---|---|---|
+| Сообщить об изменении | поле, свойство и вызов `SetProperty` — около 8 строк на свойство | `[Observable] public partial int Count { get; set; }` |
+| Связать модель с её вьюхой | блок `DataTemplate` в `App.xaml` на каждую вьюху | `[View(typeof(HomeView))]` на классе |
+| Команда | поле `ICommand`, `CanExecute`, ручные вызовы `RaiseCanExecuteChanged()` | `[RelayCommand]` на методе |
+| Часть внутри экрана | `ContentControl`, свойство, шаблон, ручная замена и уведомление | `<keel:KeyContent Key="Left" />` или `<keel:TypeContent … />` |
+| Зависимости экрана | `new` везде, статический локатор или scope, которым управляют вручную | один DI-scope на экран, зависимости внедряются |
+| Освобождение экрана | ручная цепочка `Dispose`, scoped-сервисы, которые живут дольше экрана | scope умирает вместе с экраном, вместе с фрагментами |
+| Связь части с экраном | прямая ссылка на родителя или событие, которое течёт | глобальные события со слабыми подписками |
+| Возврат назад и пауза | стек, написанный руками; таймеры продолжают идти под накрытым экраном | стек с `Back()`, `saveHistory`, пауза доходит до каждой части |
+
+Откуда берётся выигрыш, по пунктам: свойство — это поле, свойство с вызовом `SetProperty` и подъём
+`PropertyChanged`, от четырёх до восьми строк, на Keel — одна строка. Команда — поле с `CanExecute` и
+вызовы, которые его пересчитывают, либо один атрибут на методе. Вьюха — блок `DataTemplate` в
+`App.xaml`, либо один атрибут на классе. Выигрыш считается на каждый член, поэтому растёт вместе с
+числом экранов, частей и команд в приложении.
+
+### Экран: до и после
+
+```csharp
+// без Keel
+public sealed class HomeViewModel : INotifyPropertyChanged
+{
+    private int count;
+    public event PropertyChangedEventHandler? PropertyChanged;
+    public int Count { get => count; set { count = value; PropertyChanged?.Invoke(this, new(nameof(Count))); } }
+    public ICommand StartCommand { get; }
+    public HomeViewModel() => StartCommand = new RelayCommand(() => Count++);
+}
+```
+
+```xml
+<!-- без Keel: шаблон на каждую вьюху, написанный руками -->
+<DataTemplate DataType="{x:Type vm:HomeViewModel}">
+    <views:HomeView />
+</DataTemplate>
+```
+
+```csharp
+// на Keel
+[View(typeof(HomeView))]
+public partial class HomeViewModel : ViewModel
+{
+    [Observable] public partial int Count { get; set; }
+
+    [RelayCommand]
+    private void Start() => Count++;
+}
+```
+
+Чем Keel не является: ни модулей с регионами, ни собственного контейнера, ни фреймворка валидации, ни
+навигации по URL, ни скрытых соглашений. Вы регистрируете сервисы, пишете модели, компонуете вьюхи в
+разметке.
+
+## Пакеты
 
 | Сборка | Целевая платформа | Что внутри |
 |---|---|---|
-| `Keel` | `net10.0` | абстракции, `BindableBase`, базовые классы моделей, навигация, фрагменты, мессенджер, команды, генератор `[Observable]`/`[RelayCommand]` — **без зависимости от WPF** |
-| `Keel.Wpf` | `net10.0-windows` | WPF-приложение `ConfigurableApplication`, шаблоны по `[View]`, `TypeContent` и `KeyContent` |
-| `Keel.Avalonia` | `net10.0` | то же самое для Avalonia 12 |
+| `Keel` | `net10.0` | абстракции, `BindableBase`, базовые классы моделей, навигация, фрагменты, глобальные события, команды и генератор `[Observable]`/`[RelayCommand]`; зависимости от UI нет |
+| `Keel.Wpf` | `net10.0-windows` | WPF-приложение `ConfigurableApplication`, шаблоны по `[View]`, контролы `TypeContent` и `KeyContent` |
+| `Keel.Avalonia` | `net10.0` | Avalonia-приложение `ConfigurableApplication`, шаблоны по `[View]`, контролы `TypeContent` и `KeyContent` |
 
-Только .NET 10 и C# 14: partial-свойства, `ArgumentNullException.ThrowIfNull` и прочие современные API,
-никакой условной компиляции под старые рантаймы.
+## WPF
 
-## Быстрый старт
+### Корень приложения
 
-`App.xaml` — корень приложения берётся из сборки `Keel.Wpf`:
+`App.xaml` — корневой элемент берётся из `Keel.Wpf`:
 
 ```xml
 <keel:ConfigurableApplication x:Class="MyApp.App"
@@ -37,14 +102,15 @@ public partial class App
 {
     protected override void OnStartup(StartupEventArgs e)
     {
-        base.OnStartup(e);                     // собирает провайдер сервисов
+        base.OnStartup(e);                            // собирает провайдер сервисов
 
-        this.UseDataTemplatesBuilderByAttributes();
+        this.UseDataTemplatesBuilderByAttributes();   // [View] → DataTemplate
 
         var services = AppContainer!;
-        MainWindow = services.GetRequiredService<MainWindow>();
-        MainWindow.DataContext = services.GetRequiredService<ShellViewModel>();
-        MainWindow.Show();
+        var window = services.GetRequiredService<MainWindow>();
+        window.DataContext = services.GetRequiredService<ShellViewModel>();
+        MainWindow = window;
+        window.Show();
     }
 
     protected override void ConfigureServices(IServiceCollection services)
@@ -54,25 +120,79 @@ public partial class App
 }
 ```
 
-`OnStartup` собирает `IServiceProvider` из вашего `ConfigureServices` и сервисов фреймворка и сканирует
-стартовую сборку на реализации `IViewModel`, `IFragment` и `IWindowViewModel`. `OnExit` освобождает
-провайдер — вместе с ним уничтожаются экраны, оставшиеся в стеке.
+`base.OnStartup` собирает `IServiceProvider` из `ConfigureServices` и сервисов фреймворка и сканирует
+стартовую сборку на реализации `IViewModel`, `IFragment` и `IWindowViewModel`. Провайдер доступен как
+`AppContainer`, найденные типы — как `ViewModels`. `OnExit` освобождает провайдер, и вместе с ним
+уничтожаются экраны, оставшиеся в стеке навигации.
+
+### Поиск вьюх
+
+```csharp
+[View(typeof(HomeView))]
+public sealed class HomeViewModel : ViewModel
+{
+}
+```
+
+`this.UseDataTemplatesBuilderByAttributes()` превращает каждую такую пару в `DataTemplate` в
+`Application.Resources`, поэтому контент-контрол рисует вьюху той модели, к которой привязан:
+
+```xml
+<ContentControl Content="{Binding Current}" />
+```
+
+### Композиция экрана
+
+Контролы лежат в пространстве имён `Keel` сборки `Keel.Wpf`:
+
+```xml
+xmlns:keel="clr-namespace:Keel;assembly=Keel.Wpf"
+```
+
+Часть, которая существует один раз на экран, и две части одного типа с разными данными:
+
+```xml
+<StackPanel>
+    <keel:TypeContent Data="{x:Type vm:ChartViewModel}" />
+    <keel:KeyContent Key="Left" />
+    <keel:KeyContent Key="Right" />
+</StackPanel>
+```
+
+Каждый контент-контрол берёт сервис фрагментов из собственного data context, который наследуется от
+экрана, поэтому фрагмент живёт ровно столько же, сколько экран, который его показывает. Замена слота
+сразу перерисовывает контрол.
 
 ## Avalonia
 
-Ядро, настройка DI, модель уведомлений и команды общие; отличаются только корень приложения и шаблоны.
+### Корень приложения
+
+`App.axaml`:
+
+```xml
+<keel:ConfigurableApplication xmlns="https://github.com/avaloniaui"
+                              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                              xmlns:keel="clr-namespace:Keel;assembly=Keel.Avalonia"
+                              x:Class="MyApp.App"
+                              RequestedThemeVariant="Default">
+    <Application.Styles>
+        <FluentTheme />
+    </Application.Styles>
+</keel:ConfigurableApplication>
+```
+
+`App.axaml.cs`:
 
 ```csharp
-// App.axaml: <keel:ConfigurableApplication xmlns:keel="clr-namespace:Keel;assembly=Keel.Avalonia" ... />
 public partial class App : Keel.ConfigurableApplication
 {
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
     public override void OnFrameworkInitializationCompleted()
     {
-        base.OnFrameworkInitializationCompleted();   // собирает провайдер сервисов
+        base.OnFrameworkInitializationCompleted();    // собирает провайдер сервисов
 
-        this.UseDataTemplatesBuilderByAttributes();
+        this.UseDataTemplatesBuilderByAttributes();   // [View] → ViewDataTemplate
 
         var window = new MainWindow
         {
@@ -80,14 +200,60 @@ public partial class App : Keel.ConfigurableApplication
         };
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
             desktop.MainWindow = window;
+        }
+    }
+
+    protected override void ConfigureServices(IServiceCollection services)
+    {
     }
 }
 ```
 
-`[View(typeof(TestView))]` превращается в `ViewDataTemplate` в `Application.DataTemplates`, поэтому
-`ContentControl`, привязанный к экрану, рисует его вьюху без дополнительной разметки. Провайдер
-освобождается на `IControlledApplicationLifetime.Exit` — вместе с ним уничтожаются экраны в стеке.
+Вызывайте `base.OnFrameworkInitializationCompleted` первым: он собирает `IServiceProvider` из
+`ConfigureServices` и сервисов фреймворка и сканирует стартовую сборку на реализации `IViewModel`,
+`IFragment` и `IWindowViewModel`. Провайдер доступен как `AppContainer`, найденные типы — как
+`ViewModels`. Освобождается он на `IControlledApplicationLifetime.Exit`, и вместе с ним уничтожаются
+экраны, оставшиеся в стеке навигации.
+
+### Поиск вьюх
+
+```csharp
+[View(typeof(HomeView))]
+public sealed class HomeViewModel : ViewModel
+{
+}
+```
+
+`this.UseDataTemplatesBuilderByAttributes()` добавляет `ViewDataTemplate` в `Application.DataTemplates`
+для каждой такой пары, поэтому контент-контрол рисует вьюху той модели, к которой привязан:
+
+```xml
+<ContentControl Content="{Binding Current}" />
+```
+
+### Композиция экрана
+
+Контролы лежат в пространстве имён `Keel` сборки `Keel.Avalonia`:
+
+```xml
+xmlns:keel="clr-namespace:Keel;assembly=Keel.Avalonia"
+```
+
+Часть, которая существует один раз на экран, и две части одного типа с разными данными:
+
+```xml
+<StackPanel>
+    <keel:TypeContent Data="{x:Type vm:ChartViewModel}" />
+    <keel:KeyContent Key="Left" />
+    <keel:KeyContent Key="Right" />
+</StackPanel>
+```
+
+Каждый контент-контрол берёт сервис фрагментов из собственного data context, который наследуется от
+экрана, поэтому фрагмент живёт ровно столько же, сколько экран, который его показывает. Замена слота
+сразу перерисовывает контрол.
 
 ## Модели
 
@@ -154,6 +320,9 @@ public bool IsRunning
 }
 ```
 
+Списки, привязанные к UI, держат свои уведомления сами: берите `ObservableCollection<T>` и меняйте её в
+том потоке, в котором работает UI. Фреймворк коллекции не оборачивает и не подменяет.
+
 ## Команды
 
 Генератор превращает метод без параметров в команду:
@@ -176,7 +345,7 @@ public partial class TestViewModel : Fragment
 `bool`, и пересчитывается, когда модель поднимает для него `PropertyChanged`. Команда создаётся при
 первом обращении, поэтому модель с десятью командами ничего не выделяет, пока UI их не попросит.
 
-Без генератора те же команды пишутся напрямую:
+Без генератора команда — это поле:
 
 ```csharp
 public RelayCommand StartCommand { get; } = new(() => timer.Start(), () => !IsRunning);
@@ -194,26 +363,27 @@ public AsyncRelayCommand RefreshCommand { get; }
 ## Навигация
 
 ```csharp
-navigation.NavigateTo<HomeViewModel>();                      // заменяет всю историю
-navigation.NavigateTo<DetailsViewModel>(saveHistory: true);  // оставляет текущий экран на паузе
+navigation.NavigateTo<HomeViewModel>();                       // заменяет всю историю
+navigation.NavigateTo<DetailsViewModel>(saveHistory: true);   // оставляет текущий экран на паузе
 navigation.CanGoBack;
-navigation.Back();                                           // уничтожает текущий экран и возвращает предыдущий
+navigation.Back();                                            // уничтожает текущий экран и возвращает предыдущий
 ```
 
 `Back()` бросает `InvalidOperationException`, если возвращаться некуда. Каждый экран получается из
 своего scope, который освобождается вместе с экраном, поэтому scoped-зависимости (`IFragmentService`,
-`IMessengerService`, ваши собственные) живут ровно столько же, сколько экран.
+`IMessengerService`, ваши собственные) живут ровно столько же, сколько экран. Фрагменты накрытого
+экрана встают на паузу вместе с ним и возобновляются, когда он возвращается.
 
-Навигацию решает экран, а не его часть. Фрагмент публикует намерение, а экран, который его показывает,
-решает, куда идти, — так часть не зависит от экрана, в который её поставили:
+Навигацию решает экран, а не его часть. Часть поднимает глобальное событие, а экран, который её
+показывает, решает, куда идти, — так часть не зависит от экрана, в который её поставили:
 
 ```csharp
-// во фрагменте
+// во фрагменте: он сообщает, что сделал пользователь, и больше ничего
 [RelayCommand]
-private void Open() => messenger.Publish(new OrderOpened(orderId));
+private void Open() => events.Publish(new OrderOpened(orderId));
 
-// в экране, который его хостит
-messenger.Subscribe<OrderOpened>(e => navigation.NavigateTo<OrderViewModel>(saveHistory: true));
+// в экране, который его хостит: решение, куда идти, живёт здесь
+events.Subscribe<OrderOpened>(e => navigation.NavigateTo<OrderViewModel>(saveHistory: true));
 ```
 
 ## Фрагменты
@@ -230,8 +400,20 @@ fragments.TypeFragment.TryGet<ChartViewModel>(out var existing);    // false в�
 fragments.TypeFragment.Remove<ChartViewModel>();                    // уничтожает; следующее обращение создаст новый
 ```
 
+В WPF часть ставится контролом, пространство имён — сборка `Keel.Wpf`:
+
 ```xml
-<keel:TypeContent Data="{x:Type vm:ChartViewModel}" />
+<UserControl xmlns:keel="clr-namespace:Keel;assembly=Keel.Wpf">
+    <keel:TypeContent Data="{x:Type vm:ChartViewModel}" />
+</UserControl>
+```
+
+В Avalonia часть ставится контролом, пространство имён — сборка `Keel.Avalonia`:
+
+```xml
+<UserControl xmlns:keel="clr-namespace:Keel;assembly=Keel.Avalonia">
+    <keel:TypeContent Data="{x:Type vm:ChartViewModel}" />
+</UserControl>
 ```
 
 **По ключу** — именованный слот, который заполняет и заменяет любой код; так два места могут показать
@@ -245,17 +427,27 @@ fragments.KeyFragment.Require<ChartViewModel>("Left");                  // ти�
 fragments.KeyFragment.RemoveFragment("Right");
 ```
 
+Слоты по ключу в разметке WPF:
+
 ```xml
-<keel:KeyContent Key="Left" />
-<ContentControl Content="{Binding Slots.Fragments[Right]}" />
+<UserControl xmlns:keel="clr-namespace:Keel;assembly=Keel.Wpf">
+    <keel:KeyContent Key="Left" />
+    <keel:KeyContent Key="Right" />
+</UserControl>
 ```
 
-Обе строки делают одно и то же: `Fragments` — наблюдаемый словарь, поэтому слот можно показать
-контролом, который держит ключ в разметке, или обычным биндингом, которому нужен сервис на модели.
+Слоты по ключу в разметке Avalonia:
+
+```xml
+<UserControl xmlns:keel="clr-namespace:Keel;assembly=Keel.Avalonia">
+    <keel:KeyContent Key="Left" />
+    <keel:KeyContent Key="Right" />
+</UserControl>
+```
 
 | Что нужно | Чем делать |
 |---|---|
-| Часть, которая существует один раз на экран (шапка, сайдбар, «та же сводка в двух местах») | `TypeContent` → `GetOrCreate<T>()` |
+| Часть, которая существует один раз на экран (шапка, сайдбар, сводка в двух местах) | `TypeContent` → `GetOrCreate<T>()` |
 | Несколько мест с одним типом и разными данными | `KeyContent` + `CreateFragment<T>(key, …)` |
 | Готовый инстанс, собранный вручную или полученный извне | `KeyContent` + `SetFragment(key, instance)` |
 | N одинаковых элементов, лента, список | не слоты: `ItemsControl` + коллекция |
@@ -269,8 +461,8 @@ fragments.KeyFragment.RemoveFragment("Right");
 
 Контролы берут сервис из собственного data context, который наследуется от экрана, поэтому фрагмент
 принадлежит экрану, который его показывает, и умирает вместе с ним. Замена слота или его очистка
-поднимает `INotifyCollectionChanged` (и `PropertyChanged` для `Item[]`), поэтому и контрол, и биндинг
-выше обновляются сразу.
+поднимает `INotifyCollectionChanged` (и `PropertyChanged` для `Item[]`), поэтому контрол показывает
+новое содержимое сразу.
 
 Один инстанс живёт в одном месте: если положить один объект и в типовой кэш, и в слот — или в два
 слота, — бросается `InvalidOperationException`, иначе `Dispose` уничтожил бы его дважды.
@@ -278,19 +470,33 @@ fragments.KeyFragment.RemoveFragment("Right");
 `IFragmentSlots.Fragments` — хранилище слотов: read-only вид того же объекта, который меняют методы;
 `IFragmentStore.Instances` — плоская коллекция живых фрагментов обоих хранилищ в порядке создания.
 
-## Мессенджер
+### Почему части, а не обычные свойства
+
+Часть, показанную через `TypeContent` или `KeyContent`, создаёт контейнер: она получает зависимости
+конструктора и живёт в scope экрана. Свойство пришлось бы заполнять самому экрану, то есть экран решал
+бы, как собрать каждую часть и когда её уничтожить, — это и есть та обвязка, которую убирают контролы.
+Когда части нужны данные при создании, экран передаёт их в `CreateFragment`, а экземпляр всё равно
+собирает контейнер.
+
+## Глобальные события
+
+У всех моделей и фрагментов экрана один канал событий — `IMessengerService`:
 
 ```csharp
-messenger.Subscribe<OrderUpdated>(OnOrderUpdated);   // слабая ссылка на `this`
-messenger.Publish(new OrderUpdated(order));          // обработчики в вызывающем потоке
-messenger.Unsubscribe<OrderUpdated>(OnOrderUpdated);
+events.Subscribe<OrderUpdated>(OnOrderUpdated);   // слабая ссылка на `this`
+events.Publish(new OrderUpdated(order));          // обработчики в вызывающем потоке
+events.Unsubscribe<OrderUpdated>(OnOrderUpdated);
 ```
 
-`Publish` работает по снимку списка подписчиков (подписаться или отписаться внутри обработчика
-безопасно), вызывает все обработчики даже если один из них бросил исключение, а затем перебрасывает
-собранные исключения одним `AggregateException`. Подписки держат цель слабо — забытый `Unsubscribe` не
-течёт, мёртвые записи вычищаются при следующей публикации. Захватывающие лямбды отклоняются с
-`ArgumentException`: такой делегат был бы собран сборщиком мусора сразу же.
+Сообщение — обычный класс или запись, его тип и есть тема. `Publish` работает по снимку списка
+подписчиков (подписаться или отписаться внутри обработчика безопасно), вызывает все обработчики даже
+если один из них бросил исключение, а затем перебрасывает собранные исключения одним
+`AggregateException`. Подписки держат цель слабо — забытый `Unsubscribe` не течёт, мёртвые записи
+вычищаются при следующей публикации. Захватывающие лямбды отклоняются с `ArgumentException`: такой
+делегат был бы собран сборщиком мусора сразу же.
+
+Канал создаётся вместе со scope экрана, поэтому экран и все его части видят одни и те же события, а
+вместе с экраном канал умирает.
 
 ## Жизненный цикл
 
@@ -315,9 +521,10 @@ WPF и Avalonia сами маршалят обновления скалярны�
 
 * `ConfigureServices(IServiceCollection)` — ваши регистрации; выполняются до сборки провайдера.
 * Сервисы фреймворка добавляются через `TryAdd…`, поэтому ваши реализации побеждают.
-* Время жизни: `INavigationService` — singleton, `IFragmentService` (один инстанс на
-  `TypeFragment`, `KeyFragment` и `IFragmentStore`) и `IMessengerService` — scoped, один на scope
-  экрана, реализации `IFragment` — transient, `IViewModel` — scoped, `IWindowViewModel` — singleton.
+* Время жизни: `INavigationService` — singleton; `IFragmentService` (один инстанс на `TypeFragment`,
+  `KeyFragment` и `IFragmentStore`) и `IMessengerService` (канал глобальных событий) — scoped, один на
+  scope экрана; реализации `IFragment` — transient; `IViewModel` — scoped; `IWindowViewModel` —
+  singleton.
 * Фрагменты регистрируются через фабрику, поэтому фрагмент с аргументами конструктора не ломает
   валидацию контейнера; такие аргументы передаются в `CreateFragment`.
 * Сканирование сборок явное: `AddKeel(typeof(App).Assembly)` либо, по умолчанию, стартовая сборка плюс
@@ -330,10 +537,10 @@ WPF и Avalonia сами маршалят обновления скалярны�
 
 ## Примеры
 
-Два приложения собирают одни и те же экраны на обеих платформах:
-
-* `src/Example/WpfApp` — WPF: навигация, экран с типовым фрагментом и двумя ключевыми слотами;
-* `src/Example/AvaloniaApp` — то же самое на Avalonia.
+* `src/Example/WpfApp` — WPF-приложение: окно-оболочка, один экран с типовым фрагментом и двумя
+  ключевыми слотами, команды на фрагменте и события между частью и её экраном.
+* `src/Example/AvaloniaApp` — Avalonia-приложение: окно, один экран с типовым фрагментом и двумя
+  ключевыми слотами, команды на фрагменте и события между частью и её экраном.
 
 ## Сборка и тесты
 
