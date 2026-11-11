@@ -1,12 +1,12 @@
 # Копия этого файла обязательна и в .github/workflows/windows.yml.
 # WPF-слой тестируется только на Windows: Microsoft.WindowsDesktop.App нет на Linux,
 # поэтому эти тесты не входят в основной гейт (build.yml) и запускаются вручную.
+# Тег сюда не подписан намеренно: без зарегистрированного Windows-раннера работа просто
+# висела бы в очереди на каждом релизе.
 name: windows
 
 on:
   workflow_dispatch:
-  push:
-    tags: ["v*"]
 
 jobs:
   wpf:
