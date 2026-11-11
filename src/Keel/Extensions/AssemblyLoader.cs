@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 
 namespace Keel.Extensions;
@@ -9,6 +10,10 @@ public static class AssemblyLoader
     /// view models from projects that nothing has touched yet. Assemblies that cannot be loaded are
     /// skipped: they are skipped by the scan as well.
     /// </summary>
+    [UnconditionalSuppressMessage(
+      "Trimming",
+      "IL2026",
+      Justification = "Loading referenced assemblies by name is the point of this helper; a trimmed app keeps the assemblies it uses.")]
     public static void ForceLoadReferencedAssemblies()
     {
         var domain = AppDomain.CurrentDomain;

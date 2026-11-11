@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Keel.Testing</RootNamespace>
+    <AssemblyName>Keel.Testing</AssemblyName>
+    <Description>Test doubles for Keel: a recording UI dispatcher, a dialog host that answers without a window, and a navigation recorder that verifies what a screen asked for.</Description>
+    <PackageTags>mvvm;testing;xunit;wpf;avalonia</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Keel/Keel.csproj" />
+  </ItemGroup>
+</Project>

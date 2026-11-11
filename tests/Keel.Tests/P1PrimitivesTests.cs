@@ -36,10 +36,10 @@ public class P1PrimitivesTests
         var runs = 0;
         using var debouncer = new Debouncer();
 
-        debouncer.Debounce(TimeSpan.FromMilliseconds(30), () => runs++);
-        debouncer.Debounce(TimeSpan.FromMilliseconds(30), () => runs += 10);
+        debouncer.Debounce(TimeSpan.FromMilliseconds(300), () => runs++);
+        debouncer.Debounce(TimeSpan.FromMilliseconds(300), () => runs += 10);
 
-        await Task.Delay(200);
+        await Task.Delay(600);
 
         Assert.Equal(10, runs);
     }

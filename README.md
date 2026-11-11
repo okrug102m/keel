@@ -557,6 +557,7 @@ timers that poll, and an explicit way out of every state.
 | `BusyState` | `IsBusy`, `Error`, `Exception` and `RunAsync`, so a view binds to the state of an operation |
 | `IDialogService` + `DialogViewModel<TResult>` | a dialog returns a typed result as a task, the caller awaits it; `Keel.Wpf`/`Keel.Avalonia` ship an `IDialogHost` that shows the view model in a window and closes it when the result is set |
 | `DisposableBag` | one place to release every subscription of a screen |
+| `ValidatableBase` | `INotifyDataErrorInfo` over `[Required]`, `[Range]`, `[StringLength]`: the generated setter validates on every assignment |
 | `IMessengerService` | `IDisposable` subscriptions, weak or strong, filters, async handlers, request/response, per-subscription error policy and optional dispatch to the UI thread |
 
 ```csharp
@@ -602,6 +603,38 @@ with the asynchronous methods.
 
 Both examples open `GreetingDialogViewModel` from `TitleViewModel` through `IDialogService` and bind the
 returned string, so the dialog path is exercised by the sample applications, not only by tests.
+
+## Packages
+
+| Package | What it gives you |
+|---|---|
+| `Keel` | view models, fragments, navigation, messenger, commands, `[Observable]`, `[RelayCommand]` |
+| `Keel.Wpf` | `ConfigurableApplication`, view templates, `WpfUiDispatcher`, `WpfDialogHost` |
+| `Keel.Avalonia` | the same for Avalonia |
+| `Keel.Testing` | `RecordingUiDispatcher`, `DelegateDialogHost`, `NavigationRecorder` |
+| `Keel.Analyzers` | `KEEL100`/`KEEL101` and a code fix that rewrites CommunityToolkit.Mvvm constructs |
+
+Validation goes through data annotations, so a view model needs no extra package:
+
+```csharp
+public partial class OrderViewModel : ValidatableBase
+{
+    [Observable]
+    [Required]
+    [StringLength(20, MinimumLength = 3)]
+    public partial string? Number { get; set; }
+}
+
+// Number = "ab"; → HasErrors, GetErrors("Number") and ErrorsChanged
+```
+
+## Trimming and NativeAOT
+
+The core is annotated as AOT compatible: `[Observable]` and `[RelayCommand]` are compile-time, weak messenger
+subscriptions fall back from `Expression.Compile` to `MethodInfo.CreateDelegate` when dynamic code is not
+available, and trimming analysis runs as part of the build. What trimming cannot see through is the assembly
+scan in `AddKeel`, so a trimmed application has to keep its view models and fragments rooted — the scanner is
+the one place where the framework reflects over types it did not create itself.
 
 ## Coming from CommunityToolkit.Mvvm
 

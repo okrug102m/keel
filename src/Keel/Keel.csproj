@@ -7,6 +7,7 @@
     <NoWarn>$(NoWarn);CS1591</NoWarn>
     <Description>MVVM primitives for WPF and Avalonia: screens with a navigation stack, fragments cached in the scope of their screen, a global event channel and ICommand implementations. [Observable] and [RelayCommand] come from a source generator bundled into the package. The only dependency is Microsoft.Extensions.DependencyInjection.Abstractions; no UI dependency.</Description>
     <PackageTags>mvvm;wpf;avalonia;navigation;fragments;events;source-generator</PackageTags>
+    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
   <ItemGroup>
     <!-- Генератор едет внутри пакета Keel: consumers получают [Observable] и [RelayCommand]

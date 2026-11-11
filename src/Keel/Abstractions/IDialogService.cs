@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Keel.ViewModels;
 
 namespace Keel.Abstractions;
@@ -21,7 +22,8 @@ public interface IDialogService
     /// Creates <typeparamref name="TDialog"/>, shows it and returns its result; <c>null</c> when the dialog
     /// was cancelled or the caller cancelled the wait.
     /// </summary>
-    Task<TResult?> ShowAsync<TDialog, TResult>(CancellationToken cancellationToken = default)
+    Task<TResult?> ShowAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TDialog, TResult>(
+      CancellationToken cancellationToken = default)
       where TDialog : DialogViewModel<TResult>;
 }
 

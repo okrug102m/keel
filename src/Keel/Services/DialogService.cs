@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Keel.Abstractions;
 using Keel.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,7 +27,8 @@ public sealed class DialogService : IDialogService
     }
 
     /// <inheritdoc />
-    public async Task<TResult?> ShowAsync<TDialog, TResult>(CancellationToken cancellationToken = default)
+    public async Task<TResult?> ShowAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TDialog, TResult>(
+      CancellationToken cancellationToken = default)
       where TDialog : DialogViewModel<TResult>
     {
         var dialog = ActivatorUtilities.CreateInstance<TDialog>(_services);

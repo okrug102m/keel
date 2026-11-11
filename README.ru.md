@@ -559,6 +559,7 @@ WPF и Avalonia сами маршалят обновления скалярны�
 | `BusyState` | `IsBusy`, `Error`, `Exception` и `RunAsync` — вью привязывается к состоянию операции |
 | `IDialogService` + `DialogViewModel<TResult>` | диалог возвращает типизированный результат задачей, вызывающий его ждёт; в `Keel.Wpf`/`Keel.Avalonia` есть `IDialogHost`, который показывает view model в окне и закрывает его по установке результата |
 | `DisposableBag` | одно место, где освобождаются все подписки экрана |
+| `ValidatableBase` | `INotifyDataErrorInfo` поверх `[Required]`, `[Range]`, `[StringLength]`: сгенерированный сеттер проверяет значение при каждой записи |
 | `IMessengerService` | подписки-`IDisposable`, слабые и сильные, фильтры, async-обработчики, request/response, политика ошибок на подписку и опциональный проброс в UI-поток |
 
 ```csharp
@@ -604,6 +605,38 @@ var saved = await navigation.BackAsync(result: "saved");
 
 Оба примера открывают `GreetingDialogViewModel` из `TitleViewModel` через `IDialogService` и привязывают
 возвращённую строку — путь диалога проверяется самими примерами, а не только тестами.
+
+## Пакеты
+
+| Пакет | Что даёт |
+|---|---|
+| `Keel` | view models, фрагменты, навигация, messenger, команды, `[Observable]`, `[RelayCommand]` |
+| `Keel.Wpf` | `ConfigurableApplication`, шаблоны вью, `WpfUiDispatcher`, `WpfDialogHost` |
+| `Keel.Avalonia` | то же для Avalonia |
+| `Keel.Testing` | `RecordingUiDispatcher`, `DelegateDialogHost`, `NavigationRecorder` |
+| `Keel.Analyzers` | `KEEL100`/`KEEL101` и кодфикс, переписывающий конструкции CommunityToolkit.Mvvm |
+
+Валидация работает через data annotations, отдельный пакет не нужен:
+
+```csharp
+public partial class OrderViewModel : ValidatableBase
+{
+    [Observable]
+    [Required]
+    [StringLength(20, MinimumLength = 3)]
+    public partial string? Number { get; set; }
+}
+
+// Number = "ab"; → HasErrors, GetErrors("Number") и ErrorsChanged
+```
+
+## Trimming и NativeAOT
+
+Ядро помечено как AOT-совместимое: `[Observable]` и `[RelayCommand]` работают на этапе компиляции, слабые
+подписки messenger переключаются с `Expression.Compile` на `MethodInfo.CreateDelegate`, когда динамический
+код недоступен, а анализ trimming включён в сборку. Чего trimming не видит — это сканирование сборок в
+`AddKeel`, поэтому в урезанном приложении view models и фрагменты нужно удерживать от вырезания: это
+единственное место, где фреймворк рефлексирует по чужим типам.
 
 ## Переход с CommunityToolkit.Mvvm
 

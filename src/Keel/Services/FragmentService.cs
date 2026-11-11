@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using Keel.Abstractions;
 using Keel.Models;
@@ -281,6 +282,10 @@ public sealed class FragmentService : IFragmentService, ITypedFragments, IFragme
         fragment.OnDestroy();
     }
 
+    [UnconditionalSuppressMessage(
+      "Trimming",
+      "IL2067",
+      Justification = "Fragments are created from the type recorded by CreateFragment; a trimmed app roots its fragments explicitly.")]
     private IFragment Resolve(Type type, object?[] arguments)
     {
         var instance = arguments.Length == 0 ? _provider.GetService(type) : null;

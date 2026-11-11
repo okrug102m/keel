@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -350,11 +351,15 @@ public sealed class MessageService : IMessengerService
 
     private sealed class WeakSubscription<T> : Subscription
     {
+        // Expression.Compile is the fast path but it needs dynamic code; under NativeAOT the delegate is
+        // created from the method info instead, which is slower but supported.
+        private static readonly bool CanCompile = RuntimeFeature.IsDynamicCodeSupported;
+
         private readonly WeakReference? _target;
         private readonly MethodInfo _method;
-        private readonly Action<object?, object?> _invoker;
+        private readonly Action<object?, object?>? _invoker;
 
-        private WeakSubscription(WeakReference? target, MethodInfo method, Action<object?, object?> invoker, MessageSubscription options)
+        private WeakSubscription(WeakReference? target, MethodInfo method, Action<object?, object?>? invoker, MessageSubscription options)
           : base(options)
         {
             _target = target;
@@ -369,7 +374,7 @@ public sealed class MessageService : IMessengerService
 
             if (target == null)
             {
-                return new WeakSubscription<T>(null, method, Compile(method, isStatic: true), options);
+                return new WeakSubscription<T>(null, method, CreateInvoker(method, isStatic: true), options);
             }
 
             if (IsCapturingClosure(target))
@@ -381,7 +386,7 @@ public sealed class MessageService : IMessengerService
                   nameof(handler));
             }
 
-            return new WeakSubscription<T>(new WeakReference(target), method, Compile(method, isStatic: false), options);
+            return new WeakSubscription<T>(new WeakReference(target), method, CreateInvoker(method, isStatic: false), options);
         }
 
         public override bool Matches(Delegate handler)
@@ -409,18 +414,41 @@ public sealed class MessageService : IMessengerService
 
             if (DispatchToUi && !dispatcher.IsOnUiThread)
             {
-                return dispatcher.InvokeAsync(() => _invoker(instance, message)).ContinueWith(_ => true, TaskScheduler.Default);
+                return dispatcher
+                  .InvokeAsync(() => Invoke(instance, message))
+                  .ContinueWith(_ => true, TaskScheduler.Default);
             }
 
-            _invoker(instance, message);
+            Invoke(instance, message);
             return Task.FromResult(true);
         }
 
+        [UnconditionalSuppressMessage(
+          "Trimming",
+          "IL2075",
+          Justification = "The type is the compiler-generated closure of the handler; it is rooted together with the method that created it.")]
         private static bool IsCapturingClosure(object target)
         {
             var type = target.GetType();
             return type.IsDefined(typeof(CompilerGeneratedAttribute), false)
               && type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).Length > 0;
+        }
+
+        private void Invoke(object? instance, object? message)
+        {
+            if (_invoker != null)
+            {
+                _invoker(instance, message);
+                return;
+            }
+
+            var handler = _method.CreateDelegate<Action<T>>(_target == null ? null : instance);
+            handler((T)message!);
+        }
+
+        private static Action<object?, object?>? CreateInvoker(MethodInfo method, bool isStatic)
+        {
+            return CanCompile ? Compile(method, isStatic) : null;
         }
 
         private static Action<object?, object?> Compile(MethodInfo method, bool isStatic)

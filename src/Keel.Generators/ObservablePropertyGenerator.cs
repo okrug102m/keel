@@ -212,6 +212,12 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
             source.Append("            On").Append(model.PropertyName).AppendLine("Changing(value);");
             source.Append("            SetProperty(ref ").Append(model.FieldName).AppendLine(", value);");
             source.Append("            On").Append(model.PropertyName).AppendLine("Changed(value);");
+            source.AppendLine();
+            source.AppendLine("            if (this is global::Keel.Abstractions.IValidatable validatable)");
+            source.AppendLine("            {");
+            source.Append("                validatable.ValidateProperty(").Append(model.PropertyName)
+                .Append(", nameof(").Append(model.PropertyName).AppendLine("));");
+            source.AppendLine("            }");
 
             foreach (var changed in model.ChangedFor)
             {

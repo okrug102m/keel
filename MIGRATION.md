@@ -10,7 +10,7 @@ they carry meaning. There is no second base class, no separate command namespace
 |---|---|
 | `CommunityToolkit.Mvvm` | `Keel` + `Keel.Wpf` or `Keel.Avalonia` |
 | `ObservableObject` | `Keel.Models.BindableBase` (adds `INotifyPropertyChanging`) |
-| `ObservableValidator` | not available yet: `INotifyDataErrorInfo` validation is the next milestone |
+| `ObservableValidator` | `Keel.Models.ValidatableBase` |
 
 The generator ships inside `Keel`, so there is no analyzer package to add.
 
@@ -40,7 +40,7 @@ public partial int Count { get; set; }
 | `partial void OnCountChanging(int value)` | same |
 | `partial void OnCountChanged(int value)` | same |
 | `partial void OnCountChanging(int oldValue, int newValue)` | not generated; use the single-value hook |
-| `[NotifyDataErrorInfo]` | not included |
+| `[NotifyDataErrorInfo]` | not needed: the generated setter always calls `ValidateProperty`, so the same annotations work on `[Observable]` |
 
 Every `[Observable]` member also raises `PropertyChanging`, so `INotifyPropertyChanging` consumers work.
 
@@ -78,6 +78,37 @@ Differences to know about:
 * `ExecutionTask` keeps the last execution after it completes; `IsRunning` is the flag to check.
 * A command that is disabled while running raises `CanExecuteChanged` twice per run: once on start, once on
   completion. The framework never polls `CanExecute`.
+
+## Validation
+
+```csharp
+// CommunityToolkit.Mvvm
+public partial class OrderViewModel : ObservableValidator
+{
+    [ObservableProperty]
+    [Required]
+    private string? number;
+}
+
+// Keel — the same attributes, no [NotifyDataErrorInfo] needed
+public partial class OrderViewModel : ValidatableBase
+{
+    [Observable]
+    [Required]
+    public partial string? Number { get; set; }
+}
+```
+
+`HasErrors`, `GetErrors`, `ErrorsChanged`, `ValidateProperty`, `ValidateAllProperties` and `ClearErrors` behave
+as in CommunityToolkit.Mvvm. The difference: the generated setter validates only the property it writes, so a
+cross-property rule still needs an explicit `ValidateAllProperties()` call.
+
+## Automatic migration
+
+`Keel.Analyzers` reports `KEEL100` on `[ObservableProperty]` and `KEEL101` on `ObservableObject`, and the code fix
+rewrites both and adds the missing `using`. `[RelayCommand]`, `[NotifyPropertyChangedFor]`,
+`[NotifyCanExecuteChangedFor]` and the hook names keep their names, so the rest of the migration is the package
+reference.
 
 ## Messenger
 

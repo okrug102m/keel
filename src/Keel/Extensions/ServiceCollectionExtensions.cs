@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Keel.Abstractions;
 using Keel.Services;
@@ -13,6 +14,10 @@ public static class ServiceCollectionExtensions
     /// <see cref="IWindowViewModel"/> found in the given assemblies (the entry assembly by default).
     /// </summary>
     /// <returns>The discovered view model and fragment types, used to build data templates.</returns>
+    [UnconditionalSuppressMessage(
+      "Trimming",
+      "IL2072",
+      Justification = "The scanned types are registered as they are; a trimmed app roots its view models explicitly.")]
     public static IReadOnlyList<Type> AddKeel(
       this IServiceCollection services,
       params Assembly[] assemblies)
@@ -35,11 +40,7 @@ public static class ServiceCollectionExtensions
         // Replaced by the platform packages: the core cannot draw a window.
         services.TryAddSingleton<IDialogHost, UnsupportedDialogHost>();
 
-        var types = CandidateAssemblies(assemblies)
-          .SelectMany(GetTypes)
-          .Where(IsInstantiable)
-          .OrderBy(type => type.FullName, StringComparer.Ordinal)
-          .ToArray();
+        var types = ScanTypes(assemblies);
 
         foreach (var type in types)
         {
@@ -62,6 +63,14 @@ public static class ServiceCollectionExtensions
         return types.Where(IsRenderable).ToArray();
     }
 
+    [UnconditionalSuppressMessage(
+      "Trimming",
+      "IL2072",
+      Justification = "The type comes from the assembly scan; a trimmed app roots its view models explicitly.")]
+    [UnconditionalSuppressMessage(
+      "Trimming",
+      "IL2067",
+      Justification = "The type comes from the assembly scan; a trimmed app roots its view models explicitly.")]
     private static object CreateWindowViewModel(IServiceProvider provider, Type type)
     {
         var viewModel = (IWindowViewModel)ActivatorUtilities.CreateInstance(provider, type);
@@ -106,20 +115,42 @@ public static class ServiceCollectionExtensions
         return assemblies;
     }
 
+    [UnconditionalSuppressMessage(
+      "SingleFile",
+      "IL3000",
+      Justification = "The location is checked only to skip dynamic assemblies; an empty location is exactly the case to skip.")]
     private static bool IsScannable(Assembly assembly)
     {
         return !assembly.IsDynamic && !string.IsNullOrEmpty(assembly.Location);
     }
 
-    private static IEnumerable<Type> GetTypes(Assembly assembly)
+    /// <summary>
+    /// Scans the assemblies and returns the candidate types. Trimming cannot see through reflection, so a
+    /// trimmed application has to keep its view models and fragments rooted.
+    /// </summary>
+    [UnconditionalSuppressMessage(
+      "Trimming",
+      "IL2026",
+      Justification = "Assembly scanning is the contract of AddKeel; a trimmed app roots its view models explicitly.")]
+    private static Type[] ScanTypes(Assembly[] assemblies)
     {
-        try
+        var candidates = new List<Type>();
+
+        foreach (var assembly in CandidateAssemblies(assemblies))
         {
-            return assembly.GetTypes();
+            try
+            {
+                candidates.AddRange(assembly.GetTypes());
+            }
+            catch (ReflectionTypeLoadException exception)
+            {
+                candidates.AddRange(exception.Types.Where(type => type != null)!);
+            }
         }
-        catch (ReflectionTypeLoadException exception)
-        {
-            return exception.Types.Where(type => type != null)!;
-        }
+
+        return candidates
+          .Where(IsInstantiable)
+          .OrderBy(type => type.FullName, StringComparer.Ordinal)
+          .ToArray();
     }
 }
