@@ -1,0 +1,153 @@
+using System.Collections.Immutable;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Xunit;
+
+namespace Keel.Avalonia.Generators.Tests;
+
+public class PropertyGeneratorTests
+{
+    private const string Attributes = """
+        namespace Keel.Attributes
+        {
+            [System.AttributeUsage(System.AttributeTargets.Property)]
+            public sealed class StyledPropertyAttribute : System.Attribute
+            {
+                public object? DefaultValue { get; set; }
+                public bool Inherits { get; set; }
+                public string? Changed { get; set; }
+                public string? Coerce { get; set; }
+                public bool AffectsRender { get; set; }
+                public bool AffectsMeasure { get; set; }
+            }
+
+            [System.AttributeUsage(System.AttributeTargets.Property)]
+            public sealed class DirectPropertyAttribute : System.Attribute
+            {
+                public string? Changed { get; set; }
+            }
+
+            [System.AttributeUsage(System.AttributeTargets.Method)]
+            public sealed class AttachedPropertyAttribute : System.Attribute
+            {
+                public object? DefaultValue { get; set; }
+                public bool Inherits { get; set; }
+                public string? Changed { get; set; }
+            }
+        }
+        """;
+
+    [Fact]
+    public void StyledProperty_IsGeneratedWithDefaultCoercionAndHooks()
+    {
+        const string source = """
+            public partial class Badge
+            {
+                [Keel.Attributes.StyledProperty(DefaultValue = 18d, AffectsMeasure = true, Coerce = nameof(CoerceSize), Changed = nameof(OnSizeChanged))]
+                public partial double Size { get; set; }
+
+                private static double CoerceSize(object sender, double value) => value;
+
+                private void OnSizeChanged(object args) { }
+            }
+            """;
+
+        var text = Generate(source);
+
+        Assert.Contains("StyledProperty<double> SizeProperty", text);
+        Assert.Contains("defaultValue: 18", text);
+        Assert.Contains("coerce: CoerceSize", text);
+        Assert.Contains("set => SetValue(SizeProperty, value);", text);
+        Assert.Contains("AddClassHandler<Badge>", text);
+        Assert.Contains("Layoutable.AffectsMeasure<Badge>(SizeProperty)", text);
+    }
+
+    [Fact]
+    public void DirectProperty_GeneratesBackingFieldAndSetAndRaise()
+    {
+        const string source = """
+            public partial class Badge
+            {
+                [Keel.Attributes.DirectProperty]
+                public partial int Count { get; set; }
+            }
+            """;
+
+        var text = Generate(source);
+
+        Assert.Contains("DirectProperty<Badge, int> CountProperty", text);
+        Assert.Contains("RegisterDirect<Badge, int>(", text);
+        Assert.Contains("private int _count;", text);
+        Assert.Contains("SetAndRaise(CountProperty, ref _count, value);", text);
+    }
+
+    [Fact]
+    public void AttachedProperty_GeneratesGetAndSet()
+    {
+        const string source = """
+            public static partial class Hooks
+            {
+                [Keel.Attributes.AttachedProperty]
+                public static partial bool GetIsPinned(object target);
+            }
+            """;
+
+        var text = Generate(source);
+
+        Assert.Contains("AttachedProperty<bool> IsPinnedProperty", text);
+        Assert.Contains("RegisterAttached<", text);
+        Assert.Contains("\"IsPinned\"", text);
+        Assert.Contains("public static partial bool GetIsPinned(global::Avalonia.AvaloniaObject target)", text);
+        Assert.Contains("public static void SetIsPinned(global::Avalonia.AvaloniaObject target, bool value)", text);
+    }
+
+    [Fact]
+    public void NotPartialType_ReportsKeel200()
+    {
+        const string source = """
+            public class Badge
+            {
+                [Keel.Attributes.StyledProperty]
+                public double Size { get; set; }
+            }
+            """;
+
+        var result = Run(source);
+
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Id == "KEEL200");
+        Assert.Empty(result.Results.Single().GeneratedSources);
+    }
+
+    private static string Generate(string source)
+    {
+        var result = Run(source);
+
+        return string.Join(
+          "\n",
+          result.Results.Single().GeneratedSources.Select(generated => generated.SourceText.ToString()));
+    }
+
+    private static GeneratorDriverRunResult Run(string source)
+    {
+        var compilation = CSharpCompilation.Create(
+          "Generated",
+          [CSharpSyntaxTree.ParseText(source), CSharpSyntaxTree.ParseText(Attributes)],
+          References(),
+          new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+
+        var driver = CSharpGeneratorDriver.Create(new PropertyGenerator());
+
+        return driver.RunGenerators(compilation).GetRunResult();
+    }
+
+    private static ImmutableArray<MetadataReference> References()
+    {
+        var trusted = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
+
+        return trusted
+          .Split(Path.PathSeparator)
+          .Where(path => path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+          .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path))
+          .ToImmutableArray();
+    }
+}
