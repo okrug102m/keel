@@ -1,4 +1,5 @@
 using Keel.Abstractions;
+using Keel.Models;
 using Keel.Services;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -16,92 +17,128 @@ public class FragmentServiceTests
     }
 
     [Fact]
-    public void CreateFragment_AddsFragmentToCache_AndNotifiesIt()
+    public void GetOrCreate_ResolvesOnce_AndCachesByType()
     {
         using var container = BuildContainer();
         using var scope = container.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
 
-        var fragment = service.CreateFragment<TestFragment>("main");
+        var fragment = service.GetOrCreate<TestFragment>();
 
-        Assert.Same(fragment, service.Fragments["main"]);
+        Assert.Same(fragment, service.GetOrCreate<TestFragment>());
+        Assert.Same(fragment, service.Require<TestFragment>());
         Assert.Equal(1, fragment.Created);
         Assert.Single(service.Fragments);
     }
 
     [Fact]
-    public void CreateFragment_WithExistingKey_DestroysPreviousFragment()
+    public void GetOrCreate_GivesTheFragmentItsScope()
     {
         using var container = BuildContainer();
         using var scope = container.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
 
-        var first = service.CreateFragment<TestFragment>("main");
-        var second = service.CreateFragment<OtherTestFragment>("main");
+        var fragment = service.GetOrCreate<TestFragment>();
+
+        Assert.Same(scope.ServiceProvider, fragment.Services);
+        Assert.NotNull(fragment.Services.GetService<IFragmentService>());
+    }
+
+    [Fact]
+    public void GetOrCreate_WithAnotherType_KeepsBothFragments()
+    {
+        using var container = BuildContainer();
+        using var scope = container.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
+
+        var first = service.GetOrCreate<TestFragment>();
+        var second = service.GetOrCreate<OtherTestFragment>();
 
         Assert.NotSame(first, second);
-        Assert.Equal(1, first.Destroyed);
-        Assert.Equal(1, second.Created);
-        Assert.Single(service.Fragments);
-        Assert.Same(second, service.Fragments["main"]);
+        Assert.Equal(2, service.Fragments.Count);
     }
 
     [Fact]
-    public void SetFragment_WithSameInstance_DoesNotDestroyIt()
+    public void GetOrCreate_WithNonFragmentType_Throws()
     {
         using var container = BuildContainer();
         using var scope = container.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
-        var fragment = service.CreateFragment<TestFragment>("main");
 
-        service.SetFragment("main", fragment);
-
-        Assert.Equal(0, fragment.Destroyed);
-        Assert.Equal(1, fragment.Created);
+        Assert.Throws<ArgumentException>(() => service.GetOrCreate(typeof(string)));
     }
 
     [Fact]
-    public void RemoveFragment_RemovesKey_AndDestroysFragment()
+    public void GetOrCreate_WithUnregisteredType_Throws()
     {
         using var container = BuildContainer();
         using var scope = container.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
-        var fragment = service.CreateFragment<TestFragment>("main");
 
-        service.RemoveFragment("main");
+        var exception = Assert.Throws<InvalidOperationException>(() => service.GetOrCreate<UnregisteredFragment>());
 
-        Assert.False(service.Fragments.ContainsKey("main"));
+        Assert.Contains("is not registered", exception.Message);
+    }
+
+    [Fact]
+    public void Require_WhenFragmentWasNotCreated_Throws()
+    {
+        using var container = BuildContainer();
+        using var scope = container.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
+
+        Assert.Throws<KeyNotFoundException>(() => service.Require<TestFragment>());
+    }
+
+    [Fact]
+    public void TryGet_WhenFragmentWasNotCreated_ReturnsFalse()
+    {
+        using var container = BuildContainer();
+        using var scope = container.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
+
+        Assert.False(service.TryGet<TestFragment>(out var fragment));
+        Assert.Null(fragment);
+    }
+
+    [Fact]
+    public void TryGet_WhenFragmentIsCached_ReturnsIt()
+    {
+        using var container = BuildContainer();
+        using var scope = container.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
+        var created = service.GetOrCreate<TestFragment>();
+
+        Assert.True(service.TryGet<TestFragment>(out var fragment));
+        Assert.Same(created, fragment);
+    }
+
+    [Fact]
+    public void Remove_DestroysTheFragment_AndTheNextAccessCreatesANewOne()
+    {
+        using var container = BuildContainer();
+        using var scope = container.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
+        var fragment = service.GetOrCreate<TestFragment>();
+
+        Assert.True(service.Remove<TestFragment>());
+
         Assert.Empty(service.Fragments);
         Assert.Equal(1, fragment.Destroyed);
+
+        var restored = service.GetOrCreate<TestFragment>();
+        Assert.NotSame(fragment, restored);
+        Assert.Equal(1, restored.Created);
     }
 
     [Fact]
-    public void RemoveFragment_WithUnknownKey_DoesNothing()
+    public void Remove_WithUnknownType_ReturnsFalse()
     {
         using var container = BuildContainer();
         using var scope = container.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
 
-        var exception = Record.Exception(() => service.RemoveFragment("unknown"));
-
-        Assert.Null(exception);
-        Assert.Empty(service.Fragments);
-    }
-
-    [Fact]
-    public void Dispose_AfterRemoveFragment_DoesNotThrow()
-    {
-        using var container = BuildContainer();
-        var scope = container.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
-        service.CreateFragment<TestFragment>("main");
-        service.RemoveFragment("main");
-
-        var exception = Record.Exception(service.Dispose);
-
-        Assert.Null(exception);
-        Assert.Empty(service.Fragments);
-        scope.Dispose();
+        Assert.False(service.Remove<TestFragment>());
     }
 
     [Fact]
@@ -110,14 +147,15 @@ public class FragmentServiceTests
         using var container = BuildContainer();
         var scope = container.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
-        var first = service.CreateFragment<TestFragment>("first");
-        var second = service.CreateFragment<TestFragment>("second");
+        var first = service.GetOrCreate<TestFragment>();
+        var second = service.GetOrCreate<OtherTestFragment>();
 
         service.Dispose();
         service.Dispose();
 
         Assert.Equal(1, first.Destroyed);
         Assert.Equal(1, second.Destroyed);
+        Assert.Empty(service.Fragments);
         scope.Dispose();
     }
 
@@ -127,8 +165,8 @@ public class FragmentServiceTests
         using var container = BuildContainer();
         var scope = container.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
-        service.CreateFragment<TestFragment>("main");
-        service.RemoveFragment("main");
+        service.GetOrCreate<TestFragment>();
+        service.Remove<TestFragment>();
 
         var exception = Record.Exception(scope.Dispose);
 
@@ -136,23 +174,17 @@ public class FragmentServiceTests
     }
 
     [Fact]
-    public void CreateFragment_AfterDispose_Throws()
+    public void GetOrCreate_AfterDispose_Throws()
     {
         using var container = BuildContainer();
         using var scope = container.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
         service.Dispose();
 
-        Assert.Throws<ObjectDisposedException>(() => service.CreateFragment<TestFragment>("main"));
+        Assert.Throws<ObjectDisposedException>(() => service.GetOrCreate<TestFragment>());
     }
+}
 
-    [Fact]
-    public void CreateFragment_WithNonFragmentType_Throws()
-    {
-        using var container = BuildContainer();
-        using var scope = container.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IFragmentService>();
-
-        Assert.Throws<ArgumentException>(() => service.CreateFragment("main", typeof(string)));
-    }
+public class UnregisteredFragment : Fragment
+{
 }

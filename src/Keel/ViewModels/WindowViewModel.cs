@@ -4,7 +4,7 @@ using Keel.Models;
 namespace Keel.ViewModels;
 
 /// <summary>Base class for the root view model that mirrors the current screen.</summary>
-public abstract class WindowViewModel : BindableBase, IWindowViewModel
+public abstract class WindowViewModel : ManagedObject, IWindowViewModel
 {
     private IViewModel? current;
 
@@ -22,11 +22,11 @@ public abstract class WindowViewModel : BindableBase, IWindowViewModel
         private set => SetProperty(ref current, value);
     }
 
-    public virtual void OnCreated()
+    public override void OnCreated()
     {
     }
 
-    public virtual void OnDestroy()
+    public override void OnDestroy()
     {
         NavigationService.Navigated -= NavigationServiceOnNavigated;
     }

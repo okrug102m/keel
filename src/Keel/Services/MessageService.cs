@@ -17,7 +17,7 @@ public sealed class MessageService : IMessengerService
 
     public void Subscribe<T>(Action<T> handler)
     {
-        Guards.NotNull(handler, nameof(handler));
+        ArgumentNullException.ThrowIfNull(handler);
 
         var subscription = Subscription<T>.Create(handler);
 
@@ -35,7 +35,7 @@ public sealed class MessageService : IMessengerService
 
     public void Unsubscribe<T>(Action<T> handler)
     {
-        Guards.NotNull(handler, nameof(handler));
+        ArgumentNullException.ThrowIfNull(handler);
 
         lock (gate)
         {

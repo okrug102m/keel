@@ -11,7 +11,7 @@ public static class AvaloniaDataTemplatesBuilderExt
     /// </summary>
     public static void UseDataTemplatesBuilderByAttributes(this ConfigurableApplication app)
     {
-        Guards.NotNull(app, nameof(app));
+        ArgumentNullException.ThrowIfNull(app);
 
         if (app.AppContainer == null)
         {

@@ -1,83 +1,104 @@
 using Keel.Abstractions;
-using Keel.Models;
 
 namespace Keel.Services;
 
 /// <inheritdoc />
-public class FragmentService : IFragmentService
+public sealed class FragmentService : IFragmentService
 {
     private readonly IServiceProvider provider;
-    private readonly ObservableDictionary<string, IFragment> fragments =
-      new ObservableDictionary<string, IFragment>();
+    private readonly Dictionary<Type, IFragment> byType = new();
+    private readonly List<IFragment> ordered = new();
     private bool disposed;
 
     public FragmentService(IServiceProvider provider)
     {
-        this.provider = provider ?? throw new ArgumentNullException(nameof(provider));
+        ArgumentNullException.ThrowIfNull(provider);
+        this.provider = provider;
     }
 
-    public IReadOnlyDictionary<string, IFragment> Fragments => fragments;
+    public IReadOnlyCollection<IFragment> Fragments => ordered;
 
-    public T CreateFragment<T>(string key) where T : IFragment
+    public IFragment GetOrCreate(Type fragmentType)
     {
-        return (T)CreateFragment(key, typeof(T));
-    }
+        ArgumentNullException.ThrowIfNull(fragmentType);
 
-    public object CreateFragment(string key, Type type)
-    {
-        Guards.NotNull(type, nameof(type));
-
-        if (!typeof(IFragment).IsAssignableFrom(type))
+        if (!typeof(IFragment).IsAssignableFrom(fragmentType))
         {
-            throw new ArgumentException($"Type '{type}' does not implement {nameof(IFragment)}.", nameof(type));
+            throw new ArgumentException($"Type '{fragmentType}' does not implement {nameof(IFragment)}.", nameof(fragmentType));
         }
 
-        ThrowIfDisposed();
+        ObjectDisposedException.ThrowIf(disposed, this);
 
-        var fragment = provider.GetService(type) as IFragment
-          ?? throw new InvalidOperationException($"The resolved instance of '{type}' is not an {nameof(IFragment)}.");
+        if (byType.TryGetValue(fragmentType, out var cached))
+        {
+            return cached;
+        }
 
-        SetFragment(key, fragment);
+        if (provider.GetService(fragmentType) is not IFragment fragment)
+        {
+            throw new InvalidOperationException(
+                $"'{fragmentType}' is not registered. Add it to the scanned assembly or register it with services.AddScoped<{fragmentType.Name}>().");
+        }
+
+        if (fragment is IServiceProviderHost host)
+        {
+            host.AttachServices(provider);
+        }
+
+        byType.Add(fragmentType, fragment);
+        ordered.Add(fragment);
+        fragment.OnCreated();
+
         return fragment;
     }
 
-    public void SetFragment<T>(string key, T existingFragment) where T : IFragment
+    public T GetOrCreate<T>() where T : IFragment
     {
-        Guards.NotNull(key, nameof(key));
-
-        Guards.NotNull(existingFragment, nameof(existingFragment));
-
-        ThrowIfDisposed();
-
-        if (fragments.TryGetValue(key, out var previous))
-        {
-            if (ReferenceEquals(previous, existingFragment))
-            {
-                return;
-            }
-
-            fragments[key] = existingFragment;
-            previous.OnDestroy();
-        }
-        else
-        {
-            fragments.Add(key, existingFragment);
-        }
-
-        existingFragment.OnCreated();
+        return (T)GetOrCreate(typeof(T));
     }
 
-    public void RemoveFragment(string key)
+    public T Require<T>() where T : IFragment
     {
-        Guards.NotNull(key, nameof(key));
+        ObjectDisposedException.ThrowIf(disposed, this);
 
-        if (!fragments.TryGetValue(key, out var fragment))
+        return byType.TryGetValue(typeof(T), out var fragment)
+            ? (T)fragment
+            : throw new KeyNotFoundException($"Fragment '{typeof(T)}' has not been created yet. Use {nameof(GetOrCreate)}<T>().");
+    }
+
+    public bool TryGet<T>(out T? fragment) where T : IFragment
+    {
+        ObjectDisposedException.ThrowIf(disposed, this);
+
+        if (byType.TryGetValue(typeof(T), out var cached))
         {
-            return;
+            fragment = (T)cached;
+            return true;
         }
 
-        fragments.Remove(key);
+        fragment = default;
+        return false;
+    }
+
+    public bool Remove(Type fragmentType)
+    {
+        ArgumentNullException.ThrowIfNull(fragmentType);
+
+        ObjectDisposedException.ThrowIf(disposed, this);
+
+        if (!byType.Remove(fragmentType, out var fragment))
+        {
+            return false;
+        }
+
+        ordered.Remove(fragment);
         fragment.OnDestroy();
+        return true;
+    }
+
+    public bool Remove<T>() where T : IFragment
+    {
+        return Remove(typeof(T));
     }
 
     public void Dispose()
@@ -90,16 +111,13 @@ public class FragmentService : IFragmentService
         }
 
         disposed = true;
-        foreach (var fragment in fragments.Values.ToArray())
+
+        for (var index = ordered.Count - 1; index >= 0; index--)
         {
-            fragment.OnDestroy();
+            ordered[index].OnDestroy();
         }
 
-        fragments.Clear();
-    }
-
-    private void ThrowIfDisposed()
-    {
-        Guards.ThrowIfDisposed(disposed, this);
+        ordered.Clear();
+        byType.Clear();
     }
 }

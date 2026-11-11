@@ -2,6 +2,9 @@
 
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
+    <!-- netstandard2.0 по умолчанию даёт C# 7.3. Генератор исполняется внутри компилятора,
+         а не на платформе потребителя, поэтому язык ограничивает только наш SDK. -->
+    <LangVersion>latest</LangVersion>
     <IsRoslynComponent>true</IsRoslynComponent>
     <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
     <IsPackable>false</IsPackable>

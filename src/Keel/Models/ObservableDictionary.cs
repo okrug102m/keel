@@ -80,7 +80,7 @@ public class ObservableDictionary<TKey, TValue> :
 
     public void AddRange(IDictionary<TKey, TValue> items)
     {
-        Guards.NotNull(items, nameof(items));
+        ArgumentNullException.ThrowIfNull(items);
 
         if (items.Count == 0)
         {
@@ -112,7 +112,7 @@ public class ObservableDictionary<TKey, TValue> :
 
     public bool Remove(TKey key)
     {
-        Guards.NotNull(key, nameof(key));
+        ArgumentNullException.ThrowIfNull(key);
 
         if (!dictionary.Remove(key))
         {
@@ -176,7 +176,7 @@ public class ObservableDictionary<TKey, TValue> :
 
     private void Insert(TKey key, TValue value, bool add)
     {
-        Guards.NotNull(key, nameof(key));
+        ArgumentNullException.ThrowIfNull(key);
 
         if (dictionary.TryGetValue(key, out var current))
         {

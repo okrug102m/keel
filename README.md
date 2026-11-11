@@ -2,8 +2,9 @@
 
 **English** · [Русский](README.ru.md)
 
-A small MVVM framework for WPF and Avalonia: screen navigation with a stack, cached fragments (keyed
-view models), a publish/subscribe messenger, change notification and commands.
+A small MVVM framework for WPF and Avalonia: screen navigation with a stack, cached fragments
+(view models identified by their type), a publish/subscribe messenger, change notification and
+commands.
 
 No third-party libraries: the only package dependency is
 `Microsoft.Extensions.DependencyInjection.Abstractions`, and there is no hidden monitoring, no
@@ -11,11 +12,14 @@ background timers and no reflection over property getters. `[Observable]` and `[
 implemented by a source generator that ships inside the package and runs at compile time, so there is
 nothing to enable at startup and nothing to pay for at runtime.
 
-| Assembly | Targets | Contents |
+| Assembly | Target | Contents |
 |---|---|---|
-| `Keel` | `net462`, `net8.0`, `net10.0` | abstractions, `BindableBase`, view model bases, navigation, fragments, messenger, commands — **no WPF dependency** |
-| `Keel.Wpf` | `net462`, `net10.0-windows` | WPF `ConfigurableApplication` and `[View]` data templates |
-| `Keel.Avalonia` | `net8.0`, `net10.0` | the same for Avalonia (12.x) |
+| `Keel` | `net10.0` | abstractions, `BindableBase`, view model bases, navigation, fragments, messenger, commands, `[Observable]`/`[RelayCommand]` generator — **no WPF dependency** |
+| `Keel.Wpf` | `net10.0-windows` | WPF `ConfigurableApplication`, `[View]` data templates, `KeelContent` |
+| `Keel.Avalonia` | `net10.0` | the same for Avalonia (12.x) |
+
+.NET 10 only, C# 14: the framework uses partial properties, `TimeProvider`-free modern APIs and does
+not carry conditional compilation for older runtimes.
 
 ## Quick start
 
@@ -198,20 +202,29 @@ dependencies (`IFragmentService`, `IMessengerService`, your own) live exactly as
 
 ## Fragments
 
-Fragments are view models cached by key, for partial views that should survive navigation:
+A fragment is a view model of a reusable part of a screen. It is identified by its type — no keys, no
+registry — and cached in the scope of the screen that uses it:
 
 ```csharp
-var fragment = fragments.CreateFragment<ChartViewModel>("chart");  // stored, OnCreated() called
-fragments.SetFragment("chart", existingFragment);                  // replaces, destroys the previous one
-fragments.RemoveFragment("chart");                                 // destroys and removes the key
+var chart = fragments.GetOrCreate<ChartViewModel>();   // resolved once, OnCreated() on the first call
+fragments.Require<ChartViewModel>();                   // throws when it was never created
+fragments.TryGet<ChartViewModel>(out var existing);    // false instead of throwing
+fragments.Remove<ChartViewModel>();                    // destroys it, the next access creates a fresh one
 ```
+
+In XAML the type is enough: `KeelContent` takes the fragment from the scope it lives in and renders
+it through the `[View]` template.
 
 ```xml
-<ContentControl Content="{Binding FragmentService.Fragments[chart]}" />
+<keel:KeelContent Data="{x:Type vm:ChartViewModel}" />
 ```
 
-`Fragments` is `IReadOnlyDictionary<string, IFragment>`. The underlying collection raises
-`INotifyCollectionChanged`, so bindings work, but the cache is mutated only through the methods above.
+The control reads `IFragmentService` from the nearest view model's scope
+(`IInternalManagedObject.Services`), so a fragment belongs to the screen that shows it and dies with
+it. Two instances of the same part are two classes — `LeftChartViewModel : ChartViewModel`,
+`RightChartViewModel : ChartViewModel` — which the compiler keeps distinct, unlike string keys.
+
+`Fragments` is a read-only collection of the cached instances, in creation order.
 
 ## Messaging
 
@@ -231,10 +244,10 @@ dead entries are pruned on the next publish. Capturing lambdas are rejected with
 
 | Callback | `ViewModel` (screens) | `Fragment` (cached) |
 |---|---|---|
-| `OnCreated` | after `NavigateTo` resolved the screen | after the fragment was stored under a key |
+| `OnCreated` | after `NavigateTo` resolved the screen | on the first `GetOrCreate`/`KeelContent` for the type |
 | `OnPause` | when another screen is pushed on top | — |
 | `OnResume` | when `Back()` returns to the screen | — |
-| `OnDestroy` | after the screen left the stack | on replace, `RemoveFragment`, or service disposal |
+| `OnDestroy` | after the screen left the stack | on `Remove<T>()`, scope or service disposal |
 
 ## Threading
 
@@ -261,6 +274,23 @@ Long-running work belongs in `AsyncRelayCommand` or an `async` method with `awai
 * The provider is built with `ValidateOnBuild`, so a missing dependency fails at startup instead of
   at the first navigation.
 
+## Migrating from 4.x
+
+5.0 is the "types instead of strings" release; there is no compatibility shim.
+
+* Fragments are identified by their type: `CreateFragment<T>("key")` → `GetOrCreate<T>()`,
+  `SetFragment` is gone, `RemoveFragment("key")` → `Remove<T>()`, `Fragments["key"]` →
+  `Require<T>()` / `TryGet<T>()`. `Fragments` is now `IReadOnlyCollection<IFragment>`.
+* `<ContentControl Content="{Binding FragmentService.Fragments[chart]}" />` → 
+  `<keel:KeelContent Data="{x:Type vm:ChartViewModel}" />`. The screen view model no longer needs an
+  `IFragmentService` property, and nothing has to be created in a constructor: the fragment is created
+  on the first render and cached for the life of the screen's scope.
+* `IInternalManagedObject` exposes `Services` — the scope an object was created from. `ManagedObject`
+  (new base of `ViewModel`, `Fragment`, `WindowViewModel`) implements it; a view model constructed
+  outside the container resolves nothing and says so.
+* Targets: `net462`, `net8.0` and `net10.0` are gone — only `net10.0` (`net10.0-windows` for WPF)
+  remains, so C# 14 is always available and `Guards`/`#if` plumbing is no longer needed.
+
 ## Migrating from 3.x
 
 * The library was renamed from `FragmentManager` to `Keel`; the 3.x package stays on NuGet and is
@@ -281,13 +311,12 @@ Long-running work belongs in `AsyncRelayCommand` or an `async` method with `awai
 * The 15 ms property monitoring loop is gone as well: notifications are raised by the setters.
 * `INavigationService.OnNavigated` → `Navigated`; added `CanGoBack`.
 * `Back()` on the root screen throws `InvalidOperationException` (was `NullReferenceException`).
-* `IFragmentService.RemoveFragment` removes the key (was: kept it with a `null` value and crashed on
-  `Dispose`). `IFragmentService` calls `OnCreated()` for created and replaced fragments.
+* `IFragmentService` calls `OnCreated()` once per fragment and never leaves a `null` value behind, so
+  `Dispose` cannot crash on a removed entry.
 * `IMessengerService.Publish` is exception-isolated, thread-safe, and subscriptions are weak.
-* `IFragmentService.Fragments` is `IReadOnlyDictionary<string, IFragment>`.
 * `BindableBase.SetProperty(Action<T>, …)` overloads removed; `OnPropertyChanged` is protected.
 * `ConfigurableApplication` builds the provider in `OnStartup`, `AppContainer` is nullable.
-* Targets: `net462` and `net10.0` / `net10.0-windows`.
+* Targets of 4.x were `net462`, `net8.0` and `net10.0`; 5.0 requires `net10.0`.
 
 ## Building and testing
 

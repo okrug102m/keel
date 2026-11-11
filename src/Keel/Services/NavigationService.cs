@@ -95,9 +95,14 @@ public class NavigationService : INavigationService, IDisposable
         {
             try
             {
-                return new NavigationElement(
-                  scope,
-                  (IViewModel)scope.ServiceProvider.GetRequiredService(typeof(T)));
+                var viewModel = (IViewModel)scope.ServiceProvider.GetRequiredService(typeof(T));
+
+                if (viewModel is IServiceProviderHost host)
+                {
+                    host.AttachServices(scope.ServiceProvider);
+                }
+
+                return new NavigationElement(scope, viewModel);
             }
             catch
             {

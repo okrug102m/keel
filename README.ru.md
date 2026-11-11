@@ -10,11 +10,14 @@
 `[RelayCommand]` — это генератор исходников, который едет внутри пакета и работает на компиляции:
 включать при старте нечего, в рантайме платить не за что.
 
-| Сборка | Целевые платформы | Что внутри |
+| Сборка | Целевая платформа | Что внутри |
 |---|---|---|
-| `Keel` | `net462`, `net8.0`, `net10.0` | абстракции, `BindableBase`, базовые классы моделей, навигация, фрагменты, мессенджер, команды — **без зависимости от WPF** |
-| `Keel.Wpf` | `net462`, `net10.0-windows` | WPF-приложение `ConfigurableApplication` и шаблоны по `[View]` |
-| `Keel.Avalonia` | `net8.0`, `net10.0` | то же самое для Avalonia (12.x) |
+| `Keel` | `net10.0` | абстракции, `BindableBase`, базовые классы моделей, навигация, фрагменты, мессенджер, команды, генератор `[Observable]`/`[RelayCommand]` — **без зависимости от WPF** |
+| `Keel.Wpf` | `net10.0-windows` | WPF-приложение `ConfigurableApplication`, шаблоны по `[View]`, `KeelContent` |
+| `Keel.Avalonia` | `net10.0` | то же самое для Avalonia (12.x) |
+
+Только .NET 10 и C# 14: каркас использует partial-свойства и современные API, а условной компиляции
+под старые рантаймы в нём больше нет.
 
 ## Быстрый старт (WPF)
 
@@ -193,20 +196,28 @@ navigation.Back();                                           // уничтожа
 
 ## Фрагменты
 
-Фрагменты — это модели с ключом, живущие в кэше: для частичных представлений, которые должны переживать навигацию.
+Фрагмент — это модель переиспользуемой части экрана. Она определяется своим типом (никаких ключей и
+реестров) и живёт в scope того экрана, который её показывает:
 
 ```csharp
-var fragment = fragments.CreateFragment<ChartViewModel>("chart");  // сохраняет, вызывает OnCreated()
-fragments.SetFragment("chart", existingFragment);                  // заменяет, уничтожая предыдущий
-fragments.RemoveFragment("chart");                                 // уничтожает и убирает ключ
+var chart = fragments.GetOrCreate<ChartViewModel>();   // создаёт один раз, OnCreated() на первом вызове
+fragments.Require<ChartViewModel>();                   // бросает, если фрагмента ещё нет
+fragments.TryGet<ChartViewModel>(out var existing);    // false вместо исключения
+fragments.Remove<ChartViewModel>();                    // уничтожает; следующее обращение создаст новый
 ```
+
+В XAML достаточно типа: `KeelContent` берёт фрагмент из своего scope и рисует его через шаблон `[View]`.
 
 ```xml
-<ContentControl Content="{Binding FragmentService.Fragments[chart]}" />
+<keel:KeelContent Data="{x:Type vm:ChartViewModel}" />
 ```
 
-`Fragments` — это `IReadOnlyDictionary<string, IFragment>`. Внутренняя коллекция поднимает
-`INotifyCollectionChanged`, поэтому привязки работают, но менять кэш можно только методами выше.
+Контрол достаёт `IFragmentService` из scope ближайшей модели (`IInternalManagedObject.Services`), поэтому
+фрагмент принадлежит экрану, который его показывает, и умирает вместе с ним. Два экземпляра одной части —
+это два класса (`LeftChartViewModel : ChartViewModel`, `RightChartViewModel : ChartViewModel`); компилятор
+держит их разными, в отличие от строковых ключей.
+
+`Fragments` — только для чтения, экземпляры в порядке создания.
 
 ## Мессенджер
 
@@ -226,10 +237,10 @@ messenger.Unsubscribe<OrderUpdated>(OnOrderUpdated);
 
 | Колбэк | `ViewModel` (экраны) | `Fragment` (кэш) |
 |---|---|---|
-| `OnCreated` | после того как `NavigateTo` создал экран | после того как фрагмент положен под ключ |
+| `OnCreated` | после того как `NavigateTo` создал экран | на первом `GetOrCreate`/`KeelContent` для типа |
 | `OnPause` | когда сверху положили другой экран | — |
 | `OnResume` | когда `Back()` вернулся на экран | — |
-| `OnDestroy` | после ухода экрана из стека | при замене, `RemoveFragment` или диспоузе сервиса |
+| `OnDestroy` | после ухода экрана из стека | по `Remove<T>()`, при диспоузе scope или сервиса |
 
 ## Потоки
 
@@ -255,6 +266,23 @@ Avalonia сами маршалят обновления скалярных пр�
   специфичного API контейнера учить не нужно.
 * Провайдер собирается с `ValidateOnBuild`: отсутствующая зависимость падает при старте, а не при первой навигации.
 
+## Переход с 4.x
+
+5.0 — релиз «типы вместо строк», слоя совместимости нет.
+
+* Фрагменты определяются типом: `CreateFragment<T>("key")` → `GetOrCreate<T>()`, `SetFragment` удалён,
+  `RemoveFragment("key")` → `Remove<T>()`, `Fragments["key"]` → `Require<T>()` / `TryGet<T>()`.
+  `Fragments` теперь `IReadOnlyCollection<IFragment>`.
+* `<ContentControl Content="{Binding FragmentService.Fragments[chart]}" />` →
+  `<keel:KeelContent Data="{x:Type vm:ChartViewModel}" />`. Свойство `IFragmentService` в модели экрана
+  больше не нужно, и создавать ничего в конструкторе не надо: фрагмент появляется на первом рендере и
+  живёт столько же, сколько scope экрана.
+* `IInternalManagedObject` отдаёт `Services` — scope, из которого создан объект. `ManagedObject` (новый
+  базовый класс `ViewModel`, `Fragment`, `WindowViewModel`) его реализует; модель, созданная вручную вне
+  контейнера, ничего не резолвит и говорит об этом явно.
+* Целевые платформы: `net462`, `net8.0` и `net10.0` убраны, остался только `net10.0` (`net10.0-windows`
+  для WPF) — C# 14 доступен всегда, а `Guards` и `#if`-обвязка больше не нужны.
+
 ## Переход с 3.x
 
 * Библиотека переименована из `FragmentManager` в `Keel`; пакет 3.x остаётся в NuGet и заморожен.
@@ -273,13 +301,12 @@ Avalonia сами маршалят обновления скалярных пр�
 * Цикл мониторинга свойств раз в 15 мс тоже убран: уведомления поднимают сеттеры.
 * `INavigationService.OnNavigated` → `Navigated`; добавлен `CanGoBack`.
 * `Back()` на корневом экране бросает `InvalidOperationException` (раньше был `NullReferenceException`).
-* `IFragmentService.RemoveFragment` убирает ключ (раньше оставлял его со значением `null` и падал в `Dispose`).
-  `IFragmentService` вызывает `OnCreated()` для созданных и заменённых фрагментов.
+* `IFragmentService` вызывает `OnCreated()` ровно один раз и не оставляет `null` в кэше, поэтому `Dispose`
+  не может упасть на удалённой записи.
 * `IMessengerService.Publish` изолирует исключения, потокобезопасен, подписки слабые.
-* `IFragmentService.Fragments` — `IReadOnlyDictionary<string, IFragment>`.
 * Перегрузки `BindableBase.SetProperty(Action<T>, …)` удалены; `OnPropertyChanged` — protected.
 * `ConfigurableApplication` строит провайдер в `OnStartup`, `AppContainer` допускает `null`.
-* Целевые платформы: `net462` и `net10.0` / `net10.0-windows`, у Avalonia-слоя — `net8.0` / `net10.0`.
+* У 4.x целевые платформы были `net462`, `net8.0` и `net10.0`; 5.0 требует `net10.0`.
 
 ## Сборка и тесты
 

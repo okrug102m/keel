@@ -12,17 +12,11 @@ public class TitleViewModel : ViewModel
 {
     private readonly IMessengerService messenger;
 
-    public TitleViewModel(IFragmentService fragmentService, IMessengerService messenger)
+    public TitleViewModel(IMessengerService messenger)
     {
         this.messenger = messenger;
-
-        FragmentService = fragmentService;
-        FragmentService.CreateFragment<TestViewModel>("First");
-
         messenger.Subscribe<TestData>(Update);
     }
-
-    public IFragmentService FragmentService { get; }
 
     public override void OnDestroy()
     {

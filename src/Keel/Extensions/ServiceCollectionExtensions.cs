@@ -17,7 +17,7 @@ public static class ServiceCollectionExtensions
       this IServiceCollection services,
       params Assembly[] assemblies)
     {
-        Guards.NotNull(services, nameof(services));
+        ArgumentNullException.ThrowIfNull(services);
 
         services.TryAddSingleton<INavigationService, NavigationService>();
         services.TryAddScoped<IFragmentService, FragmentService>();
@@ -52,6 +52,12 @@ public static class ServiceCollectionExtensions
     private static object CreateWindowViewModel(IServiceProvider provider, Type type)
     {
         var viewModel = (IWindowViewModel)ActivatorUtilities.CreateInstance(provider, type);
+
+        if (viewModel is IServiceProviderHost host)
+        {
+            host.AttachServices(provider);
+        }
+
         provider.GetRequiredService<WindowViewModelLifetime>().Track(viewModel);
         viewModel.OnCreated();
         return viewModel;

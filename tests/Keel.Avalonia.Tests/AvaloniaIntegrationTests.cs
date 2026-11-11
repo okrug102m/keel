@@ -102,7 +102,7 @@ public class AvaloniaIntegrationTests
     }
 
     [Fact]
-    public void Fragments_AreCachedPerScope()
+    public void Fragments_AreCachedPerScope_ByType()
     {
         Run(() =>
         {
@@ -110,17 +110,47 @@ public class AvaloniaIntegrationTests
             using var scope = app.AppContainer!.CreateScope();
             var fragments = scope.ServiceProvider.GetRequiredService<IFragmentService>();
 
-            var first = fragments.CreateFragment<SampleFragment>("first");
-            var second = fragments.CreateFragment<SampleFragment>("first");
+            var first = fragments.GetOrCreate<SampleFragment>();
+            var second = fragments.GetOrCreate<SampleFragment>();
 
-            Assert.NotSame(first, second);
+            Assert.Same(first, second);
+            Assert.Equal(1, first.Created);
+            Assert.Same(first, fragments.Require<SampleFragment>());
+            Assert.Single(fragments.Fragments);
+
+            Assert.True(fragments.Remove<SampleFragment>());
             Assert.Equal(1, first.Destroyed);
-            Assert.Same(second, fragments.Fragments["first"]);
-            Assert.Equal(1, second.Created);
-
-            fragments.RemoveFragment("first");
-            Assert.Equal(1, second.Destroyed);
             Assert.Empty(fragments.Fragments);
+        });
+    }
+
+    [Fact]
+    public void KeelContent_RendersTheFragmentFoundByType()
+    {
+        Run(() =>
+        {
+            var app = (TestApp)Application.Current!;
+            var navigation = app.AppContainer!.GetRequiredService<INavigationService>();
+            _ = app.AppContainer!.GetRequiredService<ShellViewModel>();
+
+            navigation.NavigateTo<HomeViewModel>();
+
+            var content = new KeelContent { Data = typeof(SampleFragment) };
+            var window = new Window
+            {
+                Content = content,
+                DataContext = GetCurrent(),
+                Width = 400,
+                Height = 300,
+            };
+
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            var fragment = Assert.IsType<SampleFragment>(content.Content);
+            Assert.Single(window.GetVisualDescendants().OfType<SampleFragmentView>());
+            Assert.Same(fragment, GetCurrent()!.Services.GetRequiredService<IFragmentService>().Require<SampleFragment>());
         });
     }
 

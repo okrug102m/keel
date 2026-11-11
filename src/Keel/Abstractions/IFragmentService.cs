@@ -1,24 +1,29 @@
 namespace Keel.Abstractions;
 
-/// <summary>Creates and caches fragments (view models bound to a key).</summary>
+/// <summary>
+/// Caches fragments — view models of reusable parts — by their type. A fragment is identified by its
+/// type, so there are no string keys: two instances of the same part means two classes.
+/// </summary>
 public interface IFragmentService : IDisposable
 {
-    /// <summary>
-    /// Read-only view of the fragment cache. The returned instance raises
-    /// <see cref="System.Collections.Specialized.INotifyCollectionChanged"/>, so it can be bound in XAML.
-    /// Mutate the cache only through the methods below.
-    /// </summary>
-    IReadOnlyDictionary<string, IFragment> Fragments { get; }
+    /// <summary>Cached fragments in creation order.</summary>
+    IReadOnlyCollection<IFragment> Fragments { get; }
 
-    /// <summary>Resolves a new <typeparamref name="T"/> and stores it under <paramref name="key"/>.</summary>
-    T CreateFragment<T>(string key) where T : IFragment;
+    /// <summary>Returns the cached fragment, resolving and caching it on first access.</summary>
+    IFragment GetOrCreate(Type fragmentType);
 
-    /// <summary>Resolves a new instance of <paramref name="type"/> and stores it under <paramref name="key"/>.</summary>
-    object CreateFragment(string key, Type type);
+    /// <summary>Returns the cached fragment, resolving and caching it on first access.</summary>
+    T GetOrCreate<T>() where T : IFragment;
 
-    /// <summary>Stores an existing fragment under <paramref name="key"/>, destroying the previous one.</summary>
-    void SetFragment<T>(string key, T existingFragment) where T : IFragment;
+    /// <summary>Returns the cached fragment and throws when it has not been created yet.</summary>
+    T Require<T>() where T : IFragment;
 
-    /// <summary>Destroys the fragment stored under <paramref name="key"/> and removes it from the cache.</summary>
-    void RemoveFragment(string key);
+    /// <summary>Returns <c>false</c> when the fragment has not been created yet.</summary>
+    bool TryGet<T>(out T? fragment) where T : IFragment;
+
+    /// <summary>Destroys the fragment and forgets it, so the next access creates a fresh one.</summary>
+    bool Remove(Type fragmentType);
+
+    /// <summary>Destroys the fragment and forgets it, so the next access creates a fresh one.</summary>
+    bool Remove<T>() where T : IFragment;
 }

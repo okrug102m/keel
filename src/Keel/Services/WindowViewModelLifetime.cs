@@ -14,7 +14,7 @@ public sealed class WindowViewModelLifetime : IDisposable
 
     internal void Track(IWindowViewModel viewModel)
     {
-        Guards.ThrowIfDisposed(disposed, this);
+        ObjectDisposedException.ThrowIf(disposed, this);
 
         viewModels.Add(viewModel);
     }
