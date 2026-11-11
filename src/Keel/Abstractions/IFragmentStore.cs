@@ -10,5 +10,5 @@ public interface IFragmentStore : IDisposable
     /// <summary>
     /// Live fragments of both stores, in creation order.
     /// </summary>
-    IReadOnlyCollection<IFragment> Fragments { get; }
+    IReadOnlyCollection<IFragment> Instances { get; }
 }

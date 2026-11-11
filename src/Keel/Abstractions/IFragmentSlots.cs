@@ -7,14 +7,12 @@ namespace Keel.Abstractions;
 public interface IFragmentSlots
 {
     /// <summary>
-    /// Keys that currently hold a fragment, in creation order.
+    /// Fragments stored under keys, in insertion order. The returned instance raises
+    /// <see cref="System.Collections.Specialized.INotifyCollectionChanged"/>, so XAML binds it as
+    /// <c>Content="{Binding Slots.Fragments[Left]}"</c>; a replaced or removed slot updates the bound
+    /// control without extra code. Mutate the store only through the methods below.
     /// </summary>
-    IReadOnlyCollection<string> Keys { get; }
-
-    /// <summary>
-    /// Raised when a key gets new content or is emptied.
-    /// </summary>
-    event EventHandler<FragmentKeyChangedEventArgs>? KeyChanged;
+    IReadOnlyDictionary<string, IFragment> Fragments { get; }
 
     /// <summary>
     /// Returns the fragment stored under <paramref name="key"/>, or <c>null</c>.

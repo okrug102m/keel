@@ -237,8 +237,11 @@ fragments.RemoveFragment("Right");
 
 ```xml
 <keel:KeyContent Key="Left" />
-<keel:KeyContent Key="Right" />
+<ContentControl Content="{Binding Slots.Fragments[Right]}" />
 ```
+
+Both lines do the same thing: `Fragments` is an observable dictionary, so a slot can be rendered by the
+control, which keeps the key in the view, or by a plain binding, which needs the store on the view model.
 
 | Need | Use |
 |---|---|
@@ -256,15 +259,17 @@ served by one scoped object, `FragmentService`, which also owns the instances (`
 only interface with `Dispose`, and only the container holds it). Inject the one you need; a screen that
 fills slots never sees `GetOrCreate<T>()`.
 
-Both controls take their interface from the scope of the nearest view model, so a fragment belongs to
-the screen that shows it and dies with it. `KeyContent` subscribes to `IFragmentSlots.KeyChanged`, so
-replacing or emptying a slot re-renders the control immediately.
+The controls take the service from their own data context, which is inherited from the screen, so a
+fragment belongs to the screen that shows it and dies with it. Replacing or emptying a slot raises
+`INotifyCollectionChanged` (and `PropertyChanged` for `Item[]`), so both the control and the binding
+above update immediately.
 
 One instance lives in one place: putting the same object into the type cache and into a slot, or into
 two slots, throws `InvalidOperationException` — otherwise `Dispose` would destroy it twice.
 
-`IFragmentStore.Fragments` is a read-only collection of live instances of both stores, in creation
-order, and `IFragmentSlots.Keys` lists the filled slots.
+`IFragmentSlots.Fragments` is the keyed store — a read-only view of the same instance the methods
+mutate; `IFragmentStore.Instances` is a flat collection of live fragments of both stores, in creation
+order.
 
 ## Messaging
 

@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using System.Windows;
 using Keel.Abstractions;
 
@@ -6,7 +7,8 @@ namespace Keel;
 /// <summary>
 /// Renders whatever sits under a key: <c>&lt;keel:KeyContent Key="Left" /&gt;</c>. The key is filled and
 /// replaced from code (<c>CreateFragment</c>, <c>SetFragment</c>), so two slots can show two instances
-/// of the same view model type with different data.
+/// of the same view model type with different data. Same as binding <c>Content</c> to
+/// <c>Fragments[key]</c>, but the key lives in the view instead of the view model.
 /// </summary>
 public class KeyContent : FragmentContent
 {
@@ -29,15 +31,16 @@ public class KeyContent : FragmentContent
 
     protected override void Update()
     {
-        if (Key is not { } key)
+        if (Key is null)
         {
             Detach();
+            Content = null;
             return;
         }
 
-        var service = FindService<IFragmentSlots>();
-        Subscribe(service);
-        Content = service?.Find(key);
+        var slots = FindService<IFragmentSlots>();
+        Subscribe(slots);
+        Content = Read(slots);
     }
 
     protected override void Detach()
@@ -50,31 +53,35 @@ public class KeyContent : FragmentContent
         ((KeyContent)obj).Update();
     }
 
-    private void Subscribe(IFragmentSlots? service)
+    private IFragment? Read(IFragmentSlots? slots)
     {
-        if (ReferenceEquals(service, _subscribed))
+        return slots != null && Key is { } key && slots.Fragments.TryGetValue(key, out var fragment)
+          ? fragment
+          : null;
+    }
+
+    private void Subscribe(IFragmentSlots? slots)
+    {
+        if (ReferenceEquals(slots, _subscribed))
         {
             return;
         }
 
-        if (_subscribed != null)
+        if (_subscribed?.Fragments is INotifyCollectionChanged previous)
         {
-            _subscribed.KeyChanged -= OnSlotChanged;
+            previous.CollectionChanged -= OnSlotChanged;
         }
 
-        _subscribed = service;
+        _subscribed = slots;
 
-        if (_subscribed != null)
+        if (_subscribed?.Fragments is INotifyCollectionChanged current)
         {
-            _subscribed.KeyChanged += OnSlotChanged;
+            current.CollectionChanged += OnSlotChanged;
         }
     }
 
-    private void OnSlotChanged(object? sender, FragmentKeyChangedEventArgs args)
+    private void OnSlotChanged(object? sender, NotifyCollectionChangedEventArgs args)
     {
-        if (string.Equals(args.Key, Key, StringComparison.Ordinal))
-        {
-            Content = args.Fragment;
-        }
+        Content = Read(_subscribed);
     }
 }

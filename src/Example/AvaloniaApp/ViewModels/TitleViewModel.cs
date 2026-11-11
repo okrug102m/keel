@@ -10,21 +10,25 @@ namespace AvaloniaApp.ViewModels;
 [View(typeof(TitleView))]
 public class TitleViewModel : ViewModel
 {
-    private readonly IFragmentSlots _fragments;
     private readonly IMessengerService _messenger;
 
-    public TitleViewModel(IFragmentSlots fragments, IMessengerService messenger)
+    public TitleViewModel(IFragmentSlots slots, IMessengerService messenger)
     {
-        _fragments = fragments;
+        Slots = slots;
         _messenger = messenger;
         _messenger.Subscribe<TestData>(Update);
     }
 
+    /// <summary>
+    /// Slot store of this screen. Exposed so the view can bind <c>Fragments[key]</c> directly.
+    /// </summary>
+    public IFragmentSlots Slots { get; }
+
     public override void OnCreated()
     {
         // Slots are filled explicitly: one type, two instances, different data.
-        _fragments.CreateFragment<BadgeViewModel>("Left", "left");
-        _fragments.CreateFragment<BadgeViewModel>("Right", "right");
+        Slots.CreateFragment<BadgeViewModel>("Left", "left");
+        Slots.CreateFragment<BadgeViewModel>("Right", "right");
 
         base.OnCreated();
     }

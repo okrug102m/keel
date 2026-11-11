@@ -1,15 +1,12 @@
-using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Media.Media3D;
 using Keel.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Keel;
 
 /// <summary>
-/// Base for controls that render a fragment. The fragment comes from the scope that owns the nearest
-/// view model, so a fragment lives exactly as long as its screen.
+/// Base for controls that render a fragment. The service comes from the data context of the control,
+/// which is inherited from the screen, so a fragment lives exactly as long as its screen.
 /// </summary>
 public abstract class FragmentContent : ContentControl
 {
@@ -37,24 +34,11 @@ public abstract class FragmentContent : ContentControl
     }
 
     /// <summary>
-    /// Service <typeparamref name="T"/> of the nearest managed view model up the tree, or <c>null</c>.
+    /// Service <typeparamref name="T"/> of the managed view model in the data context, or <c>null</c>
+    /// when the data context is not a framework object.
     /// </summary>
     protected T? FindService<T>() where T : class
     {
-        for (DependencyObject? current = this; current != null; current = ParentOf(current))
-        {
-            if (current is FrameworkElement { DataContext: IInternalManagedObject managed })
-            {
-                return managed.Services.GetService<T>();
-            }
-        }
-
-        return null;
-    }
-
-    private static DependencyObject? ParentOf(DependencyObject element)
-    {
-        return LogicalTreeHelper.GetParent(element)
-          ?? (element is Visual or Visual3D ? VisualTreeHelper.GetParent(element) : null);
+        return DataContext is IInternalManagedObject managed ? managed.Services.GetService<T>() : null;
     }
 }

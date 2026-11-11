@@ -1,4 +1,5 @@
-using Keel.Abstractions;
+using System.Collections.Specialized;
+using System.ComponentModel;
 using Keel.Models;
 using Keel.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -28,7 +29,7 @@ public class FragmentKeyTests
         Assert.Same(fragment, service.Find("main"));
         Assert.Same(fragment, service.Require<TestFragment>("main"));
         Assert.Equal(1, fragment.Created);
-        Assert.Equal(["main"], service.Keys);
+        Assert.Equal(["main"], service.Fragments.Keys);
     }
 
     [Fact]
@@ -44,7 +45,7 @@ public class FragmentKeyTests
         Assert.Equal(1, first.Destroyed);
         Assert.Equal(1, second.Created);
         Assert.Same(second, service.Find("main"));
-        Assert.Equal(["main"], service.Keys);
+        Assert.Equal(["main"], service.Fragments.Keys);
     }
 
     [Fact]
@@ -60,8 +61,8 @@ public class FragmentKeyTests
         Assert.NotSame(left, right);
         Assert.Same(left, service.Find("Left"));
         Assert.Same(right, service.Find("Right"));
-        Assert.Equal(["Left", "Right"], service.Keys);
-        Assert.Equal(2, service.Fragments.Count);
+        Assert.Equal(["Left", "Right"], service.Fragments.Keys);
+        Assert.Equal(2, service.Instances.Count);
     }
 
     [Fact]
@@ -114,7 +115,7 @@ public class FragmentKeyTests
 
         Assert.Null(service.Find("main"));
         Assert.Equal(1, fragment.Destroyed);
-        Assert.Empty(service.Keys);
+        Assert.Empty(service.Fragments.Keys);
     }
 
     [Fact]
@@ -150,36 +151,47 @@ public class FragmentKeyTests
     }
 
     [Fact]
-    public void KeyChanged_IsRaisedOnCreateReplaceAndRemove()
+    public void Fragments_NotifyTheBoundView_OnCreateReplaceAndRemove()
     {
         using var container = BuildContainer();
         using var scope = container.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<FragmentService>();
-        var changes = new List<(string Key, IFragment? Fragment)>();
-        service.KeyChanged += (_, args) => changes.Add((args.Key, args.Fragment));
+        var actions = new List<NotifyCollectionChangedAction?>();
+        var indexerChanges = 0;
+        var fragments = (INotifyCollectionChanged)service.Fragments;
+        ((INotifyPropertyChanged)service.Fragments).PropertyChanged += (_, args) =>
+        {
+            indexerChanges += args.PropertyName == "Item[]" ? 1 : 0;
+        };
+        fragments.CollectionChanged += (_, args) => actions.Add(args.Action);
 
-        var first = service.CreateFragment<TestFragment>("main");
-        var second = service.CreateFragment<TestFragment>("main");
+        service.CreateFragment<TestFragment>("main");
+        service.CreateFragment<TestFragment>("main");
         service.RemoveFragment("main");
 
-        Assert.Equal(3, changes.Count);
-        Assert.Equal(("main", (IFragment?)first), changes[0]);
-        Assert.Equal(("main", (IFragment?)second), changes[1]);
-        Assert.Equal(("main", (IFragment?)null), changes[2]);
+        Assert.Equal(
+          [NotifyCollectionChangedAction.Add, NotifyCollectionChangedAction.Replace, NotifyCollectionChangedAction.Reset],
+          actions);
+        // "Item[]" is what an indexer binding listens to; it must fire for every change.
+        Assert.Equal(3, indexerChanges);
     }
 
     [Fact]
-    public void KeyChanged_ForAnotherKey_IsIgnoredByTheSlot()
+    public void Fragments_IsALiveView_ThatXamlCanBind()
     {
         using var container = BuildContainer();
         using var scope = container.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<FragmentService>();
-        var raised = 0;
-        service.KeyChanged += (_, _) => raised++;
+        var fragments = service.Fragments;
 
-        service.CreateFragment<TestFragment>("main");
+        var fragment = service.CreateFragment<TestFragment>("main");
 
-        Assert.Equal(1, raised);
+        Assert.Same(fragment, fragments["main"]);
+
+        service.SetFragment("main", null);
+
+        Assert.False(fragments.ContainsKey("main"));
+        Assert.Empty(fragments);
     }
 
     [Fact]
@@ -195,8 +207,8 @@ public class FragmentKeyTests
 
         Assert.Equal(1, typed.Destroyed);
         Assert.Equal(1, keyed.Destroyed);
-        Assert.Empty(service.Fragments);
-        Assert.Empty(service.Keys);
+        Assert.Empty(service.Instances);
+        Assert.Empty(service.Fragments.Keys);
         scope.Dispose();
     }
 

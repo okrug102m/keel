@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using Keel.Abstractions;
+using Keel.Models;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Keel.Services;
@@ -12,8 +13,7 @@ public sealed class FragmentService : ITypedFragments, IFragmentSlots, IFragment
 {
     private readonly IServiceProvider _provider;
     private readonly Dictionary<Type, IFragment> _byType = new();
-    private readonly Dictionary<string, IFragment> _byKey = new(StringComparer.Ordinal);
-    private readonly List<string> _keyOrder = new();
+    private readonly ObservableDictionary<string, IFragment> _byKey = new(StringComparer.Ordinal);
     private readonly List<IFragment> _ordered = new();
     private readonly Dictionary<IFragment, object> _owners = new(ReferenceComparer.Instance);
     private bool _disposed;
@@ -24,11 +24,9 @@ public sealed class FragmentService : ITypedFragments, IFragmentSlots, IFragment
         _provider = provider;
     }
 
-    public event EventHandler<FragmentKeyChangedEventArgs>? KeyChanged;
+    public IReadOnlyDictionary<string, IFragment> Fragments => _byKey;
 
-    public IReadOnlyCollection<IFragment> Fragments => _ordered;
-
-    public IReadOnlyCollection<string> Keys => _keyOrder;
+    public IReadOnlyCollection<IFragment> Instances => _ordered;
 
     public IFragment GetOrCreate(Type fragmentType)
     {
@@ -154,14 +152,13 @@ public sealed class FragmentService : ITypedFragments, IFragmentSlots, IFragment
         var slot = EnsureKey(key);
         ThrowIfDisposed();
 
-        if (!_byKey.Remove(slot, out var fragment))
+        if (!_byKey.TryGetValue(slot, out var fragment))
         {
             return false;
         }
 
-        _keyOrder.Remove(slot);
         Release(fragment);
-        KeyChanged?.Invoke(this, new FragmentKeyChangedEventArgs(slot, null));
+        _byKey.Remove(slot);
 
         return true;
     }
@@ -186,7 +183,6 @@ public sealed class FragmentService : ITypedFragments, IFragmentSlots, IFragment
         _owners.Clear();
         _byType.Clear();
         _byKey.Clear();
-        _keyOrder.Clear();
     }
 
     private void SetSlot(string key, IFragment fragment)
@@ -203,14 +199,9 @@ public sealed class FragmentService : ITypedFragments, IFragmentSlots, IFragment
         {
             Release(previous);
         }
-        else
-        {
-            _keyOrder.Add(key);
-        }
 
         _byKey[key] = fragment;
         Adopt(fragment, key);
-        KeyChanged?.Invoke(this, new FragmentKeyChangedEventArgs(key, fragment));
     }
 
     private void EnsureNotOwned(IFragment fragment)

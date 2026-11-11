@@ -117,11 +117,11 @@ public class AvaloniaIntegrationTests
             Assert.Same(first, second);
             Assert.Equal(1, first.Created);
             Assert.Same(first, fragments.Require<SampleFragment>());
-            Assert.Single(store.Fragments);
+            Assert.Single(store.Instances);
 
             Assert.True(fragments.Remove<SampleFragment>());
             Assert.Equal(1, first.Destroyed);
-            Assert.Empty(store.Fragments);
+            Assert.Empty(store.Instances);
         });
     }
 
@@ -234,6 +234,29 @@ public class AvaloniaIntegrationTests
 
             fragments.RemoveFragment("Late");
             Dispatcher.UIThread.RunJobs();
+            Assert.Null(content.Content);
+        });
+    }
+
+    [Fact]
+    public void KeyContent_RendersNothing_WhenTheDataContextIsNotAFrameworkObject()
+    {
+        Run(() =>
+        {
+            // The control takes the store from its own data context and does not look at its ancestors,
+            // so a slot inside a template with another data context needs the binding form instead.
+            var content = new KeyContent { Key = "Late" };
+            var window = new Window
+            {
+                Content = content,
+                DataContext = new object(),
+                Width = 400,
+                Height = 300,
+            };
+
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+
             Assert.Null(content.Content);
         });
     }

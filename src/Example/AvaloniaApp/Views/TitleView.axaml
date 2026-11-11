@@ -5,10 +5,11 @@
              x:Class="AvaloniaApp.Views.TitleView"
              Background="IndianRed">
     <Grid ColumnDefinitions="*,*">
-        <!-- Two slots: one BadgeViewModel per key, different data. -->
+        <!-- Two slots: one BadgeViewModel per key, different data. The control takes the key,
+             the binding takes the dictionary; both stay in sync when the slot is replaced. -->
         <StackPanel Grid.Column="0">
             <keel:KeyContent Key="Left" />
-            <keel:KeyContent Key="Right" />
+            <ContentControl Content="{Binding Slots.Fragments[Right]}" />
         </StackPanel>
         <!-- One TestViewModel for the whole screen. -->
         <keel:TypeContent Grid.Column="1"

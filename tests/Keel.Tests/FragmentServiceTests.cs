@@ -27,7 +27,7 @@ public class FragmentServiceTests
         Assert.Same(fragment, service.GetOrCreate<TestFragment>());
         Assert.Same(fragment, service.Require<TestFragment>());
         Assert.Equal(1, fragment.Created);
-        Assert.Single(service.Fragments);
+        Assert.Single(service.Instances);
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public class FragmentServiceTests
         var second = service.GetOrCreate<OtherTestFragment>();
 
         Assert.NotSame(first, second);
-        Assert.Equal(2, service.Fragments.Count);
+        Assert.Equal(2, service.Instances.Count);
     }
 
     [Fact]
@@ -123,7 +123,7 @@ public class FragmentServiceTests
 
         Assert.True(service.Remove<TestFragment>());
 
-        Assert.Empty(service.Fragments);
+        Assert.Empty(service.Instances);
         Assert.Equal(1, fragment.Destroyed);
 
         var restored = service.GetOrCreate<TestFragment>();
@@ -155,7 +155,7 @@ public class FragmentServiceTests
 
         Assert.Equal(1, first.Destroyed);
         Assert.Equal(1, second.Destroyed);
-        Assert.Empty(service.Fragments);
+        Assert.Empty(service.Instances);
         scope.Dispose();
     }
 
