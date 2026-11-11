@@ -8,16 +8,32 @@ using WpfApp.Views;
 namespace WpfApp.ViewModels;
 
 [View(typeof(TitleView))]
-public class TitleViewModel : ViewModel
+public partial class TitleViewModel : ViewModel
 {
     private readonly IFragmentService _fragments;
     private readonly IMessengerService _messenger;
+    private readonly IDialogService _dialogs;
 
-    public TitleViewModel(IFragmentService fragments, IMessengerService messenger)
+    public TitleViewModel(IFragmentService fragments, IMessengerService messenger, IDialogService dialogs)
     {
         _fragments = fragments;
         _messenger = messenger;
+        _dialogs = dialogs;
         _messenger.Subscribe<TestData>(Update);
+    }
+
+    [Observable]
+    public partial string? Greeting { get; set; }
+
+    [RelayCommand]
+    private async Task RenameAsync()
+    {
+        var name = await _dialogs.ShowAsync<GreetingDialogViewModel, string>();
+
+        if (!string.IsNullOrWhiteSpace(name))
+        {
+            Greeting = $"Привет, {name}!";
+        }
     }
 
     public override void OnCreated()

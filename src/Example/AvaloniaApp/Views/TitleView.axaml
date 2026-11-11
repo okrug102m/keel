@@ -4,7 +4,13 @@
              xmlns:vm="clr-namespace:AvaloniaApp.ViewModels"
              x:Class="AvaloniaApp.Views.TitleView"
              Background="IndianRed">
-    <Grid ColumnDefinitions="*,*">
+    <DockPanel>
+        <!-- P1: a dialog returns a typed result that the screen binds to. -->
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="8">
+            <Button Content="Представиться" Command="{Binding RenameCommand}" />
+            <TextBlock Text="{Binding Greeting}" VerticalAlignment="Center" />
+        </StackPanel>
+        <Grid ColumnDefinitions="*,*">
         <!-- Two slots: one BadgeViewModel per key, different data. -->
         <StackPanel Grid.Column="0">
             <keel:KeyContent Key="Left" />
@@ -13,5 +19,6 @@
         <!-- One TestViewModel for the whole screen. -->
         <keel:TypeContent Grid.Column="1"
                           Data="{x:Type vm:TestViewModel}" />
-    </Grid>
+        </Grid>
+    </DockPanel>
 </UserControl>

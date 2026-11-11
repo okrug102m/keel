@@ -557,7 +557,7 @@ WPF и Avalonia сами маршалят обновления скалярны�
 | `Throttler` | кнопка обновления: не больше одного запуска за интервал |
 | `IUiDispatcher` | единственный шов для UI-потока; WPF и Avalonia регистрируют свою реализацию, тесты получают `ImmediateUiDispatcher` |
 | `BusyState` | `IsBusy`, `Error`, `Exception` и `RunAsync` — вью привязывается к состоянию операции |
-| `IDialogService` + `DialogViewModel<TResult>` | диалог возвращает типизированный результат задачей, вызывающий его ждёт |
+| `IDialogService` + `DialogViewModel<TResult>` | диалог возвращает типизированный результат задачей, вызывающий его ждёт; в `Keel.Wpf`/`Keel.Avalonia` есть `IDialogHost`, который показывает view model в окне и закрывает его по установке результата |
 | `DisposableBag` | одно место, где освобождаются все подписки экрана |
 | `IMessengerService` | подписки-`IDisposable`, слабые и сильные, фильтры, async-обработчики, request/response, политика ошибок на подписку и опциональный проброс в UI-поток |
 
@@ -601,6 +601,9 @@ var saved = await navigation.BackAsync(result: "saved");
 `LifetimeToken` отменяется после `OnDestroyAsync` — работа, начатая экраном, останавливается вместе с ним.
 `NavigateTo`/`Back` остались синхронными и блокируются на этих хуках; экран, который ждёт UI-работу,
 открывается асинхронными методами.
+
+Оба примера открывают `GreetingDialogViewModel` из `TitleViewModel` через `IDialogService` и привязывают
+возвращённую строку — путь диалога проверяется самими примерами, а не только тестами.
 
 ## Переход с CommunityToolkit.Mvvm
 

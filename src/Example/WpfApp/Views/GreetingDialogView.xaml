@@ -1,0 +1,16 @@
+<UserControl x:Class="WpfApp.Views.GreetingDialogView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             Width="320">
+    <StackPanel Margin="16">
+        <TextBlock Text="Как вас зовут?" />
+        <TextBox Margin="0,8" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+        <StackPanel Orientation="Horizontal">
+            <Button Content="OK" Command="{Binding AcceptCommand}" />
+            <Button Content="Отмена" Margin="8,0,0,0" Command="{Binding DeclineCommand}" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

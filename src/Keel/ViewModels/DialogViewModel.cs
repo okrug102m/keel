@@ -1,3 +1,5 @@
+using Keel.Abstractions;
+
 namespace Keel.ViewModels;
 
 /// <summary>
@@ -5,7 +7,7 @@ namespace Keel.ViewModels;
 /// <see cref="Close"/> and the caller gets the typed result.
 /// </summary>
 /// <typeparam name="TResult">Type the caller receives; <c>null</c> means cancelled.</typeparam>
-public abstract class DialogViewModel<TResult> : ViewModel
+public abstract class DialogViewModel<TResult> : ViewModel, IDialogResultSource
 {
     private readonly TaskCompletionSource<TResult?> _result = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -13,6 +15,8 @@ public abstract class DialogViewModel<TResult> : ViewModel
     /// Completes when the dialog closes; the value is <c>null</c> when it was cancelled.
     /// </summary>
     public Task<TResult?> Result => _result.Task;
+
+    Task IDialogResultSource.Result => Result;
 
     /// <summary>
     /// Closes the dialog with <paramref name="result"/>; the first call wins.

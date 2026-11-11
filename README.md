@@ -555,7 +555,7 @@ timers that poll, and an explicit way out of every state.
 | `Throttler` | a refresh button: at most one run per interval |
 | `IUiDispatcher` | one seam for the UI thread; WPF and Avalonia register their own, tests get `ImmediateUiDispatcher` |
 | `BusyState` | `IsBusy`, `Error`, `Exception` and `RunAsync`, so a view binds to the state of an operation |
-| `IDialogService` + `DialogViewModel<TResult>` | a dialog returns a typed result as a task, the caller awaits it |
+| `IDialogService` + `DialogViewModel<TResult>` | a dialog returns a typed result as a task, the caller awaits it; `Keel.Wpf`/`Keel.Avalonia` ship an `IDialogHost` that shows the view model in a window and closes it when the result is set |
 | `DisposableBag` | one place to release every subscription of a screen |
 | `IMessengerService` | `IDisposable` subscriptions, weak or strong, filters, async handlers, request/response, per-subscription error policy and optional dispatch to the UI thread |
 
@@ -599,6 +599,9 @@ var saved = await navigation.BackAsync(result: "saved");
 and `LifetimeToken` is cancelled after `OnDestroyAsync`, so work started by the screen stops with it.
 `NavigateTo`/`Back` stay synchronous and block on those hooks; a screen that awaits UI work must be opened
 with the asynchronous methods.
+
+Both examples open `GreetingDialogViewModel` from `TitleViewModel` through `IDialogService` and bind the
+returned string, so the dialog path is exercised by the sample applications, not only by tests.
 
 ## Coming from CommunityToolkit.Mvvm
 

@@ -31,6 +31,9 @@ public static class ServiceCollectionExtensions
         services.TryAddScoped<IFragmentStore>(provider => provider.GetRequiredService<FragmentService>());
         services.TryAddScoped<IMessengerService, MessageService>();
         services.TryAddSingleton<WindowViewModelLifetime>();
+        services.TryAddSingleton<IDialogService, DialogService>();
+        // Replaced by the platform packages: the core cannot draw a window.
+        services.TryAddSingleton<IDialogHost, UnsupportedDialogHost>();
 
         var types = CandidateAssemblies(assemblies)
           .SelectMany(GetTypes)

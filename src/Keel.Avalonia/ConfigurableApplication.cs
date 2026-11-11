@@ -47,6 +47,7 @@ public abstract class ConfigurableApplication : Application
             ViewModels = services.AddKeel();
             // The messenger dispatches to the UI thread through this, so it replaces the immediate default.
             services.Replace(ServiceDescriptor.Singleton<IUiDispatcher, AvaloniaUiDispatcher>());
+            services.Replace(ServiceDescriptor.Singleton<IDialogHost, AvaloniaDialogHost>());
             AppContainer = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
         }
 

@@ -1,4 +1,5 @@
 using Keel.Abstractions;
+using Keel.Extensions;
 using Keel.Services;
 using Keel.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,6 +26,18 @@ public class P1DialogTests
         var service = new DialogService(provider, new CancellingHost());
 
         Assert.Null(await service.ShowAsync<NameDialog, string>());
+    }
+
+    [Fact]
+    public async Task AddKeel_RegistersDialogService_AndTheDefaultHostFailsLoudly()
+    {
+        var services = new ServiceCollection();
+        services.AddKeel();
+        await using var provider = services.BuildServiceProvider();
+
+        var service = provider.GetRequiredService<IDialogService>();
+
+        await Assert.ThrowsAsync<NotSupportedException>(() => service.ShowAsync<NameDialog, string>());
     }
 
     public sealed class NameDialog : DialogViewModel<string>
