@@ -570,6 +570,36 @@ public override void OnCreated() => subscriptions.Add(Messenger.Subscribe<Saved>
 private Task RefreshAsync() => Loading.RunAsync(LoadAsync);
 ```
 
+## Navigation with parameters and results
+
+A screen receives what it was opened with and answers the screen below it when it closes, so no shared
+state and no static fields are needed to pass data between screens.
+
+```csharp
+public partial class OrderScreen : ViewModel, INavigationAware
+{
+    public string? OrderId { get; private set; }
+
+    public void OnNavigatedTo(object? parameter) => OrderId = (string?)parameter;
+
+    public void OnNavigatedBack(object? result)
+    {
+    }
+
+    public override Task OnCreatedAsync(CancellationToken cancellationToken) => LoadAsync(cancellationToken);
+}
+```
+
+```csharp
+await navigation.NavigateToAsync<OrderScreen>("42", saveHistory: true);
+var saved = await navigation.BackAsync(result: "saved");
+```
+
+`OnCreatedAsync`, `OnPauseAsync` and `OnDestroyAsync` are awaited by the asynchronous navigation methods,
+and `LifetimeToken` is cancelled after `OnDestroyAsync`, so work started by the screen stops with it.
+`NavigateTo`/`Back` stay synchronous and block on those hooks; a screen that awaits UI work must be opened
+with the asynchronous methods.
+
 ## Coming from CommunityToolkit.Mvvm
 
 The P0 feature set is the one CommunityToolkit.Mvvm provides: observable members with hooks and dependent

@@ -572,6 +572,36 @@ public override void OnCreated() => subscriptions.Add(Messenger.Subscribe<Saved>
 private Task RefreshAsync() => Loading.RunAsync(LoadAsync);
 ```
 
+## Навигация с параметрами и результатами
+
+Экран получает то, с чем его открыли, и отвечает нижнему экрану при закрытии — общее состояние и
+статические поля для передачи данных не нужны.
+
+```csharp
+public partial class OrderScreen : ViewModel, INavigationAware
+{
+    public string? OrderId { get; private set; }
+
+    public void OnNavigatedTo(object? parameter) => OrderId = (string?)parameter;
+
+    public void OnNavigatedBack(object? result)
+    {
+    }
+
+    public override Task OnCreatedAsync(CancellationToken cancellationToken) => LoadAsync(cancellationToken);
+}
+```
+
+```csharp
+await navigation.NavigateToAsync<OrderScreen>("42", saveHistory: true);
+var saved = await navigation.BackAsync(result: "saved");
+```
+
+`OnCreatedAsync`, `OnPauseAsync` и `OnDestroyAsync` ожидаются асинхронными методами навигации, а
+`LifetimeToken` отменяется после `OnDestroyAsync` — работа, начатая экраном, останавливается вместе с ним.
+`NavigateTo`/`Back` остались синхронными и блокируются на этих хуках; экран, который ждёт UI-работу,
+открывается асинхронными методами.
+
 ## Переход с CommunityToolkit.Mvvm
 
 Набор P0 — это то, что даёт CommunityToolkit.Mvvm: наблюдаемые члены с хуками и зависимыми уведомлениями,
