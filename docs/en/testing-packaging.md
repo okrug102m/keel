@@ -48,16 +48,16 @@ All packages share one version in `build/Version.props`. Build the packages with
 pwsh ./build/pack.ps1      # Windows PowerShell 7; on 5.1 use: powershell -NoProfile -File ./build/pack.ps1
 ```
 
-Both scripts run `dotnet pack -c Release -o artifacts` for `Keel`, `Keel.Wpf`, `Keel.Avalonia`,
-`Keel.Testing` and `Keel.Analyzers`, then verify the package contents.
+Both scripts run `dotnet pack -c Release -o artifacts` for `Keel`, `Keel.Wpf`, `Keel.Avalonia` and
+`Keel.Testing`, then verify the package contents.
 
 Each package contains:
 
 * `lib/<tfm>/<assembly>.dll` and the XML documentation;
 * `README.md` and `icon.png`;
-* `analyzers/dotnet/cs` with the source generator or analyzer that belongs to the package:
+* `analyzers/dotnet/cs` with the source generator that belongs to the package:
   `Keel.Generators.dll` in `Keel`, `Keel.Wpf.Generators.dll` in `Keel.Wpf`,
-  `Keel.Avalonia.Generators.dll` in `Keel.Avalonia`, the analyzer and code fix in `Keel.Analyzers`.
+  `Keel.Avalonia.Generators.dll` in `Keel.Avalonia`.
 
 `Keel.Generators`, `Keel.Wpf.Generators` and `Keel.Avalonia.Generators` are not published separately: they
 are implementation details of the package that consumes them.

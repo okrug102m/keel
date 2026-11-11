@@ -82,10 +82,36 @@ public partial class HomeViewModel : ViewModel
 | Сборка | Целевая платформа | Что внутри |
 |---|---|---|
 | `Keel` | `net10.0` | абстракции, `BindableBase`, базовые классы моделей, навигация, фрагменты, глобальные события, команды и генератор `[Observable]`/`[RelayCommand]`; зависимости от UI нет |
-| `Keel.Wpf` | `net10.0-windows` | WPF-приложение `ConfigurableApplication`, шаблоны по `[View]`, контролы `TypeContent` и `KeyContent` |
-| `Keel.Avalonia` | `net10.0` | Avalonia-приложение `ConfigurableApplication`, шаблоны по `[View]`, контролы `TypeContent` и `KeyContent` |
+| `Keel.Wpf` | `net10.0-windows` | WPF-приложение `ConfigurableApplication`, связывание View и ViewModel, контролы `TypeContent` и `KeyContent` |
+| `Keel.Avalonia` | `net10.0` | Avalonia-приложение `ConfigurableApplication`, связывание View и ViewModel, контролы `TypeContent` и `KeyContent` |
 | `Keel.Testing` | `net10.0` | тестовые двойники: `RecordingUiDispatcher`, `DelegateDialogHost`, `NavigationRecorder` |
-| `Keel.Analyzers` | анализатор | диагностики и code fix для переезда с CommunityToolkit.Mvvm |
+
+### Что откуда берётся
+
+| Что | Откуда | Зачем |
+|---|---|---|
+| `ViewModel`, `Fragment`, `BindableBase`, `ValidatableBase`, команды, навигация, messenger | `Keel` | логика и состояние, без UI |
+| `[Observable]`, `[RelayCommand]` | генератор в `Keel` | свойства и команды на этапе компиляции |
+| `ConfigurableApplication`, `TypeContent`, `KeyContent`, конвертеры, behaviors, триггеры | `Keel.Wpf` / `Keel.Avalonia` | интеграция с платформой |
+| `[DependencyProperty]` / `[StyledProperty]` и остальные | генератор в платформенном пакете | свойства контролов на этапе компиляции |
+
+Экран — это пара: view model с логикой и view с XAML. Связываются они на view model:
+
+```csharp
+[View(typeof(HomeView))]
+public partial class HomeViewModel : ViewModel
+{
+    [Observable] public partial int Count { get; set; }
+}
+```
+
+```csharp
+// HomeView.xaml.cs — сторона XAML этой пары
+public sealed partial class HomeView : UserControl { }
+```
+
+`HomeViewModel` — логика, `HomeView` — XAML в том же приложении, атрибут `[View]` называет пару.
+`UseKeelDataTemplates()` заставляет платформу рисовать `HomeView` везде, где привязан `HomeViewModel`.
 
 ## WPF
 
@@ -130,7 +156,7 @@ public partial class App
 `AppContainer`, найденные типы — как `ViewModels`. `OnExit` освобождает провайдер, и вместе с ним
 уничтожаются экраны, оставшиеся в стеке навигации.
 
-### Поиск вьюх
+### Связывание View с ViewModel
 
 ```csharp
 [View(typeof(HomeView))]
@@ -222,7 +248,7 @@ public partial class App : Keel.ConfigurableApplication
 `ViewModels`. Освобождается он на `IControlledApplicationLifetime.Exit`, и вместе с ним уничтожаются
 экраны, оставшиеся в стеке навигации.
 
-### Поиск вьюх
+### Связывание View с ViewModel
 
 ```csharp
 [View(typeof(HomeView))]
@@ -313,7 +339,7 @@ public double Progress
 }
 ```
 
-Свойство, вычисляемое из других, поднимается явно:
+Свойство, вычисляемое из других, задаётся явно:
 
 ```csharp
 private bool _isRunning;
@@ -620,7 +646,6 @@ var saved = await navigation.BackAsync(result: "saved");
 | `Keel.Wpf` | `ConfigurableApplication`, шаблоны вью, `UiDispatcher`, `DialogHost`, WPF-генератор свойств |
 | `Keel.Avalonia` | то же для Avalonia с генератором свойств Avalonia |
 | `Keel.Testing` | `RecordingUiDispatcher`, `DelegateDialogHost`, `NavigationRecorder` |
-| `Keel.Analyzers` | `KEEL100`/`KEEL101` и кодфикс, переписывающий конструкции CommunityToolkit.Mvvm |
 
 Валидация работает через data annotations, отдельный пакет не нужен:
 
@@ -686,7 +711,7 @@ dotnet src/Example/AvaloniaApp/bin/Release/net10.0/AvaloniaApp.dll --smoke
 
 ## Релиз
 
-У всех пяти пакетов одна версия, она лежит в `build/Version.props`:
+У всех четырёх пакетов одна версия, она лежит в `build/Version.props`:
 
 ```bash
 scripts/bump.sh patch           # 1.0.0 → 1.0.1, коммит и тег v1.0.1
@@ -696,12 +721,12 @@ scripts/bump.sh 1.2.0 --push    # версия явно, коммит, тег и
 pwsh ./build/pack.ps1           # Windows PowerShell 7; для 5.1: powershell -NoProfile -File ./build/pack.ps1
 ```
 
-Скрипты упаковки собирают `Keel`, `Keel.Wpf`, `Keel.Avalonia`, `Keel.Testing` и `Keel.Analyzers` в
-`artifacts/` и проверяют содержимое пакетов.
+Скрипты упаковки собирают `Keel`, `Keel.Wpf`, `Keel.Avalonia` и `Keel.Testing` в `artifacts/` и проверяют
+содержимое пакетов.
 
-Каждый пакет несёт свои XML-доки, этот README, иконку и анализатор, который к нему относится, в
-`analyzers/dotnet/cs`: `Keel.Generators.dll` в `Keel`, `Keel.Wpf.Generators.dll` в `Keel.Wpf`,
-`Keel.Avalonia.Generators.dll` в `Keel.Avalonia`, анализатор и code fix в `Keel.Analyzers`.
+Каждый пакет несёт свои XML-доки, этот README, иконку и генератор, который к нему относится, в
+`analyzers/dotnet/cs`: `Keel.Generators.dll` в `Keel`, `Keel.Wpf.Generators.dll` в `Keel.Wpf` и
+`Keel.Avalonia.Generators.dll` в `Keel.Avalonia`.
 
 ## Лицензия
 

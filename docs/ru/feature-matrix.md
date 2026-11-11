@@ -36,7 +36,7 @@
 | Messenger request/response | ✅ | галерея `RequestCommand` | [События](messaging-dialogs-windows.md) |
 | Диалоги с типизированным результатом | ✅ | обе галереи | [Диалоги](messaging-dialogs-windows.md) |
 | Окна через `IWindowService` | ✅ | галерея `OpenWindowCommand` | [Окна](messaging-dialogs-windows.md) |
-| Поиск вьюх по `[View]` и соглашению | ✅ | все экраны | [Платформы](platforms.md) |
+| Связывание View и ViewModel по `[View]` и соглашению | ✅ | все экраны | [Платформы](platforms.md) |
 | Сканирование сборок | ✅ | `AddKeelWpf`/`AddKeelAvalonia` | [Начало](getting-started.md) |
 | Trimming/AOT-аннотации | ✅ | сборка ядра | [Платформы](platforms.md) |
 
@@ -71,5 +71,5 @@
 | Тесты ядра, Avalonia, WPF, паритета и генераторов | ✅ | [Тесты](testing-packaging.md) |
 | `--smoke` у обоих примеров | ✅ | [Тесты](testing-packaging.md) |
 | `scripts/pack.sh` и `build/pack.ps1` | ✅ | [Упаковка](testing-packaging.md) |
-| Проверка содержимого NuGet (анализаторы, README, иконка, XML-доки) | ✅ | [Упаковка](testing-packaging.md) |
+| Проверка содержимого NuGet (генераторы, README, иконка, XML-доки) | ✅ | [Упаковка](testing-packaging.md) |
 | CI на Linux и Windows | ✅ | [Упаковка](testing-packaging.md) |

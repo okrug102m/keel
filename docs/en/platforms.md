@@ -19,7 +19,7 @@ types.
 | Hover state | `IsMouseOver` | `IsPointerOver` |
 | Hover event | `MouseEnter` | `PointerEnter` |
 
-## View discovery
+## Binding views to view models
 
 `IViewFactory` resolves `[View]` first, then the `FooViewModel` → `FooView` convention, then
 `FallbackView`. `UseKeelDataTemplates()` registers a template for every view model found by the scan;

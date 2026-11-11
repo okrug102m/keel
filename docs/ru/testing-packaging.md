@@ -48,16 +48,16 @@ dotnet src/Example/AvaloniaApp/bin/Release/net10.0/AvaloniaApp.dll --smoke
 pwsh ./build/pack.ps1      # Windows PowerShell 7; для 5.1: powershell -NoProfile -File ./build/pack.ps1
 ```
 
-Оба скрипта запускают `dotnet pack -c Release -o artifacts` для `Keel`, `Keel.Wpf`, `Keel.Avalonia`,
-`Keel.Testing` и `Keel.Analyzers`, а затем проверяют содержимое пакетов.
+Оба скрипта запускают `dotnet pack -c Release -o artifacts` для `Keel`, `Keel.Wpf`, `Keel.Avalonia` и
+`Keel.Testing`, а затем проверяют содержимое пакетов.
 
 В каждом пакете:
 
 * `lib/<tfm>/<assembly>.dll` и XML-документация;
 * `README.md` и `icon.png`;
-* `analyzers/dotnet/cs` с нужным генератором или анализатором:
+* `analyzers/dotnet/cs` с нужным генератором:
   `Keel.Generators.dll` в `Keel`, `Keel.Wpf.Generators.dll` в `Keel.Wpf`,
-  `Keel.Avalonia.Generators.dll` в `Keel.Avalonia`, анализатор и code fix в `Keel.Analyzers`.
+  `Keel.Avalonia.Generators.dll` в `Keel.Avalonia`.
 
 `Keel.Generators`, `Keel.Wpf.Generators` и `Keel.Avalonia.Generators` отдельно не публикуются: это
 детали реализации пакета, который их использует.

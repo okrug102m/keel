@@ -15,7 +15,6 @@ projects=(
   "src/Keel.Wpf/Keel.Wpf.csproj"
   "src/Keel.Avalonia/Keel.Avalonia.csproj"
   "src/Keel.Testing/Keel.Testing.csproj"
-  "src/Keel.Analyzers/Keel.Analyzers.csproj"
 )
 
 for project in "${projects[@]}"; do
@@ -83,12 +82,6 @@ verify "Keel.Avalonia" \
 verify "Keel.Testing" \
   "lib/net10.0/Keel.Testing.dll" \
   "lib/net10.0/Keel.Testing.xml" \
-  "README.md" \
-  "icon.png"
-
-verify "Keel.Analyzers" \
-  "analyzers/dotnet/cs/Keel.Analyzers.dll" \
-  "analyzers/dotnet/cs/Keel.Analyzers.CodeFixes.dll" \
   "README.md" \
   "icon.png"
 

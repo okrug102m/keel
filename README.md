@@ -79,10 +79,37 @@ by URL, no hidden conventions. You register services, you write view models, you
 | Assembly | Target | Contents |
 |---|---|---|
 | `Keel` | `net10.0` | abstractions, `BindableBase`, view model bases, navigation, fragments, global events, commands, and the `[Observable]`/`[RelayCommand]` generator; no UI dependency |
-| `Keel.Wpf` | `net10.0-windows` | WPF `ConfigurableApplication`, `[View]` data templates, the `TypeContent` and `KeyContent` controls |
-| `Keel.Avalonia` | `net10.0` | Avalonia `ConfigurableApplication`, `[View]` data templates, the `TypeContent` and `KeyContent` controls |
+| `Keel.Wpf` | `net10.0-windows` | WPF `ConfigurableApplication`, view model ↔ view binding, the `TypeContent` and `KeyContent` controls |
+| `Keel.Avalonia` | `net10.0` | Avalonia `ConfigurableApplication`, view model ↔ view binding, the `TypeContent` and `KeyContent` controls |
 | `Keel.Testing` | `net10.0` | test doubles: `RecordingUiDispatcher`, `DelegateDialogHost`, `NavigationRecorder` |
-| `Keel.Analyzers` | analyzer | CommunityToolkit.Mvvm migration diagnostics and a code fix |
+
+### What comes from where
+
+| Piece | Comes from | Role |
+|---|---|---|
+| `ViewModel`, `Fragment`, `BindableBase`, `ValidatableBase`, commands, navigation, messenger | `Keel` | logic and state, no UI |
+| `[Observable]`, `[RelayCommand]` | generator in `Keel` | properties and commands at compile time |
+| `ConfigurableApplication`, `TypeContent`, `KeyContent`, converters, behaviors, triggers | `Keel.Wpf` / `Keel.Avalonia` | platform integration |
+| `[DependencyProperty]` / `[StyledProperty]` and friends | generator in the platform package | control properties at compile time |
+
+A screen is a pair: a view model with the logic and a view with the XAML. They are connected on the view
+model:
+
+```csharp
+[View(typeof(HomeView))]
+public partial class HomeViewModel : ViewModel
+{
+    [Observable] public partial int Count { get; set; }
+}
+```
+
+```csharp
+// HomeView.xaml.cs — the XAML side of the pair
+public sealed partial class HomeView : UserControl { }
+```
+
+`HomeViewModel` is the logic, `HomeView` is the XAML in the same application, and `[View]` names the pair.
+`UseKeelDataTemplates()` makes the platform render `HomeView` wherever `HomeViewModel` is bound.
 
 ## WPF
 
@@ -127,7 +154,7 @@ scans the entry assembly for `IViewModel`, `IFragment` and `IWindowViewModel` im
 is available as `AppContainer`, the scanned types as `ViewModels`. `OnExit` disposes the provider, which
 destroys the screens that are still on the navigation stack.
 
-### View discovery
+### Binding a view to its view model
 
 ```csharp
 [View(typeof(HomeView))]
@@ -219,7 +246,7 @@ Call `base.OnFrameworkInitializationCompleted` first: it builds the `IServicePro
 scanned types as `ViewModels`. It is disposed on `IControlledApplicationLifetime.Exit`, which destroys the
 screens that are still on the navigation stack.
 
-### View discovery
+### Binding a view to its view model
 
 ```csharp
 [View(typeof(HomeView))]
@@ -310,7 +337,7 @@ public double Progress
 }
 ```
 
-A property computed from others is raised explicitly:
+A property computed from others gets an explicit notification:
 
 ```csharp
 private bool _isRunning;
@@ -619,7 +646,6 @@ returned string, so the dialog path is exercised by the sample applications, not
 | `Keel.Wpf` | `ConfigurableApplication`, view templates, `UiDispatcher`, `DialogHost`, the WPF property generator |
 | `Keel.Avalonia` | the same for Avalonia, with the Avalonia property generator |
 | `Keel.Testing` | `RecordingUiDispatcher`, `DelegateDialogHost`, `NavigationRecorder` |
-| `Keel.Analyzers` | `KEEL100`/`KEEL101` and a code fix that rewrites CommunityToolkit.Mvvm constructs |
 
 Validation goes through data annotations, so a view model needs no extra package:
 
@@ -684,7 +710,7 @@ only on Windows; the projects themselves build on Linux and macOS through `Enabl
 
 ## Release
 
-All five packages share one version, stored in `build/Version.props`:
+All four packages share one version, stored in `build/Version.props`:
 
 ```bash
 scripts/bump.sh patch           # 1.0.0 → 1.0.1, commits and tags v1.0.1
@@ -694,12 +720,12 @@ scripts/bump.sh 1.2.0 --push    # explicit version, commit, tag and push
 pwsh ./build/pack.ps1           # Windows PowerShell 7; 5.1: powershell -NoProfile -File ./build/pack.ps1
 ```
 
-The pack scripts build `Keel`, `Keel.Wpf`, `Keel.Avalonia`, `Keel.Testing` and `Keel.Analyzers` into
-`artifacts/` and verify the package contents.
+The pack scripts build `Keel`, `Keel.Wpf`, `Keel.Avalonia` and `Keel.Testing` into `artifacts/` and verify
+the package contents.
 
-Each package carries its XML docs, this README, the icon and the analyzer that belongs to it under
-`analyzers/dotnet/cs`: `Keel.Generators.dll` in `Keel`, `Keel.Wpf.Generators.dll` in `Keel.Wpf`,
-`Keel.Avalonia.Generators.dll` in `Keel.Avalonia`, the analyzer and code fix in `Keel.Analyzers`.
+Each package carries its XML docs, this README, the icon and the generator that belongs to it under
+`analyzers/dotnet/cs`: `Keel.Generators.dll` in `Keel`, `Keel.Wpf.Generators.dll` in `Keel.Wpf` and
+`Keel.Avalonia.Generators.dll` in `Keel.Avalonia`.
 
 ## License
 

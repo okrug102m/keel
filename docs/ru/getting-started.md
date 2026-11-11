@@ -7,10 +7,9 @@
 | Пакет | Целевая платформа | Что внутри |
 |---|---|---|
 | `Keel` | `net10.0` | Абстракции, `BindableBase`, базовые модели, навигация, фрагменты, messenger, команды, генератор `[Observable]`/`[RelayCommand]`. Зависимости от UI нет. |
-| `Keel.Wpf` | `net10.0-windows` | WPF-корень приложения, поиск вьюх, `TypeContent`/`KeyContent`, конвертеры, behaviors, триггеры, генератор `[DependencyProperty]`/`[AttachedProperty]`. |
+| `Keel.Wpf` | `net10.0-windows` | WPF-корень приложения, связывание View и ViewModel, `TypeContent`/`KeyContent`, конвертеры, behaviors, триггеры, генератор `[DependencyProperty]`/`[AttachedProperty]`. |
 | `Keel.Avalonia` | `net10.0` | Тот же слой для Avalonia с `[StyledProperty]`/`[DirectProperty]`/`[AttachedProperty]`. |
 | `Keel.Testing` | `net10.0` | Тестовые двойники: записывающий dispatcher, dialog host, navigation recorder. |
-| `Keel.Analyzers` | анализатор | Диагностики и code fix для переезда с CommunityToolkit.Mvvm. |
 
 Генераторы едут внутри `Keel`, `Keel.Wpf` и `Keel.Avalonia`; отдельный пакет не нужен.
 

@@ -14,7 +14,7 @@ in both platform packages; only the entry point and the property-generator attri
 | [Core](core.md) | View models, change notification, commands, validation, collections, busy state, debounce/throttle |
 | [Navigation and fragments](navigation-fragments.md) | Stack, parameters, results, async lifecycle, typed and keyed fragments |
 | [Messaging, dialogs, windows](messaging-dialogs-windows.md) | Global events, request/response, dialogs, windows |
-| [Platforms](platforms.md) | WPF and Avalonia entry points, view discovery, differences |
+| [Platforms](platforms.md) | WPF and Avalonia entry points, view model ↔ view binding, differences |
 | [Behaviors, triggers, converters](behaviors-triggers-converters.md) | Every XAML helper, with the platform differences |
 | [Testing and packaging](testing-packaging.md) | `Keel.Testing`, test projects, NuGet packing, CI |
 | [Feature matrix](feature-matrix.md) | Every feature, its status and where it is demonstrated |

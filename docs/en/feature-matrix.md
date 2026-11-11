@@ -36,7 +36,7 @@ Legend: ✅ available and demonstrated by the samples; ➖ not applicable to the
 | Messenger request/response | ✅ | gallery `RequestCommand` | [Messaging](messaging-dialogs-windows.md) |
 | Dialogs with a typed result | ✅ | both galleries | [Dialogs](messaging-dialogs-windows.md) |
 | Windows through `IWindowService` | ✅ | gallery `OpenWindowCommand` | [Windows](messaging-dialogs-windows.md) |
-| View discovery by `[View]` and convention | ✅ | all screens | [Platforms](platforms.md) |
+| View model ↔ view binding by `[View]` and convention | ✅ | all screens | [Platforms](platforms.md) |
 | Assembly scanning | ✅ | `AddKeelWpf`/`AddKeelAvalonia` | [Getting started](getting-started.md) |
 | Trimming/AOT annotations | ✅ | core build | [Platforms](platforms.md) |
 
@@ -71,5 +71,5 @@ Legend: ✅ available and demonstrated by the samples; ➖ not applicable to the
 | Core, Avalonia, WPF, parity and generator tests | ✅ | [Testing](testing-packaging.md) |
 | `--smoke` startup for both samples | ✅ | [Testing](testing-packaging.md) |
 | `scripts/pack.sh` and `build/pack.ps1` | ✅ | [Packaging](testing-packaging.md) |
-| NuGet package verification (analyzers, README, icon, XML docs) | ✅ | [Packaging](testing-packaging.md) |
+| NuGet package verification (generators, README, icon, XML docs) | ✅ | [Packaging](testing-packaging.md) |
 | Linux and Windows CI workflows | ✅ | [Packaging](testing-packaging.md) |

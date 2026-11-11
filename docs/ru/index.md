@@ -14,7 +14,7 @@ scope своего экрана, канал глобальных событий,
 | [Ядро](core.md) | Модели, уведомления, команды, валидация, коллекции, busy, debounce/throttle |
 | [Навигация и фрагменты](navigation-fragments.md) | Стек, параметры, результаты, async-lifecycle, typed/keyed фрагменты |
 | [События, диалоги, окна](messaging-dialogs-windows.md) | Глобальные события, request/response, диалоги, окна |
-| [Платформы](platforms.md) | Точки входа WPF/Avalonia, поиск вьюх, различия |
+| [Platforms](platforms.md) | Точки входа WPF/Avalonia, связывание View и ViewModel, различия |
 | [Behaviors, триггеры, конвертеры](behaviors-triggers-converters.md) | Все XAML-помощники и различия платформ |
 | [Тесты и упаковка](testing-packaging.md) | `Keel.Testing`, тестовые проекты, NuGet, CI |
 | [Матрица фич](feature-matrix.md) | Все фичи, статус и где показаны |

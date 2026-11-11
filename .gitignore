@@ -8,6 +8,7 @@ build/*
 !build/Style.props
 !build/Version.props
 !build/icon.png
+!build/pack.ps1
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
 

@@ -19,7 +19,7 @@ C# и XAML работает в обоих. Различаются точка в�
 | Состояние наведения | `IsMouseOver` | `IsPointerOver` |
 | Событие наведения | `MouseEnter` | `PointerEnter` |
 
-## Поиск вьюх
+## Связывание View и ViewModel
 
 `IViewFactory` сначала смотрит `[View]`, затем соглашение `FooViewModel` → `FooView`, затем
 `FallbackView`. `UseKeelDataTemplates()` регистрирует шаблон для каждой модели из сканера;

@@ -12,7 +12,7 @@ they carry meaning. There is no second base class, no separate command namespace
 | `ObservableObject` | `Keel.Models.BindableBase` (adds `INotifyPropertyChanging`) |
 | `ObservableValidator` | `Keel.Models.ValidatableBase` |
 
-The generator ships inside `Keel`, so there is no analyzer package to add.
+The generator ships inside `Keel`, so there is no separate package to add.
 
 ## Observable members
 
@@ -102,13 +102,6 @@ public partial class OrderViewModel : ValidatableBase
 `HasErrors`, `GetErrors`, `ErrorsChanged`, `ValidateProperty`, `ValidateAllProperties` and `ClearErrors` behave
 as in CommunityToolkit.Mvvm. The difference: the generated setter validates only the property it writes, so a
 cross-property rule still needs an explicit `ValidateAllProperties()` call.
-
-## Automatic migration
-
-`Keel.Analyzers` reports `KEEL100` on `[ObservableProperty]` and `KEEL101` on `ObservableObject`, and the code fix
-rewrites both and adds the missing `using`. `[RelayCommand]`, `[NotifyPropertyChangedFor]`,
-`[NotifyCanExecuteChangedFor]` and the hook names keep their names, so the rest of the migration is the package
-reference.
 
 ## Messenger
 

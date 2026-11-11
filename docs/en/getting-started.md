@@ -7,10 +7,9 @@
 | Package | Target | Contents |
 |---|---|---|
 | `Keel` | `net10.0` | Abstractions, `BindableBase`, base view models, navigation, fragments, messenger, commands, `[Observable]`/`[RelayCommand]` generator. No UI dependency. |
-| `Keel.Wpf` | `net10.0-windows` | WPF application root, view discovery, `TypeContent`/`KeyContent`, converters, behaviors, triggers, `[DependencyProperty]`/`[AttachedProperty]` generator. |
+| `Keel.Wpf` | `net10.0-windows` | WPF application root, view model ↔ view binding, `TypeContent`/`KeyContent`, converters, behaviors, triggers, `[DependencyProperty]`/`[AttachedProperty]` generator. |
 | `Keel.Avalonia` | `net10.0` | The same layer for Avalonia, with `[StyledProperty]`/`[DirectProperty]`/`[AttachedProperty]`. |
 | `Keel.Testing` | `net10.0` | Test doubles: recording dispatcher, dialog host, navigation recorder. |
-| `Keel.Analyzers` | analyzer | CommunityToolkit.Mvvm migration diagnostics and a code fix. |
 
 The generators ship inside `Keel`, `Keel.Wpf` and `Keel.Avalonia`; no extra package is required.
 
