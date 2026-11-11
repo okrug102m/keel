@@ -4,7 +4,6 @@
     <RootNamespace>Keel</RootNamespace>
     <AssemblyName>Keel.Avalonia</AssemblyName>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
     <Description>Avalonia integration for Keel: ConfigurableApplication with a Microsoft.Extensions.DependencyInjection composition root, [View] data templates, and the TypeContent and KeyContent controls that render fragments from XAML.</Description>
     <PackageTags>avalonia;mvvm;navigation;fragments;events</PackageTags>
   </PropertyGroup>
