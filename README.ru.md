@@ -2,7 +2,7 @@
 
 [English](README.md) · **Русский**
 
-📚 [Documentation](http://192.168.31.136:3000/rustam/Keel/wiki/EN-index) · [Документация](http://192.168.31.136:3000/rustam/Keel/wiki/RU-index)
+📚 [Documentation](http://192.168.31.136:3000/rustam/Keel/wiki/Home) · [Документация](http://192.168.31.136:3000/rustam/Keel/wiki/RU-index)
 
 Keel — небольшой MVVM-фреймворк для WPF и Avalonia: экраны со стеком навигации, фрагменты
 (переиспользуемые части, которые живут в scope экрана, который их показывает), канал глобальных

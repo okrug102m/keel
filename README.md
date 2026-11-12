@@ -2,7 +2,7 @@
 
 **English** · [Русский](README.ru.md)
 
-📚 [Documentation](http://192.168.31.136:3000/rustam/Keel/wiki/EN-index) · [Документация](http://192.168.31.136:3000/rustam/Keel/wiki/RU-index)
+📚 [Documentation](http://192.168.31.136:3000/rustam/Keel/wiki/Home) · [Документация](http://192.168.31.136:3000/rustam/Keel/wiki/RU-index)
 
 Keel is a small MVVM framework for WPF and Avalonia: screens with a navigation stack, fragments —
 reusable parts cached inside the screen that shows them, a global event channel, change notification and
