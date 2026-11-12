@@ -47,6 +47,12 @@
                          Height="4"
                          IsVisible="{Binding Busy.IsBusy, Converter={conv:BoolToVisibility}}" />
             <TextBlock Text="{Binding Busy.Error}" Foreground="DarkRed" />
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <Button Content="Fail (busy text)" Command="{Binding FailCommand}" />
+                <Button Content="Background" Command="{Binding RunInBackgroundCommand}" />
+                <TextBlock Text="{Binding Background}" Foreground="DarkRed" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock Text="{Binding HasActivity}" Foreground="DimGray" />
             <TextBox Text="{Binding Form.Name}"
                      behaviors:SelectAllOnFocus.Enabled="True"
                      behaviors:EnterKeyCommand.Command="{Binding SaveCommand}"
@@ -104,6 +110,9 @@
                 <TextBlock Text="Drop files here" VerticalAlignment="Center" HorizontalAlignment="Center" />
             </Border>
             <TextBlock Text="{Binding FileList}" />
+            <Button Content="Clear files (CanExecute by [DependsOn])"
+                    Command="{Binding ClearFilesCommand}"
+                    HorizontalAlignment="Left" />
             <StackPanel Orientation="Horizontal" Spacing="8">
                 <TextBox Width="180" PasswordChar="●" Text="{Binding Secret, Mode=TwoWay}" />
                 <TextBlock Text="{Binding Secret}" VerticalAlignment="Center" />

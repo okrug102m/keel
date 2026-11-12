@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows;
 using Keel.Abstractions;
 using Keel.Extensions;
@@ -32,6 +33,12 @@ public partial class App
 
     protected override void ConfigureServices(IServiceCollection services)
     {
+        // Настройки рантайма задаются один раз на старте: куда уходит ошибка фоновой операции и какой
+        // текст получает пользователь. Здесь приёмник пишет в трассировку, в приложении это был бы логгер.
+        services.AddKeelWpf(options => options.UnhandledError = TraceBackgroundError);
         services.AddSingleton(_ => new MainWindow());
     }
+
+    private static void TraceBackgroundError(Exception exception) =>
+      Trace.WriteLine($"unhandled background error: {exception.Message}");
 }

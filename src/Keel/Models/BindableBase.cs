@@ -10,6 +10,9 @@ namespace Keel.Models;
 /// </summary>
 public abstract class BindableBase : INotifyPropertyChanged, INotifyPropertyChanging
 {
+    private int _dependentDepth;
+    private HashSet<string>? _dependentNotified;
+
     /// <inheritdoc />
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -102,13 +105,75 @@ public abstract class BindableBase : INotifyPropertyChanged, INotifyPropertyChan
     }
 
     /// <summary>
-    /// Raises <see cref="PropertyChanged"/> with a ready event argument.
+    /// Raises <see cref="PropertyChanged"/> with a ready event argument and then, through
+    /// <see cref="RaiseDependentNotifications"/>, the notifications of the members marked with
+    /// <c>[DependsOn]</c>.
     /// </summary>
     protected virtual void OnPropertyChanged(PropertyChangedEventArgs args)
     {
         ArgumentNullException.ThrowIfNull(args);
 
         PropertyChanged?.Invoke(this, args);
+        NotifyDependents(args.PropertyName);
+    }
+
+    /// <summary>
+    /// Raises the notifications of the members that depend on <paramref name="propertyName"/>; the
+    /// generator emits the override from the <c>[DependsOn]</c> attributes of the type. The default
+    /// implementation does nothing.
+    /// </summary>
+    /// <param name="propertyName">
+    /// Name of the source that just changed; <c>null</c> or empty means "everything changed" and notifies
+    /// every dependent member of the type.
+    /// </param>
+    /// <remarks>
+    /// Notifications run on the thread that raised the change, so a view model that is bound to a view keeps
+    /// them on the UI thread; the recursion guard is per instance and is not thread-safe.
+    /// </remarks>
+    protected virtual void RaiseDependentNotifications(string? propertyName)
+    {
+    }
+
+    /// <summary>
+    /// Registers that the dependent member is about to be notified and reports whether this is the first
+    /// time in the current change: the guard turns a cycle of dependencies into a single notification per
+    /// member.
+    /// </summary>
+    /// <param name="memberName">Name of the dependent property or generated command.</param>
+    /// <returns><c>true</c> when the member has not been notified yet.</returns>
+    protected bool MarkDependentNotified(string memberName)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(memberName);
+
+        _dependentNotified ??= new HashSet<string>(StringComparer.Ordinal);
+
+        return _dependentNotified.Add(memberName);
+    }
+
+    private void NotifyDependents(string? propertyName)
+    {
+        if (_dependentDepth == 0)
+        {
+            _dependentNotified ??= new HashSet<string>(StringComparer.Ordinal);
+            _dependentNotified.Clear();
+
+            // Источник уже уведомлён: это защищает от пары «A зависит от B, B зависит от A».
+            if (!string.IsNullOrEmpty(propertyName))
+            {
+                _dependentNotified.Add(propertyName);
+            }
+        }
+
+        _dependentDepth++;
+
+        try
+        {
+            RaiseDependentNotifications(propertyName);
+        }
+        finally
+        {
+            _dependentDepth--;
+        }
     }
 
     /// <summary>

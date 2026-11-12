@@ -40,6 +40,11 @@ jobs:
       - name: Test Avalonia layer (headless)
         run: dotnet test tests/Keel.Avalonia.Tests/Keel.Avalonia.Tests.csproj --no-build -c Release
 
+      # The core generators are compiled and run in-process here: diagnostics, the emitted text and a
+      # compilation that treats warnings as errors.
+      - name: Test generators
+        run: dotnet test tests/Keel.Generators.Tests/Keel.Generators.Tests.csproj --no-build -c Release
+
       # The package is built by the same TFM as the library: if analyzers/README/icon stop
       # landing inside, the verification in the script fails.
       - name: Pack

@@ -82,8 +82,9 @@ public sealed class RelayCommandGenerator : IIncrementalGenerator
             Headers: TypeWriter.Headers(containingType),
             TypeName: TypeWriter.DisplayName(containingType),
             MethodName: method.Name,
-            CommandName: CommandNameFor(method.Name),
+            CommandName: TypeWriter.CommandNameFor(method.Name),
             ParameterType: argumentCount == 1 ? parameters[0].Type.ToDisplayString(TypeFormat) : null,
+            GuardsParameter: argumentCount == 1 && GuardsParameter(parameters[0].Type),
             IsAsync: isAsync,
             ReturnsValue: returnKind is ReturnKind.TaskOfResult or ReturnKind.ValueTaskOfResult,
             IsValueTask: returnKind is ReturnKind.ValueTask or ReturnKind.ValueTaskOfResult,
@@ -148,6 +149,17 @@ public sealed class RelayCommandGenerator : IIncrementalGenerator
 
     private static bool IsCancellationToken(ITypeSymbol type) => type.ToDisplayString() == "System.Threading.CancellationToken";
 
+    /// <summary>
+    /// A non-nullable reference parameter reaches the generated lambda as <c>T?</c>, and passing it on
+    /// where the method declares <c>T</c> is CS8604, which breaks a consumer with
+    /// <c>TreatWarningsAsErrors</c>. Such a parameter gets a null check; a value type or an explicitly
+    /// nullable parameter needs none.
+    /// </summary>
+    private static bool GuardsParameter(ITypeSymbol type)
+    {
+        return type.IsReferenceType && type.NullableAnnotation != NullableAnnotation.Annotated;
+    }
+
     private static ReturnKind ReturnKindOf(ITypeSymbol type)
     {
         var definition = type.OriginalDefinition.ToDisplayString();
@@ -176,15 +188,6 @@ public sealed class RelayCommandGenerator : IIncrementalGenerator
           .Where(argument => argument.Key == name)
           .Select(argument => argument.Value.Value as bool? ?? false)
           .FirstOrDefault(value => value);
-    }
-
-    private static string CommandNameFor(string methodName)
-    {
-        var name = methodName.EndsWith("Async", System.StringComparison.Ordinal) && methodName.Length > "Async".Length
-            ? methodName.Substring(0, methodName.Length - "Async".Length)
-            : methodName;
-
-        return name + "Command";
     }
 
     private static void Emit(SourceProductionContext context, ImmutableArray<CommandModel> models)
@@ -237,30 +240,48 @@ public sealed class RelayCommandGenerator : IIncrementalGenerator
 
     private static string Arguments(CommandModel model)
     {
-        var argument = model.ParameterType == null ? "parameter" : "parameter";
-        var token = ", cancellationToken";
+        return CanExecuteArgument(model, ExecuteArgument(model));
+    }
+
+    private static string ExecuteArgument(CommandModel model)
+    {
+        if (model.ParameterType == null)
+        {
+            if (!model.IsAsync)
+            {
+                return model.MethodName;
+            }
+
+            return model.HasCancellationToken
+              ? "cancellationToken => " + AsTask(model, model.MethodName + "(cancellationToken)")
+              : "() => " + AsTask(model, model.MethodName + "()");
+        }
 
         if (!model.IsAsync)
         {
-            return model.ParameterType == null
-              ? CanExecuteArgument(model, model.MethodName)
-              : CanExecuteArgument(model, "parameter => " + model.MethodName + "(" + argument + ")");
+            // Значимый тип и явно nullable-параметр предупреждения не дают, поэтому проверка нужна только
+            // для non-nullable ссылки: иначе лямбда передаёт string? туда, где объявлен string (CS8604).
+            return model.GuardsParameter
+              ? "parameter => { if (parameter is null) { return; } " + model.MethodName + "(parameter); }"
+              : "parameter => " + model.MethodName + "(parameter)";
         }
 
-        var call = model.ParameterType == null
-          ? model.MethodName + "(" + (model.HasCancellationToken ? token.TrimStart(',', ' ') : string.Empty) + ")"
-          : model.MethodName + "(" + argument + (model.HasCancellationToken ? token : string.Empty) + ")";
+        var call = model.HasCancellationToken
+          ? model.MethodName + "(parameter, cancellationToken)"
+          : model.MethodName + "(parameter)";
 
-        if (model.IsValueTask)
-        {
-            call += ".AsTask()";
-        }
+        var lambda = model.HasCancellationToken
+          ? "(parameter, cancellationToken) => "
+          : "parameter => ";
 
-        var lambda = model.ParameterType == null
-          ? model.HasCancellationToken ? "cancellationToken => " + call : "() => " + call
-          : model.HasCancellationToken ? "(parameter, cancellationToken) => " + call : "parameter => " + call;
+        return model.GuardsParameter
+          ? lambda + "{ if (parameter is null) { return global::System.Threading.Tasks.Task.CompletedTask; } return " + AsTask(model, call) + "; }"
+          : lambda + AsTask(model, call);
+    }
 
-        return CanExecuteArgument(model, lambda);
+    private static string AsTask(CommandModel model, string call)
+    {
+        return model.IsValueTask ? call + ".AsTask()" : call;
     }
 
     private static string CanExecuteArgument(CommandModel model, string execute)
@@ -270,9 +291,14 @@ public sealed class RelayCommandGenerator : IIncrementalGenerator
             return execute;
         }
 
-        return model.ParameterType == null
-          ? execute + ", " + (model.CanExecuteIsMethod ? model.CanExecute : "() => " + model.CanExecute)
-          : execute + ", parameter => " + model.CanExecute + "(parameter!)";
+        if (model.ParameterType == null)
+        {
+            return execute + ", " + (model.CanExecuteIsMethod ? model.CanExecute : "() => " + model.CanExecute);
+        }
+
+        return execute + ", " + (model.GuardsParameter
+          ? "parameter => parameter is not null && " + model.CanExecute + "(parameter)"
+          : "parameter => " + model.CanExecute + "(parameter!)");
     }
 
     private static string Initializer(CommandModel model)
@@ -340,6 +366,7 @@ public sealed class RelayCommandGenerator : IIncrementalGenerator
         bool HasCancellationToken,
         string? CanExecute,
         bool CanExecuteIsMethod,
+        bool GuardsParameter,
         bool AllowConcurrentExecutions,
         bool FlowExceptionsToTaskScheduler,
         bool IncludeCancelCommand,
@@ -361,6 +388,7 @@ public sealed class RelayCommandGenerator : IIncrementalGenerator
                 false,
                 false,
                 null,
+                false,
                 false,
                 false,
                 false,

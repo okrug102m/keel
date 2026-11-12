@@ -37,5 +37,11 @@ public partial class App : Keel.ConfigurableApplication
 
     protected override void ConfigureServices(IServiceCollection services)
     {
+        // Настройки рантайма задаются один раз на старте: куда уходит ошибка фоновой операции и какой
+        // текст получает пользователь. Здесь приёмник пишет в трассировку, в приложении это был бы логгер.
+        services.AddKeelAvalonia(options => options.UnhandledError = TraceBackgroundError);
     }
+
+    private static void TraceBackgroundError(Exception exception) =>
+      System.Diagnostics.Trace.WriteLine($"unhandled background error: {exception.Message}");
 }

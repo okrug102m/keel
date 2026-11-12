@@ -1,0 +1,165 @@
+using Xunit;
+
+namespace Keel.Generators.Tests;
+
+public class DependentNotificationsGeneratorTests
+{
+    private const string Source = """
+        using Keel.Attributes;
+
+        namespace Sample;
+
+        public partial class Screen : Keel.Models.BindableBase
+        {
+            [Observable]
+            private string _query = string.Empty;
+
+            [DependsOn(nameof(Query))]
+            public bool IsEmpty => Query.Length == 0;
+
+            [RelayCommand]
+            [DependsOn(nameof(Query))]
+            private void Clear() => Query = string.Empty;
+        }
+        """;
+
+    [Fact]
+    public void DependsOn_EmitsTheOverrideWithBothKindsOfDependents()
+    {
+        var text = GeneratorHarness.Generate(Source, new DependentNotificationsGenerator());
+
+        Assert.Contains("protected override void RaiseDependentNotifications(string? propertyName)", text);
+        Assert.Contains("base.RaiseDependentNotifications(propertyName);", text);
+        Assert.Contains("case \"Query\":", text);
+        Assert.Contains("if (MarkDependentNotified(nameof(IsEmpty))) { OnPropertyChanged(nameof(IsEmpty)); }", text);
+        Assert.Contains("if (MarkDependentNotified(nameof(ClearCommand))) { ClearCommand.NotifyCanExecuteChanged(); }", text);
+    }
+
+    [Fact]
+    public void DependsOn_GeneratesCodeThatCompiles()
+    {
+        var diagnostics = GeneratorHarness.Compile(
+          Source,
+          new ObservablePropertyGenerator(),
+          new RelayCommandGenerator(),
+          new DependentNotificationsGenerator());
+
+        Assert.Empty(diagnostics);
+    }
+
+    [Fact]
+    public void EmptyName_NotifiesEveryDependent()
+    {
+        var text = GeneratorHarness.Generate(Source, new DependentNotificationsGenerator());
+
+        Assert.Contains("if (string.IsNullOrEmpty(propertyName))", text);
+    }
+
+    [Fact]
+    public void UnknownSource_ReportsKeel030()
+    {
+        const string source = """
+            using Keel.Attributes;
+
+            namespace Sample;
+
+            public partial class Screen : Keel.Models.BindableBase
+            {
+                [DependsOn(nameof(Missing))]
+                public bool IsEmpty => true;
+            }
+            """;
+
+        var diagnostics = GeneratorHarness.Run(source, new DependentNotificationsGenerator());
+
+        var diagnostic = Assert.Single(diagnostics, candidate => candidate.Id == "KEEL030");
+        Assert.Contains("Missing", GeneratorHarness.Message(diagnostic), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void EmptyList_ReportsKeel031()
+    {
+        const string source = """
+            using Keel.Attributes;
+
+            namespace Sample;
+
+            public partial class Screen : Keel.Models.BindableBase
+            {
+                [DependsOn]
+                public bool IsEmpty => true;
+            }
+            """;
+
+        var diagnostics = GeneratorHarness.Run(source, new DependentNotificationsGenerator());
+
+        Assert.Contains(diagnostics, candidate => candidate.Id == "KEEL031");
+    }
+
+    [Fact]
+    public void MethodWithoutRelayCommand_ReportsKeel032()
+    {
+        const string source = """
+            using Keel.Attributes;
+
+            namespace Sample;
+
+            public partial class Screen : Keel.Models.BindableBase
+            {
+                [Observable]
+                private string _query = string.Empty;
+
+                [DependsOn(nameof(Query))]
+                private void Clear() => Query = string.Empty;
+            }
+            """;
+
+        var diagnostics = GeneratorHarness.Run(source, new DependentNotificationsGenerator());
+
+        Assert.Contains(diagnostics, candidate => candidate.Id == "KEEL032");
+    }
+
+    [Fact]
+    public void TypeWithoutBindableBase_ReportsKeel004()
+    {
+        const string source = """
+            using Keel.Attributes;
+
+            namespace Sample;
+
+            public partial class Screen
+            {
+                [DependsOn(nameof(Name))]
+                public bool IsEmpty => true;
+
+                public string Name { get; set; } = string.Empty;
+            }
+            """;
+
+        var diagnostics = GeneratorHarness.Run(source, new DependentNotificationsGenerator());
+
+        Assert.Contains(diagnostics, candidate => candidate.Id == "KEEL004");
+    }
+
+    [Fact]
+    public void NonPartialType_ReportsKeel001()
+    {
+        const string source = """
+            using Keel.Attributes;
+
+            namespace Sample;
+
+            public class Screen : Keel.Models.BindableBase
+            {
+                [DependsOn(nameof(Name))]
+                public bool IsEmpty => true;
+
+                public string Name { get; set; } = string.Empty;
+            }
+            """;
+
+        var diagnostics = GeneratorHarness.Run(source, new DependentNotificationsGenerator());
+
+        Assert.Contains(diagnostics, candidate => candidate.Id == "KEEL001");
+    }
+}

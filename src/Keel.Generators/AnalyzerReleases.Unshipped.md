@@ -14,3 +14,7 @@ KEEL006 | Keel.Generators | Error | The generated property name is already used
 KEEL010 | Keel.Generators | Error | The command method takes too many parameters
 KEEL011 | Keel.Generators | Error | The command method must return void, Task, Task<T> or a ValueTask
 KEEL012 | Keel.Generators | Error | The CanExecute member must be a bool member with the same signature
+KEEL021 | Keel.Generators | Error | A partial property cannot have an initializer
+KEEL030 | Keel.Generators | Error | [DependsOn] names a member that does not exist
+KEEL031 | Keel.Generators | Error | [DependsOn] names no sources
+KEEL032 | Keel.Generators | Error | [DependsOn] on a method requires [RelayCommand]

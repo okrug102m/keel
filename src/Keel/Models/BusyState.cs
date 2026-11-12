@@ -14,10 +14,23 @@ namespace Keel.Models;
 /// </example>
 public sealed class BusyState : BindableBase
 {
+    private readonly Func<Exception, string>? _errorText;
     private bool _isBusy;
     private string? _error;
     private Exception? _exception;
     private int _depth;
+
+    /// <summary>
+    /// Creates the state.
+    /// </summary>
+    /// <param name="errorText">
+    /// Turns a failure into the text of <see cref="Error"/> and wins over <see cref="KeelRuntime.ErrorText"/>;
+    /// <c>null</c> keeps the global formatter.
+    /// </param>
+    public BusyState(Func<Exception, string>? errorText = null)
+    {
+        _errorText = errorText;
+    }
 
     /// <summary>
     /// True while at least one operation runs.
@@ -29,7 +42,9 @@ public sealed class BusyState : BindableBase
     }
 
     /// <summary>
-    /// Message of the last failure, cleared when the next operation starts.
+    /// Message of the last failure, cleared when the next operation starts: the result of
+    /// <see cref="KeelRuntime.ErrorText"/>, the formatter passed to the constructor, or
+    /// <see cref="Exception.Message"/> when neither is set.
     /// </summary>
     public string? Error
     {
@@ -85,7 +100,7 @@ public sealed class BusyState : BindableBase
         catch (Exception exception)
         {
             Exception = exception;
-            Error = exception.Message;
+            Error = Text(exception);
             return false;
         }
         finally
@@ -104,5 +119,25 @@ public sealed class BusyState : BindableBase
     {
         Error = null;
         Exception = null;
+    }
+
+    private string Text(Exception exception)
+    {
+        var format = _errorText ?? KeelRuntime.ErrorText;
+
+        if (format == null)
+        {
+            return exception.Message;
+        }
+
+        try
+        {
+            return format(exception);
+        }
+        catch (Exception)
+        {
+            // Форматтер упал: технический текст лучше, чем потерянное состояние ошибки.
+            return exception.Message;
+        }
     }
 }

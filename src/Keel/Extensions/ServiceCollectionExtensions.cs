@@ -10,6 +10,28 @@ namespace Keel.Extensions;
 public static class ServiceCollectionExtensions
 {
     /// <summary>
+    /// Same as <see cref="AddKeel(IServiceCollection, Assembly[])"/> and applies the runtime settings the
+    /// application names once at startup.
+    /// </summary>
+    /// <param name="services">The container.</param>
+    /// <param name="configure">Fills the values that are copied into <see cref="KeelRuntime"/>.</param>
+    /// <param name="assemblies">Assemblies to scan; the default is the entry assembly and its Keel users.</param>
+    /// <returns>The discovered view model and fragment types, used to build data templates.</returns>
+    public static IReadOnlyList<Type> AddKeel(
+      this IServiceCollection services,
+      Action<KeelOptions> configure,
+      params Assembly[] assemblies)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+
+        var options = new KeelOptions();
+        configure(options);
+        options.Apply();
+
+        return services.AddKeel(assemblies);
+    }
+
+    /// <summary>
     /// Registers the framework services and every <see cref="IViewModel"/>, <see cref="IFragment"/> and
     /// <see cref="IWindowViewModel"/> found in the given assemblies (the entry assembly and the loaded
     /// assemblies that reference Keel by default).

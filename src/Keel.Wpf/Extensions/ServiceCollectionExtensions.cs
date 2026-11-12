@@ -12,6 +12,28 @@ namespace Keel.Extensions;
 public static class ServiceCollectionExtensions
 {
     /// <summary>
+    /// Same as <see cref="AddKeelWpf(IServiceCollection, Assembly[])"/> and applies the runtime settings the
+    /// application names once at startup.
+    /// </summary>
+    /// <param name="services">The container.</param>
+    /// <param name="configure">Fills the values that are copied into <see cref="KeelRuntime"/>.</param>
+    /// <param name="assemblies">Assemblies to scan; the default is the entry assembly and its Keel users.</param>
+    /// <returns>The view model and fragment types found by the scan, used to build data templates.</returns>
+    public static IReadOnlyList<Type> AddKeelWpf(
+      this IServiceCollection services,
+      Action<KeelOptions> configure,
+      params Assembly[] assemblies)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+
+        var options = new KeelOptions();
+        configure(options);
+        options.Apply();
+
+        return services.AddKeelWpf(assemblies);
+    }
+
+    /// <summary>
     /// Registers the core framework and the WPF implementation of the UI dispatcher, the view factory, the
     /// dialog host and the window service.
     /// </summary>

@@ -61,6 +61,17 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
             return PropertyModel.Failed(Diagnostics.PropertyMustBePartial, location, property.Name);
         }
 
+        // Компилятор ответил бы на это сырым CS8050: у partial-свойства нет инициализатора, значение
+        // живёт в поле, которое генератор и так создаёт.
+        if (syntax.Initializer != null)
+        {
+            return PropertyModel.Failed(
+              Diagnostics.PartialPropertyHasInitializer,
+              location,
+              property.Name,
+              FieldNameFor(containingType, property.Name));
+        }
+
         if (property.GetMethod == null || property.SetMethod == null)
         {
             return PropertyModel.Failed(Diagnostics.PropertyNeedsGetAndSet, location, property.Name);
@@ -184,20 +195,7 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
 
     private static string PropertyNameFor(string fieldName)
     {
-        var name = fieldName;
-
-        if (name.StartsWith("_", StringComparison.Ordinal))
-        {
-            name = name.Substring(1);
-        }
-        else if (name.StartsWith("m_", StringComparison.Ordinal))
-        {
-            name = name.Substring(2);
-        }
-
-        return name.Length == 0
-            ? name
-            : char.ToUpperInvariant(name[0]) + name.Substring(1);
+        return TypeWriter.PropertyNameFor(fieldName);
     }
 
     private static void Emit(SourceProductionContext context, ImmutableArray<PropertyModel> models)

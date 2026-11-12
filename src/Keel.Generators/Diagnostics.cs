@@ -78,4 +78,36 @@ internal static class Diagnostics
         category: "Keel.Generators",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor PartialPropertyHasInitializer = new(
+        id: "KEEL021",
+        title: "A partial property cannot have an initializer",
+        messageFormat: "Partial property '{0}' cannot have an initializer: declare it as the field '[Observable] private <type> {1} = ...;', which generates property '{0}' and keeps the value",
+        category: "Keel.Generators",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor UnknownDependencySource = new(
+        id: "KEEL030",
+        title: "[DependsOn] names a member that does not exist",
+        messageFormat: "'{0}' is not a property or a field of type '{1}': [DependsOn] takes the names of the members this one depends on",
+        category: "Keel.Generators",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor DependencyListIsEmpty = new(
+        id: "KEEL031",
+        title: "[DependsOn] names no sources",
+        messageFormat: "[DependsOn] on '{0}' lists no sources: name at least one member, or drop the attribute",
+        category: "Keel.Generators",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor DependencyTargetIsNotACommand = new(
+        id: "KEEL032",
+        title: "[DependsOn] on a method requires [RelayCommand]",
+        messageFormat: "Method '{0}' has [DependsOn] but no [RelayCommand]: a dependent method is the command it generates, so mark it as a command",
+        category: "Keel.Generators",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
 }

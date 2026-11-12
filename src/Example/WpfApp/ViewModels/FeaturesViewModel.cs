@@ -5,6 +5,7 @@ using Keel.Attributes;
 using Keel.Collections;
 using Keel.Models;
 using Keel.Services;
+using Keel.Tasks;
 using Keel.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using WpfApp.Models;
@@ -59,7 +60,7 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
 
     public FormViewModel Form { get; }
 
-    public BusyState Busy { get; } = new();
+    public BusyState Busy { get; } = new(exception => $"Operation failed: {exception.Message}");
 
     public ObservableRangeCollection<string> Items { get; } = [];
 
@@ -69,6 +70,13 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
     public partial int Count { get; set; }
 
     public bool IsPositive => Count > 0;
+
+    /// <summary>
+    /// Зависимое свойство: [DependsOn] объявляет зависимость один раз и здесь, а не на каждом источнике,
+    /// и срабатывает также для изменений мимо сеттера.
+    /// </summary>
+    [DependsOn(nameof(Count), nameof(Status))]
+    public bool HasActivity => Count > 0 || !string.IsNullOrEmpty(Status);
 
     [Observable]
     public partial string? Status { get; set; }
@@ -99,6 +107,9 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
 
     [Observable]
     public partial bool IsPinned { get; set; }
+
+    [Observable]
+    public partial string? Background { get; set; }
 
     [RelayCommand]
     private void Increment() => Count++;
@@ -132,6 +143,24 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
 
     [RelayCommand]
     private void Refresh() => _refresh.Throttle(TimeSpan.FromSeconds(1), () => Status = "refreshed");
+
+    [RelayCommand]
+    private Task<bool> FailAsync() => Busy.RunAsync(() => throw new InvalidOperationException("the service is unreachable"));
+
+    /// <summary>
+    /// Зависимая команда: CanExecute пересчитывается по [DependsOn], без ручного вызова
+    /// NotifyCanExecuteChanged из сеттера.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanClearFiles))]
+    [DependsOn(nameof(FileList))]
+    private void ClearFiles() => FileList = null;
+
+    /// <summary>
+    /// Фоновая работа без ожидания: исключение уходит в приёмник, а не теряется.
+    /// </summary>
+    [RelayCommand]
+    private void RunInBackground() =>
+      FailInBackgroundAsync().FireAndForget(exception => Background = $"background failed: {exception.Message}");
 
     [RelayCommand]
     private void Ping()
@@ -216,6 +245,15 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
     }
 
     private bool CanSave() => !Form.HasErrors && !string.IsNullOrWhiteSpace(Form.Name);
+
+    private bool CanClearFiles() => !string.IsNullOrEmpty(FileList);
+
+    private static async Task FailInBackgroundAsync()
+    {
+        await Task.Delay(150);
+
+        throw new InvalidOperationException("nobody awaited this task");
+    }
 
     private void OnMessage(FeatureMessage message) => Status = $"message: {message.Value}";
 
