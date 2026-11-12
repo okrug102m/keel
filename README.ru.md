@@ -92,7 +92,7 @@ public partial class HomeViewModel : ViewModel
 | Пакет | Целевая платформа | Что внутри |
 |---|---|---|
 | `Keel.Wpf` | `net10.0-windows` | всё ядро — абстракции, `BindableBase`, базовые классы моделей, навигация, фрагменты, глобальные события, команды — и генератор `[Observable]`/`[RelayCommand]`, WPF-приложение `ConfigurableApplication`, связывание View и ViewModel, контролы `TypeContent` и `KeyContent`, генератор `[DependencyProperty]`/`[AttachedProperty]` |
-| `Keel.Avalonia` | `net10.0` | то же ядро и тот же генератор, Avalonia-приложение `ConfigurableApplication`, связывание View и ViewModel, `TypeContent` и `KeyContent`, генератор `[StyledProperty]`/`[DirectProperty]`/`[AttachedProperty]` |
+| `Keel.Avalonia` | `net10.0` | не зависящее от платформы ядро с обоими генераторами, Avalonia-приложение `ConfigurableApplication`, связывание View и ViewModel, `TypeContent` и `KeyContent`, генератор `[StyledProperty]`/`[DirectProperty]`/`[AttachedProperty]` |
 
 Единственная зависимость обоих пакетов — `Microsoft.Extensions.DependencyInjection`. У `Keel.Avalonia`
 дополнительно `Avalonia`, у WPF-пакета — framework reference `Microsoft.WindowsDesktop.App.WPF`.
@@ -602,7 +602,7 @@ WPF маршалит скалярные обновления привязок в
 * `src/Example/WpfApp` — WPF-приложение: shell-окно, экран с одним typed-фрагментом и двумя keyed-слотами,
   команды на фрагменте и галерея фич со всеми behaviors, триггерами, конвертерами, диалогами, окнами,
   результатом навигации и маршрутами messenger. Запуск с `WpfApp.exe --smoke` сразу открывает галерею.
-* `src/Example/AvaloniaApp` — то же приложение для Avalonia; `AvaloniaApp --smoke` открывает галерею.
+* `src/Example/AvaloniaApp` — галерея для Avalonia: титульный экран, галерея фич; `AvaloniaApp --smoke` открывает её сразу.
 
 Галерея — исполняемая версия [матрицы фич](http://192.168.31.136:3000/rustam/Keel/wiki/RU-feature-matrix).
 
@@ -682,7 +682,7 @@ await navigation.BackAsync(result: "saved");
 | Пакет | Что даёт |
 |---|---|
 | `Keel.Wpf` | ядро (view models, фрагменты, навигация, messenger, команды, `[Observable]`, `[RelayCommand]`) плюс `ConfigurableApplication`, шаблоны вью, `UiDispatcher`, `DialogHost` и WPF-генератор свойств |
-| `Keel.Avalonia` | то же ядро плюс слой Avalonia и генератор свойств Avalonia |
+| `Keel.Avalonia` | ядро с обоими генераторами плюс слой Avalonia и генератор свойств Avalonia |
 
 Тестовые двойники (`RecordingUiDispatcher`, `DelegateDialogHost`, `NavigationRecorder`) лежат в
 `src/Keel.Testing` и подключаются ссылкой на проект: отдельного пакета для них нет.

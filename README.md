@@ -89,7 +89,7 @@ Two packages. There is no separate core package: the `Keel` assembly and its gen
 | Package | Target | Contents |
 |---|---|---|
 | `Keel.Wpf` | `net10.0-windows` | the whole core — abstractions, `BindableBase`, view model bases, navigation, fragments, global events, commands — plus the `[Observable]`/`[RelayCommand]` generator, the WPF `ConfigurableApplication`, view model ↔ view binding, `TypeContent` and `KeyContent`, and the `[DependencyProperty]`/`[AttachedProperty]` generator |
-| `Keel.Avalonia` | `net10.0` | the same core and the same generator, plus the Avalonia `ConfigurableApplication`, view model ↔ view binding, `TypeContent` and `KeyContent`, and the `[StyledProperty]`/`[DirectProperty]`/`[AttachedProperty]` generator |
+| `Keel.Avalonia` | `net10.0` | the platform-neutral core with both generators, plus the Avalonia `ConfigurableApplication`, view model ↔ view binding, `TypeContent` and `KeyContent`, and the `[StyledProperty]`/`[DirectProperty]`/`[AttachedProperty]` generator |
 
 The only package dependency is `Microsoft.Extensions.DependencyInjection`. `Keel.Avalonia` also depends on
 `Avalonia`; the WPF package uses the `Microsoft.WindowsDesktop.App.WPF` framework reference.
@@ -601,7 +601,7 @@ I/O — never `Task.Wait()` or `Task.Delay(...).Wait()`, which block a thread po
   two keyed slots, commands on a fragment, and a feature gallery with every behavior, trigger, converter,
   dialog, window, navigation result and messenger path. Run it with `WpfApp.exe --smoke` to open the gallery
   directly.
-* `src/Example/AvaloniaApp` — the same application for Avalonia; `AvaloniaApp --smoke` opens the gallery.
+* `src/Example/AvaloniaApp` — the Avalonia gallery: title screen, feature gallery, `AvaloniaApp --smoke` opens it directly.
 
 The gallery is the executable version of the [feature matrix](http://192.168.31.136:3000/rustam/Keel/wiki/EN-feature-matrix).
 
