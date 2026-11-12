@@ -65,8 +65,8 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
     public ObservableRangeCollection<string> Items { get; } = [];
 
     [Observable]
-    [NotifyPropertyChangedFor(nameof(IsPositive))]
-    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    [Notifies(nameof(IsPositive))]
+    [Notifies(nameof(SaveCommand))]
     public partial int Count { get; set; }
 
     public bool IsPositive => Count > 0;
@@ -111,13 +111,13 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
     [Observable]
     public partial string? Background { get; set; }
 
-    [RelayCommand]
+    [Command]
     private void Increment() => Count++;
 
-    [RelayCommand]
+    [Command]
     private void Decrement() => Count = Math.Max(0, Count - 1);
 
-    [RelayCommand]
+    [Command]
     private void AddItem()
     {
         if (string.IsNullOrWhiteSpace(NewItem))
@@ -129,7 +129,7 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
         NewItem = null;
     }
 
-    [RelayCommand(CanExecute = nameof(CanSave), IncludeCancelCommand = true)]
+    [Command(CanExecute = nameof(CanSave), WithCancelCommand = true)]
     private async Task<bool> SaveAsync(CancellationToken cancellationToken)
     {
         return await Busy.RunAsync(
@@ -141,59 +141,59 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
           cancellationToken);
     }
 
-    [RelayCommand]
+    [Command]
     private void Refresh() => _refresh.Throttle(TimeSpan.FromSeconds(1), () => Status = "refreshed");
 
-    [RelayCommand]
+    [Command]
     private Task<bool> FailAsync() => Busy.RunAsync(() => throw new InvalidOperationException("the service is unreachable"));
 
     /// <summary>
     /// Зависимая команда: CanExecute пересчитывается по [DependsOn], без ручного вызова
     /// NotifyCanExecuteChanged из сеттера.
     /// </summary>
-    [RelayCommand(CanExecute = nameof(CanClearFiles))]
+    [Command(CanExecute = nameof(CanClearFiles))]
     [DependsOn(nameof(FileList))]
     private void ClearFiles() => FileList = null;
 
     /// <summary>
     /// Фоновая работа без ожидания: исключение уходит в приёмник, а не теряется.
     /// </summary>
-    [RelayCommand]
+    [Command]
     private void RunInBackground() =>
       FailInBackgroundAsync().FireAndForget(exception => Background = $"background failed: {exception.Message}");
 
-    [RelayCommand]
+    [Command]
     private void Ping()
     {
         Status = "published";
         _messenger.Publish(new FeatureMessage(Count));
     }
 
-    [RelayCommand]
+    [Command]
     private async Task RequestAsync()
     {
         var response = await _messenger.RequestAsync<FeatureRequest, string>(new FeatureRequest(Query ?? "?"));
         Status = response;
     }
 
-    [RelayCommand]
+    [Command]
     private async Task OpenDialogAsync()
     {
         var name = await _dialogs.ShowAsync<GreetingDialogViewModel, string>();
         Status = name is null ? "dialog cancelled" : $"dialog: {name}";
     }
 
-    [RelayCommand]
+    [Command]
     private async Task OpenWindowAsync()
     {
         await _windows.ShowAsync<AboutViewModel>();
         Status = "window closed";
     }
 
-    [RelayCommand]
+    [Command]
     private void BackWithResult() => _navigation.Back(Result ?? $"count={Count}");
 
-    [RelayCommand]
+    [Command]
     private void AddFiles(string[]? paths)
     {
         if (paths is not { Length: > 0 })
@@ -205,7 +205,7 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
         Status = $"dropped {paths.Length} file(s)";
     }
 
-    [RelayCommand]
+    [Command]
     private void SelectMode(string? mode)
     {
         if (Enum.TryParse<FeatureMode>(mode, out var parsed))

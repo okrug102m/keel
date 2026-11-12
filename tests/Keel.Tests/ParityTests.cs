@@ -4,7 +4,7 @@ using Keel.Models;
 namespace Keel.Tests;
 
 /// <summary>
-/// The shapes CommunityToolkit users expect to keep: hooks, dependent notifications, field initializers,
+/// The shapes that have to keep working side by side: hooks, dependent notifications, field initializers,
 /// parameterized commands, cancellation and the typed command interfaces.
 /// </summary>
 public class ParityTests
@@ -30,7 +30,7 @@ public class ParityTests
     }
 
     [Fact]
-    public void NotifyPropertyChangedFor_RaisesTheDependentProperty()
+    public void Notifies_RaisesTheDependentProperty()
     {
         var viewModel = new ParityViewModel();
         var raised = new List<string?>();
@@ -44,7 +44,7 @@ public class ParityTests
     }
 
     [Fact]
-    public void NotifyCanExecuteChangedFor_RefreshesTheCommand()
+    public void Notifies_RefreshesTheCommand()
     {
         var viewModel = new ParityViewModel();
         var raised = 0;
@@ -120,7 +120,7 @@ public class ParityTests
     }
 
     [Fact]
-    public async Task IncludeCancelCommand_StopsTheRunningExecution()
+    public async Task WithCancelCommand_StopsTheRunningExecution()
     {
         var viewModel = new ParityViewModel();
         var started = new TaskCompletionSource();

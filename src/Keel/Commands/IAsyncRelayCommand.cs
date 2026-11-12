@@ -24,7 +24,7 @@ public interface IAsyncRelayCommand : IRelayCommand
     /// <summary>
     /// When true, a call made while the command runs starts another execution instead of being ignored.
     /// </summary>
-    bool AllowConcurrentExecutions { get; }
+    bool AllowConcurrent { get; }
 
     /// <summary>
     /// Starts the execution and returns the task that represents it, so an <c>async</c> caller can await it

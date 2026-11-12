@@ -3,7 +3,6 @@ using AvaloniaApp.Models;
 using AvaloniaApp.Views;
 using Keel.Abstractions;
 using Keel.Attributes;
-using Keel.Commands;
 using Keel.Models;
 
 namespace AvaloniaApp.ViewModels;
@@ -60,9 +59,9 @@ public partial class TestViewModel : Fragment
         }
     }
 
-    [RelayCommand]
+    [Command]
     private void Start() => Data.IsActive = true;
 
-    [RelayCommand]
+    [Command]
     private void Stop() => Data.IsActive = false;
 }

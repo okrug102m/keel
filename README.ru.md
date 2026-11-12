@@ -11,7 +11,7 @@ Keel — небольшой MVVM-фреймворк для WPF и Avalonia: эк
 
 Набор зависимостей у каждого пакета — только `Microsoft.Extensions.DependencyInjection`, и ничего не
 работает за спиной: ни мониторинга, ни таймеров, ни рефлексии по геттерам. `[Observable]` и
-`[RelayCommand]` реализованы генератором исходников, который едет внутри пакета и работает на
+`[Command]` реализованы генератором исходников, который едет внутри пакета и работает на
 компиляции: включать при старте нечего, в рантайме платить не за что.
 
 ## Зачем это нужно
@@ -26,7 +26,7 @@ MVVM работает на обеих платформах из коробки, 
 |---|---|---|
 | Сообщить об изменении | поле, свойство и вызов `SetProperty` — около 8 строк на свойство | `[Observable]` над `partial`-свойством |
 | Связать модель с её вьюхой | блок `DataTemplate` в `App.xaml` на каждую вьюху | `[View(typeof(HomeView))]` на классе |
-| Команда | поле `ICommand`, `CanExecute`, ручные вызовы `RaiseCanExecuteChanged()` | `[RelayCommand]` на методе |
+| Команда | поле `ICommand`, `CanExecute`, ручные вызовы `RaiseCanExecuteChanged()` | `[Command]` на методе |
 | Вычисляемое свойство | подъём уведомления в каждом сеттере, который на него влияет | `[DependsOn(nameof(Source))]` один раз, на вычисляемом члене |
 | Состояние операции | `IsBusy` и `Error` вручную в каждом асинхронном методе | `BusyState.RunAsync`, текст ошибки — из `KeelRuntime` |
 | Часть внутри экрана | `ContentControl`, свойство, шаблон, ручная замена и уведомление | `<keel:KeyContent Key="Left" />` или `<keel:TypeContent … />` |
@@ -78,7 +78,7 @@ public partial class HomeViewModel : ViewModel
     [Observable]
     public partial int Count { get; set; }
 
-    [RelayCommand]
+    [Command]
     private void Start() => Count++;
 }
 ```
@@ -93,7 +93,7 @@ public partial class HomeViewModel : ViewModel
 
 | Пакет | Целевая платформа | Что внутри |
 |---|---|---|
-| `Keel.Wpf` | `net10.0-windows` | всё ядро — абстракции, `BindableBase`, базовые классы моделей, навигация, фрагменты, глобальные события, команды — и генератор `[Observable]`/`[RelayCommand]`, WPF-приложение `ConfigurableApplication`, связывание View и ViewModel, контролы `TypeContent` и `KeyContent`, генератор `[DependencyProperty]`/`[AttachedProperty]` |
+| `Keel.Wpf` | `net10.0-windows` | всё ядро — абстракции, `BindableBase`, базовые классы моделей, навигация, фрагменты, глобальные события, команды — и генератор `[Observable]`/`[Command]`, WPF-приложение `ConfigurableApplication`, связывание View и ViewModel, контролы `TypeContent` и `KeyContent`, генератор `[DependencyProperty]`/`[AttachedProperty]` |
 | `Keel.Avalonia` | `net10.0` | не зависящее от платформы ядро с обоими генераторами, Avalonia-приложение `ConfigurableApplication`, связывание View и ViewModel, `TypeContent` и `KeyContent`, генератор `[StyledProperty]`/`[DirectProperty]`/`[AttachedProperty]` |
 
 Единственная зависимость обоих пакетов — `Microsoft.Extensions.DependencyInjection`. У `Keel.Avalonia`
@@ -106,7 +106,7 @@ public partial class HomeViewModel : ViewModel
 | Что | Внутри пакета | Зачем |
 |---|---|---|
 | `ViewModel`, `Fragment`, `BindableBase`, `ValidatableBase`, команды, навигация, messenger | `lib/*/Keel.dll` | логика и состояние, без UI |
-| `[Observable]`, `[RelayCommand]` | `analyzers/dotnet/cs/Keel.Generators.dll` | свойства и команды на этапе компиляции |
+| `[Observable]`, `[Command]` | `analyzers/dotnet/cs/Keel.Generators.dll` | свойства и команды на этапе компиляции |
 | `ConfigurableApplication`, `TypeContent`, `KeyContent`, конвертеры, behaviors, триггеры | `lib/*/Keel.Wpf.dll` или `Keel.Avalonia.dll` | интеграция с платформой |
 | `[DependencyProperty]` / `[StyledProperty]` и остальные | `analyzers/dotnet/cs/Keel.Wpf.Generators.dll` или `Keel.Avalonia.Generators.dll` | свойства контролов на этапе компиляции |
 
@@ -394,10 +394,10 @@ public bool IsRunning
 ```csharp
 public partial class TestViewModel : Fragment
 {
-    [RelayCommand]
+    [Command]
     private void Start() => Data.IsActive = true;
 
-    [RelayCommand(CanExecute = nameof(CanRefresh))]
+    [Command(CanExecute = nameof(CanRefresh))]
     private async Task RefreshAsync() => await api.LoadAsync();
 
     public bool CanRefresh => !IsBusy;
@@ -443,7 +443,7 @@ navigation.Back();                                            // уничтож�
 
 ```csharp
 // во фрагменте: он сообщает, что сделал пользователь, и больше ничего
-[RelayCommand]
+[Command]
 private void Open() => events.Publish(new OrderOpened(orderId));
 
 // в экране, который его хостит: решение, куда идти, живёт здесь
@@ -634,7 +634,7 @@ private readonly DisposableBag _subscriptions = new();
 
 public override void OnCreated() => _subscriptions.Add(Messenger.Subscribe<Saved>(OnSaved));
 
-[RelayCommand]
+[Command]
 private Task RefreshAsync() => Loading.RunAsync(LoadAsync);
 ```
 
@@ -685,7 +685,7 @@ await navigation.BackAsync(result: "saved");
 
 | Пакет | Что даёт |
 |---|---|
-| `Keel.Wpf` | ядро (view models, фрагменты, навигация, messenger, команды, `[Observable]`, `[RelayCommand]`) плюс `ConfigurableApplication`, шаблоны вью, `UiDispatcher`, `DialogHost` и WPF-генератор свойств |
+| `Keel.Wpf` | ядро (view models, фрагменты, навигация, messenger, команды, `[Observable]`, `[Command]`) плюс `ConfigurableApplication`, шаблоны вью, `UiDispatcher`, `DialogHost` и WPF-генератор свойств |
 | `Keel.Avalonia` | ядро с обоими генераторами плюс слой Avalonia и генератор свойств Avalonia |
 
 Тестовые двойники (`RecordingUiDispatcher`, `DelegateDialogHost`, `NavigationRecorder`) лежат в
@@ -707,18 +707,11 @@ public partial class OrderViewModel : ValidatableBase
 
 ## Trimming и NativeAOT
 
-Ядро помечено как AOT-совместимое: `[Observable]` и `[RelayCommand]` работают на этапе компиляции, слабые
+Ядро помечено как AOT-совместимое: `[Observable]` и `[Command]` работают на этапе компиляции, слабые
 подписки messenger переключаются с `Expression.Compile` на `MethodInfo.CreateDelegate`, когда динамический
 код недоступен, а анализ trimming включён в сборку. Чего trimming не видит — это сканирование сборок в
 `AddKeel`, поэтому в урезанном приложении view models и фрагменты нужно удерживать от вырезания: это
 единственное место, где фреймворк рефлексирует по чужим типам.
-
-## Переход с CommunityToolkit.Mvvm
-
-Набор P0 — это то, что даёт CommunityToolkit.Mvvm: наблюдаемые члены с хуками и зависимыми уведомлениями,
-`[RelayCommand]` с параметром, `Task`/`ValueTask` и отменой, плюс типизированные интерфейсы команд.
-[Гайд по переезду](http://192.168.31.136:3000/rustam/Keel/wiki/EN-migration) сопоставляет каждый атрибут и тип один к одному, включая отличия в состоянии
-`AsyncRelayCommand`.
 
 ## Сборка и тесты
 

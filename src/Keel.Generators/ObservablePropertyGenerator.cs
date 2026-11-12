@@ -16,8 +16,8 @@ namespace Keel.Generators;
 public sealed class ObservablePropertyGenerator : IIncrementalGenerator
 {
     private const string AttributeMetadataName = "Keel.Attributes.ObservableAttribute";
-    private const string NotifyPropertyChangedForMetadataName = "Keel.Attributes.NotifyPropertyChangedForAttribute";
-    private const string NotifyCanExecuteChangedForMetadataName = "Keel.Attributes.NotifyCanExecuteChangedForAttribute";
+    private const string NotifiesMetadataName = "Keel.Attributes.NotifiesAttribute";
+    private const string CommandMetadataName = "Keel.Attributes.CommandAttribute";
     private const string ValidatableMetadataName = "Keel.Abstractions.IValidatable";
 
     private static readonly SymbolDisplayFormat TypeFormat = SymbolDisplayFormat.FullyQualifiedFormat
@@ -129,15 +129,30 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
 
         foreach (var attribute in attributes)
         {
-            var name = attribute.AttributeClass?.ToDisplayString();
-
-            if (name == NotifyPropertyChangedForMetadataName && attribute.ConstructorArguments.Length == 1)
+            if (attribute.AttributeClass?.ToDisplayString() != NotifiesMetadataName
+              || attribute.ConstructorArguments.Length != 1
+              || attribute.ConstructorArguments[0].Value is not string target)
             {
-                changedFor.Add((string)attribute.ConstructorArguments[0].Value!);
+                continue;
             }
-            else if (name == NotifyCanExecuteChangedForMetadataName && attribute.ConstructorArguments.Length == 1)
+
+            // Имя решается здесь, на компиляции: свойство получает PropertyChanged, команда —
+            // CanExecuteChanged, а опечатка становится диагностикой, а не тишиной.
+            if (HasNotifiableMember(containingType, target))
             {
-                commands.Add((string)attribute.ConstructorArguments[0].Value!);
+                changedFor.Add(target);
+            }
+            else if (HasGeneratedCommand(containingType, target))
+            {
+                commands.Add(target);
+            }
+            else
+            {
+                return PropertyModel.Failed(
+                  Diagnostics.UnknownNotifiesTarget,
+                  location,
+                  target,
+                  TypeWriter.DisplayName(containingType));
             }
         }
 
@@ -175,6 +190,52 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
             if (implemented.ToDisplayString() == ValidatableMetadataName)
             {
                 return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// True when the name is a property of the type or its bases, including one the generator creates from
+    /// an <c>[Observable]</c> field: that property does not exist in this compilation yet.
+    /// </summary>
+    private static bool HasNotifiableMember(INamedTypeSymbol type, string name)
+    {
+        for (var current = type; current != null; current = current.BaseType)
+        {
+            if (current.GetMembers(name).OfType<IPropertySymbol>().Any())
+            {
+                return true;
+            }
+
+            foreach (var field in current.GetMembers().OfType<IFieldSymbol>())
+            {
+                if (string.Equals(TypeWriter.PropertyNameFor(field.Name), name, StringComparison.Ordinal)
+                  && field.GetAttributes().Any(attribute => attribute.AttributeClass?.ToDisplayString() == AttributeMetadataName))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// True when the name is the command property a <c>[Command]</c> method generates.
+    /// </summary>
+    private static bool HasGeneratedCommand(INamedTypeSymbol type, string name)
+    {
+        for (var current = type; current != null; current = current.BaseType)
+        {
+            foreach (var method in current.GetMembers().OfType<IMethodSymbol>())
+            {
+                if (string.Equals(TypeWriter.CommandNameFor(method.Name), name, StringComparison.Ordinal)
+                  && method.GetAttributes().Any(attribute => attribute.AttributeClass?.ToDisplayString() == CommandMetadataName))
+                {
+                    return true;
+                }
             }
         }
 
@@ -246,12 +307,16 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
 
             foreach (var changed in model.ChangedFor)
             {
-                source.Append("            OnPropertyChanged(nameof(").Append(changed).AppendLine("));");
+                // Через тот же счётчик, что и [DependsOn]: одна зависимость, объявленная двумя способами,
+                // поднимается один раз.
+                source.Append("            if (MarkDependentNotified(nameof(").Append(changed)
+                  .Append("))) { OnPropertyChanged(nameof(").Append(changed).AppendLine(")); }");
             }
 
             foreach (var command in model.Commands)
             {
-                source.Append("            ").Append(command).AppendLine(".NotifyCanExecuteChanged();");
+                source.Append("            if (MarkDependentNotified(nameof(").Append(command)
+                  .Append("))) { ").Append(command).AppendLine(".NotifyCanExecuteChanged(); }");
             }
 
             source.AppendLine("        }");

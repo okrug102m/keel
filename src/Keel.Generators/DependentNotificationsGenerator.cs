@@ -15,7 +15,7 @@ namespace Keel.Generators;
 public sealed class DependentNotificationsGenerator : IIncrementalGenerator
 {
     private const string AttributeMetadataName = "Keel.Attributes.DependsOnAttribute";
-    private const string RelayCommandMetadataName = "Keel.Attributes.RelayCommandAttribute";
+    private const string CommandMetadataName = "Keel.Attributes.CommandAttribute";
     private const string ObservableMetadataName = "Keel.Attributes.ObservableAttribute";
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
@@ -91,7 +91,7 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
 
     /// <summary>
     /// Name of the member that gets notified: a property keeps its name, a method becomes the command the
-    /// <c>[RelayCommand]</c> generator creates for it.
+    /// <c>[Command]</c> generator creates for it.
     /// </summary>
     private static (string Name, bool IsCommand, DiagnosticDescriptor? Error) Target(GeneratorAttributeSyntaxContext context)
     {
@@ -106,7 +106,7 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
         }
 
         var isCommand = method.GetAttributes()
-            .Any(attribute => attribute.AttributeClass?.ToDisplayString() == RelayCommandMetadataName);
+            .Any(attribute => attribute.AttributeClass?.ToDisplayString() == CommandMetadataName);
 
         return (TypeWriter.CommandNameFor(method.Name), true, isCommand ? null : Diagnostics.DependencyTargetIsNotACommand);
     }

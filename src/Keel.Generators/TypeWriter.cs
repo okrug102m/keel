@@ -52,7 +52,7 @@ internal static class TypeWriter
     }
 
     /// <summary>
-    /// Name of the command property generated for a <c>[RelayCommand]</c> method.
+    /// Name of the command property generated for a <c>[Command]</c> method.
     /// </summary>
     public static string CommandNameFor(string methodName)
     {

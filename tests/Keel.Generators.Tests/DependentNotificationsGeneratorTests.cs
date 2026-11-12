@@ -17,7 +17,7 @@ public class DependentNotificationsGeneratorTests
             [DependsOn(nameof(Query))]
             public bool IsEmpty => Query.Length == 0;
 
-            [RelayCommand]
+            [Command]
             [DependsOn(nameof(Query))]
             private void Clear() => Query = string.Empty;
         }
@@ -41,7 +41,7 @@ public class DependentNotificationsGeneratorTests
         var diagnostics = GeneratorHarness.Compile(
           Source,
           new ObservablePropertyGenerator(),
-          new RelayCommandGenerator(),
+          new CommandGenerator(),
           new DependentNotificationsGenerator());
 
         Assert.Empty(diagnostics);

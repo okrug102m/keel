@@ -37,13 +37,13 @@ public partial class TitleViewModel : ViewModel, INavigationAware
     [Observable]
     public partial string? Result { get; set; }
 
-    [RelayCommand]
+    [Command]
     private void AddScore() => Score += 5;
 
-    [RelayCommand]
+    [Command]
     private void OpenFeatures() => _navigation.NavigateTo<FeaturesViewModel>("from Title", saveHistory: true);
 
-    [RelayCommand]
+    [Command]
     private async Task RenameAsync()
     {
         var name = await _dialogs.ShowAsync<GreetingDialogViewModel, string>();

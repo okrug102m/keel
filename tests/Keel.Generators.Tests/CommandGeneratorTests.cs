@@ -2,7 +2,7 @@ using Xunit;
 
 namespace Keel.Generators.Tests;
 
-public class RelayCommandGeneratorTests
+public class CommandGeneratorTests
 {
     private const string Source = """
         using Keel.Attributes;
@@ -11,28 +11,28 @@ public class RelayCommandGeneratorTests
 
         public partial class Screen : Keel.Models.BindableBase
         {
-            [RelayCommand]
+            [Command]
             private void React(string emoji) { }
 
-            [RelayCommand]
+            [Command]
             private void Accept(string text) { }
 
-            [RelayCommand(CanExecute = nameof(CanPick))]
+            [Command(CanExecute = nameof(CanPick))]
             private void Pick(string item) { }
 
-            [RelayCommand]
+            [Command]
             private void Choose(Item item) { }
 
-            [RelayCommand]
+            [Command]
             private async System.Threading.Tasks.Task LoadAsync(string path)
             {
                 await System.Threading.Tasks.Task.Yield();
             }
 
-            [RelayCommand]
+            [Command]
             private void Scale(double factor) { }
 
-            [RelayCommand(CanExecute = nameof(CanFit))]
+            [Command(CanExecute = nameof(CanFit))]
             private void Fit(double factor) { }
 
             private static bool CanPick(string item) => item.Length > 0;
@@ -48,7 +48,7 @@ public class RelayCommandGeneratorTests
     [Fact]
     public void GeneratedCommands_CompileWithoutWarnings()
     {
-        var diagnostics = GeneratorHarness.Compile(Source, new RelayCommandGenerator());
+        var diagnostics = GeneratorHarness.Compile(Source, new CommandGenerator());
 
         Assert.Empty(diagnostics);
     }
@@ -56,7 +56,7 @@ public class RelayCommandGeneratorTests
     [Fact]
     public void ReferenceParameter_IsGuardedBeforeTheCall()
     {
-        var text = GeneratorHarness.Generate(Source, new RelayCommandGenerator());
+        var text = GeneratorHarness.Generate(Source, new CommandGenerator());
 
         Assert.Contains("parameter => { if (parameter is null) { return; } React(parameter); }", text);
         Assert.Contains("parameter => { if (parameter is null) { return; } Choose(parameter); }", text);
@@ -65,7 +65,7 @@ public class RelayCommandGeneratorTests
     [Fact]
     public void ReferenceParameter_GuardAlsoCoversTheAsyncCommand()
     {
-        var text = GeneratorHarness.Generate(Source, new RelayCommandGenerator());
+        var text = GeneratorHarness.Generate(Source, new CommandGenerator());
 
         Assert.Contains("if (parameter is null) { return global::System.Threading.Tasks.Task.CompletedTask; }", text);
         Assert.Contains("LoadAsync(parameter)", text);
@@ -74,7 +74,7 @@ public class RelayCommandGeneratorTests
     [Fact]
     public void CanExecuteWithAReferenceParameter_IsNullSafe()
     {
-        var text = GeneratorHarness.Generate(Source, new RelayCommandGenerator());
+        var text = GeneratorHarness.Generate(Source, new CommandGenerator());
 
         Assert.Contains("parameter => parameter is not null && CanPick(parameter)", text);
     }
@@ -82,9 +82,34 @@ public class RelayCommandGeneratorTests
     [Fact]
     public void ValueParameter_KeepsThePlainLambda()
     {
-        var text = GeneratorHarness.Generate(Source, new RelayCommandGenerator());
+        var text = GeneratorHarness.Generate(Source, new CommandGenerator());
 
         Assert.Contains("parameter => Scale(parameter)", text);
         Assert.Contains("parameter => Fit(parameter)", text);
+    }
+
+    [Fact]
+    public void Options_AreEmittedWithTheirKeelNames()
+    {
+        const string source = """
+            using Keel.Attributes;
+
+            namespace Sample;
+
+            public partial class Screen : Keel.Models.BindableBase
+            {
+                [Command(AllowConcurrent = true, RethrowOnTask = true, WithCancelCommand = true)]
+                private async System.Threading.Tasks.Task RunAsync()
+                {
+                    await System.Threading.Tasks.Task.Yield();
+                }
+            }
+            """;
+
+        var text = GeneratorHarness.Generate(source, new CommandGenerator());
+
+        Assert.Contains("AllowConcurrent = true", text);
+        Assert.Contains("RethrowOnTask = true", text);
+        Assert.Contains("RunCancelCommand", text);
     }
 }

@@ -102,13 +102,13 @@ public partial class GeneratedViewModel : ViewModel
 
     public bool Allow { get; set; }
 
-    [RelayCommand]
+    [Command]
     private void Increment() => Calls++;
 
-    [RelayCommand(CanExecute = nameof(Allow))]
+    [Command(CanExecute = nameof(Allow))]
     private void Guarded() => Calls++;
 
-    [RelayCommand]
+    [Command]
     private Task RunAsync()
     {
         Calls++;

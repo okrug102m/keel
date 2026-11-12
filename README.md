@@ -10,7 +10,7 @@ commands. It is meant for applications with many screens and many reusable parts
 or ReactiveUI is more framework than the job needs.
 
 Each package depends only on `Microsoft.Extensions.DependencyInjection`, and nothing runs behind your back:
-no monitoring scope, no timers, no reflection over property getters. `[Observable]` and `[RelayCommand]` come
+no monitoring scope, no timers, no reflection over property getters. `[Observable]` and `[Command]` come
 from a source generator that ships inside the package and runs at compile time, so there is nothing to enable
 at startup and nothing to pay for at runtime.
 
@@ -26,7 +26,7 @@ views, and XAML composes them.
 |---|---|---|
 | Notify about a change | field, property and a `SetProperty` call — about 8 lines per property | `[Observable]` over a `partial` property |
 | Map a view model to its view | a `DataTemplate` block in `App.xaml` for every view | `[View(typeof(HomeView))]` on the class |
-| A command | an `ICommand` field, `CanExecute`, manual `RaiseCanExecuteChanged()` calls | `[RelayCommand]` on a method |
+| A command | an `ICommand` field, `CanExecute`, manual `RaiseCanExecuteChanged()` calls | `[Command]` on a method |
 | A computed property | a raise for it in every setter that feeds it | `[DependsOn(nameof(Source))]` once, on the computed member |
 | State of an operation | `IsBusy` and `Error` written by hand in every async method | `BusyState.RunAsync`, with the error text from `KeelRuntime` |
 | A part inside a screen | `ContentControl`, a property, a template, manual replacement and notification | `<keel:KeyContent Key="Left" />` or `<keel:TypeContent … />` |
@@ -76,7 +76,7 @@ public partial class HomeViewModel : ViewModel
     [Observable]
     public partial int Count { get; set; }
 
-    [RelayCommand]
+    [Command]
     private void Start() => Count++;
 }
 ```
@@ -90,7 +90,7 @@ Two packages. There is no separate core package: the `Keel` assembly and its gen
 
 | Package | Target | Contents |
 |---|---|---|
-| `Keel.Wpf` | `net10.0-windows` | the whole core — abstractions, `BindableBase`, view model bases, navigation, fragments, global events, commands — plus the `[Observable]`/`[RelayCommand]` generator, the WPF `ConfigurableApplication`, view model ↔ view binding, `TypeContent` and `KeyContent`, and the `[DependencyProperty]`/`[AttachedProperty]` generator |
+| `Keel.Wpf` | `net10.0-windows` | the whole core — abstractions, `BindableBase`, view model bases, navigation, fragments, global events, commands — plus the `[Observable]`/`[Command]` generator, the WPF `ConfigurableApplication`, view model ↔ view binding, `TypeContent` and `KeyContent`, and the `[DependencyProperty]`/`[AttachedProperty]` generator |
 | `Keel.Avalonia` | `net10.0` | the platform-neutral core with both generators, plus the Avalonia `ConfigurableApplication`, view model ↔ view binding, `TypeContent` and `KeyContent`, and the `[StyledProperty]`/`[DirectProperty]`/`[AttachedProperty]` generator |
 
 The only package dependency is `Microsoft.Extensions.DependencyInjection`. `Keel.Avalonia` also depends on
@@ -103,7 +103,7 @@ Both generators are placed in `analyzers/dotnet/cs`, so one `PackageReference` i
 | Piece | Inside the package | Role |
 |---|---|---|
 | `ViewModel`, `Fragment`, `BindableBase`, `ValidatableBase`, commands, navigation, messenger | `lib/*/Keel.dll` | logic and state, no UI |
-| `[Observable]`, `[RelayCommand]` | `analyzers/dotnet/cs/Keel.Generators.dll` | properties and commands at compile time |
+| `[Observable]`, `[Command]` | `analyzers/dotnet/cs/Keel.Generators.dll` | properties and commands at compile time |
 | `ConfigurableApplication`, `TypeContent`, `KeyContent`, converters, behaviors, triggers | `lib/*/Keel.Wpf.dll` or `Keel.Avalonia.dll` | platform integration |
 | `[DependencyProperty]` / `[StyledProperty]` and friends | `analyzers/dotnet/cs/Keel.Wpf.Generators.dll` or `Keel.Avalonia.Generators.dll` | control properties at compile time |
 
@@ -391,10 +391,10 @@ The generator turns a parameterless method into a command:
 ```csharp
 public partial class TestViewModel : Fragment
 {
-    [RelayCommand]
+    [Command]
     private void Start() => Data.IsActive = true;
 
-    [RelayCommand(CanExecute = nameof(CanRefresh))]
+    [Command(CanExecute = nameof(CanRefresh))]
     private async Task RefreshAsync() => await api.LoadAsync();
 
     public bool CanRefresh => !IsBusy;
@@ -440,7 +440,7 @@ hosts it decides where to go, so the part stays independent of the screen it hap
 
 ```csharp
 // in a fragment: it reports what the user did and nothing else
-[RelayCommand]
+[Command]
 private void Open() => events.Publish(new OrderOpened(orderId));
 
 // in the screen that hosts it: the decision where to go lives here
@@ -633,7 +633,7 @@ private readonly DisposableBag _subscriptions = new();
 
 public override void OnCreated() => _subscriptions.Add(Messenger.Subscribe<Saved>(OnSaved));
 
-[RelayCommand]
+[Command]
 private Task RefreshAsync() => Loading.RunAsync(LoadAsync);
 ```
 
@@ -684,7 +684,7 @@ returned string, so the dialog path is exercised by the sample applications, not
 
 | Package | What it gives you |
 |---|---|
-| `Keel.Wpf` | the core (view models, fragments, navigation, messenger, commands, `[Observable]`, `[RelayCommand]`) plus `ConfigurableApplication`, view templates, `UiDispatcher`, `DialogHost` and the WPF property generator |
+| `Keel.Wpf` | the core (view models, fragments, navigation, messenger, commands, `[Observable]`, `[Command]`) plus `ConfigurableApplication`, view templates, `UiDispatcher`, `DialogHost` and the WPF property generator |
 | `Keel.Avalonia` | the same core, plus the Avalonia layer and the Avalonia property generator |
 
 The test doubles (`RecordingUiDispatcher`, `DelegateDialogHost`, `NavigationRecorder`) live in
@@ -706,18 +706,11 @@ public partial class OrderViewModel : ValidatableBase
 
 ## Trimming and NativeAOT
 
-The core is annotated as AOT compatible: `[Observable]` and `[RelayCommand]` are compile-time, weak messenger
+The core is annotated as AOT compatible: `[Observable]` and `[Command]` are compile-time, weak messenger
 subscriptions fall back from `Expression.Compile` to `MethodInfo.CreateDelegate` when dynamic code is not
 available, and trimming analysis runs as part of the build. What trimming cannot see through is the assembly
 scan in `AddKeel`, so a trimmed application has to keep its view models and fragments rooted — the scanner is
 the one place where the framework reflects over types it did not create itself.
-
-## Coming from CommunityToolkit.Mvvm
-
-The P0 feature set is the one CommunityToolkit.Mvvm provides: observable members with hooks and dependent
-notifications, `[RelayCommand]` with parameters, `Task`/`ValueTask` and cancellation, and the typed command
-interfaces. [The migration guide](http://192.168.31.136:3000/rustam/Keel/wiki/EN-migration) maps every attribute and type one to one, including the differences in
-`AsyncRelayCommand` state.
 
 ## Building and testing
 

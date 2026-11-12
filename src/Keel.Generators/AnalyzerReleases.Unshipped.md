@@ -17,4 +17,5 @@ KEEL012 | Keel.Generators | Error | The CanExecute member must be a bool member 
 KEEL021 | Keel.Generators | Error | A partial property cannot have an initializer
 KEEL030 | Keel.Generators | Error | [DependsOn] names a member that does not exist
 KEEL031 | Keel.Generators | Error | [DependsOn] names no sources
-KEEL032 | Keel.Generators | Error | [DependsOn] on a method requires [RelayCommand]
+KEEL032 | Keel.Generators | Error | [DependsOn] on a method requires [Command]
+KEEL033 | Keel.Generators | Error | [Notifies] names a member that does not exist

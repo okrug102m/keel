@@ -7,14 +7,14 @@ using Microsoft.CodeAnalysis.Text;
 namespace Keel.Generators;
 
 /// <summary>
-/// Turns <c>[RelayCommand]</c> methods into command properties: a method that returns nothing becomes a
+/// Turns <c>[Command]</c> methods into command properties: a method that returns nothing becomes a
 /// <c>RelayCommand</c> (or <c>RelayCommand&lt;T&gt;</c> when it takes a parameter), a method that returns a
 /// task becomes an <c>AsyncRelayCommand</c> of the same shape.
 /// </summary>
 [Generator(LanguageNames.CSharp)]
-public sealed class RelayCommandGenerator : IIncrementalGenerator
+public sealed class CommandGenerator : IIncrementalGenerator
 {
-    private const string AttributeMetadataName = "Keel.Attributes.RelayCommandAttribute";
+    private const string AttributeMetadataName = "Keel.Attributes.CommandAttribute";
     private const string RelayCommandType = "global::Keel.Commands.RelayCommand";
     private const string AsyncRelayCommandType = "global::Keel.Commands.AsyncRelayCommand";
 
@@ -91,9 +91,9 @@ public sealed class RelayCommandGenerator : IIncrementalGenerator
             HasCancellationToken: hasCancellationToken,
             CanExecute: canExecute,
             CanExecuteIsMethod: canExecuteIsMethod,
-            AllowConcurrentExecutions: NamedBool(attribute, "AllowConcurrentExecutions"),
-            FlowExceptionsToTaskScheduler: NamedBool(attribute, "FlowExceptionsToTaskScheduler"),
-            IncludeCancelCommand: NamedBool(attribute, "IncludeCancelCommand"),
+            AllowConcurrent: NamedBool(attribute, "AllowConcurrent"),
+            RethrowOnTask: NamedBool(attribute, "RethrowOnTask"),
+            WithCancelCommand: NamedBool(attribute, "WithCancelCommand"),
             Location: location,
             Error: null,
             ErrorArguments: ImmutableArray<string>.Empty);
@@ -218,7 +218,7 @@ public sealed class RelayCommandGenerator : IIncrementalGenerator
               .Append(fieldName).Append(" ??= new ").Append(commandType).Append('(')
               .Append(Arguments(model)).Append(')').Append(Initializer(model)).AppendLine(";");
 
-            if (model.IncludeCancelCommand)
+            if (model.WithCancelCommand)
             {
                 var cancelField = "_" + char.ToLowerInvariant(model.CommandName[0]) + model.CommandName.Substring(1) + "Cancel";
                 var cancelName = model.CommandName.Substring(0, model.CommandName.Length - "Command".Length) + "CancelCommand";
@@ -305,14 +305,14 @@ public sealed class RelayCommandGenerator : IIncrementalGenerator
     {
         var settings = new List<string>();
 
-        if (model.IsAsync && model.AllowConcurrentExecutions)
+        if (model.IsAsync && model.AllowConcurrent)
         {
-            settings.Add("AllowConcurrentExecutions = true");
+            settings.Add("AllowConcurrent = true");
         }
 
-        if (model.IsAsync && model.FlowExceptionsToTaskScheduler)
+        if (model.IsAsync && model.RethrowOnTask)
         {
-            settings.Add("FlowExceptionsToTaskScheduler = true");
+            settings.Add("RethrowOnTask = true");
         }
 
         return settings.Count == 0 ? string.Empty : " { " + string.Join(", ", settings) + " }";
@@ -367,9 +367,9 @@ public sealed class RelayCommandGenerator : IIncrementalGenerator
         string? CanExecute,
         bool CanExecuteIsMethod,
         bool GuardsParameter,
-        bool AllowConcurrentExecutions,
-        bool FlowExceptionsToTaskScheduler,
-        bool IncludeCancelCommand,
+        bool AllowConcurrent,
+        bool RethrowOnTask,
+        bool WithCancelCommand,
         Location? Location,
         DiagnosticDescriptor? Error,
         ImmutableArray<string> ErrorArguments)

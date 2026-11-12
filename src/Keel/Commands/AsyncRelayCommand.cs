@@ -2,7 +2,7 @@ namespace Keel.Commands;
 
 /// <summary>
 /// Asynchronous command. <see cref="Execute"/> starts the task and returns immediately, the command is
-/// disabled while it runs (unless <see cref="AllowConcurrentExecutions"/> is on) and
+/// disabled while it runs (unless <see cref="AllowConcurrent"/> is on) and
 /// <see cref="IAsyncRelayCommand.Cancel"/> stops the running execution.
 /// </summary>
 /// <remarks>
@@ -81,13 +81,13 @@ public sealed class AsyncRelayCommand : IAsyncRelayCommand
     /// <summary>
     /// When true, a call made while the command runs starts another execution instead of being ignored.
     /// </summary>
-    public bool AllowConcurrentExecutions { get; init; }
+    public bool AllowConcurrent { get; init; }
 
     /// <summary>
     /// When true, a failed execution leaves the task faulted instead of only raising
     /// <see cref="ExecutionFailed"/>; <c>false</c> keeps the application alive and reports the error.
     /// </summary>
-    public bool FlowExceptionsToTaskScheduler { get; init; }
+    public bool RethrowOnTask { get; init; }
 
     /// <inheritdoc />
     public Task? ExecutionTask => _executionTask;
@@ -104,7 +104,7 @@ public sealed class AsyncRelayCommand : IAsyncRelayCommand
     public bool CanBeCanceled => IsRunning && _cancellation is { IsCancellationRequested: false };
 
     /// <inheritdoc />
-    public bool CanExecute(object? parameter) => (AllowConcurrentExecutions || !IsRunning) && (_canExecute == null || _canExecute());
+    public bool CanExecute(object? parameter) => (AllowConcurrent || !IsRunning) && (_canExecute == null || _canExecute());
 
     /// <inheritdoc />
     public void Execute(object? parameter) => _ = ExecuteAsync(parameter);
@@ -158,7 +158,7 @@ public sealed class AsyncRelayCommand : IAsyncRelayCommand
         {
             ExecutionFailed?.Invoke(exception);
 
-            if (FlowExceptionsToTaskScheduler)
+            if (RethrowOnTask)
             {
                 throw;
             }
@@ -236,13 +236,13 @@ public sealed class AsyncRelayCommand<T> : IAsyncRelayCommand<T>
     /// <summary>
     /// When true, a call made while the command runs starts another execution instead of being ignored.
     /// </summary>
-    public bool AllowConcurrentExecutions { get; init; }
+    public bool AllowConcurrent { get; init; }
 
     /// <summary>
     /// When true, a failed execution leaves the task faulted instead of only raising
     /// <see cref="ExecutionFailed"/>.
     /// </summary>
-    public bool FlowExceptionsToTaskScheduler { get; init; }
+    public bool RethrowOnTask { get; init; }
 
     /// <inheritdoc />
     public Task? ExecutionTask => _executionTask;
@@ -262,7 +262,7 @@ public sealed class AsyncRelayCommand<T> : IAsyncRelayCommand<T>
     public bool CanExecute(object? parameter) => CanExecute(CommandParameter.Cast<T>(parameter));
 
     /// <inheritdoc />
-    public bool CanExecute(T? parameter) => (AllowConcurrentExecutions || !IsRunning) && (_canExecute == null || _canExecute(parameter));
+    public bool CanExecute(T? parameter) => (AllowConcurrent || !IsRunning) && (_canExecute == null || _canExecute(parameter));
 
     /// <inheritdoc />
     public void Execute(object? parameter) => _ = ExecuteAsync(CommandParameter.Cast<T>(parameter));
@@ -321,7 +321,7 @@ public sealed class AsyncRelayCommand<T> : IAsyncRelayCommand<T>
         {
             ExecutionFailed?.Invoke(exception);
 
-            if (FlowExceptionsToTaskScheduler)
+            if (RethrowOnTask)
             {
                 throw;
             }

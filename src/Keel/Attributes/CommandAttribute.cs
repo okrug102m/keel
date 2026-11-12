@@ -12,7 +12,7 @@ namespace Keel.Attributes;
 /// The containing type must be <c>partial</c>.
 /// </remarks>
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = false, Inherited = false)]
-public sealed class RelayCommandAttribute : Attribute
+public sealed class CommandAttribute : Attribute
 {
     /// <summary>
     /// Name of the <c>bool</c> member used as <c>CanExecute</c>: a property, a parameterless method or, for a
@@ -24,17 +24,17 @@ public sealed class RelayCommandAttribute : Attribute
     /// When true, a call made while the command is running starts another execution instead of being
     /// ignored. Asynchronous commands only.
     /// </summary>
-    public bool AllowConcurrentExecutions { get; set; }
+    public bool AllowConcurrent { get; set; }
 
     /// <summary>
     /// When true, a failed execution leaves the task faulted instead of only being reported through
     /// <c>ExecutionFailed</c>. Asynchronous commands only.
     /// </summary>
-    public bool FlowExceptionsToTaskScheduler { get; set; }
+    public bool RethrowOnTask { get; set; }
 
     /// <summary>
     /// When true, a second command named <c>&lt;Name&gt;CancelCommand</c> is generated next to the first one
     /// and cancels the running execution. Asynchronous commands only.
     /// </summary>
-    public bool IncludeCancelCommand { get; set; }
+    public bool WithCancelCommand { get; set; }
 }

@@ -1,5 +1,4 @@
 using Keel.Attributes;
-using Keel.Commands;
 using Keel.Models;
 
 namespace Keel.Tests;
@@ -87,6 +86,26 @@ public class DependsOnTests
     }
 
     [Fact]
+    public void DeclaredThroughNotifiesAndDependsOn_NotifiesOnce()
+    {
+        // _searchText объявляет зависимость через [Notifies], а IsSearchEmpty — через [DependsOn]: это
+        // одно и то же ребро, поэтому событие должно быть одно.
+        var viewModel = new ListViewModel();
+        var raised = 0;
+        viewModel.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(ListViewModel.IsSearchEmpty))
+            {
+                raised++;
+            }
+        };
+
+        viewModel.SearchText = "abc";
+
+        Assert.Equal(1, raised);
+    }
+
+    [Fact]
     public void CommandWithAReferenceParameter_IgnoresNull()
     {
         var viewModel = new ListViewModel();
@@ -124,6 +143,7 @@ public class DependsOnTests
 public partial class ListViewModel : BindableBase
 {
     [Observable]
+    [Notifies(nameof(IsSearchEmpty))]
     private string _searchText = "x";
 
     [Observable]
@@ -145,14 +165,14 @@ public partial class ListViewModel : BindableBase
     [DependsOn(nameof(SelectedIndex), nameof(Items))]
     public string? SelectedItem => SelectedIndex < Items.Count ? Items[SelectedIndex] : null;
 
-    [RelayCommand]
+    [Command]
     [DependsOn(nameof(SearchText))]
     private void ClearSearch() => SearchText = string.Empty;
 
-    [RelayCommand(CanExecute = nameof(CanAccept))]
+    [Command(CanExecute = nameof(CanAccept))]
     private void Accept(string text) => Accepted = text;
 
-    [RelayCommand]
+    [Command]
     private void ScaleTo(double factor) => Scale = factor;
 
     private static bool CanAccept(string text) => text.Length > 0;

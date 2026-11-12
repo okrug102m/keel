@@ -1,7 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Keel.Abstractions;
 using Keel.Attributes;
-using Keel.Commands;
 using Keel.Models;
 using WpfApp.Models;
 using WpfApp.Views;
@@ -60,9 +59,9 @@ public partial class TestViewModel : Fragment
         }
     }
 
-    [RelayCommand]
+    [Command]
     private void Start() => Data.IsActive = true;
 
-    [RelayCommand]
+    [Command]
     private void Stop() => Data.IsActive = false;
 }

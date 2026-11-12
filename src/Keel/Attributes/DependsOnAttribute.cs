@@ -6,10 +6,10 @@ namespace Keel.Attributes;
 /// notified as well.
 /// </summary>
 /// <remarks>
-/// The dependency is declared once, on the dependent member, instead of <see cref="NotifyPropertyChangedForAttribute"/>
+/// The dependency is declared once, on the dependent member, instead of <see cref="NotifiesAttribute"/>
 /// on every source, and it also covers changes made outside a setter. On a computed property the attribute
 /// raises <c>PropertyChanged</c> for that property; on a method that also carries
-/// <see cref="RelayCommandAttribute"/> it raises <c>CanExecuteChanged</c> on the generated command. On a
+/// <see cref="CommandAttribute"/> it raises <c>CanExecuteChanged</c> on the generated command. On a
 /// property with a setter it is accepted but has no effect of its own, because such a property is a source
 /// rather than a computed member.
 /// </remarks>

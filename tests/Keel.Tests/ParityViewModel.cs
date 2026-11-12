@@ -6,7 +6,7 @@ namespace Keel.Tests;
 public partial class ParityViewModel : ViewModel
 {
     [Observable]
-    [NotifyPropertyChangedFor(nameof(Doubled))]
+    [Notifies(nameof(Doubled))]
     private int _count = 5;
 
     public List<string> Hooks { get; } = [];
@@ -24,7 +24,7 @@ public partial class ParityViewModel : ViewModel
     public TaskCompletionSource? LoadGate { get; set; }
 
     [Observable]
-    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    [Notifies(nameof(SaveCommand))]
     public partial string? Name { get; set; }
 
     public int Doubled => Count * 2;
@@ -33,15 +33,15 @@ public partial class ParityViewModel : ViewModel
 
     private bool CanSave => Name != null;
 
-    [RelayCommand(CanExecute = nameof(CanSave))]
+    [Command(CanExecute = nameof(CanSave))]
     public void Save() => Saves++;
 
     private bool CanRemove(int item) => item > 0 && Removed.Count < 100;
 
-    [RelayCommand(CanExecute = nameof(CanRemove))]
+    [Command(CanExecute = nameof(CanRemove))]
     public void Remove(int item) => Removed.Add(item);
 
-    [RelayCommand]
+    [Command]
     public async Task LoadAsync(int id, CancellationToken cancellationToken)
     {
         Loads++;
@@ -52,7 +52,7 @@ public partial class ParityViewModel : ViewModel
         }
     }
 
-    [RelayCommand]
+    [Command]
     public async Task<int> ComputeAsync()
     {
         Computes++;
@@ -60,14 +60,14 @@ public partial class ParityViewModel : ViewModel
         return 42;
     }
 
-    [RelayCommand]
+    [Command]
     public ValueTask PingAsync()
     {
         Pings++;
         return ValueTask.CompletedTask;
     }
 
-    [RelayCommand(IncludeCancelCommand = true)]
+    [Command(WithCancelCommand = true)]
     public async Task LongAsync(CancellationToken cancellationToken)
     {
         LongStarted?.TrySetResult();

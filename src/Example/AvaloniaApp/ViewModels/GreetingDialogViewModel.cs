@@ -13,9 +13,9 @@ public partial class GreetingDialogViewModel : DialogViewModel<string>
     [Observable]
     public partial string? Name { get; set; }
 
-    [RelayCommand]
+    [Command]
     private void Accept() => Close(Name ?? string.Empty);
 
-    [RelayCommand]
+    [Command]
     private void Decline() => Cancel();
 }

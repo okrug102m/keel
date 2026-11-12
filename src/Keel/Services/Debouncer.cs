@@ -9,7 +9,7 @@ namespace Keel.Services;
 /// private readonly Debouncer search = new();
 ///
 /// [Observable]
-/// [NotifyCanExecuteChangedFor(nameof(SearchCommand))]
+/// [Notifies(nameof(SearchCommand))]
 /// public partial string? Query { get; set; }
 ///
 /// partial void OnQueryChanged(string? value) => search.Debounce(TimeSpan.FromMilliseconds(300), OnSearch);

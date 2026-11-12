@@ -8,7 +8,7 @@ namespace Keel.Models;
 /// <code>
 /// public BusyState Loading { get; } = new();
 ///
-/// [RelayCommand]
+/// [Command]
 /// private Task RefreshAsync() => Loading.RunAsync(LoadAsync);
 /// </code>
 /// </example>
