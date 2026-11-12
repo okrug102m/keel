@@ -147,6 +147,8 @@ public class NavigationScopeTests
         var chats = Assert.IsType<ChatsScreen>(workspace.Current);
         workspace.NavigateToCached<ContactsScreen>();
         var contacts = Assert.IsType<ContactsScreen>(workspace.Current);
+        var visited = new List<IViewModel>();
+        workspace.Navigated += visited.Add;
 
         workspace.ClearCache();
 
@@ -154,6 +156,46 @@ public class NavigationScopeTests
         Assert.Equal(1, contacts.Destroyed);
         Assert.Empty(workspace.Cached);
         Assert.Null(workspace.Current);
+        Assert.Empty(visited);
+    }
+
+    [Fact]
+    public void RemoveCachedCurrent_ShowsThePreviousCachedScreen()
+    {
+        using var container = BuildContainer();
+        var workspace = CreateNavigation(container).CreateScope();
+        workspace.NavigateToCached<ChatsScreen>();
+        var chats = Assert.IsType<ChatsScreen>(workspace.Current);
+        workspace.NavigateToCached<ContactsScreen>();
+        var contacts = Assert.IsType<ContactsScreen>(workspace.Current);
+        var visited = new List<IViewModel>();
+        workspace.Navigated += visited.Add;
+
+        Assert.True(workspace.RemoveCached<ContactsScreen>());
+
+        Assert.Equal(1, contacts.Destroyed);
+        Assert.Equal(0, chats.Destroyed);
+        Assert.Same(chats, workspace.Current);
+        Assert.Equal(1, chats.Resumed);
+        Assert.Same(chats, Assert.Single(visited));
+    }
+
+    [Fact]
+    public void ClearCache_WithACurrentCachedScreen_ShowsTheScreenBelow()
+    {
+        using var container = BuildContainer();
+        var workspace = CreateNavigation(container).CreateScope();
+        workspace.NavigateTo<DetailScreen>();
+        var detail = Assert.IsType<DetailScreen>(workspace.Current);
+        workspace.NavigateToCached<ChatsScreen>();
+        var chats = Assert.IsType<ChatsScreen>(workspace.Current);
+
+        workspace.ClearCache();
+
+        Assert.Equal(1, chats.Destroyed);
+        Assert.Same(detail, workspace.Current);
+        Assert.Equal(1, detail.Resumed);
+        Assert.False(workspace.CanGoBack);
     }
 
     [Fact]
