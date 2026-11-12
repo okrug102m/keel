@@ -2,7 +2,7 @@
 
 [English](README.md) · **Русский**
 
-📚 [Documentation](docs/en/index.md) · [Документация](docs/ru/index.md)
+📚 [Documentation](http://192.168.31.136:3000/rustam/Keel/wiki/en/index) · [Документация](http://192.168.31.136:3000/rustam/Keel/wiki/ru/index)
 
 Keel — небольшой MVVM-фреймворк для WPF и Avalonia: экраны со стеком навигации, фрагменты
 (переиспользуемые части, которые живут в scope экрана, который их показывает), канал глобальных
@@ -593,7 +593,7 @@ WPF маршалит скалярные обновления привязок в
   результатом навигации и маршрутами messenger. Запуск с `WpfApp.exe --smoke` сразу открывает галерею.
 * `src/Example/AvaloniaApp` — то же приложение для Avalonia; `AvaloniaApp --smoke` открывает галерею.
 
-Галерея — исполняемая версия [матрицы фич](docs/ru/feature-matrix.md).
+Галерея — исполняемая версия [матрицы фич](http://192.168.31.136:3000/rustam/Keel/wiki/ru/feature-matrix).
 
 ## Инфраструктура
 
@@ -692,7 +692,7 @@ public partial class OrderViewModel : ValidatableBase
 
 Набор P0 — это то, что даёт CommunityToolkit.Mvvm: наблюдаемые члены с хуками и зависимыми уведомлениями,
 `[RelayCommand]` с параметром, `Task`/`ValueTask` и отменой, плюс типизированные интерфейсы команд.
-`MIGRATION.md` сопоставляет каждый атрибут и тип один к одному, включая отличия в состоянии
+[Гайд по переезду](http://192.168.31.136:3000/rustam/Keel/wiki/en/migration) сопоставляет каждый атрибут и тип один к одному, включая отличия в состоянии
 `AsyncRelayCommand`.
 
 ## Сборка и тесты

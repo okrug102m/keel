@@ -2,7 +2,7 @@
 
 **English** · [Русский](README.ru.md)
 
-📚 [Documentation](docs/en/index.md) · [Документация](docs/ru/index.md)
+📚 [Documentation](http://192.168.31.136:3000/rustam/Keel/wiki/en/index) · [Документация](http://192.168.31.136:3000/rustam/Keel/wiki/ru/index)
 
 Keel is a small MVVM framework for WPF and Avalonia: screens with a navigation stack, fragments —
 reusable parts cached inside the screen that shows them, a global event channel, change notification and
@@ -592,7 +592,7 @@ I/O — never `Task.Wait()` or `Task.Delay(...).Wait()`, which block a thread po
   directly.
 * `src/Example/AvaloniaApp` — the same application for Avalonia; `AvaloniaApp --smoke` opens the gallery.
 
-The gallery is the executable version of the [feature matrix](docs/en/feature-matrix.md).
+The gallery is the executable version of the [feature matrix](http://192.168.31.136:3000/rustam/Keel/wiki/en/feature-matrix).
 
 ## Infrastructure
 
@@ -691,7 +691,7 @@ the one place where the framework reflects over types it did not create itself.
 
 The P0 feature set is the one CommunityToolkit.Mvvm provides: observable members with hooks and dependent
 notifications, `[RelayCommand]` with parameters, `Task`/`ValueTask` and cancellation, and the typed command
-interfaces. `MIGRATION.md` maps every attribute and type one to one, including the differences in
+interfaces. [The migration guide](http://192.168.31.136:3000/rustam/Keel/wiki/en/migration) maps every attribute and type one to one, including the differences in
 `AsyncRelayCommand` state.
 
 ## Building and testing
