@@ -8,6 +8,7 @@ using Keel.Converters;
 using Keel.Services;
 using Keel.Triggers;
 using Keel.Views;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Keel.Avalonia.Tests;
 
@@ -73,7 +74,7 @@ public class PlatformLayerTests
     [Fact]
     public void ViewFactory_ResolvesByAttributeThenByConvention() => AvaloniaTestHost.Run(() =>
     {
-        var factory = new ViewFactory();
+        var factory = new ViewFactory(new ServiceCollection().BuildServiceProvider());
 
         Assert.Equal(typeof(ConventionView), factory.ResolveViewType(typeof(ConventionViewModel)));
         Assert.IsType<ConventionView>(factory.Create(new ConventionViewModel()));

@@ -7,7 +7,7 @@ namespace Keel.ViewModels;
 /// <see cref="Close"/> and the caller gets the typed result.
 /// </summary>
 /// <typeparam name="TResult">Type the caller receives; <c>null</c> means cancelled.</typeparam>
-public abstract class DialogViewModel<TResult> : ViewModel, IDialogResultSource
+public abstract class DialogViewModel<TResult> : ViewModel, IDialogResultSource, IDialogResultSource<TResult>
 {
     private readonly TaskCompletionSource<TResult?> _result = new(TaskCreationOptions.RunContinuationsAsynchronously);
 

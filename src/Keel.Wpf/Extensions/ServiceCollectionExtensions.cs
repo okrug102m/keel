@@ -46,6 +46,8 @@ public static class ServiceCollectionExtensions
 
         services.Replace(ServiceDescriptor.Singleton<IUiDispatcher, UiDispatcher>());
         services.Replace(ServiceDescriptor.Singleton<IDialogHost, DialogHost>());
+        services.TryAddSingleton<OverlayService>();
+        services.TryAddSingleton<IOverlayService>(provider => provider.GetRequiredService<OverlayService>());
         services.TryAddSingleton<IViewFactory, ViewFactory>();
         services.TryAddSingleton<IWindowService, WindowService>();
         services.TryAddSingleton<IDialogService, DialogService>();

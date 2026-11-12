@@ -11,9 +11,21 @@ namespace Keel.Behaviors;
 /// </summary>
 public static class ScrollToEnd
 {
+    private const double DefaultTolerance = 48;
+
     /// <summary>Turns the behaviour on.</summary>
     public static readonly AttachedProperty<bool> EnabledProperty =
       AvaloniaProperty.RegisterAttached<Control, Control, bool>("Enabled");
+
+    /// <summary>
+    /// Scrolls only when the list is already at its end, so reading somewhere above does not jump away.
+    /// </summary>
+    public static readonly AttachedProperty<bool> OnlyWhenAtBottomProperty =
+      AvaloniaProperty.RegisterAttached<Control, Control, bool>("OnlyWhenAtBottom");
+
+    /// <summary>Distance from the end that still counts as the end.</summary>
+    public static readonly AttachedProperty<double> ToleranceProperty =
+      AvaloniaProperty.RegisterAttached<Control, Control, double>("Tolerance", defaultValue: DefaultTolerance);
 
     static ScrollToEnd()
     {
@@ -25,6 +37,18 @@ public static class ScrollToEnd
 
     /// <summary>Sets the flag.</summary>
     public static void SetEnabled(AvaloniaObject target, bool value) => target.SetValue(EnabledProperty, value);
+
+    /// <summary>Reads the flag.</summary>
+    public static bool GetOnlyWhenAtBottom(AvaloniaObject target) => target.GetValue(OnlyWhenAtBottomProperty);
+
+    /// <summary>Sets the flag.</summary>
+    public static void SetOnlyWhenAtBottom(AvaloniaObject target, bool value) => target.SetValue(OnlyWhenAtBottomProperty, value);
+
+    /// <summary>Reads the tolerance.</summary>
+    public static double GetTolerance(AvaloniaObject target) => target.GetValue(ToleranceProperty);
+
+    /// <summary>Sets the tolerance.</summary>
+    public static void SetTolerance(AvaloniaObject target, double value) => target.SetValue(ToleranceProperty, value);
 
     private static void OnEnabledChanged(Control control, AvaloniaPropertyChangedEventArgs args)
     {
@@ -94,6 +118,18 @@ public static class ScrollToEnd
     {
         var scrollViewer = control.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
 
-        scrollViewer?.ScrollToEnd();
+        if (scrollViewer == null)
+        {
+            return;
+        }
+
+        // Пользователь читает выше: не уводим ленту вниз, пока он сам не вернётся к концу.
+        if (GetOnlyWhenAtBottom(control)
+          && scrollViewer.Offset.Y + scrollViewer.Viewport.Height < scrollViewer.Extent.Height - GetTolerance(control))
+        {
+            return;
+        }
+
+        scrollViewer.ScrollToEnd();
     }
 }

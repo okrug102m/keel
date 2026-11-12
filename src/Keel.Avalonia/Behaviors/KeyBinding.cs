@@ -12,8 +12,8 @@ namespace Keel.Behaviors;
 public static class KeyBinding
 {
     /// <summary>Gesture in Avalonia's notation, for example <c>Ctrl+Shift+P</c>.</summary>
-    public static readonly AttachedProperty<KeyGesture?> GestureProperty =
-      AvaloniaProperty.RegisterAttached<Control, Control, KeyGesture?>("Gesture");
+    public static readonly AttachedProperty<Avalonia.Input.KeyGesture?> GestureProperty =
+      AvaloniaProperty.RegisterAttached<Control, Control, Avalonia.Input.KeyGesture?>("Gesture");
 
     /// <summary>Command executed when the gesture matches.</summary>
     public static readonly AttachedProperty<ICommand?> CommandProperty =
@@ -30,10 +30,10 @@ public static class KeyBinding
     }
 
     /// <summary>Reads the gesture.</summary>
-    public static KeyGesture? GetGesture(AvaloniaObject target) => target.GetValue(GestureProperty);
+    public static Avalonia.Input.KeyGesture? GetGesture(AvaloniaObject target) => target.GetValue(GestureProperty);
 
     /// <summary>Sets the gesture.</summary>
-    public static void SetGesture(AvaloniaObject target, KeyGesture? value) => target.SetValue(GestureProperty, value);
+    public static void SetGesture(AvaloniaObject target, Avalonia.Input.KeyGesture? value) => target.SetValue(GestureProperty, value);
 
     /// <summary>Reads the command.</summary>
     public static ICommand? GetCommand(AvaloniaObject target) => target.GetValue(CommandProperty);

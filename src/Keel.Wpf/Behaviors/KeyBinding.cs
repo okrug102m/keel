@@ -11,7 +11,7 @@ public static class KeyBinding
 {
     /// <summary>Gesture in WPF's notation, for example <c>Ctrl+Shift+P</c>.</summary>
     public static readonly DependencyProperty GestureProperty =
-      DependencyProperty.RegisterAttached("Gesture", typeof(KeyGesture), typeof(KeyBinding), new PropertyMetadata(null, OnChanged));
+      DependencyProperty.RegisterAttached("Gesture", typeof(System.Windows.Input.KeyGesture), typeof(KeyBinding), new PropertyMetadata(null, OnChanged));
 
     /// <summary>Command executed when the gesture matches.</summary>
     public static readonly DependencyProperty CommandProperty =
@@ -22,10 +22,10 @@ public static class KeyBinding
       DependencyProperty.RegisterAttached("CommandParameter", typeof(object), typeof(KeyBinding), new PropertyMetadata(null));
 
     /// <summary>Reads the gesture.</summary>
-    public static KeyGesture? GetGesture(DependencyObject target) => (KeyGesture?)target.GetValue(GestureProperty);
+    public static System.Windows.Input.KeyGesture? GetGesture(DependencyObject target) => (System.Windows.Input.KeyGesture?)target.GetValue(GestureProperty);
 
     /// <summary>Sets the gesture.</summary>
-    public static void SetGesture(DependencyObject target, KeyGesture? value) => target.SetValue(GestureProperty, value);
+    public static void SetGesture(DependencyObject target, System.Windows.Input.KeyGesture? value) => target.SetValue(GestureProperty, value);
 
     /// <summary>Reads the command.</summary>
     public static ICommand? GetCommand(DependencyObject target) => (ICommand?)target.GetValue(CommandProperty);

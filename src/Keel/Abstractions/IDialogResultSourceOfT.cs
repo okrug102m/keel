@@ -1,0 +1,14 @@
+namespace Keel.Abstractions;
+
+/// <summary>
+/// Typed form of <see cref="IDialogResultSource"/>: what <c>IWindowService.ShowDialogAsync&lt;TResult&gt;</c>
+/// reads, so the result comes back without reflection over the view model.
+/// </summary>
+/// <typeparam name="TResult">Type the caller receives.</typeparam>
+public interface IDialogResultSource<TResult>
+{
+    /// <summary>
+    /// Completes when the dialog closes; <c>null</c> when it was dismissed without a result.
+    /// </summary>
+    Task<TResult?> Result { get; }
+}

@@ -50,6 +50,8 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<INavigationService, NavigationService>();
         // Overridden by the platform packages: the core has no UI thread of its own.
         services.TryAddSingleton<IUiDispatcher, ImmediateUiDispatcher>();
+        // Sizes and positions of windows live outside the UI: JSON in the user's application data folder.
+        services.TryAddSingleton<IWindowPlacementStore, JsonWindowPlacementStore>();
         // One instance behind three interfaces: ownership is shared, so the type cache and the slots
         // must live in the same object.
         services.TryAddScoped<FragmentService>();

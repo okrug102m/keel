@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Platform;
 using Keel.Abstractions;
 using Keel.Views;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,77 +9,381 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Keel.Services;
 
 /// <summary>
-/// <see cref="IWindowService"/> for Avalonia: a window around the view of the view model, shown modal or not,
-/// completing when it closes. The view model comes from its own scope, which is disposed with the window.
+/// <see cref="IWindowService"/> for Avalonia: a window around the view of the view model, modal or not, with
+/// the title, size and placement from <see cref="WindowOptions"/>.
 /// </summary>
+/// <remarks>
+/// The working area comes from <c>Screens</c> of the owner window, never from a guess about the operating
+/// system; the coordinates are converted from pixels with the scaling of that screen.
+/// </remarks>
 public sealed class WindowService : IWindowService
 {
     private readonly IServiceProvider _services;
     private readonly IViewFactory _views;
+    private readonly IWindowPlacementStore _placements;
+    private readonly List<OpenWindow> _open = [];
 
     /// <summary>
-    /// Creates the service over the container that owns the windows and the factory that draws them.
+    /// Creates the service over the container that owns the windows, the factory that draws them and the store
+    /// of sizes and positions.
     /// </summary>
-    public WindowService(IServiceProvider services, IViewFactory views)
+    public WindowService(IServiceProvider services, IViewFactory views, IWindowPlacementStore placements)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(views);
+        ArgumentNullException.ThrowIfNull(placements);
 
         _services = services;
         _views = views;
+        _placements = placements;
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<object> OpenWindows => _open.Select(entry => entry.ViewModel).ToArray();
+
+    /// <inheritdoc />
+    public Task ShowAsync<TViewModel>(bool modal, CancellationToken cancellationToken = default)
+      where TViewModel : class
+    {
+        return ShowAsync<TViewModel>(new WindowOptions { Modal = modal }, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task ShowAsync<TViewModel>(WindowOptions? options = null, CancellationToken cancellationToken = default)
+      where TViewModel : class
+    {
+        return ShowResolvedAsync<TViewModel>(options, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task ShowAsync(object viewModel, WindowOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(viewModel);
+
+        // The view model was created outside the container, so the window owns its lifecycle hooks.
+        return ShowCoreAsync(viewModel, options, provider: null, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<TResult?> ShowDialogAsync<TResult>(
+      object viewModel,
+      WindowOptions? options = null,
+      CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(viewModel);
+
+        if (viewModel is not IDialogResultSource<TResult> typed)
+        {
+            throw new ArgumentException(
+              $"'{viewModel.GetType()}' does not expose a result of type '{typeof(TResult)}'.",
+              nameof(viewModel));
+        }
+
+        var entry = await ShowCoreAsync(viewModel, options, provider: null, cancellationToken).ConfigureAwait(true);
+
+        // A result set by the dialog wins; a window closed by its own button leaves it empty.
+        return typed.Result.IsCompletedSuccessfully ? typed.Result.Result : Default<TResult>(entry);
+    }
+
+    /// <inheritdoc />
+    public bool Close(object viewModel, object? result = null)
+    {
+        ArgumentNullException.ThrowIfNull(viewModel);
+
+        var entry = _open.FirstOrDefault(candidate => ReferenceEquals(candidate.ViewModel, viewModel));
+
+        if (entry == null)
+        {
+            return false;
+        }
+
+        entry.Result.TrySetResult(result);
+        WindowCloser.Close(entry.Window);
+
+        return true;
+    }
+
+    private static TResult? Default<TResult>(OpenWindow entry)
+    {
+        return entry.Result.Task.IsCompletedSuccessfully && entry.Result.Task.Result is TResult result ? result : default;
+    }
+
+    private async Task ShowResolvedAsync<TViewModel>(WindowOptions? options, CancellationToken cancellationToken)
+      where TViewModel : class
+    {
+        using var scope = _services.GetRequiredService<IServiceScopeFactory>().CreateScope();
+        var viewModel = scope.ServiceProvider.GetRequiredService<TViewModel>();
+
+        await ShowCoreAsync(viewModel, options, scope.ServiceProvider, cancellationToken).ConfigureAwait(true);
+    }
+
+    private async Task<OpenWindow> ShowCoreAsync(
+      object viewModel,
+      WindowOptions? options,
+      IServiceProvider? provider,
+      CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        options ??= new WindowOptions();
+
+        if (TryFindOpen(options.Id, out var existing))
+        {
+            Activate(existing.Window);
+            await existing.Closed.Task.ConfigureAwait(true);
+
+            return existing;
+        }
+
+        // A window view model is owned by the container: its hooks already run with the application.
+        var managed = viewModel is IWindowViewModel ? null : viewModel as IInternalManagedObject;
+
+        if (managed is IServiceProviderHost host && provider != null)
+        {
+            host.AttachServices(provider);
+        }
+
+        managed?.OnCreated();
+
+        var content = _views.Create(viewModel) as Control ?? new FallbackView(viewModel.GetType());
+        var window = new WindowView(content);
+        var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var result = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var entry = new OpenWindow(options.Id, viewModel, window, closed, result);
+
+        _open.Add(entry);
+        window.Closed += (_, _) => closed.TrySetResult();
+
+        using var registration = cancellationToken.Register(() => WindowCloser.Close(window));
+        CloseWhenResultIsSet(viewModel, window);
+
+        var owner = options.Modal ? MainWindow : null;
+        Apply(window, viewModel, options, owner);
+
+        try
+        {
+            if (owner != null)
+            {
+                await window.ShowDialog(owner).ConfigureAwait(true);
+            }
+            else
+            {
+                window.Show();
+                await closed.Task.ConfigureAwait(true);
+            }
+        }
+        finally
+        {
+            _open.Remove(entry);
+            Remember(window, options);
+            managed?.OnDestroy();
+        }
+
+        return entry;
     }
 
     private static Window? MainWindow =>
       (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
 
-    /// <inheritdoc />
-    public async Task ShowAsync<TViewModel>(bool modal = false, CancellationToken cancellationToken = default)
-      where TViewModel : class
+    private static void CloseWhenResultIsSet(object viewModel, Window window)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-
-        using var scope = _services.GetRequiredService<IServiceScopeFactory>().CreateScope();
-        var viewModel = scope.ServiceProvider.GetRequiredService<TViewModel>();
-
-        // A window view model is owned by the container: its OnCreated/OnDestroy already run with the
-        // application. Every other managed object gets the same lifecycle a dialog gets.
-        var managed = viewModel is IWindowViewModel ? null : viewModel as IInternalManagedObject;
-
-        try
+        if (viewModel is not IDialogResultSource source)
         {
-            if (managed is IServiceProviderHost providerHost)
-            {
-                providerHost.AttachServices(scope.ServiceProvider);
-            }
-
-            managed?.OnCreated();
-
-            var content = _views.Create(viewModel) as Control ?? new FallbackView(viewModel.GetType());
-
-            var window = new WindowView(content)
-            {
-                WindowStartupLocation = WindowStartupLocation.CenterOwner,
-                SizeToContent = SizeToContent.WidthAndHeight,
-                CanResize = false,
-            };
-
-            var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            window.Closed += (_, _) => closed.TrySetResult();
-
-            using var registration = cancellationToken.Register(() => WindowCloser.Close(window));
-
-            if (modal && MainWindow is { } owner)
-            {
-                await window.ShowDialog(owner).ConfigureAwait(true);
-                return;
-            }
-
-            window.Show();
-            await closed.Task.ConfigureAwait(true);
+            return;
         }
-        finally
+
+        _ = closeAsync(source.Result, window);
+
+        static async Task closeAsync(Task result, Window window)
         {
-            managed?.OnDestroy();
+            await result.ConfigureAwait(true);
+            WindowCloser.Close(window);
         }
     }
+
+    private bool TryFindOpen(string? id, out OpenWindow entry)
+    {
+        entry = null!;
+
+        if (string.IsNullOrEmpty(id))
+        {
+            return false;
+        }
+
+        var found = _open.FirstOrDefault(candidate => string.Equals(candidate.Id, id, StringComparison.Ordinal));
+
+        if (found == null)
+        {
+            return false;
+        }
+
+        entry = found;
+        return true;
+    }
+
+    private static void Activate(Window window)
+    {
+        if (window.WindowState == WindowState.Minimized)
+        {
+            window.WindowState = WindowState.Normal;
+        }
+
+        window.Activate();
+    }
+
+    private void Apply(Window window, object viewModel, WindowOptions options, Window? owner)
+    {
+        window.Title = options.Title ?? (viewModel as IWindowTitle)?.Title ?? string.Empty;
+        window.CanResize = options.Resizable;
+        window.MinWidth = options.MinWidth ?? 0;
+        window.MinHeight = options.MinHeight ?? 0;
+
+        if (options.SizeToContent)
+        {
+            // Размер по содержимому: Width и Height становятся потолком, а не фиксацией.
+            window.SizeToContent = SizeToContent.WidthAndHeight;
+
+            if (options.Width is { } maxWidth)
+            {
+                window.MaxWidth = maxWidth;
+            }
+
+            if (options.Height is { } maxHeight)
+            {
+                window.MaxHeight = maxHeight;
+            }
+        }
+        else
+        {
+            window.SizeToContent = SizeToContent.Manual;
+
+            if (options.Width is { } width)
+            {
+                window.Width = width;
+            }
+
+            if (options.Height is { } height)
+            {
+                window.Height = height;
+            }
+        }
+
+        var state = options.RememberPlacement ? _placements.TryGet(options.Id ?? string.Empty) : null;
+
+        if (state == null)
+        {
+            window.WindowStartupLocation = options.Placement == WindowPlacement.CenterOwner && owner != null
+              ? WindowStartupLocation.CenterOwner
+              : WindowStartupLocation.CenterScreen;
+
+            return;
+        }
+
+        window.WindowStartupLocation = WindowStartupLocation.Manual;
+
+        var scale = Scaling(owner);
+        SetPosition(window, state.Left, state.Top, scale);
+
+        if (!options.SizeToContent)
+        {
+            window.Width = state.Width;
+            window.Height = state.Height;
+        }
+
+        Clamp(window, owner, scale);
+    }
+
+    private static double Scaling(Window? owner)
+    {
+        var screen = Screen(owner);
+
+        return screen is { Scaling: > 0 } ? screen.Scaling : 1;
+    }
+
+    private static Screen? Screen(Window? owner)
+    {
+        var screens = owner?.Screens;
+
+        if (screens == null)
+        {
+            return null;
+        }
+
+        return (owner != null ? screens.ScreenFromWindow(owner) : null) ?? screens.Primary;
+    }
+
+    private static void SetPosition(Window window, double left, double top, double scale)
+    {
+        window.Position = new PixelPoint(
+          (int)Math.Round(left * scale),
+          (int)Math.Round(top * scale));
+    }
+
+    private static void Clamp(Window window, Window? owner, double scale)
+    {
+        var screen = Screen(owner);
+
+        if (screen == null)
+        {
+            return;
+        }
+
+        // WorkingArea приходит в физических пикселях, координаты окна — в логических.
+        var left = screen.WorkingArea.X / scale;
+        var top = screen.WorkingArea.Y / scale;
+        var right = left + (screen.WorkingArea.Width / scale);
+        var bottom = top + (screen.WorkingArea.Height / scale);
+
+        if (!double.IsNaN(window.Width))
+        {
+            if (window.Width > right - left)
+            {
+                window.Width = right - left;
+            }
+
+            left = Math.Max(left, right - window.Width);
+        }
+
+        if (!double.IsNaN(window.Height))
+        {
+            if (window.Height > bottom - top)
+            {
+                window.Height = bottom - top;
+            }
+
+            top = Math.Max(top, bottom - window.Height);
+        }
+
+        window.Position = new PixelPoint(
+          (int)Math.Round(Math.Max(screen.WorkingArea.X / scale, Math.Min(window.Position.X / scale, left)) * scale),
+          (int)Math.Round(Math.Max(screen.WorkingArea.Y / scale, Math.Min(window.Position.Y / scale, top)) * scale));
+    }
+
+    private void Remember(Window window, WindowOptions options)
+    {
+        if (!options.RememberPlacement || string.IsNullOrEmpty(options.Id))
+        {
+            return;
+        }
+
+        _placements.Save(
+          options.Id,
+          new WindowPlacementState
+          {
+              Left = window.Position.X / Scaling(MainWindow),
+              Top = window.Position.Y / Scaling(MainWindow),
+              Width = window.Width,
+              Height = window.Height,
+          });
+    }
+
+    /// <summary>
+    /// One open window: the view model, the window itself and the two tasks the callers wait for.
+    /// </summary>
+    private sealed record OpenWindow(
+      string? Id,
+      object ViewModel,
+      Window Window,
+      TaskCompletionSource Closed,
+      TaskCompletionSource<object?> Result);
 }

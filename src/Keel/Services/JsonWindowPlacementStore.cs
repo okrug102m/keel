@@ -1,0 +1,141 @@
+using System.Text.Json;
+using Keel.Abstractions;
+
+namespace Keel.Services;
+
+/// <summary>
+/// Keeps window sizes and positions in a JSON file under the per-user application data folder, falling back to
+/// the temporary folder when the first one is empty or not writable — which is a normal case on Linux and
+/// macOS, not an error.
+/// </summary>
+/// <remarks>
+/// Nothing here throws: an unreadable or read-only file only means the window opens where it would have opened
+/// without the store.
+/// </remarks>
+public sealed class JsonWindowPlacementStore : IWindowPlacementStore
+{
+    private const string FolderName = "Keel";
+    private const string FileName = "window-placements.json";
+
+    private readonly object _gate = new();
+    private readonly string _path;
+    private Dictionary<string, WindowPlacementState>? _states;
+
+    /// <summary>
+    /// Creates the store over the default file location.
+    /// </summary>
+    public JsonWindowPlacementStore()
+        : this(DefaultPath())
+    {
+    }
+
+    /// <summary>
+    /// Creates the store over an explicit file, which is what a test uses to keep its own copy.
+    /// </summary>
+    /// <param name="path">Full path of the JSON file; its folder is created on the first save.</param>
+    public JsonWindowPlacementStore(string path)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+
+        _path = path;
+    }
+
+    /// <inheritdoc />
+    public WindowPlacementState? TryGet(string id)
+    {
+        if (string.IsNullOrWhiteSpace(id))
+        {
+            return null;
+        }
+
+        lock (_gate)
+        {
+            return Read().TryGetValue(id, out var state) && !state.IsEmpty ? state : null;
+        }
+    }
+
+    /// <inheritdoc />
+    public void Save(string id, WindowPlacementState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+
+        if (string.IsNullOrWhiteSpace(id) || state.IsEmpty)
+        {
+            return;
+        }
+
+        lock (_gate)
+        {
+            Read()[id] = state;
+            Write();
+        }
+    }
+
+    private static string DefaultPath()
+    {
+        // ApplicationData is the per-user folder every platform has; an empty answer is normal on a fresh
+        // container, so the temporary folder takes over instead of writing next to the binary.
+        var folder = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+
+        if (string.IsNullOrEmpty(folder))
+        {
+            folder = Path.GetTempPath();
+        }
+
+        return Path.Combine(folder, FolderName, FileName);
+    }
+
+    private Dictionary<string, WindowPlacementState> Read()
+    {
+        if (_states != null)
+        {
+            return _states;
+        }
+
+        _states = new Dictionary<string, WindowPlacementState>(StringComparer.Ordinal);
+
+        try
+        {
+            if (File.Exists(_path))
+            {
+                using var stream = File.OpenRead(_path);
+                var file = JsonSerializer.Deserialize(stream, WindowPlacementJsonContext.Default.WindowPlacementFile);
+
+                if (file?.Windows != null)
+                {
+                    foreach (var pair in file.Windows)
+                    {
+                        _states[pair.Key] = pair.Value;
+                    }
+                }
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
+        {
+            // Нет доступа или файл испорчен: работаем без сохранённых состояний.
+        }
+
+        return _states;
+    }
+
+    private void Write()
+    {
+        try
+        {
+            var folder = Path.GetDirectoryName(_path);
+
+            if (!string.IsNullOrEmpty(folder))
+            {
+                Directory.CreateDirectory(folder);
+            }
+
+            var file = new WindowPlacementFile { Windows = _states! };
+            using var stream = File.Create(_path);
+            JsonSerializer.Serialize(stream, file, WindowPlacementJsonContext.Default.WindowPlacementFile);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            // Сохранение позиции окна не стоит исключения: следующий запуск откроет окно по умолчанию.
+        }
+    }
+}

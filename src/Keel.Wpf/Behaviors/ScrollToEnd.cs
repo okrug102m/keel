@@ -12,15 +12,39 @@ namespace Keel.Behaviors;
 /// </summary>
 public static class ScrollToEnd
 {
+    private const double DefaultTolerance = 48;
+
     /// <summary>Turns the behaviour on.</summary>
     public static readonly DependencyProperty EnabledProperty =
       DependencyProperty.RegisterAttached("Enabled", typeof(bool), typeof(ScrollToEnd), new PropertyMetadata(false, OnChanged));
+
+    /// <summary>
+    /// Scrolls only when the list is already at its end, so reading somewhere above does not jump away.
+    /// </summary>
+    public static readonly DependencyProperty OnlyWhenAtBottomProperty =
+      DependencyProperty.RegisterAttached("OnlyWhenAtBottom", typeof(bool), typeof(ScrollToEnd), new PropertyMetadata(false));
+
+    /// <summary>Distance from the end, in device-independent units, that still counts as the end.</summary>
+    public static readonly DependencyProperty ToleranceProperty =
+      DependencyProperty.RegisterAttached("Tolerance", typeof(double), typeof(ScrollToEnd), new PropertyMetadata(DefaultTolerance));
 
     /// <summary>Reads the flag.</summary>
     public static bool GetEnabled(DependencyObject target) => (bool)target.GetValue(EnabledProperty);
 
     /// <summary>Sets the flag.</summary>
     public static void SetEnabled(DependencyObject target, bool value) => target.SetValue(EnabledProperty, value);
+
+    /// <summary>Reads the flag.</summary>
+    public static bool GetOnlyWhenAtBottom(DependencyObject target) => (bool)target.GetValue(OnlyWhenAtBottomProperty);
+
+    /// <summary>Sets the flag.</summary>
+    public static void SetOnlyWhenAtBottom(DependencyObject target, bool value) => target.SetValue(OnlyWhenAtBottomProperty, value);
+
+    /// <summary>Reads the tolerance.</summary>
+    public static double GetTolerance(DependencyObject target) => (double)target.GetValue(ToleranceProperty);
+
+    /// <summary>Sets the tolerance.</summary>
+    public static void SetTolerance(DependencyObject target, double value) => target.SetValue(ToleranceProperty, value);
 
     private static void OnChanged(DependencyObject target, DependencyPropertyChangedEventArgs args)
     {
@@ -40,7 +64,19 @@ public static class ScrollToEnd
             {
                 var viewer = FindViewer(items);
 
-                viewer?.ScrollToEnd();
+                if (viewer == null)
+                {
+                    return;
+                }
+
+                // Пользователь читает выше: не уводим ленту вниз, пока он сам не вернётся к концу.
+                if (GetOnlyWhenAtBottom(items)
+                  && viewer.VerticalOffset + viewer.ViewportHeight < viewer.ExtentHeight - GetTolerance(items))
+                {
+                    return;
+                }
+
+                viewer.ScrollToEnd();
             }
 
             void itemsChanged(object? sender, NotifyCollectionChangedEventArgs change)

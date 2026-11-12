@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Windows;
 using Keel.Abstractions;
 using Keel.Views;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Keel.Services;
 
@@ -10,8 +11,24 @@ namespace Keel.Services;
 /// then the <c>FooViewModel</c> → <c>FooView</c> convention); an unknown type gets
 /// <see cref="FallbackView"/>.
 /// </summary>
+/// <remarks>
+/// A view is created through <see cref="ActivatorUtilities"/>, so it can take services from the container;
+/// a view without a usable constructor still gets its parameterless one.
+/// </remarks>
 public sealed class ViewFactory : IViewFactory
 {
+    private readonly IServiceProvider _services;
+
+    /// <summary>
+    /// Creates the factory over the container that supplies the constructor arguments of a view.
+    /// </summary>
+    public ViewFactory(IServiceProvider services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        _services = services;
+    }
+
     /// <inheritdoc />
     public Type? ResolveViewType(Type viewModelType) => ViewLocator.Resolve(viewModelType);
 
@@ -26,7 +43,7 @@ public sealed class ViewFactory : IViewFactory
 
         var viewType = ResolveViewType(viewModel.GetType());
 
-        var view = viewType != null && Activator.CreateInstance(viewType) is FrameworkElement created
+        var view = viewType != null && ActivatorUtilities.CreateInstance(_services, viewType) is FrameworkElement created
           ? (object)created
           : new FallbackView(viewModel.GetType());
 
