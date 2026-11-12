@@ -435,6 +435,61 @@ from its own service scope, which is disposed together with the screen, so scope
 (`IFragmentService`, `IMessengerService`, your own) live exactly as long as the screen. Fragments of a
 covered screen are paused with it and resumed when it comes back.
 
+### A shell with its own stack
+
+`CreateScope()` returns an independent stack over the same container: its own history, its own screen
+scopes and its own cache. The root stack is untouched, which is what a shell with a permanent rail and a
+work area needs — and `NavigationHost` draws it:
+
+```csharp
+public partial class ShellViewModel : ViewModel
+{
+    // Created in OnCreated: only then is this screen on the stack, and the nested stack is tied to it.
+    public INavigationService? Workspace { get; private set; }
+
+    public override void OnCreated()
+    {
+        Workspace = navigation.CreateScope();
+        Workspace.NavigateToCached<ChatsViewModel>();
+    }
+
+    [Command] private void OpenContacts() => Workspace!.NavigateToCached<ContactsViewModel>();
+    [Command] private void OpenSettings() => Workspace!.NavigateToCached<SettingsViewModel>();
+}
+```
+
+```xml
+<Grid ColumnDefinitions="80,360,*">
+    <!-- the rail and the list stay here, in the shell -->
+    <keel:NavigationHost Grid.Column="2" Service="{Binding Workspace}" />
+</Grid>
+```
+
+The nested stack follows the screen that created it: pausing the shell pauses the current screen of the work
+area and its fragments, resuming resumes it, destroying the shell disposes the whole nested stack together
+with the cache. `CanGoBack` and `Back()` work inside their own stack.
+
+### Cached sections
+
+`NavigateToCached<T>` keeps the instance: the next call to the same type returns the same screen with its
+draft and its scroll, without `OnCreated` — only `OnPause` of the screen that leaves and `OnResume` of the one
+that returns. A switch A→B→A therefore costs nothing:
+
+```csharp
+workspace.NavigateToCached<ChatsViewModel>();   // created once
+workspace.NavigateToCached<SettingsViewModel>();
+workspace.NavigateToCached<ChatsViewModel>();    // same instance, state alive
+
+workspace.Cached;                                // screens held by the cache
+workspace.RemoveCached<SettingsViewModel>();     // OnDestroy + its scope is released
+workspace.ClearCache();
+```
+
+`Back()` from a normal screen returns to the cached one and resumes it; a cached screen is never destroyed by
+`Back()` or by a navigation that drops the history. The cache key is the screen type, so two screens of one
+type with different data are fragments (`KeyFragment`), not cached screens. The parameter is passed only
+when the screen is created; `saveHistory` does not apply.
+
 Navigation is the screen's decision, not a fragment's. A part raises a global event and the screen that
 hosts it decides where to go, so the part stays independent of the screen it happens to sit in:
 

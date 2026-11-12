@@ -72,6 +72,17 @@
                 <Button Content="Call (full ↔ PiP)" Command="{Binding ToggleCallCommand}" />
                 <Button Content="Close call" Command="{Binding CloseCallCommand}" />
             </StackPanel>
+            <Border Margin="0,8,0,0" Padding="4" BorderBrush="Gray" BorderThickness="1" Height="180">
+                <Grid ColumnDefinitions="120,*">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Workspace" FontWeight="Bold" />
+                        <Button Content="Chats" Command="{Binding OpenChatsCommand}" />
+                        <Button Content="Contacts" Command="{Binding OpenContactsCommand}" />
+                        <Button Content="Settings" Command="{Binding OpenSettingsCommand}" />
+                    </StackPanel>
+                    <views:NavigationHost Grid.Column="1" Service="{Binding Workspace}" />
+                </Grid>
+            </Border>
             <TextBox Text="{Binding Form.Name}"
                      behaviors:SelectAllOnFocus.Enabled="True"
                      behaviors:EnterKeyCommand.Command="{Binding SaveCommand}"

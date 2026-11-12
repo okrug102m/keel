@@ -16,6 +16,23 @@ public interface INavigationService
     bool CanGoBack { get; }
 
     /// <summary>
+    /// Screen that is shown now, or <c>null</c> when nothing has been navigated to yet.
+    /// </summary>
+    IViewModel? Current => null;
+
+    /// <summary>
+    /// Creates an independent stack over the same container: its own history, its own screen scopes and its
+    /// own cache. The root stack is not touched, which is what a shell with a permanent rail and a work area
+    /// needs.
+    /// </summary>
+    /// <returns>A new stack; the default implementation returns this instance.</returns>
+    /// <remarks>
+    /// The nested stack follows the screen that created it: pausing that screen pauses the current screen of
+    /// the nested one, resuming resumes it, and destroying the screen destroys the whole nested stack.
+    /// </remarks>
+    INavigationService CreateScope() => this;
+
+    /// <summary>
     /// Navigates to <typeparamref name="T"/>. When <paramref name="saveHistory"/> is false the whole
     /// history is destroyed; when it is true the current screen is paused and kept on the stack.
     /// </summary>
@@ -65,4 +82,37 @@ public interface INavigationService
         Back(result);
         return Task.CompletedTask;
     }
+
+    /// <summary>
+    /// Navigates to <typeparamref name="T"/> and keeps the instance: the next call to the same type returns
+    /// the same screen with its state, without <c>OnCreated</c> and without losing the draft or the scroll.
+    /// </summary>
+    /// <param name="parameter">Passed to <see cref="INavigationAware.OnNavigatedTo"/> of a new screen only.</param>
+    /// <remarks>
+    /// The cache key is the screen type, so two screens of one type with different data are fragments, not
+    /// cached screens. A cached screen is never destroyed by <see cref="Back()"/> or by a navigation that
+    /// drops the history; <see cref="RemoveCached{T}"/> and <see cref="ClearCache"/> are the ways to free it.
+    /// </remarks>
+    void NavigateToCached<T>(object? parameter = null) where T : IViewModel
+    {
+        NavigateTo<T>(parameter);
+    }
+
+    /// <summary>
+    /// Destroys the cached screen of <typeparamref name="T"/> and releases its scope.
+    /// </summary>
+    /// <returns><c>true</c> when the screen was cached.</returns>
+    bool RemoveCached<T>() where T : IViewModel => false;
+
+    /// <summary>
+    /// Destroys every cached screen of this stack and releases their scopes.
+    /// </summary>
+    void ClearCache()
+    {
+    }
+
+    /// <summary>
+    /// Screens held by the cache of this stack.
+    /// </summary>
+    IReadOnlyList<object> Cached => [];
 }

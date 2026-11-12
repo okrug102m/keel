@@ -438,6 +438,61 @@ navigation.Back();                                            // уничтож�
 `IMessengerService`, ваши собственные) живут ровно столько же, сколько экран. Фрагменты накрытого
 экрана встают на паузу вместе с ним и возобновляются, когда он возвращается.
 
+### Оболочка со своим стеком
+
+`CreateScope()` возвращает независимый стек поверх того же контейнера: своя история, свои scope экранов
+и свой кэш. Корневой стек не меняется — это и нужно оболочке с постоянным рейлом и рабочей областью, а
+рисует её `NavigationHost`:
+
+```csharp
+public partial class ShellViewModel : ViewModel
+{
+    // Создаётся в OnCreated: только тогда экран уже на стеке и вложенный стек привязан к нему.
+    public INavigationService? Workspace { get; private set; }
+
+    public override void OnCreated()
+    {
+        Workspace = navigation.CreateScope();
+        Workspace.NavigateToCached<ChatsViewModel>();
+    }
+
+    [Command] private void OpenContacts() => Workspace!.NavigateToCached<ContactsViewModel>();
+    [Command] private void OpenSettings() => Workspace!.NavigateToCached<SettingsViewModel>();
+}
+```
+
+```xml
+<Grid ColumnDefinitions="80,360,*">
+    <!-- рейл и список остаются здесь, в оболочке -->
+    <keel:NavigationHost Grid.Column="2" Service="{Binding Workspace}" />
+</Grid>
+```
+
+Вложенный стек следует за экраном, который его создал: пауза оболочки ставит на паузу текущий экран
+рабочей области и его фрагменты, возобновление — возобновляет, уничтожение оболочки уничтожает весь
+вложенный стек вместе с кэшем. `CanGoBack` и `Back()` работают в своём стеке.
+
+### Кэшированные разделы
+
+`NavigateToCached<T>` сохраняет экземпляр: следующий переход к тому же типу возвращает тот же экран с
+его черновиком и скроллом, без `OnCreated` — только `OnPause` у уходящего и `OnResume` у входящего.
+Переключение A→B→A поэтому ничего не стоит:
+
+```csharp
+workspace.NavigateToCached<ChatsViewModel>();    // создан один раз
+workspace.NavigateToCached<SettingsViewModel>();
+workspace.NavigateToCached<ChatsViewModel>();    // тот же экземпляр, состояние живое
+
+workspace.Cached;                                // экраны в кэше
+workspace.RemoveCached<SettingsViewModel>();     // OnDestroy и освобождение scope
+workspace.ClearCache();
+```
+
+`Back()` из обычного экрана возвращает к кэшированному и возобновляет его; кэшированный экран не
+уничтожается ни `Back()`, ни навигацией, сбрасывающей историю. Ключ кэша — тип экрана, поэтому два
+экрана одного типа с разными данными — это фрагменты (`KeyFragment`), а не кэш навигации. Параметр
+передаётся только при создании; `saveHistory` не применяется.
+
 Навигацию решает экран, а не его часть. Часть поднимает глобальное событие, а экран, который её
 показывает, решает, куда идти, — так часть не зависит от экрана, в который её поставили:
 

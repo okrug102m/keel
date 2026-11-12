@@ -35,6 +35,7 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
     private AboutViewModel? _overlay;
     private AboutViewModel? _call;
     private bool _callInPip;
+    private INavigationService? _workspace;
 
     public FeaturesViewModel(
       INavigationService navigation,
@@ -66,6 +67,16 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
     }
 
     public FormViewModel Form { get; }
+
+    /// <summary>
+    /// Вложенный стек рабочей области: у него своя история и свой кэш, поэтому переключение разделов не
+    /// трогает корневую навигацию и не теряет состояние раздела.
+    /// </summary>
+    public INavigationService? Workspace
+    {
+        get => _workspace;
+        private set => SetProperty(ref _workspace, value);
+    }
 
     /// <summary>
     /// Состояние операции с двумя хуками: форматтер даёт текст для вью, приёмник — точку логирования.
@@ -258,6 +269,18 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
         }
     }
 
+    /// <summary>
+    /// Кэшированный раздел: повторный переход возвращает тот же экземпляр с его счётчиком.
+    /// </summary>
+    [Command]
+    private void OpenChats() => Workspace?.NavigateToCached<ChatsSectionViewModel>();
+
+    [Command]
+    private void OpenContacts() => Workspace?.NavigateToCached<ContactsSectionViewModel>();
+
+    [Command]
+    private void OpenSettings() => Workspace?.NavigateToCached<SettingsSectionViewModel>();
+
     [Command]
     private void Ping()
     {
@@ -317,11 +340,16 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
         slots.CreateFragment<BadgeViewModel>("Left", "left");
         slots.CreateFragment<BadgeViewModel>("Right", "right");
 
+        // Оболочка уже на стеке: только теперь вложенный стек привязывается к ней.
+        Workspace = _navigation.CreateScope();
+        Workspace.NavigateToCached<ChatsSectionViewModel>();
+
         base.OnCreated();
     }
 
     public override void OnDestroy()
     {
+        (_workspace as IDisposable)?.Dispose();
         _subscriptions.Dispose();
         _search.Dispose();
         base.OnDestroy();
