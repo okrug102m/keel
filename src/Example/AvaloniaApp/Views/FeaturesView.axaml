@@ -59,6 +59,7 @@
                 <TextBlock Text="{Binding Background}" Foreground="DarkRed" VerticalAlignment="Center" />
             </StackPanel>
             <TextBlock Text="{Binding HasActivity}" Foreground="DimGray" />
+            <TextBlock Text="{Binding IsIdle, StringFormat='idle: {0}'}" Foreground="DimGray" />
             <TextBlock Text="Visible only while positive"
                        Foreground="DimGray"
                        behaviors:VisibleWhen.Value="{Binding IsPositive}" />

@@ -1,0 +1,163 @@
+using Keel.Attributes;
+using Keel.Models;
+
+namespace Keel.Tests;
+
+public class NestedSourceDependsOnTests
+{
+    [Fact]
+    public void NestedSourceChangedFromOutside_NotifiesTheDependent()
+    {
+        var viewModel = new NestedDependentViewModel();
+        var raised = new List<string?>();
+        viewModel.PropertyChanged += (_, args) => raised.Add(args.PropertyName);
+
+        viewModel.State.Value = 1;
+
+        Assert.Contains(nameof(NestedDependentViewModel.HasState), raised);
+    }
+
+    [Fact]
+    public void NestedSourceWithAnEmptyName_NotifiesTheDependent()
+    {
+        var viewModel = new NestedDependentViewModel();
+        var raised = new List<string?>();
+        viewModel.PropertyChanged += (_, args) => raised.Add(args.PropertyName);
+
+        viewModel.State.RaiseEverything();
+
+        Assert.Contains(nameof(NestedDependentViewModel.HasState), raised);
+    }
+
+    [Fact]
+    public void NestedSourcesOfSeveralMembers_AreSubscribedOnce()
+    {
+        var viewModel = new NestedDependentViewModel();
+        var raised = 0;
+        viewModel.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(NestedDependentViewModel.Description))
+            {
+                raised++;
+            }
+        };
+
+        viewModel.State.Value = 1;
+
+        Assert.Equal(1, raised);
+    }
+
+    [Fact]
+    public async Task BusyStateSource_NotifiesTheDependent()
+    {
+        var viewModel = new BusyDependentViewModel();
+        var raised = new List<string?>();
+        var gate = new TaskCompletionSource();
+        viewModel.PropertyChanged += (_, args) => raised.Add(args.PropertyName);
+
+        var running = viewModel.Loading.RunAsync(async () => await gate.Task);
+
+        Assert.Contains(nameof(BusyDependentViewModel.IsIdle), raised);
+
+        gate.SetResult();
+        Assert.True(await running);
+
+        raised.Clear();
+        Assert.False(await viewModel.RunToFailureAsync());
+        Assert.Contains(nameof(BusyDependentViewModel.IsIdle), raised);
+    }
+
+    [Fact]
+    public void DestroyedManagedObject_StopsListeningToTheSource()
+    {
+        var viewModel = new ManagedNestedViewModel();
+        var raised = 0;
+        viewModel.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(ManagedNestedViewModel.Doubled))
+            {
+                raised++;
+            }
+        };
+
+        viewModel.State.Value = 1;
+        Assert.Equal(1, raised);
+
+        viewModel.OnDestroy();
+
+        viewModel.State.Value = 2;
+        Assert.Equal(1, raised);
+    }
+
+    [Fact]
+    public void ManagedObjectThatSubscribesAgain_DoesNotDuplicateNotifications()
+    {
+        var viewModel = new ManagedNestedViewModel();
+        var raised = 0;
+        viewModel.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(ManagedNestedViewModel.Doubled))
+            {
+                raised++;
+            }
+        };
+
+        viewModel.OnDestroy();
+
+        // Подписка обработчика возвращает объект на источники без повторного уведомления.
+        viewModel.PropertyChanged += (_, _) => { };
+
+        viewModel.State.Value = 3;
+
+        Assert.Equal(1, raised);
+    }
+}
+
+/// <summary>
+/// Nested source that raises <see cref="System.ComponentModel.INotifyPropertyChanged"/>: the dependent member
+/// has to follow it without an explicit subscription in the view model.
+/// </summary>
+public sealed class NotifiableState : BindableBase
+{
+    private int _value;
+
+    public int Value
+    {
+        get => _value;
+        set => SetProperty(ref _value, value);
+    }
+
+    public void RaiseEverything() => OnPropertyChanged(string.Empty);
+}
+
+public partial class NestedDependentViewModel : BindableBase
+{
+    public NotifiableState State { get; } = new();
+
+    [DependsOn(nameof(State))]
+    public bool HasState => State.Value > 0;
+
+    [DependsOn(nameof(State))]
+    public string Description => "value: " + State.Value;
+}
+
+public partial class BusyDependentViewModel : BindableBase
+{
+    public BusyState Loading { get; } = new();
+
+    [DependsOn(nameof(Loading))]
+    public bool IsIdle => !Loading.IsBusy;
+
+    public Task<bool> RunToFailureAsync()
+    {
+        return Loading.RunAsync(() => throw new InvalidOperationException("boom"));
+    }
+}
+
+public partial class ManagedNestedViewModel : ManagedObject
+{
+    public NotifiableState State { get; } = new();
+
+    [DependsOn(nameof(State))]
+    public int Doubled => State.Value * 2;
+}

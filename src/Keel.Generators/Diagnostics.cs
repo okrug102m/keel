@@ -119,6 +119,14 @@ internal static class Diagnostics
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
+    public static readonly DiagnosticDescriptor DependencySourceIsNotObservable = new(
+        id: "KEEL034",
+        title: "[DependsOn] names a field that never raises a notification",
+        messageFormat: "'{0}' is a plain field of type '{1}': nothing raises a change for it, so a member that depends on it never updates — mark the field with [Observable] or depend on the generated property",
+        category: "Keel.Generators",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
     public static readonly DiagnosticDescriptor DesignFactoryIsInvalid = new(
         id: "KEEL040",
         title: "The [DesignData] factory must be a static parameterless method of the type",

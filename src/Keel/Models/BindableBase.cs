@@ -10,11 +10,26 @@ namespace Keel.Models;
 /// </summary>
 public abstract class BindableBase : INotifyPropertyChanged, INotifyPropertyChanging
 {
+    private readonly List<SourceSubscription> _sourceSubscriptions = [];
+    private PropertyChangedEventHandler? _propertyChanged;
+    private bool _sourceSubscriptionsReady;
     private int _dependentDepth;
     private HashSet<string>? _dependentNotified;
 
     /// <inheritdoc />
-    public event PropertyChangedEventHandler? PropertyChanged;
+    public event PropertyChangedEventHandler? PropertyChanged
+    {
+        add
+        {
+            _propertyChanged += value;
+
+            // Привязка подписывается до первого чтения значений — самое раннее место, где можно
+            // подключиться к источникам [DependsOn] без участия приложения.
+            EnsureDependentSources();
+        }
+
+        remove => _propertyChanged -= value;
+    }
 
     /// <inheritdoc />
     public event PropertyChangingEventHandler? PropertyChanging;
@@ -113,8 +128,68 @@ public abstract class BindableBase : INotifyPropertyChanged, INotifyPropertyChan
     {
         ArgumentNullException.ThrowIfNull(args);
 
-        PropertyChanged?.Invoke(this, args);
+        EnsureDependentSources();
+        _propertyChanged?.Invoke(this, args);
         NotifyDependents(args.PropertyName);
+    }
+
+    /// <summary>
+    /// Подписывается на члены, объявленные в <c>[DependsOn]</c>, которые сами реализуют
+    /// <see cref="INotifyPropertyChanged"/>; повторный вызов ничего не делает.
+    /// </summary>
+    protected void EnsureDependentSources()
+    {
+        if (_sourceSubscriptionsReady)
+        {
+            return;
+        }
+
+        _sourceSubscriptionsReady = true;
+        SubscribeDependentSources();
+    }
+
+    /// <summary>
+    /// Переопределяется генератором: подписывает объект на вложенные источники из <c>[DependsOn]</c>.
+    /// Базовая реализация ничего не делает.
+    /// </summary>
+    protected virtual void SubscribeDependentSources()
+    {
+    }
+
+    /// <summary>
+    /// Подписывает объект на изменения <paramref name="source"/> и связывает их с именем члена
+    /// <paramref name="sourceName"/> в <c>[DependsOn]</c>.
+    /// </summary>
+    /// <param name="sourceName">Имя члена-источника, как оно записано в <c>[DependsOn]</c>.</param>
+    /// <param name="source">Вложенный объект; <c>null</c> пропускается, чтобы подписка не падала.</param>
+    /// <remarks>
+    /// Ссылка на владельца слабая: подписка не удерживает экран живым, даже если объект уничтожен без
+    /// <see cref="ReleaseDependentSources"/>.
+    /// </remarks>
+    protected void SubscribeToSource(string sourceName, INotifyPropertyChanged? source)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(sourceName);
+
+        if (source == null)
+        {
+            return;
+        }
+
+        _sourceSubscriptions.Add(new SourceSubscription(this, sourceName, source));
+    }
+
+    /// <summary>
+    /// Снимает подписки на вложенные источники; вызывается при уничтожении объекта.
+    /// </summary>
+    protected void ReleaseDependentSources()
+    {
+        foreach (var subscription in _sourceSubscriptions)
+        {
+            subscription.Detach();
+        }
+
+        _sourceSubscriptions.Clear();
+        _sourceSubscriptionsReady = false;
     }
 
     /// <summary>
@@ -177,6 +252,16 @@ public abstract class BindableBase : INotifyPropertyChanged, INotifyPropertyChan
     }
 
     /// <summary>
+    /// Принимает изменение вложенного источника: любое уведомление от него означает, что изменился член,
+    /// названный в <c>[DependsOn]</c>, даже если источник сообщил пустое имя.
+    /// </summary>
+    /// <param name="sourceName">Имя члена-источника из <c>[DependsOn]</c>.</param>
+    private void OnSourceChanged(string sourceName)
+    {
+        NotifyDependents(sourceName);
+    }
+
+    /// <summary>
     /// Raises <see cref="PropertyChanging"/> for <paramref name="propertyName"/>.
     /// </summary>
     protected void OnPropertyChanging([CallerMemberName] string? propertyName = null)
@@ -192,5 +277,40 @@ public abstract class BindableBase : INotifyPropertyChanged, INotifyPropertyChan
         ArgumentNullException.ThrowIfNull(args);
 
         PropertyChanging?.Invoke(this, args);
+    }
+
+    /// <summary>
+    /// One subscription to a nested source: it holds the owner weakly, so a screen that forgot to release its
+    /// subscriptions is still collected.
+    /// </summary>
+    private sealed class SourceSubscription
+    {
+        private readonly WeakReference<BindableBase> _owner;
+        private readonly string _sourceName;
+        private readonly INotifyPropertyChanged _source;
+
+        public SourceSubscription(BindableBase owner, string sourceName, INotifyPropertyChanged source)
+        {
+            _owner = new WeakReference<BindableBase>(owner);
+            _sourceName = sourceName;
+            _source = source;
+            _source.PropertyChanged += OnSourcePropertyChanged;
+        }
+
+        public void Detach() => _source.PropertyChanged -= OnSourcePropertyChanged;
+
+        private void OnSourcePropertyChanged(object? sender, PropertyChangedEventArgs args)
+        {
+            _ = sender;
+            _ = args;
+
+            if (_owner.TryGetTarget(out var owner))
+            {
+                owner.OnSourceChanged(_sourceName);
+                return;
+            }
+
+            Detach();
+        }
     }
 }

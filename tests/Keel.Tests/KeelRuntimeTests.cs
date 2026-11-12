@@ -64,4 +64,46 @@ public class KeelRuntimeTests
         Assert.Equal("boom", busy.Error);
         Assert.IsType<InvalidOperationException>(busy.Exception);
     }
+
+    [Fact]
+    public async Task BusyState_OnErrorReceivesTheFailureBeforeTheText()
+    {
+        using var scope = RuntimeScope.With();
+        var reported = new List<Exception>();
+        var busy = new BusyState(_ => "shown", reported.Add);
+
+        Assert.False(await busy.RunAsync(() => throw new InvalidOperationException("boom")));
+
+        var exception = Assert.Single(reported);
+        Assert.IsType<InvalidOperationException>(exception);
+        Assert.Equal("shown", busy.Error);
+        Assert.Same(exception, busy.Exception);
+    }
+
+    [Fact]
+    public async Task BusyState_OnErrorIsNotCalledForCancellation()
+    {
+        using var scope = RuntimeScope.With();
+        var reported = 0;
+        var busy = new BusyState(null, _ => reported++);
+        using var cancellation = new CancellationTokenSource();
+
+        await cancellation.CancelAsync();
+
+        Assert.False(await busy.RunAsync(token => Task.Delay(Timeout.Infinite, token), cancellation.Token));
+        Assert.Equal(0, reported);
+        Assert.Null(busy.Error);
+    }
+
+    [Fact]
+    public async Task BusyState_ThrowingOnError_KeepsTheOriginalFailure()
+    {
+        using var scope = RuntimeScope.With(errorText: exception => "text: " + exception.Message);
+        var busy = new BusyState(null, _ => throw new InvalidOperationException("handler"));
+
+        Assert.False(await busy.RunAsync(() => throw new InvalidOperationException("boom")));
+
+        Assert.Equal("text: boom", busy.Error);
+        Assert.Equal("boom", busy.Exception?.Message);
+    }
 }

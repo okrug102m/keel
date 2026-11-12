@@ -15,6 +15,7 @@ namespace Keel.Models;
 public sealed class BusyState : BindableBase
 {
     private readonly Func<Exception, string>? _errorText;
+    private readonly Action<Exception>? _onError;
     private bool _isBusy;
     private string? _error;
     private Exception? _exception;
@@ -27,9 +28,14 @@ public sealed class BusyState : BindableBase
     /// Turns a failure into the text of <see cref="Error"/> and wins over <see cref="KeelRuntime.ErrorText"/>;
     /// <c>null</c> keeps the global formatter.
     /// </param>
-    public BusyState(Func<Exception, string>? errorText = null)
+    /// <param name="onError">
+    /// Receives every failure before it becomes <see cref="Error"/>, which is where logging belongs; it is not
+    /// a formatter and does not change the text. A cancellation is not a failure and is not reported.
+    /// </param>
+    public BusyState(Func<Exception, string>? errorText = null, Action<Exception>? onError = null)
     {
         _errorText = errorText;
+        _onError = onError;
     }
 
     /// <summary>
@@ -99,6 +105,7 @@ public sealed class BusyState : BindableBase
         }
         catch (Exception exception)
         {
+            Report(exception);
             Exception = exception;
             Error = Text(exception);
             return false;
@@ -138,6 +145,23 @@ public sealed class BusyState : BindableBase
         {
             // Форматтер упал: технический текст лучше, чем потерянное состояние ошибки.
             return exception.Message;
+        }
+    }
+
+    private void Report(Exception exception)
+    {
+        if (_onError == null)
+        {
+            return;
+        }
+
+        try
+        {
+            _onError(exception);
+        }
+        catch (Exception)
+        {
+            // Обработчик упал: исходная ошибка важнее сбоя в обработчике, поэтому идём дальше именно с ней.
         }
     }
 }

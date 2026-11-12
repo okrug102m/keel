@@ -25,6 +25,7 @@ public abstract class ManagedObject : BindableBase, IInternalManagedObject, ISer
 
     public virtual void OnDestroy()
     {
+        ReleaseDependentSources();
     }
 
     /// <inheritdoc />
@@ -41,6 +42,11 @@ public abstract class ManagedObject : BindableBase, IInternalManagedObject, ISer
     void IServiceProviderHost.AttachServices(IServiceProvider provider)
     {
         ArgumentNullException.ThrowIfNull(provider);
+
         _services = provider;
+
+        // Ранний шов: объект создан контейнером, значит можно подписаться на вложенные источники
+        // [DependsOn] до первого обращения вьюхи.
+        EnsureDependentSources();
     }
 }

@@ -142,6 +142,75 @@ public class DependentNotificationsGeneratorTests
     }
 
     [Fact]
+    public void NestedNotifiableSource_EmitsTheSubscription()
+    {
+        const string source = """
+            using Keel.Attributes;
+
+            namespace Sample;
+
+            public partial class Screen : Keel.Models.BindableBase
+            {
+                public Keel.Models.BusyState Loading { get; } = new();
+
+                [DependsOn(nameof(Loading))]
+                public bool IsIdle => !Loading.IsBusy;
+            }
+            """;
+
+        var text = GeneratorHarness.Generate(source, new DependentNotificationsGenerator());
+
+        Assert.Contains("protected override void SubscribeDependentSources()", text);
+        Assert.Contains("SubscribeToSource(nameof(Loading), Loading);", text);
+        Assert.Contains("case \"Loading\":", text);
+    }
+
+    [Fact]
+    public void NestedNotifiableSource_GeneratesCodeThatCompiles()
+    {
+        const string source = """
+            using Keel.Attributes;
+
+            namespace Sample;
+
+            public partial class Screen : Keel.Models.BindableBase
+            {
+                public Keel.Models.BusyState Loading { get; } = new();
+
+                [DependsOn(nameof(Loading))]
+                public bool IsIdle => !Loading.IsBusy;
+            }
+            """;
+
+        var diagnostics = GeneratorHarness.Compile(source, new DependentNotificationsGenerator());
+
+        Assert.Empty(diagnostics);
+    }
+
+    [Fact]
+    public void PlainFieldSource_ReportsKeel034()
+    {
+        const string source = """
+            using Keel.Attributes;
+
+            namespace Sample;
+
+            public partial class Screen : Keel.Models.BindableBase
+            {
+                private int _count;
+
+                [DependsOn(nameof(_count))]
+                public bool IsZero => _count == 0;
+            }
+            """;
+
+        var diagnostics = GeneratorHarness.Run(source, new DependentNotificationsGenerator());
+
+        var diagnostic = Assert.Single(diagnostics, candidate => candidate.Id == "KEEL034");
+        Assert.Contains("_count", GeneratorHarness.Message(diagnostic), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void NonPartialType_ReportsKeel001()
     {
         const string source = """

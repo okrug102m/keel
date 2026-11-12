@@ -27,8 +27,8 @@ views, and XAML composes them.
 | Notify about a change | field, property and a `SetProperty` call — about 8 lines per property | `[Observable]` over a `partial` property |
 | Map a view model to its view | a `DataTemplate` block in `App.xaml` for every view | `[View(typeof(HomeView))]` on the class |
 | A command | an `ICommand` field, `CanExecute`, manual `RaiseCanExecuteChanged()` calls | `[Command]` on a method |
-| A computed property | a raise for it in every setter that feeds it | `[DependsOn(nameof(Source))]` once, on the computed member |
-| State of an operation | `IsBusy` and `Error` written by hand in every async method | `BusyState.RunAsync`, with the error text from `KeelRuntime` |
+| A computed property | a raise for it in every setter that feeds it, and a manual raise for a nested object | `[DependsOn(nameof(Source))]` once, on the computed member; a source that implements `INotifyPropertyChanged` is followed too |
+| State of an operation | `IsBusy` and `Error` written by hand in every async method | `BusyState.RunAsync`, with the error text from `KeelRuntime` and an `onError` handler instead of a `catch` for logging |
 | A part inside a screen | `ContentControl`, a property, a template, manual replacement and notification | `<keel:KeyContent Key="Left" />` or `<keel:TypeContent … />` |
 | Dependencies of a screen | `new` everywhere, a static locator, or a scope managed by hand | one DI scope per screen, dependencies injected |
 | Disposing a screen | a hand-written `Dispose` chain, scoped services that outlive the screen | the scope dies with the screen, fragments included |
@@ -618,7 +618,7 @@ timers that poll, and an explicit way out of every state.
 | `Debouncer` | a search box: one run after the user stops typing |
 | `Throttler` | a refresh button: at most one run per interval |
 | `IUiDispatcher` | one seam for the UI thread; WPF and Avalonia register their own, tests get `ImmediateUiDispatcher` |
-| `BusyState` | `IsBusy`, `Error`, `Exception` and `RunAsync`, so a view binds to the state of an operation; the text of `Error` comes from a formatter |
+| `BusyState` | `IsBusy`, `Error`, `Exception`, `RunAsync` and an optional `onError` handler, so a view binds to the state of an operation and a log line needs no `catch`; the text of `Error` comes from a formatter |
 | `KeelRuntime` | `ErrorText` and `UnhandledError`: the text the user sees and the one receiver of background failures |
 | `FireAndForget` | `Task` and `Task<T>` started without awaiting, with the exception observed instead of lost |
 | `IDialogService` + `DialogViewModel<TResult>` | a dialog returns a typed result as a task, the caller awaits it; `Keel.Wpf`/`Keel.Avalonia` ship an `IDialogHost` that shows the view model in a window and closes it when the result is set |

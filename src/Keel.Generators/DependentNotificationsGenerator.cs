@@ -15,8 +15,9 @@ namespace Keel.Generators;
 public sealed class DependentNotificationsGenerator : IIncrementalGenerator
 {
     private const string AttributeMetadataName = "Keel.Attributes.DependsOnAttribute";
-    private const string CommandMetadataName = "Keel.Attributes.CommandAttribute";
+    private const string RelayCommandMetadataName = "Keel.Attributes.CommandAttribute";
     private const string ObservableMetadataName = "Keel.Attributes.ObservableAttribute";
+    private const string NotifyPropertyChangedMetadataName = "System.ComponentModel.INotifyPropertyChanged";
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -61,6 +62,8 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
             return DependentMember.Failed(key, Diagnostics.DependencyListIsEmpty, location, memberName);
         }
 
+        var notifiable = new List<string>();
+
         foreach (var source in sources)
         {
             if (!HasMember(containingType, source))
@@ -71,6 +74,22 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
                   location,
                   source,
                   TypeWriter.DisplayName(containingType));
+            }
+
+            // Голое поле ничего не поднимает: либо это [Observable], либо зависимость бессмысленна.
+            if (IsPlainField(containingType, source))
+            {
+                return DependentMember.Failed(
+                  key,
+                  Diagnostics.DependencySourceIsNotObservable,
+                  location,
+                  source,
+                  TypeWriter.DisplayName(containingType));
+            }
+
+            if (ImplementsNotifyPropertyChanged(containingType, source))
+            {
+                notifiable.Add(source);
             }
         }
 
@@ -84,6 +103,7 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
             MemberName: memberName,
             IsCommand: isCommand,
             Sources: sources,
+            NotifiableSources: notifiable.ToImmutableArray(),
             Location: location,
             Error: null,
             ErrorArguments: ImmutableArray<string>.Empty);
@@ -106,7 +126,7 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
         }
 
         var isCommand = method.GetAttributes()
-            .Any(attribute => attribute.AttributeClass?.ToDisplayString() == CommandMetadataName);
+            .Any(attribute => attribute.AttributeClass?.ToDisplayString() == RelayCommandMetadataName);
 
         return (TypeWriter.CommandNameFor(method.Name), true, isCommand ? null : Diagnostics.DependencyTargetIsNotACommand);
     }
@@ -133,6 +153,91 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
         }
 
         return sources.ToImmutableArray();
+    }
+
+    /// <summary>
+    /// True when the source is a field of the type that is not <c>[Observable]</c>: nothing ever raises a
+    /// notification for it, so a dependency on it would never fire.
+    /// </summary>
+    private static bool IsPlainField(INamedTypeSymbol type, string name)
+    {
+        for (var current = type; current != null; current = current.BaseType)
+        {
+            foreach (var field in current.GetMembers(name).OfType<IFieldSymbol>())
+            {
+                if (!field.GetAttributes().Any(attribute => attribute.AttributeClass?.ToDisplayString() == ObservableMetadataName))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// True when the source member is of a type that implements <see cref="System.ComponentModel.INotifyPropertyChanged"/>;
+    /// such a member is observed automatically, so a change inside it reaches the dependent members.
+    /// </summary>
+    private static bool ImplementsNotifyPropertyChanged(INamedTypeSymbol type, string name)
+    {
+        for (var current = type; current != null; current = current.BaseType)
+        {
+            var isDeclaringType = SymbolEqualityComparer.Default.Equals(current, type);
+
+            foreach (var member in current.GetMembers(name))
+            {
+                if (member is not (IPropertySymbol or IFieldSymbol))
+                {
+                    continue;
+                }
+
+                // Приватный член базового типа в сгенерированной части недоступен.
+                if (member.DeclaredAccessibility == Accessibility.Private && !isDeclaringType)
+                {
+                    continue;
+                }
+
+                var memberType = member is IPropertySymbol property ? property.Type : ((IFieldSymbol)member).Type;
+
+                if (IsNotifiable(memberType))
+                {
+                    return true;
+                }
+            }
+
+            // [Observable]-поле превращается в свойство: в этой компиляции свойства ещё нет, поэтому
+            // имя сопоставляется по тому же правилу, по которому генератор его создаст.
+            foreach (var field in current.GetMembers().OfType<IFieldSymbol>())
+            {
+                if (!string.Equals(TypeWriter.PropertyNameFor(field.Name), name, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                if (field.DeclaredAccessibility == Accessibility.Private && !isDeclaringType)
+                {
+                    continue;
+                }
+
+                if (field.GetAttributes().Any(attribute => attribute.AttributeClass?.ToDisplayString() == ObservableMetadataName)
+                  && IsNotifiable(field.Type))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// True when the type itself implements <see cref="System.ComponentModel.INotifyPropertyChanged"/>, so its
+    /// changes can be observed through the interface without any reflection.
+    /// </summary>
+    private static bool IsNotifiable(ITypeSymbol type)
+    {
+        return type.AllInterfaces.Any(candidate => candidate.ToDisplayString() == NotifyPropertyChangedMetadataName);
     }
 
     private static bool HasMember(INamedTypeSymbol type, string name)
@@ -214,6 +319,7 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
         source.AppendLine("#nullable enable");
         source.AppendLine();
         WriteTypeOpening(source, type.Namespace, type.Headers);
+        WriteSourceSubscriptions(source, ordered);
         source.AppendLine("    protected override void RaiseDependentNotifications(string? propertyName)");
         source.AppendLine("    {");
         source.AppendLine("        base.RaiseDependentNotifications(propertyName);");
@@ -251,6 +357,37 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
 
         var hintName = type.TypeName.Replace('<', '_').Replace('>', '_') + ".DependentNotifications.g.cs";
         context.AddSource(hintName, SourceText.From(source.ToString(), Encoding.UTF8));
+    }
+
+    /// <summary>
+    /// Emits the subscription to nested sources: a member that itself raises
+    /// <see cref="System.ComponentModel.INotifyPropertyChanged"/> is observed through the interface, so a change
+    /// inside it reaches the members that depend on it.
+    /// </summary>
+    private static void WriteSourceSubscriptions(StringBuilder source, DependentMember[] ordered)
+    {
+        var sources = ordered
+          .SelectMany(member => member.NotifiableSources)
+          .Distinct(StringComparer.Ordinal)
+          .OrderBy(name => name, StringComparer.Ordinal)
+          .ToArray();
+
+        if (sources.Length == 0)
+        {
+            return;
+        }
+
+        source.AppendLine("    protected override void SubscribeDependentSources()");
+        source.AppendLine("    {");
+        source.AppendLine("        base.SubscribeDependentSources();");
+
+        foreach (var name in sources)
+        {
+            source.Append("        SubscribeToSource(nameof(").Append(name).Append("), ").Append(name).AppendLine(");");
+        }
+
+        source.AppendLine("    }");
+        source.AppendLine();
     }
 
     private static void WriteNotification(StringBuilder source, DependentMember member, string indent)
@@ -305,6 +442,7 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
         string MemberName,
         bool IsCommand,
         ImmutableArray<string> Sources,
+        ImmutableArray<string> NotifiableSources,
         Location? Location,
         DiagnosticDescriptor? Error,
         ImmutableArray<string> ErrorArguments)
@@ -322,6 +460,7 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
                 string.Empty,
                 string.Empty,
                 false,
+                ImmutableArray<string>.Empty,
                 ImmutableArray<string>.Empty,
                 location,
                 error,

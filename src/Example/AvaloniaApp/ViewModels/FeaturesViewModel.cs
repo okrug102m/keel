@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using AvaloniaApp.Models;
 using AvaloniaApp.Views;
@@ -64,7 +65,13 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
 
     public FormViewModel Form { get; }
 
-    public BusyState Busy { get; } = new(exception => $"Operation failed: {exception.Message}");
+    /// <summary>
+    /// Состояние операции с двумя хуками: форматтер даёт текст для вью, приёмник — точку логирования.
+    /// Без <c>onError</c> в каждом методе пришлось бы оставлять <c>catch</c> только ради записи в лог.
+    /// </summary>
+    public BusyState Busy { get; } = new(
+      exception => $"Operation failed: {exception.Message}",
+      exception => Trace.WriteLine($"busy failure: {exception.Message}"));
 
     public ObservableRangeCollection<string> Items { get; } = [];
 
@@ -81,6 +88,14 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
     /// </summary>
     [DependsOn(nameof(Count), nameof(Status))]
     public bool HasActivity => Count > 0 || !string.IsNullOrEmpty(Status);
+
+    /// <summary>
+    /// Зависимость от вложенного <see cref="BusyState"/>: он сам реализует
+    /// <see cref="System.ComponentModel.INotifyPropertyChanged"/>, поэтому [DependsOn] подписывается на
+    /// него, и свойство обновляется при смене <c>IsBusy</c> и <c>Error</c> без ручной подписки.
+    /// </summary>
+    [DependsOn(nameof(Busy))]
+    public bool IsIdle => !Busy.IsBusy;
 
     [Observable]
     public partial string? Status { get; set; }
