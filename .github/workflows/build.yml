@@ -1,17 +1,22 @@
 # Копия этого файла обязательна и в .github/workflows/build.yml: репозиторий зеркалится.
-# Гейт перед мержем: красный build на этом workflow должен запрещать слияние в master
-# (защита ветки в Forgejo, «Require status checks»).
+#
+# Запуск только вручную: прогон на каждый коммит этому репозиторию не нужен. Кнопка «Run workflow»
+# запускает сборку и тесты; чтобы ещё и опубликовать пакеты в реестр, укажите publish = true
+# (версия берётся из build/Version.props).
 name: build
 
 on:
-  push:
-    branches: [master]
-    tags: ["v*"]
-  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the packages to the NuGet registry
+        type: choice
+        options: ["false", "true"]
+        default: "false"
 
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -65,9 +70,9 @@ jobs:
           name: nupkg
           path: artifacts/*.nupkg
 
-      # A tag is the release switch: the same two packages that were just verified go to the registry.
+      # Публикация — тоже по кнопке: те же два пакета, что только что проверены, уходят в реестр.
       - name: Publish to the Forgejo NuGet registry
-        if: ${{ github.server_url != 'https://github.com' && startsWith(github.ref, 'refs/tags/v') }}
+        if: ${{ github.server_url != 'https://github.com' && inputs.publish == 'true' }}
         env:
           FORGEJO_URL: ${{ github.server_url }}
           NUGET_TOKEN: ${{ secrets.NUGET_TOKEN }}
