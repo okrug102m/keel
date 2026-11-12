@@ -199,6 +199,44 @@ public class NavigationScopeTests
     }
 
     [Fact]
+    public void Back_AfterTheCurrentCachedScreenWasRemoved_ThrowsWhenNothingIsLeft()
+    {
+        using var container = BuildContainer();
+        var workspace = CreateNavigation(container).CreateScope();
+        workspace.NavigateTo<DetailScreen>();
+        workspace.NavigateToCached<ChatsScreen>();
+
+        Assert.True(workspace.RemoveCached<ChatsScreen>());
+
+        Assert.False(workspace.CanGoBack);
+        Assert.Throws<InvalidOperationException>(workspace.Back);
+        Assert.IsType<DetailScreen>(workspace.Current);
+    }
+
+    [Fact]
+    public void Back_AfterTheCurrentCachedScreenWasRemoved_ReturnsToTheStackBelow()
+    {
+        using var container = BuildContainer();
+        var workspace = CreateNavigation(container).CreateScope();
+        workspace.NavigateTo<DetailScreen>();
+        var detail = Assert.IsType<DetailScreen>(workspace.Current);
+        workspace.NavigateTo<ContactsScreen>(saveHistory: true);
+        var contacts = Assert.IsType<ContactsScreen>(workspace.Current);
+        workspace.NavigateToCached<ChatsScreen>();
+
+        Assert.True(workspace.RemoveCached<ChatsScreen>());
+
+        Assert.Same(contacts, workspace.Current);
+        Assert.True(workspace.CanGoBack);
+
+        workspace.Back();
+
+        Assert.Equal(1, contacts.Destroyed);
+        Assert.Same(detail, workspace.Current);
+        Assert.Equal(1, detail.Resumed);
+    }
+
+    [Fact]
     public void Dispose_DestroysTheStackAndTheCache()
     {
         using var container = BuildContainer();
