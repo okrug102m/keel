@@ -47,7 +47,15 @@ public sealed class HomeViewModel : INotifyPropertyChanged
 {
     private int _count;
     public event PropertyChangedEventHandler? PropertyChanged;
-    public int Count { get => _count; set { _count = value; PropertyChanged?.Invoke(this, new(nameof(Count))); } }
+    public int Count
+    {
+        get => _count;
+        set
+        {
+            _count = value;
+            PropertyChanged?.Invoke(this, new(nameof(Count)));
+        }
+    }
     public ICommand StartCommand { get; }
     public HomeViewModel() => StartCommand = new RelayCommand(() => Count++);
 }
@@ -110,13 +118,16 @@ public partial class HomeViewModel : ViewModel
 [View(typeof(HomeView))]
 public sealed partial class HomeViewModel : ViewModel
 {
-    [Observable] public partial int Count { get; set; }
+    [Observable]
+    public partial int Count { get; set; }
 }
 ```
 
 ```csharp
 // HomeView.xaml.cs — вьюха, обычный контрол из того же приложения
-public sealed partial class HomeView : UserControl { }
+public sealed partial class HomeView : UserControl
+{
+}
 ```
 
 ```xml
@@ -615,9 +626,9 @@ WPF маршалит скалярные обновления привязок в
 ```csharp
 public BusyState Loading { get; } = new();
 
-private readonly DisposableBag subscriptions = new();
+private readonly DisposableBag _subscriptions = new();
 
-public override void OnCreated() => subscriptions.Add(Messenger.Subscribe<Saved>(OnSaved));
+public override void OnCreated() => _subscriptions.Add(Messenger.Subscribe<Saved>(OnSaved));
 
 [RelayCommand]
 private Task RefreshAsync() => Loading.RunAsync(LoadAsync);
