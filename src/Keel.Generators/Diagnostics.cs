@@ -118,4 +118,12 @@ internal static class Diagnostics
         category: "Keel.Generators",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor DesignFactoryIsInvalid = new(
+        id: "KEEL040",
+        title: "The [DesignData] factory must be a static parameterless method of the type",
+        messageFormat: "'{0}' is not a static parameterless method of '{1}' that returns '{1}': [DesignData] needs such a factory to build the sample",
+        category: "Keel.Generators",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
 }

@@ -27,20 +27,24 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
     private readonly IMessengerService _messenger;
     private readonly IDialogService _dialogs;
     private readonly IWindowService _windows;
+    private readonly IOverlayService _overlays;
     private readonly DisposableBag _subscriptions = new();
     private readonly Debouncer _search = new();
     private readonly Throttler _refresh = new();
+    private AboutViewModel? _overlay;
 
     public FeaturesViewModel(
       INavigationService navigation,
       IMessengerService messenger,
       IDialogService dialogs,
-      IWindowService windows)
+      IWindowService windows,
+      IOverlayService overlays)
     {
         _navigation = navigation;
         _messenger = messenger;
         _dialogs = dialogs;
         _windows = windows;
+        _overlays = overlays;
 
         Form = new FormViewModel();
         Form.ErrorsChanged += (_, _) => SaveCommand.NotifyCanExecuteChanged();
@@ -158,6 +162,44 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
     [Command]
     private void RunInBackground() =>
       FailInBackgroundAsync().FireAndForget(exception => Background = $"background failed: {exception.Message}");
+
+    /// <summary>
+    /// Окно с опциями: свой размер, заголовок из модели и запоминание позиции между запусками.
+    /// </summary>
+    [Command]
+    private Task OpenOptionsWindowAsync() => _windows.ShowAsync(
+      new AboutViewModel { Text = "WindowOptions: size, title and placement." },
+      new WindowOptions
+      {
+          Id = "about-options",
+          Modal = false,
+          Width = 420,
+          Height = 220,
+          RememberPlacement = true,
+          Placement = WindowPlacement.CenterOwner,
+      });
+
+    /// <summary>
+    /// Оверлей поверх окна: место и закрытие даёт фреймворк, оформление — шаблон приложения.
+    /// </summary>
+    [Command]
+    private Task<object?> ShowOverlayAsync()
+    {
+        _overlay = new AboutViewModel { Text = "Overlay at the bottom of the window." };
+
+        return _overlays.ShowAsync<AboutViewModel, object>(
+          _overlay,
+          new OverlayOptions { Placement = OverlayPlacement.Bottom, Modal = false });
+    }
+
+    [Command]
+    private void CloseOverlay()
+    {
+        if (_overlay != null)
+        {
+            _overlays.Close(_overlay);
+        }
+    }
 
     [Command]
     private void Ping()

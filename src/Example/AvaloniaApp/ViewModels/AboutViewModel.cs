@@ -8,7 +8,13 @@ namespace AvaloniaApp.ViewModels;
 /// Minimal window view model shown through <c>IWindowService</c>.
 /// </summary>
 [View(typeof(AboutView))]
-public sealed class AboutViewModel : ViewModel
+[DesignData(nameof(CreateDesign))]
+public sealed partial class AboutViewModel : ViewModel
 {
-    public string Text { get; } = "This window was opened through IWindowService in its own DI scope.";
+    public string Text { get; init; } = "This window was opened through IWindowService in its own DI scope.";
+
+    /// <summary>
+    /// Sample for the XAML designer: no services, no network, created once.
+    /// </summary>
+    public static AboutViewModel CreateDesign() => new() { Text = "Design-time sample of AboutViewModel." };
 }

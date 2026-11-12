@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:keel="clr-namespace:Keel;assembly=Keel.Wpf"
+             xmlns:views="clr-namespace:Keel.Views;assembly=Keel.Wpf"
              xmlns:conv="clr-namespace:Keel.Converters;assembly=Keel.Wpf"
              xmlns:behaviors="clr-namespace:Keel.Behaviors;assembly=Keel.Wpf"
              xmlns:triggers="clr-namespace:Keel.Triggers;assembly=Keel.Wpf"
@@ -13,7 +14,11 @@
              d:DataContext="{d:DesignInstance Type = vm:FeaturesViewModel}"
              d:DesignHeight="900" d:DesignWidth="900"
              behaviors:KeyBinding.Gesture="Ctrl+S"
-             behaviors:KeyBinding.Command="{Binding SaveCommand}">
+             behaviors:KeyBinding.Command="{Binding SaveCommand}"
+             behaviors:KeyGesture.Key="R"
+             behaviors:KeyGesture.Modifiers="Ctrl"
+             behaviors:KeyGesture.Scope="Window"
+             behaviors:KeyGesture.Command="{Binding RefreshCommand}">
     <UserControl.Resources>
         <Style x:Key="Positive" TargetType="Border">
             <Setter Property="Background" Value="PaleGreen" />
@@ -32,6 +37,7 @@
         </Style>
     </UserControl.Resources>
 
+    <views:OverlayHost>
     <ScrollViewer>
         <StackPanel Margin="12">
             <TextBlock Text="Feature gallery" FontSize="20" FontWeight="Bold" />
@@ -58,6 +64,14 @@
                 <TextBlock Text="{Binding Background}" Foreground="DarkRed" VerticalAlignment="Center" Margin="8,0,0,0" />
             </StackPanel>
             <TextBlock Text="{Binding HasActivity}" Foreground="DimGray" />
+            <TextBlock Text="Visible only while positive"
+                       Foreground="DimGray"
+                       behaviors:VisibleWhen.Value="{Binding IsPositive}" />
+            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                <Button Content="Window options" Command="{Binding OpenOptionsWindowCommand}" Padding="8,2" />
+                <Button Content="Overlay" Command="{Binding ShowOverlayCommand}" Padding="8,2" Margin="6,0,0,0" />
+                <Button Content="Close overlay" Command="{Binding CloseOverlayCommand}" Padding="8,2" Margin="6,0,0,0" />
+            </StackPanel>
             <TextBox Margin="0,6,0,0"
                      Text="{Binding Form.Name, UpdateSourceTrigger=PropertyChanged}"
                      behaviors:SelectAllOnFocus.Enabled="True"
@@ -132,7 +146,27 @@
                 <PasswordBox Width="180" behaviors:PasswordBoxBinding.BoundPassword="{Binding Password, Mode=TwoWay}" />
                 <TextBlock Text="{Binding Password}" VerticalAlignment="Center" Margin="8,0,0,0" />
             </StackPanel>
-            <ListBox Height="90" Margin="0,6,0,0" ItemsSource="{Binding Items}" behaviors:ScrollToEnd.Enabled="True" />
+            <views:BusyHost State="{Binding Busy}" RetryCommand="{Binding FailCommand}" RetryContent="Retry" Margin="0,6,0,0">
+                <ListBox Height="90" ItemsSource="{Binding Items}" behaviors:ScrollToEnd.Enabled="True" behaviors:ScrollToEnd.OnlyWhenAtBottom="True" />
+            </views:BusyHost>
+            <views:EmptyState Title="{Binding Status}"
+                             IsActive="{Binding IsPositive, Converter={conv:InverseBool}}"
+                             Command="{Binding IncrementCommand}"
+                             CommandContent="Add one"
+                             Margin="0,6,0,0">
+                <views:EmptyState.Template>
+                    <ControlTemplate TargetType="views:EmptyState">
+                        <StackPanel>
+                            <TextBlock Text="{TemplateBinding Title}" FontWeight="Bold" />
+                            <Button Content="{TemplateBinding CommandContent}"
+                                    Command="{TemplateBinding Command}"
+                                    HorizontalAlignment="Left"
+                                    Padding="8,2"
+                                    Margin="0,4,0,0" />
+                        </StackPanel>
+                    </ControlTemplate>
+                </views:EmptyState.Template>
+            </views:EmptyState>
 
             <TextBlock Text="Triggers" FontWeight="Bold" Margin="0,8,0,4" />
             <Border Padding="8" BorderThickness="1" BorderBrush="Gray"
@@ -186,4 +220,5 @@
             </StackPanel>
         </StackPanel>
     </ScrollViewer>
+    </views:OverlayHost>
 </UserControl>

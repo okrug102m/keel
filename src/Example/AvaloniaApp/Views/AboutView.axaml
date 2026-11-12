@@ -1,5 +1,10 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:AvaloniaApp.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{x:Static vm:AboutViewModel.DesignInstance}"
              x:Class="AvaloniaApp.Views.AboutView"
              Width="360">
     <StackPanel Margin="16" Spacing="8">
