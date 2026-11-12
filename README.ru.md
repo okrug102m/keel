@@ -681,6 +681,47 @@ await navigation.BackAsync(result: "saved");
 Оба примера открывают `GreetingDialogViewModel` из `TitleViewModel` через `IDialogService` и привязывают
 возвращённую строку — путь диалога проверяется самими примерами, а не только тестами.
 
+## Оверлеи и картинка-в-картинке
+
+Оверлей — это view model поверх содержимого `OverlayHost`, а хост — панель в корне окна или единственного
+вью, где окон нет вообще. Одна и та же модель бывает полноэкранным слоем и окошком в углу, а `Update`
+переносит её без пересоздания вью:
+
+```csharp
+// Слой звонка на весь хост: вырез и ресайз учтены.
+await overlays.ShowAsync<CallViewModel, object>(call, new OverlayOptions { Placement = OverlayPlacement.Fill });
+
+// Та же вьюха и тот же DataContext, но уже перетаскиваемое окно в углу поверх остальных оверлеев.
+overlays.Update(call, new OverlayOptions
+{
+    Placement = OverlayPlacement.BottomRight,
+    Width = 220,
+    Height = 140,
+    Draggable = true,
+    TopMost = true,
+    Modal = false,
+});
+
+// Системная кнопка «назад» на Android.
+overlays.CloseTop();
+```
+
+| Часть | Что делает |
+|---|---|
+| `OverlayPlacement` | `Fill`, `Center`, `Bottom`, `Left`, `Right` и четыре угла |
+| `Inset` | отступ от края для углов, по умолчанию `12` |
+| `Draggable` | таскается мышью или пальцем, не выходит за хост и прижимается к ближайшему углу |
+| `TopMost` | остаётся выше оверлеев, открытых позже |
+| `IgnoreSafeArea` | вырез и системная панель учитываются по умолчанию и игнорируются по запросу |
+| `Update` | новые раскладка, размер и флаги для открытого оверлея с сохранением вью |
+| `CloseTop` | закрывает верхний в стопке |
+| `OverlayHost.Attach` | связывает хост с сервисом, когда приложение строит свой контейнер |
+
+Системная картинка-в-картинке — надстройка над этим: `IPictureInPictureHost` с `IsSupported`, `TryEnter`
+и `Exit`. Ядро регистрирует `UnsupportedPictureInPictureHost` (`false` на десктопе), а `Keel.Avalonia.Android`
+и `Keel.Avalonia.iOS` заменяют его настоящей реализацией. Угловой оверлей работает везде, поэтому в
+приложении один путь, а систему оно спрашивает только когда `IsSupported` истинно.
+
 ## Пакеты
 
 | Пакет | Что даёт |

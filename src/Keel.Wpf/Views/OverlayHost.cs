@@ -1,6 +1,9 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
+using Keel.Abstractions;
+using Keel.Services;
 
 namespace Keel.Views;
 
@@ -10,12 +13,19 @@ namespace Keel.Views;
 /// </summary>
 /// <remarks>
 /// The host finds the service through the container of the application and registers itself, so the markup
-/// needs no name and the service needs no reference to the view. Escape is handled on the tunnelling event, so
-/// a text field inside an overlay cannot swallow it.
+/// needs no name and the service needs no reference to the view. It knows nothing about the screen: the
+/// placement only chooses the box inside the host. Escape is handled on the tunnelling event, so a text field
+/// inside an overlay cannot swallow it.
 /// </remarks>
 public class OverlayHost : Panel
 {
-    private readonly List<Overlay> _overlays = [];
+    private const double DragThreshold = 3;
+
+    private readonly List<Entry> _entries = [];
+    private Entry? _dragEntry;
+    private Point _dragStart;
+    private OverlayBox _dragStartBox;
+    private bool _dragMoved;
 
     /// <summary>
     /// Creates the host and starts listening for Escape.
@@ -23,11 +33,37 @@ public class OverlayHost : Panel
     public OverlayHost()
     {
         AddHandler(PreviewKeyDownEvent, new KeyEventHandler(OnPreviewKeyDown), handledEventsToo: true);
+        AddHandler(PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler(OnPreviewMouseDown), handledEventsToo: true);
+        AddHandler(PreviewMouseMoveEvent, new MouseEventHandler(OnPreviewMouseMove), handledEventsToo: true);
+        AddHandler(PreviewMouseLeftButtonUpEvent, new MouseButtonEventHandler(OnPreviewMouseUp), handledEventsToo: true);
+        AddHandler(LostMouseCaptureEvent, new MouseEventHandler(OnLostMouseCapture), handledEventsToo: true);
         Loaded += (_, _) => AttachService();
     }
 
     /// <summary>
-    /// Adds <paramref name="overlay"/> on top of everything already in the host.
+    /// Part of the host covered by a system bar. The desktop has none, so the member is here for parity with
+    /// the Avalonia host and for an application that knows better.
+    /// </summary>
+    protected virtual Thickness SafeAreaPadding => default;
+
+    /// <summary>
+    /// Connects the host to the overlay service of the application; the host calls it itself when it is
+    /// loaded, so only an application with its own container needs this.
+    /// </summary>
+    /// <param name="overlays">Service that draws its overlays in this host.</param>
+    public void Attach(IOverlayService overlays)
+    {
+        ArgumentNullException.ThrowIfNull(overlays);
+
+        if (overlays is OverlayService service)
+        {
+            service.Attach(this);
+        }
+    }
+
+    /// <summary>
+    /// Adds <paramref name="overlay"/> on top of everything already in the host and arranges it into the whole
+    /// host, which is the plain form of <see cref="Show(UIElement, OverlayOptions, Action)"/>.
     /// </summary>
     /// <param name="overlay">Ready container produced by the service.</param>
     /// <param name="closeOnEscape">Whether Escape closes this overlay.</param>
@@ -38,45 +74,96 @@ public class OverlayHost : Panel
         ArgumentNullException.ThrowIfNull(overlay);
         ArgumentNullException.ThrowIfNull(close);
 
-        _overlays.Add(new Overlay(overlay, closeOnEscape, closeOnOutsideClick, close));
-        Children.Add(overlay);
-
-        if (closeOnOutsideClick && overlay is UIElement element)
+        var options = new OverlayOptions
         {
-            element.PreviewMouseLeftButtonDown += OnOutsidePressed;
-        }
+            Placement = OverlayPlacement.Fill,
+            CloseOnEscape = closeOnEscape,
+            CloseOnClickOutside = closeOnOutsideClick,
+        };
 
-        // Фокус на контейнере: иначе нажатый Escape не пройдёт через хост.
-        if (overlay is Control control)
-        {
-            control.Focusable = true;
-            _ = control.Focus();
-        }
+        Show(overlay, options, close, legacy: true);
+    }
+
+    /// <summary>
+    /// Adds <paramref name="content"/> on top of everything already in the host and places it according to
+    /// <paramref name="options"/>.
+    /// </summary>
+    /// <param name="content">View of the overlay.</param>
+    /// <param name="options">Placement, size and dismissal flags.</param>
+    /// <param name="close">Action that closes the overlay.</param>
+    public void Show(UIElement content, OverlayOptions options, Action close)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(close);
+
+        Show(content, options, close, legacy: false);
     }
 
     /// <summary>
     /// Removes <paramref name="overlay"/> from the host; an overlay that is not open is ignored.
     /// </summary>
-    /// <param name="overlay">Container that was passed to <see cref="Show"/>.</param>
+    /// <param name="overlay">Content that was passed to <see cref="Show(UIElement, OverlayOptions, Action)"/>.</param>
     public void Hide(UIElement overlay)
     {
         ArgumentNullException.ThrowIfNull(overlay);
 
-        var index = _overlays.FindIndex(candidate => ReferenceEquals(candidate.Content, overlay));
+        var entry = Find(overlay);
 
-        if (index < 0)
+        if (entry == null)
         {
             return;
         }
 
-        _overlays.RemoveAt(index);
+        _entries.Remove(entry);
 
-        if (overlay is UIElement element)
+        if (ReferenceEquals(_dragEntry, entry))
         {
-            element.PreviewMouseLeftButtonDown -= OnOutsidePressed;
+            _dragEntry = null;
         }
 
-        Children.Remove(overlay);
+        if (entry.Backdrop != null)
+        {
+            Children.Remove(entry.Backdrop);
+        }
+
+        Children.Remove(entry.Content);
+    }
+
+    /// <summary>
+    /// Applies new parameters to an open overlay without recreating its content, which is how a full-screen
+    /// layer becomes a corner picture-in-picture and back again.
+    /// </summary>
+    /// <param name="overlay">Content that was passed to <see cref="Show(UIElement, OverlayOptions, Action)"/>.</param>
+    /// <param name="options">New placement, size and dismissal flags.</param>
+    /// <returns><c>true</c> when the overlay is open and the parameters were applied.</returns>
+    public bool Update(UIElement overlay, OverlayOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(overlay);
+        ArgumentNullException.ThrowIfNull(options);
+
+        var entry = Find(overlay);
+
+        if (entry == null)
+        {
+            return false;
+        }
+
+        entry.Options = options;
+        entry.Placement = options.Placement;
+        entry.DraggedBox = null;
+        ApplyBackdrop(entry);
+
+        if (options.TopMost)
+        {
+            MoveToEnd(entry);
+        }
+
+        RaiseTopMost();
+        InvalidateMeasure();
+        InvalidateArrange();
+
+        return true;
     }
 
     /// <summary>
@@ -101,7 +188,7 @@ public class OverlayHost : Panel
     }
 
     /// <summary>
-    /// Arranges every child — content and overlays — into the whole host.
+    /// Arranges the application content into the whole host and every overlay into its own box.
     /// </summary>
     /// <param name="finalSize">Size the parent gave.</param>
     /// <returns>The arranged size.</returns>
@@ -112,18 +199,268 @@ public class OverlayHost : Panel
             child.Arrange(new Rect(finalSize));
         }
 
+        var padding = SafeAreaPadding;
+        var safe = new SafeArea(padding.Left, padding.Top, padding.Right, padding.Bottom);
+
+        foreach (var entry in _entries)
+        {
+            var box = OverlayLayout.Place(
+              entry.Placement,
+              finalSize.Width,
+              finalSize.Height,
+              entry.Options.IgnoreSafeArea ? default : safe,
+              entry.Options.Inset,
+              entry.Content.DesiredSize.Width,
+              entry.Content.DesiredSize.Height,
+              entry.Options.Width,
+              entry.Options.Height,
+              entry.DraggedBox);
+
+            entry.Box = box;
+            entry.Content.Arrange(new Rect(box.X, box.Y, box.Width, box.Height));
+        }
+
         return finalSize;
     }
 
-    private void AttachService()
+    private void Show(UIElement content, OverlayOptions options, Action close, bool legacy)
     {
-        if (Application.Current is not ConfigurableApplication application
-          || application.AppContainer?.GetService(typeof(Abstractions.IOverlayService)) is not Services.OverlayService service)
+        var entry = new Entry(content, options, close, legacy ? null : CreateBackdrop(options));
+
+        _entries.Add(entry);
+
+        if (entry.Backdrop != null)
+        {
+            Children.Add(entry.Backdrop);
+        }
+
+        Children.Add(content);
+
+        if (options.TopMost)
+        {
+            MoveToEnd(entry);
+        }
+
+        // Фокус на содержимом: иначе нажатый Escape не пройдёт через хост.
+        if (content is Control control)
+        {
+            control.Focusable = true;
+            _ = control.Focus();
+        }
+
+        RaiseTopMost();
+        InvalidateMeasure();
+        InvalidateArrange();
+    }
+
+    private Border CreateBackdrop(OverlayOptions options)
+    {
+        var backdrop = new Border { Background = Brushes.Transparent };
+        backdrop.PreviewMouseLeftButtonDown += OnBackdropPressed;
+        ApplyBackdrop(backdrop, options);
+
+        return backdrop;
+    }
+
+    private static void ApplyBackdrop(Entry entry)
+    {
+        if (entry.Backdrop != null)
+        {
+            ApplyBackdrop(entry.Backdrop, entry.Options);
+        }
+    }
+
+    private static void ApplyBackdrop(Border backdrop, OverlayOptions options)
+    {
+        // Подложка ловит ввод, пока слой модальный; иначе нажатия проходят к содержимому под ним.
+        backdrop.IsHitTestVisible = options.Modal || options.CloseOnClickOutside;
+    }
+
+    private void OnBackdropPressed(object sender, MouseButtonEventArgs args)
+    {
+        _ = args;
+
+        if (sender is not Border backdrop
+          || Find(backdrop) is not { Options.CloseOnClickOutside: true } entry)
         {
             return;
         }
 
-        service.Attach(this);
+        entry.Close();
+    }
+
+    /// <summary>
+    /// Keeps every overlay marked <see cref="OverlayOptions.TopMost"/> above the ones opened after it, in the
+    /// stack order used by Escape and by <c>CloseTop</c>.
+    /// </summary>
+    private void RaiseTopMost()
+    {
+        foreach (var entry in _entries.Where(candidate => candidate.Options.TopMost).ToArray())
+        {
+            _entries.Remove(entry);
+            _entries.Add(entry);
+            MoveToEnd(entry);
+        }
+    }
+
+    private void MoveToEnd(Entry entry)
+    {
+        MoveToEnd(entry.Backdrop);
+        MoveToEnd(entry.Content);
+    }
+
+    private void MoveToEnd(UIElement? child)
+    {
+        if (child == null)
+        {
+            return;
+        }
+
+        var index = Children.IndexOf(child);
+
+        if (index >= 0 && index != Children.Count - 1)
+        {
+            Children.RemoveAt(index);
+            Children.Add(child);
+        }
+    }
+
+    private Entry? Find(UIElement content)
+    {
+        return _entries.Find(candidate => ReferenceEquals(candidate.Content, content));
+    }
+
+    private Entry? Find(Border backdrop)
+    {
+        return _entries.Find(candidate => ReferenceEquals(candidate.Backdrop, backdrop));
+    }
+
+    private Entry? FindDraggable(object? source)
+    {
+        if (source is not DependencyObject node)
+        {
+            return null;
+        }
+
+        foreach (var entry in _entries)
+        {
+            if (entry.Options.Draggable && IsInside(entry.Content, node))
+            {
+                return entry;
+            }
+        }
+
+        return null;
+    }
+
+    private static bool IsInside(DependencyObject root, DependencyObject? node)
+    {
+        for (var current = node; current != null; current = VisualTreeHelper.GetParent(current))
+        {
+            if (ReferenceEquals(current, root))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void OnPreviewMouseDown(object sender, MouseButtonEventArgs args)
+    {
+        _ = sender;
+
+        var entry = FindDraggable(args.OriginalSource);
+
+        if (entry?.Box is not { } box)
+        {
+            return;
+        }
+
+        _dragEntry = entry;
+        _dragStart = args.GetPosition(this);
+        _dragStartBox = box;
+        _dragMoved = false;
+    }
+
+    private void OnPreviewMouseMove(object sender, MouseEventArgs args)
+    {
+        _ = sender;
+
+        if (_dragEntry is not { } entry)
+        {
+            return;
+        }
+
+        var point = args.GetPosition(this);
+        var deltaX = point.X - _dragStart.X;
+        var deltaY = point.Y - _dragStart.Y;
+
+        if (!_dragMoved)
+        {
+            if (Math.Abs(deltaX) < DragThreshold && Math.Abs(deltaY) < DragThreshold)
+            {
+                return;
+            }
+
+            _dragMoved = true;
+            _ = entry.Content.CaptureMouse();
+        }
+
+        entry.DraggedBox = new OverlayBox(
+          _dragStartBox.X + deltaX,
+          _dragStartBox.Y + deltaY,
+          _dragStartBox.Width,
+          _dragStartBox.Height);
+
+        InvalidateArrange();
+    }
+
+    private void OnPreviewMouseUp(object sender, MouseButtonEventArgs args)
+    {
+        _ = sender;
+
+        if (_dragEntry is not { } entry)
+        {
+            return;
+        }
+
+        Mouse.Capture(null);
+        ReleaseDrag(entry);
+    }
+
+    private void OnLostMouseCapture(object sender, MouseEventArgs args)
+    {
+        _ = sender;
+        _ = args;
+
+        if (_dragEntry is { } entry)
+        {
+            ReleaseDrag(entry);
+        }
+    }
+
+    private void ReleaseDrag(Entry entry)
+    {
+        if (_dragMoved && entry.DraggedBox is { } box)
+        {
+            // Отпущенный PiP прижимается к ближайшему углу и дальше ведёт себя как угловой оверлей.
+            entry.Placement = OverlayLayout.NearestCorner(box, ActualWidth, ActualHeight);
+        }
+
+        entry.DraggedBox = null;
+        _dragEntry = null;
+        _dragMoved = false;
+        InvalidateArrange();
+    }
+
+    private void AttachService()
+    {
+        if (Application.Current is ConfigurableApplication application
+          && application.AppContainer?.GetService(typeof(IOverlayService)) is IOverlayService overlays)
+        {
+            Attach(overlays);
+        }
     }
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs args)
@@ -135,7 +472,7 @@ public class OverlayHost : Panel
             return;
         }
 
-        var target = _overlays.LastOrDefault(overlay => overlay.CloseOnEscape);
+        var target = _entries.LastOrDefault(entry => entry.Options.CloseOnEscape);
 
         if (target == null)
         {
@@ -146,21 +483,32 @@ public class OverlayHost : Panel
         target.Close();
     }
 
-    private void OnOutsidePressed(object sender, MouseButtonEventArgs args)
-    {
-        if (sender is not UIElement overlay || !ReferenceEquals(args.OriginalSource, overlay))
-        {
-            return;
-        }
-
-        if (_overlays.Find(candidate => ReferenceEquals(candidate.Content, overlay)) is { CloseOnOutsideClick: true } entry)
-        {
-            entry.Close();
-        }
-    }
-
     /// <summary>
-    /// One overlay on the stack: the container, its dismissal flags and the action that closes it.
+    /// One overlay on the stack: what it shows, where it sits and how it is dismissed.
     /// </summary>
-    private sealed record Overlay(UIElement Content, bool CloseOnEscape, bool CloseOnOutsideClick, Action Close);
+    private sealed class Entry
+    {
+        public Entry(UIElement content, OverlayOptions options, Action close, Border? backdrop)
+        {
+            Content = content;
+            Options = options;
+            Close = close;
+            Backdrop = backdrop;
+            Placement = options.Placement;
+        }
+
+        public UIElement Content { get; }
+
+        public Action Close { get; }
+
+        public Border? Backdrop { get; }
+
+        public OverlayOptions Options { get; set; }
+
+        public OverlayPlacement Placement { get; set; }
+
+        public OverlayBox? DraggedBox { get; set; }
+
+        public OverlayBox? Box { get; set; }
+    }
 }

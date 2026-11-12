@@ -33,6 +33,8 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
     private readonly Debouncer _search = new();
     private readonly Throttler _refresh = new();
     private AboutViewModel? _overlay;
+    private AboutViewModel? _call;
+    private bool _callInPip;
 
     public FeaturesViewModel(
       INavigationService navigation,
@@ -216,6 +218,43 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
         }
     }
 
+    /// <summary>
+    /// Полноэкранный слой и PiP в углу: <c>Update</c> меняет только раскладку, поэтому вьюха и её модель
+    /// остаются теми же — кнопка переключает режимы на живом слое.
+    /// </summary>
+    [Command]
+    private async Task ToggleCallAsync()
+    {
+        if (_call != null)
+        {
+            _callInPip = !_callInPip;
+            _overlays.Update(_call, CallOptions());
+            return;
+        }
+
+        _call = new AboutViewModel { Text = "Call layer: the button switches between full screen and a corner PiP." };
+        _callInPip = false;
+
+        try
+        {
+            await _overlays.ShowAsync<AboutViewModel, object>(_call, CallOptions());
+        }
+        finally
+        {
+            _call = null;
+            _callInPip = false;
+        }
+    }
+
+    [Command]
+    private void CloseCall()
+    {
+        if (_call != null)
+        {
+            _overlays.Close(_call);
+        }
+    }
+
     [Command]
     private void Ping()
     {
@@ -296,6 +335,24 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
     partial void OnQueryChanged(string? value)
     {
         _search.Debounce(TimeSpan.FromMilliseconds(300), () => Status = $"search: {value}");
+    }
+
+    /// <summary>
+    /// Полный экран или PiP в углу: угловой слой перетаскивается и остаётся выше остальных.
+    /// </summary>
+    private OverlayOptions CallOptions()
+    {
+        return _callInPip
+          ? new OverlayOptions
+          {
+              Placement = OverlayPlacement.BottomRight,
+              Width = 220,
+              Height = 140,
+              Draggable = true,
+              TopMost = true,
+              Modal = false,
+          }
+          : new OverlayOptions { Placement = OverlayPlacement.Fill, CloseOnEscape = true };
     }
 
     private bool CanSave() => !Form.HasErrors && !string.IsNullOrWhiteSpace(Form.Name);

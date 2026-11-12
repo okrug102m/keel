@@ -680,6 +680,48 @@ order of hooks, including the rollback when `OnCreatedAsync` throws, is in the w
 Both examples open `GreetingDialogViewModel` from `TitleViewModel` through `IDialogService` and bind the
 returned string, so the dialog path is exercised by the sample applications, not only by tests.
 
+## Overlays and picture-in-picture
+
+An overlay is a view model shown on top of the content of `OverlayHost`, which is a panel in the root of the
+window — or of the single view, where there are no windows at all. The same model can be a full-screen layer
+and then a corner window, and `Update` moves it without recreating the view:
+
+```csharp
+// A call layer that covers the host, including a resize and a notch.
+await overlays.ShowAsync<CallViewModel, object>(call, new OverlayOptions { Placement = OverlayPlacement.Fill });
+
+// The same view and the same DataContext, now a draggable corner window that stays above other overlays.
+overlays.Update(call, new OverlayOptions
+{
+    Placement = OverlayPlacement.BottomRight,
+    Width = 220,
+    Height = 140,
+    Draggable = true,
+    TopMost = true,
+    Modal = false,
+});
+
+// The system back button on Android.
+overlays.CloseTop();
+```
+
+| Piece | What it does |
+|---|---|
+| `OverlayPlacement` | `Fill`, `Center`, `Bottom`, `Left`, `Right` and the four corners |
+| `Inset` | distance from the edge for the corner placements, `12` by default |
+| `Draggable` | drag with a mouse or a finger; the layer stays inside the host and snaps to the nearest corner |
+| `TopMost` | stays above the overlays opened later |
+| `IgnoreSafeArea` | a notch or a system bar is respected by default and ignored on request |
+| `Update` | new placement, size and flags for an open overlay, keeping its view |
+| `CloseTop` | closes the top of the stack |
+| `OverlayHost.Attach` | connects the host to the service when the application builds its own container |
+
+System picture-in-picture is the platform addition on top of that: `IPictureInPictureHost` with
+`IsSupported`, `TryEnter` and `Exit`. The core registers `UnsupportedPictureInPictureHost`, which reports
+`false` on the desktop; `Keel.Avalonia.Android` and `Keel.Avalonia.iOS` replace it with the real thing. The
+in-application corner overlay works everywhere, so an application keeps one code path and only asks the
+system when `IsSupported` is true.
+
 ## Packages
 
 | Package | What it gives you |

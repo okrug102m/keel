@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Avalonia.Media;
 using Keel.Abstractions;
 using Keel.Views;
 using Microsoft.Extensions.DependencyInjection;
@@ -7,12 +6,14 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Keel.Services;
 
 /// <summary>
-/// <see cref="IOverlayService"/> for Avalonia: draws the overlay in the <see cref="OverlayHost"/> of the main
-/// window and completes when it is closed.
+/// <see cref="IOverlayService"/> for Avalonia: draws the overlay in the <see cref="OverlayHost"/> and completes
+/// when it is closed.
 /// </summary>
 /// <remarks>
-/// Nothing here knows where the overlay sits on the screen: the host is a panel in the window, and the
-/// placement only chooses the alignment of the content inside it.
+/// Nothing here knows where the overlay sits on the screen: the host is a panel in a window or in the single
+/// view of a mobile application, and the placement only chooses the box inside it. A call to
+/// <see cref="Update"/> keeps the view and its <c>DataContext</c>, so a full-screen layer becomes a corner
+/// picture-in-picture without losing its state.
 /// </remarks>
 public sealed class OverlayService : IOverlayService
 {
@@ -37,7 +38,7 @@ public sealed class OverlayService : IOverlayService
     public bool IsOpen => _entries.Count > 0;
 
     /// <summary>
-    /// Connects the host of the window; the host calls it when it joins the visual tree.
+    /// Connects the host that draws the overlays; the host calls it when it joins the visual tree.
     /// </summary>
     /// <param name="host">Panel that will draw the overlays.</param>
     public void Attach(OverlayHost host)
@@ -81,6 +82,33 @@ public sealed class OverlayService : IOverlayService
           .Result.TrySetResult(result);
     }
 
+    /// <inheritdoc />
+    public void CloseTop()
+    {
+        if (_entries.Count > 0)
+        {
+            _entries[^1].Result.TrySetResult(null);
+        }
+    }
+
+    /// <inheritdoc />
+    public bool Update(object viewModel, OverlayOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(viewModel);
+        ArgumentNullException.ThrowIfNull(options);
+
+        var entry = _entries.Find(candidate => ReferenceEquals(candidate.ViewModel, viewModel));
+
+        if (entry == null || _host == null)
+        {
+            return false;
+        }
+
+        entry.Options = options;
+
+        return _host.Update(entry.Container, options);
+    }
+
     private async Task<TResult?> ShowCoreAsync<TViewModel, TResult>(
       TViewModel viewModel,
       OverlayOptions? options,
@@ -92,15 +120,14 @@ public sealed class OverlayService : IOverlayService
         options ??= new OverlayOptions();
 
         var host = _host ?? throw new InvalidOperationException(
-          "No OverlayHost is attached: put a Keel.Views.OverlayHost into the root of the window.");
+          "No OverlayHost is attached: put a Keel.Views.OverlayHost into the root of the window or of the single view.");
 
         var content = _views.Create(viewModel) as Control ?? new FallbackView(viewModel.GetType());
-        var container = Wrap(content, options);
         var result = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var entry = new Entry(viewModel, container, result);
+        var entry = new Entry(viewModel, content, options, result);
 
         _entries.Add(entry);
-        host.Show(container, options.CloseOnEscape, options.CloseOnClickOutside, () => result.TrySetResult(null));
+        host.Show(content, options, () => result.TrySetResult(null));
 
         using var registration = cancellationToken.Register(() => result.TrySetResult(null));
         CloseWhenResultIsSet(viewModel, result);
@@ -112,44 +139,8 @@ public sealed class OverlayService : IOverlayService
         finally
         {
             _entries.Remove(entry);
-            host.Hide(container);
+            host.Hide(content);
         }
-    }
-
-    private static Border Wrap(Control content, OverlayOptions options)
-    {
-        content.HorizontalAlignment = options.Placement switch
-        {
-            OverlayPlacement.Bottom => Avalonia.Layout.HorizontalAlignment.Stretch,
-            OverlayPlacement.Right => Avalonia.Layout.HorizontalAlignment.Right,
-            OverlayPlacement.Left => Avalonia.Layout.HorizontalAlignment.Left,
-            _ => Avalonia.Layout.HorizontalAlignment.Center,
-        };
-
-        content.VerticalAlignment = options.Placement switch
-        {
-            OverlayPlacement.Bottom => Avalonia.Layout.VerticalAlignment.Bottom,
-            OverlayPlacement.Right => Avalonia.Layout.VerticalAlignment.Stretch,
-            OverlayPlacement.Left => Avalonia.Layout.VerticalAlignment.Stretch,
-            _ => Avalonia.Layout.VerticalAlignment.Center,
-        };
-
-        if (options.Width is { } width)
-        {
-            content.Width = width;
-        }
-
-        if (options.Height is { } height)
-        {
-            content.Height = height;
-        }
-
-        // Прозрачная подложка ловит ввод, пока оверлей модальный; без неё клики проходят к содержимому.
-        return new Border
-        {
-            Background = options.Modal ? Brushes.Transparent : null,
-            Child = content,
-        };
     }
 
     private static void CloseWhenResultIsSet(object viewModel, TaskCompletionSource<object?> result)
@@ -169,7 +160,25 @@ public sealed class OverlayService : IOverlayService
     }
 
     /// <summary>
-    /// One open overlay: the view model, the container in the host and the result the caller waits for.
+    /// One open overlay: the view model, the view, the parameters it was opened with and the result the caller
+    /// waits for.
     /// </summary>
-    private sealed record Entry(object ViewModel, Control Container, TaskCompletionSource<object?> Result);
+    private sealed class Entry
+    {
+        public Entry(object viewModel, Control container, OverlayOptions options, TaskCompletionSource<object?> result)
+        {
+            ViewModel = viewModel;
+            Container = container;
+            Options = options;
+            Result = result;
+        }
+
+        public object ViewModel { get; }
+
+        public Control Container { get; }
+
+        public OverlayOptions Options { get; set; }
+
+        public TaskCompletionSource<object?> Result { get; }
+    }
 }

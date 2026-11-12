@@ -73,6 +73,10 @@
                 <Button Content="Overlay" Command="{Binding ShowOverlayCommand}" Padding="8,2" Margin="6,0,0,0" />
                 <Button Content="Close overlay" Command="{Binding CloseOverlayCommand}" Padding="8,2" Margin="6,0,0,0" />
             </StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                <Button Content="Call (full ↔ PiP)" Command="{Binding ToggleCallCommand}" Padding="8,2" />
+                <Button Content="Close call" Command="{Binding CloseCallCommand}" Padding="8,2" Margin="6,0,0,0" />
+            </StackPanel>
             <TextBox Margin="0,6,0,0"
                      Text="{Binding Form.Name, UpdateSourceTrigger=PropertyChanged}"
                      behaviors:SelectAllOnFocus.Enabled="True"

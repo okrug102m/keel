@@ -6,7 +6,10 @@ namespace Keel.Abstractions;
 /// </summary>
 public sealed record OverlayOptions
 {
-    /// <summary>Edge of the host the overlay is aligned to.</summary>
+    /// <summary>Default distance between an overlay anchored to a corner and the edge of the host.</summary>
+    public const double DefaultInset = 12;
+
+    /// <summary>Edge or corner of the host the overlay is anchored to.</summary>
     public OverlayPlacement Placement { get; init; } = OverlayPlacement.Center;
 
     /// <summary>
@@ -29,4 +32,28 @@ public sealed record OverlayOptions
 
     /// <summary>Height of the overlay, or <c>null</c> for the size its template asks for.</summary>
     public double? Height { get; init; }
+
+    /// <summary>
+    /// Distance from the edge of the host for the placements that are anchored to a corner; ignored by
+    /// <see cref="OverlayPlacement.Fill"/> and <see cref="OverlayPlacement.Center"/>.
+    /// </summary>
+    public double Inset { get; init; } = DefaultInset;
+
+    /// <summary>
+    /// When true the overlay can be dragged with a mouse or a finger, stays inside the host and snaps to the
+    /// nearest corner when released.
+    /// </summary>
+    public bool Draggable { get; init; }
+
+    /// <summary>
+    /// When true the overlay stays above the ones opened later, which is what a picture-in-picture window
+    /// needs while other screens open over it.
+    /// </summary>
+    public bool TopMost { get; init; }
+
+    /// <summary>
+    /// When true the safe area of the screen — a notch or a system bar — is ignored. By default the overlay
+    /// keeps clear of it, so a notch does not cover a corner overlay.
+    /// </summary>
+    public bool IgnoreSafeArea { get; init; }
 }

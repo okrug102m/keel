@@ -35,6 +35,27 @@ public interface IOverlayService
     void Close(object viewModel, object? result = null);
 
     /// <summary>
+    /// Applies new parameters to an open overlay without recreating its view, which is how a full-screen
+    /// layer becomes a corner picture-in-picture and back again.
+    /// </summary>
+    /// <param name="viewModel">View model the overlay was opened with.</param>
+    /// <param name="options">New placement, size and dismissal flags.</param>
+    /// <returns><c>true</c> when the overlay was open and the parameters were applied.</returns>
+    /// <remarks>
+    /// The container, its <c>DataContext</c> and the state of the view stay as they are; only layout and the
+    /// dismissal flags change. Implementations that do not support this report <c>false</c>.
+    /// </remarks>
+    bool Update(object viewModel, OverlayOptions options) => false;
+
+    /// <summary>
+    /// Closes the overlay on top of the stack, which is what the system back button asks for on Android.
+    /// </summary>
+    /// <remarks>Implementations that do not support this do nothing.</remarks>
+    void CloseTop()
+    {
+    }
+
+    /// <summary>
     /// True while at least one overlay is open.
     /// </summary>
     bool IsOpen { get; }

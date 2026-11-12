@@ -68,6 +68,10 @@
                 <Button Content="Overlay" Command="{Binding ShowOverlayCommand}" />
                 <Button Content="Close overlay" Command="{Binding CloseOverlayCommand}" />
             </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <Button Content="Call (full ↔ PiP)" Command="{Binding ToggleCallCommand}" />
+                <Button Content="Close call" Command="{Binding CloseCallCommand}" />
+            </StackPanel>
             <TextBox Text="{Binding Form.Name}"
                      behaviors:SelectAllOnFocus.Enabled="True"
                      behaviors:EnterKeyCommand.Command="{Binding SaveCommand}"

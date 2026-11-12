@@ -64,6 +64,8 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<IDialogService, DialogService>();
         // Replaced by the platform packages: the core cannot draw a window.
         services.TryAddSingleton<IDialogHost, UnsupportedDialogHost>();
+        // Replaced by the mobile packages: the desktop has no system picture-in-picture.
+        services.TryAddSingleton<IPictureInPictureHost, UnsupportedPictureInPictureHost>();
 
         var types = ScanTypes(assemblies);
 
