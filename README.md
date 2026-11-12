@@ -641,10 +641,13 @@ state and no static fields are needed to pass data between screens.
 ```csharp
 public partial class OrderScreen : ViewModel, INavigationAware
 {
+    // Written by OnNavigatedTo before OnCreated, so the first load already knows the id.
     public string? OrderId { get; private set; }
 
+    // The value NavigateToAsync was called with; cast it once, here, and keep a typed property.
     public void OnNavigatedTo(object? parameter) => OrderId = (string?)parameter;
 
+    // What the screen closed on top of this one passed to Back(result); null when it passed nothing.
     public void OnNavigatedBack(object? result)
     {
     }
@@ -654,14 +657,21 @@ public partial class OrderScreen : ViewModel, INavigationAware
 ```
 
 ```csharp
+// Opens the screen with "42" and waits until its OnCreatedAsync has finished.
 await navigation.NavigateToAsync<OrderScreen>("42", saveHistory: true);
-var saved = await navigation.BackAsync(result: "saved");
+
+// The screen closes itself and hands "saved" to the screen below, which gets it in OnNavigatedBack.
+await navigation.BackAsync(result: "saved");
 ```
 
 `OnCreatedAsync`, `OnPauseAsync` and `OnDestroyAsync` are awaited by the asynchronous navigation methods,
 and `LifetimeToken` is cancelled after `OnDestroyAsync`, so work started by the screen stops with it.
 `NavigateTo`/`Back` stay synchronous and block on those hooks; a screen that awaits UI work must be opened
 with the asynchronous methods.
+
+`BackAsync` returns no value: the result travels to the screen below, not back to the caller. The full
+order of hooks, including the rollback when `OnCreatedAsync` throws, is in the wiki:
+[Navigation and fragments](http://192.168.31.136:3000/rustam/Keel/wiki/EN-navigation-fragments).
 
 Both examples open `GreetingDialogViewModel` from `TitleViewModel` through `IDialogService` and bind the
 returned string, so the dialog path is exercised by the sample applications, not only by tests.

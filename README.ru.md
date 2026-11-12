@@ -642,10 +642,13 @@ private Task RefreshAsync() => Loading.RunAsync(LoadAsync);
 ```csharp
 public partial class OrderScreen : ViewModel, INavigationAware
 {
+    // Записывается в OnNavigatedTo до OnCreated, поэтому первая загрузка уже знает id.
     public string? OrderId { get; private set; }
 
+    // То, с чем вызвали NavigateToAsync; приведите здесь один раз и держите типизированное свойство.
     public void OnNavigatedTo(object? parameter) => OrderId = (string?)parameter;
 
+    // Что передал экран, закрытый сверху через Back(result); null, если не передал ничего.
     public void OnNavigatedBack(object? result)
     {
     }
@@ -655,14 +658,21 @@ public partial class OrderScreen : ViewModel, INavigationAware
 ```
 
 ```csharp
+// Открывает экран с параметром "42" и ждёт, пока выполнится его OnCreatedAsync.
 await navigation.NavigateToAsync<OrderScreen>("42", saveHistory: true);
-var saved = await navigation.BackAsync(result: "saved");
+
+// Экран закрывает себя и передаёт "saved" нижнему экрану — тот получит это в OnNavigatedBack.
+await navigation.BackAsync(result: "saved");
 ```
 
 `OnCreatedAsync`, `OnPauseAsync` и `OnDestroyAsync` ожидаются асинхронными методами навигации, а
 `LifetimeToken` отменяется после `OnDestroyAsync` — работа, начатая экраном, останавливается вместе с ним.
 `NavigateTo`/`Back` остались синхронными и блокируются на этих хуках; экран, который ждёт UI-работу,
 открывается асинхронными методами.
+
+`BackAsync` ничего не возвращает: результат уходит нижнему экрану, а не вызывающему. Полный порядок
+хуков, включая откат при исключении в `OnCreatedAsync`, — в вики:
+[Навигация и фрагменты](http://192.168.31.136:3000/rustam/Keel/wiki/RU-navigation-fragments).
 
 Оба примера открывают `GreetingDialogViewModel` из `TitleViewModel` через `IDialogService` и привязывают
 возвращённую строку — путь диалога проверяется самими примерами, а не только тестами.
