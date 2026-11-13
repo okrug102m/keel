@@ -845,6 +845,12 @@ dotnet test tests/Keel.Wpf.Generators.Tests/Keel.Wpf.Generators.Tests.csproj
 dotnet test tests/Keel.Avalonia.Generators.Tests/Keel.Avalonia.Generators.Tests.csproj
 ```
 
+```bash
+# Читает публичный API обоих платформенных деревьев: тип или член, который есть в одном пакете и нет в
+# другом, валит прогон, поэтому «один API на двух платформах» проверяется, а не подразумевается.
+dotnet test tests/Keel.ApiParity.Tests/Keel.ApiParity.Tests.csproj
+```
+
 У примеров есть детерминированная проверка старта:
 
 ```bash

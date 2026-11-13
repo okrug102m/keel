@@ -50,6 +50,11 @@ jobs:
       - name: Test generators
         run: dotnet test tests/Keel.Generators.Tests/Keel.Generators.Tests.csproj --no-build -c Release
 
+      # Reads both platform source trees: a public member that exists in one package and not in the other
+      # fails the build, so "the same API on both platforms" stays checked.
+      - name: Test API parity
+        run: dotnet test tests/Keel.ApiParity.Tests/Keel.ApiParity.Tests.csproj --no-build -c Release
+
       # The package is built by the same TFM as the library: if analyzers/README/icon stop
       # landing inside, the verification in the script fails.
       - name: Pack

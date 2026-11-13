@@ -844,6 +844,12 @@ dotnet test tests/Keel.Wpf.Generators.Tests/Keel.Wpf.Generators.Tests.csproj
 dotnet test tests/Keel.Avalonia.Generators.Tests/Keel.Avalonia.Generators.Tests.csproj
 ```
 
+```bash
+# Reads the public surface of both platform source trees: a type or a member that exists in one package and
+# not in the other fails the run, so "the same API on both platforms" stays checked and not assumed.
+dotnet test tests/Keel.ApiParity.Tests/Keel.ApiParity.Tests.csproj
+```
+
 The samples have a deterministic startup check:
 
 ```bash
