@@ -16,6 +16,22 @@ public interface INavigationService
     bool CanGoBack { get; }
 
     /// <summary>
+    /// Goes back one step and reports whether it happened, which is what a system back gesture needs: nothing
+    /// to go back to is a normal answer, not an exception.
+    /// </summary>
+    /// <returns><c>true</c> when a screen was closed; <c>false</c> when there was nothing to close.</returns>
+    bool TryGoBack()
+    {
+        if (!CanGoBack)
+        {
+            return false;
+        }
+
+        Back();
+        return true;
+    }
+
+    /// <summary>
     /// Screen that is shown now, or <c>null</c> when nothing has been navigated to yet.
     /// </summary>
     IViewModel? Current => null;

@@ -65,7 +65,11 @@ internal static class UiThread
     public static T Run<T>(Func<T> action)
     {
         T result = default!;
-        Run(() => result = action());
+
+        // Явный Action: лямбда с присваиванием подходит и к Func<T>, и голый вызов выбрал бы эту же
+        // перегрузку — с бесконечной рекурсией.
+        Run(new Action(() => result = action()));
+
         return result;
     }
 }

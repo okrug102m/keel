@@ -73,6 +73,8 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<IViewFactory, ViewFactory>();
         services.TryAddSingleton<IWindowService, WindowService>();
         services.TryAddSingleton<IDialogService, DialogService>();
+        // The chain a system back request walks: overlay, nested stack, root stack.
+        services.TryAddSingleton<IBackRouter, BackRouter>();
 
         return types;
     }

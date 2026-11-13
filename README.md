@@ -490,6 +490,22 @@ workspace.ClearCache();
 type with different data are fragments (`KeyFragment`), not cached screens. The parameter is passed only
 when the screen is created; `saveHistory` does not apply.
 
+### One chain for the system back gesture
+
+A phone has a back button and a back gesture; a desktop mouse has a back button and a keyboard has
+`BrowserBack`. All of them walk the same chain through `IBackRouter`: the top overlay first, then the nested
+stack of the current screen, then the root one. Put one `BackRequestHandler` into the root of the window or
+of the single view — it draws nothing and takes no space:
+
+```xml
+<!-- Avalonia: the platform raises BackRequested; WPF routes the mouse back button and the key -->
+<views:BackRequestHandler />
+```
+
+When nothing is left to close the platform does what it would have done without Keel — closes the single view
+or returns to the previous activity. `INavigationService.TryGoBack()` is the same step without the exception:
+open a nested stack first when the back button of a work area must not close the whole shell.
+
 Navigation is the screen's decision, not a fragment's. A part raises a global event and the screen that
 hosts it decides where to go, so the part stays independent of the screen it happens to sit in:
 

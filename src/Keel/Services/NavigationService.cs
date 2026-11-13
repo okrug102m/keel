@@ -185,6 +185,27 @@ public class NavigationService : INavigationService, IDisposable
         BackAsync(null).GetAwaiter().GetResult();
     }
 
+    /// <summary>
+    /// Goes back in the nested stack of the current screen first, then in this one: the work area a screen
+    /// owns is closer to what the user is looking at than the history around that screen.
+    /// </summary>
+    /// <returns><c>true</c> when a screen was closed.</returns>
+    public bool TryGoBack()
+    {
+        if (CurrentElement is { } element && element.TryGoBackInScopes())
+        {
+            return true;
+        }
+
+        if (!CanGoBack)
+        {
+            return false;
+        }
+
+        Back();
+        return true;
+    }
+
     public void Back(object? result)
     {
         BackAsync(result).GetAwaiter().GetResult();
@@ -542,6 +563,26 @@ public class NavigationService : INavigationService, IDisposable
             {
                 aware.OnNavigatedBack(result);
             }
+        }
+
+        /// <summary>
+        /// Goes back in the stacks created from this screen, the most recent one first: the work area of the
+        /// screen the user is looking at is closer than the history around that screen.
+        /// </summary>
+        /// <returns><c>true</c> when a nested stack closed a screen.</returns>
+        public bool TryGoBackInScopes()
+        {
+            var scopes = _scopes.ToArray();
+
+            for (var index = scopes.Length - 1; index >= 0; index--)
+            {
+                if (scopes[index].TryGoBack())
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public void Pause()
