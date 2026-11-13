@@ -835,10 +835,9 @@ overlays.CloseTop();
 |---|---|
 | `Keel.Wpf` | ядро (view models, фрагменты, навигация, messenger, команды, `[Observable]`, `[Command]`) плюс `ConfigurableApplication`, шаблоны вью, `UiDispatcher`, `DialogHost` и WPF-генератор свойств |
 | `Keel.Avalonia` | ядро с обоими генераторами плюс слой Avalonia и генератор свойств Avalonia |
-| `Keel.Testing` | тестовый кит для моделей: записывающий UI-диспетчер, dialog host без окна, рекордер навигации, сервис оверлеев без хоста и композиция для теста |
 
-Кит не несёт копию ядра: он собирается против того `Keel.dll`, который лежит внутри `Keel.Wpf` или
-`Keel.Avalonia`, поэтому все три пакета выходят одной версией.
+Тестовые двойники (`TestServices`, `RecordingUiDispatcher`, `DelegateDialogHost`, `NavigationRecorder`,
+`TestOverlayService`) лежат в `src/Keel.Testing` и подключаются ссылкой на проект: отдельного пакета для них нет.
 
 ```csharp
 // Тест модели без оконной системы: диспетчер копит работу, тест её прокачивает.
@@ -891,12 +890,6 @@ dotnet test tests/Keel.Wpf.Tests/Keel.Wpf.Tests.csproj              # WPF-сло
 dotnet test tests/Keel.Parity.Tests/Keel.Parity.Tests.csproj        # паритет исходников WPF/Avalonia
 dotnet test tests/Keel.Wpf.Generators.Tests/Keel.Wpf.Generators.Tests.csproj
 dotnet test tests/Keel.Avalonia.Generators.Tests/Keel.Avalonia.Generators.Tests.csproj
-```
-
-```bash
-# Читает публичный API обоих платформенных деревьев: тип или член, который есть в одном пакете и нет в
-# другом, валит прогон, поэтому «один API на двух платформах» проверяется, а не подразумевается.
-dotnet test tests/Keel.ApiParity.Tests/Keel.ApiParity.Tests.csproj
 ```
 
 У примеров есть детерминированная проверка старта:

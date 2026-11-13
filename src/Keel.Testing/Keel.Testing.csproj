@@ -3,16 +3,14 @@
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>Keel.Testing</RootNamespace>
     <AssemblyName>Keel.Testing</AssemblyName>
-    <IsPackable>true</IsPackable>
-    <Description>Test kit for applications built on Keel: a recording UI dispatcher, a dialog host that answers without a window, a navigation recorder, an overlay service without a host, and the composition a view model test needs. The Keel core assembly is not duplicated here — it comes with Keel.Wpf or Keel.Avalonia of the same version.</Description>
+    <Description>Test doubles for Keel: the composition a view model test needs, a recording UI dispatcher, a dialog host that answers without a window, a navigation recorder and an overlay service without a host.</Description>
     <PackageTags>mvvm;testing;wpf;avalonia</PackageTags>
+    <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.14" />
   </ItemGroup>
   <ItemGroup>
-    <!-- Compiled against the core and packed without it: the application already carries Keel.dll inside its
-         platform package, and a third copy would only invite a version skew. -->
-    <ProjectReference Include="../Keel/Keel.csproj" PrivateAssets="all" />
+    <ProjectReference Include="../Keel/Keel.csproj" />
   </ItemGroup>
 </Project>

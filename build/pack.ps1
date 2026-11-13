@@ -13,8 +13,7 @@ New-Item -ItemType Directory -Path $output | Out-Null
 
 $projects = @(
     "src/Keel.Wpf/Keel.Wpf.csproj",
-    "src/Keel.Avalonia/Keel.Avalonia.csproj",
-    "src/Keel.Testing/Keel.Testing.csproj"
+    "src/Keel.Avalonia/Keel.Avalonia.csproj"
 )
 
 foreach ($project in $projects) {
@@ -74,14 +73,6 @@ Assert-Package "Keel.Avalonia" @(
     "lib/net10.0/Keel.Avalonia.xml",
     "analyzers/dotnet/cs/Keel.Generators.dll",
     "analyzers/dotnet/cs/Keel.Avalonia.Generators.dll",
-    "README.md",
-    "icon.png"
-)
-
-# Без Keel.dll: ядро приходит из платформенного пакета, который приложение и так несёт.
-Assert-Package "Keel.Testing" @(
-    "lib/net10.0/Keel.Testing.dll",
-    "lib/net10.0/Keel.Testing.xml",
     "README.md",
     "icon.png"
 )

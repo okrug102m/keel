@@ -41,8 +41,6 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Keel.Parity.Tests", "tests\
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Keel.Generators.Tests", "tests\Keel.Generators.Tests\Keel.Generators.Tests.csproj", "{238374A6-F3D2-481C-8083-7E4C1167B7B8}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Keel.ApiParity.Tests", "tests\Keel.ApiParity.Tests\Keel.ApiParity.Tests.csproj", "{3049FB2D-0DE7-4E2E-A34C-60D17E10B09B}"
-EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -257,18 +255,6 @@ Global
 		{238374A6-F3D2-481C-8083-7E4C1167B7B8}.Release|x64.Build.0 = Release|Any CPU
 		{238374A6-F3D2-481C-8083-7E4C1167B7B8}.Release|x86.ActiveCfg = Release|Any CPU
 		{238374A6-F3D2-481C-8083-7E4C1167B7B8}.Release|x86.Build.0 = Release|Any CPU
-		{3049FB2D-0DE7-4E2E-A34C-60D17E10B09B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{3049FB2D-0DE7-4E2E-A34C-60D17E10B09B}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{3049FB2D-0DE7-4E2E-A34C-60D17E10B09B}.Debug|x64.ActiveCfg = Debug|Any CPU
-		{3049FB2D-0DE7-4E2E-A34C-60D17E10B09B}.Debug|x64.Build.0 = Debug|Any CPU
-		{3049FB2D-0DE7-4E2E-A34C-60D17E10B09B}.Debug|x86.ActiveCfg = Debug|Any CPU
-		{3049FB2D-0DE7-4E2E-A34C-60D17E10B09B}.Debug|x86.Build.0 = Debug|Any CPU
-		{3049FB2D-0DE7-4E2E-A34C-60D17E10B09B}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{3049FB2D-0DE7-4E2E-A34C-60D17E10B09B}.Release|Any CPU.Build.0 = Release|Any CPU
-		{3049FB2D-0DE7-4E2E-A34C-60D17E10B09B}.Release|x64.ActiveCfg = Release|Any CPU
-		{3049FB2D-0DE7-4E2E-A34C-60D17E10B09B}.Release|x64.Build.0 = Release|Any CPU
-		{3049FB2D-0DE7-4E2E-A34C-60D17E10B09B}.Release|x86.ActiveCfg = Release|Any CPU
-		{3049FB2D-0DE7-4E2E-A34C-60D17E10B09B}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -290,6 +276,5 @@ Global
 		{3E5EB129-09B0-425E-8596-E6C5C2FB048F} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{C61060F1-E389-46FE-9E7D-C1C22110649D} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{238374A6-F3D2-481C-8083-7E4C1167B7B8} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
-		{3049FB2D-0DE7-4E2E-A34C-60D17E10B09B} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal

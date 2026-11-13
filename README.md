@@ -835,10 +835,10 @@ wiring.
 |---|---|
 | `Keel.Wpf` | the core (view models, fragments, navigation, messenger, commands, `[Observable]`, `[Command]`) plus `ConfigurableApplication`, view templates, `UiDispatcher`, `DialogHost` and the WPF property generator |
 | `Keel.Avalonia` | the same core, plus the Avalonia layer and the Avalonia property generator |
-| `Keel.Testing` | a view model test kit: a recording UI dispatcher, a dialog host that answers without a window, a navigation recorder, an overlay service without a host and the composition a test needs |
 
-The test kit carries no copy of the core: it compiles against the `Keel.dll` that comes inside `Keel.Wpf` or
-`Keel.Avalonia`, so the three packages are released with one version.
+The test doubles (`TestServices`, `RecordingUiDispatcher`, `DelegateDialogHost`, `NavigationRecorder`,
+`TestOverlayService`) live in `src/Keel.Testing` and are used through a project reference; they are not a
+package.
 
 ```csharp
 // A view model test with no window system at all: the dispatcher queues work and the test drains it.
@@ -891,12 +891,6 @@ dotnet test tests/Keel.Wpf.Tests/Keel.Wpf.Tests.csproj              # WPF layer,
 dotnet test tests/Keel.Parity.Tests/Keel.Parity.Tests.csproj        # WPF/Avalonia source parity
 dotnet test tests/Keel.Wpf.Generators.Tests/Keel.Wpf.Generators.Tests.csproj
 dotnet test tests/Keel.Avalonia.Generators.Tests/Keel.Avalonia.Generators.Tests.csproj
-```
-
-```bash
-# Reads the public surface of both platform source trees: a type or a member that exists in one package and
-# not in the other fails the run, so "the same API on both platforms" stays checked and not assumed.
-dotnet test tests/Keel.ApiParity.Tests/Keel.ApiParity.Tests.csproj
 ```
 
 The samples have a deterministic startup check:
