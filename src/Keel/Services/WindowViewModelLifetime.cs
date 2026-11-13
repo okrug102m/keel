@@ -7,7 +7,7 @@ namespace Keel.Services;
 /// construction and <c>OnDestroy</c> when the provider is _disposed. Without it a window view model
 /// would never run its startup logic.
 /// </summary>
-internal sealed class WindowViewModelLifetime : IDisposable
+public sealed class WindowViewModelLifetime : IDisposable
 {
     private readonly List<IWindowViewModel> _viewModels = new List<IWindowViewModel>();
     private bool _disposed;
