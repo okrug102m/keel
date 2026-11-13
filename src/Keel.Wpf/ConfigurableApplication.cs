@@ -1,4 +1,6 @@
+using System.Reflection;
 using System.Windows;
+using Keel.Abstractions;
 using Keel.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -38,6 +40,33 @@ public abstract class ConfigurableApplication : Application
     {
     }
 
+    /// <summary>
+    /// Assemblies of plugins scanned in addition to the application types. The compile-time registration
+    /// cannot see an assembly loaded at run time, so it is named here.
+    /// </summary>
+    protected virtual Assembly[] PluginAssemblies => [];
+
+    /// <summary>
+    /// Registration of the application types written by the Keel generator. Return
+    /// <c>Keel.Generated.KeelRegistration.Instance</c> to register them without reflection, which is what
+    /// trimming and NativeAOT need; <c>null</c> keeps the assembly scan.
+    /// </summary>
+    /// <remarks>Called once, before the provider is built.</remarks>
+    protected virtual IKeelRegistration? Registration => null;
+
+    /// <summary>
+    /// Registers the framework and the application types and returns the ones the data templates are built
+    /// from.
+    /// </summary>
+    /// <param name="services">The container.</param>
+    /// <returns>The view model and fragment types.</returns>
+    protected virtual IReadOnlyList<Type> RegisterServices(IServiceCollection services)
+    {
+        return Registration is { } registration
+          ? services.AddKeelWpf(registration, PluginAssemblies)
+          : services.AddKeelWpf(PluginAssemblies);
+    }
+
     protected override void OnExit(ExitEventArgs e)
     {
         (AppContainer as IDisposable)?.Dispose();
@@ -61,7 +90,7 @@ public abstract class ConfigurableApplication : Application
         ConfigureServices(services);
         // AddKeelWpf registers the core plus the dispatcher, the view factory, the dialog host and the
         // window service that need a WPF application.
-        ViewModels = services.AddKeelWpf();
+        ViewModels = RegisterServices(services);
         AppContainer = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
     }
 }

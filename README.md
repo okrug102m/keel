@@ -644,9 +644,23 @@ I/O — never `Task.Wait()` or `Task.Delay(...).Wait()`, which block a thread po
   singleton.
 * Fragments are registered through a factory, so a fragment with constructor arguments does not break the
   container validation; pass such arguments to `CreateFragment`.
-* Assembly scanning is explicit: `AddKeel(typeof(App).Assembly)` or, by default, the entry assembly plus
-  the loaded assemblies that reference Keel. Call `ForceLoadAssemblies()` before startup only if your view
-  models live in an assembly that nothing touches yet.
+* The screens come from the registration the generator writes at compile time — no reflection, so trimming
+  and NativeAOT see every view model:
+
+  ```csharp
+  public partial class App : Keel.ConfigurableApplication
+  {
+      protected override IKeelRegistration? Registration => Keel.Generated.KeelRegistration.Instance;
+
+      protected override Assembly[] PluginAssemblies => [typeof(FeatureModule).Assembly];  // scanned too
+  }
+  ```
+
+  Without the override the application keeps the assembly scan below; `ConfigureKeel(options => …)` applies
+  the runtime settings and registers nothing.
+* Assembly scanning stays for plugins the compiler cannot see: `AddKeel(typeof(App).Assembly)`, or by default
+  the entry assembly plus the loaded assemblies that reference Keel. Call `ForceLoadAssemblies()` before
+  startup only if your view models live in an assembly that nothing touches yet.
 * `AppContainer` is a plain `IServiceProvider`: `GetRequiredService<T>()`, `CreateScope()`, no
   container-specific API to learn.
 * The provider is built with `ValidateOnBuild`, so a missing dependency fails at startup instead of at the

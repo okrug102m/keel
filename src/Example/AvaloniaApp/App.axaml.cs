@@ -38,9 +38,16 @@ public partial class App : Keel.ConfigurableApplication
     protected override void ConfigureServices(IServiceCollection services)
     {
         // Настройки рантайма задаются один раз на старте: куда уходит ошибка фоновой операции и какой
-        // текст получает пользователь. Здесь приёмник пишет в трассировку, в приложении это был бы логгер.
-        services.AddKeelAvalonia(options => options.UnhandledError = TraceBackgroundError);
+        // текст получает пользователь. Типы экранов берутся из регистрации генератора, поэтому
+        // сканирование сборок здесь не нужно.
+        services.ConfigureKeel(options => options.UnhandledError = TraceBackgroundError);
     }
+
+    /// <summary>
+    /// Регистрация, которую генератор написал для этой сборки: типы экранов известны на компиляции,
+    /// поэтому рефлексии в рантайме нет.
+    /// </summary>
+    protected override Keel.Abstractions.IKeelRegistration? Registration => Keel.Generated.KeelRegistration.Instance;
 
     private static void TraceBackgroundError(Exception exception) =>
       System.Diagnostics.Trace.WriteLine($"unhandled background error: {exception.Message}");
