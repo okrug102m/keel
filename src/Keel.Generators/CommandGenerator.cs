@@ -15,6 +15,8 @@ namespace Keel.Generators;
 public sealed class CommandGenerator : IIncrementalGenerator
 {
     private const string AttributeMetadataName = "Keel.Attributes.CommandAttribute";
+    private const string PublishesMetadataName = "Keel.Attributes.PublishesAttribute";
+    private const string ManagedObjectMetadataName = "Keel.Models.ManagedObject";
     private const string RelayCommandType = "global::Keel.Commands.RelayCommand";
     private const string AsyncRelayCommandType = "global::Keel.Commands.AsyncRelayCommand";
 
@@ -69,6 +71,27 @@ public sealed class CommandGenerator : IIncrementalGenerator
         var attribute = context.Attributes[0];
         var canExecute = NamedString(attribute, "CanExecute");
         var canExecuteIsMethod = false;
+        var requiresValid = NamedBool(attribute, "RequiresValid");
+
+        if (requiresValid && !ImplementsNotifyDataErrorInfo(containingType))
+        {
+            return CommandModel.Failed(
+              Diagnostics.RequiresValidNeedsValidation,
+              location,
+              method.Name,
+              TypeWriter.DisplayName(containingType));
+        }
+
+        var publishesType = PublishesTypeOf(method);
+
+        if (publishesType != null && !DerivesFromManagedObject(containingType))
+        {
+            return CommandModel.Failed(
+              Diagnostics.PublishesNeedsManagedObject,
+              location,
+              method.Name,
+              TypeWriter.DisplayName(containingType));
+        }
 
         if (canExecute != null && !ValidateCanExecute(containingType, canExecute, argumentCount, parameters, out canExecuteIsMethod, out var error))
         {
@@ -91,12 +114,53 @@ public sealed class CommandGenerator : IIncrementalGenerator
             HasCancellationToken: hasCancellationToken,
             CanExecute: canExecute,
             CanExecuteIsMethod: canExecuteIsMethod,
+            RequiresValid: requiresValid,
+            PublishesType: publishesType,
             AllowConcurrent: NamedBool(attribute, "AllowConcurrent"),
             RethrowOnTask: NamedBool(attribute, "RethrowOnTask"),
             WithCancelCommand: NamedBool(attribute, "WithCancelCommand"),
             Location: location,
             Error: null,
             ErrorArguments: ImmutableArray<string>.Empty);
+    }
+
+    private static bool ImplementsNotifyDataErrorInfo(INamedTypeSymbol type)
+    {
+        return type.AllInterfaces.Any(candidate => candidate.ToDisplayString() == "System.ComponentModel.INotifyDataErrorInfo");
+    }
+
+    /// <summary>
+    /// Type of the message a <c>[Publishes]</c> command sends, or <c>null</c> when the attribute is absent.
+    /// </summary>
+    private static string? PublishesTypeOf(IMethodSymbol method)
+    {
+        foreach (var attribute in method.GetAttributes())
+        {
+            if (attribute.AttributeClass?.ToDisplayString() != PublishesMetadataName
+              || attribute.ConstructorArguments.Length != 1)
+            {
+                continue;
+            }
+
+            return attribute.ConstructorArguments[0].Value is INamedTypeSymbol messageType
+              ? messageType.ToDisplayString(TypeFormat)
+              : null;
+        }
+
+        return null;
+    }
+
+    private static bool DerivesFromManagedObject(INamedTypeSymbol type)
+    {
+        for (var current = type.BaseType; current != null; current = current.BaseType)
+        {
+            if (current.ToDisplayString() == ManagedObjectMetadataName)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static bool ValidateCanExecute(
@@ -214,9 +278,30 @@ public sealed class CommandGenerator : IIncrementalGenerator
 
             source.Append("    private ").Append(commandType).Append("? ").Append(fieldName).AppendLine(";");
             source.AppendLine();
-            source.Append("    public ").Append(commandType).Append(' ').Append(model.CommandName).Append(" => ")
-              .Append(fieldName).Append(" ??= new ").Append(commandType).Append('(')
-              .Append(Arguments(model)).Append(')').Append(Initializer(model)).AppendLine(";");
+
+            if (model.RequiresValid)
+            {
+                // Команда следит за валидностью: без подписки CanExecute остался бы старым до следующего
+                // обращения UI, и кнопка выглядела бы активной при ошибке.
+                var createName = "Create" + model.CommandName;
+
+                source.Append("    public ").Append(commandType).Append(' ').Append(model.CommandName).Append(" => ")
+                  .Append(fieldName).Append(" ??= ").Append(createName).AppendLine("();");
+                source.AppendLine();
+                source.Append("    private ").Append(commandType).Append(' ').Append(createName).AppendLine("()");
+                source.AppendLine("    {");
+                source.Append("        var command = new ").Append(commandType).Append('(')
+                  .Append(Arguments(model)).Append(')').Append(Initializer(model)).AppendLine(";");
+                source.AppendLine("        ErrorsChanged += (_, _) => command.NotifyCanExecuteChanged();");
+                source.AppendLine("        return command;");
+                source.AppendLine("    }");
+            }
+            else
+            {
+                source.Append("    public ").Append(commandType).Append(' ').Append(model.CommandName).Append(" => ")
+                  .Append(fieldName).Append(" ??= new ").Append(commandType).Append('(')
+                  .Append(Arguments(model)).Append(')').Append(Initializer(model)).AppendLine(";");
+            }
 
             if (model.WithCancelCommand)
             {
@@ -231,16 +316,78 @@ public sealed class CommandGenerator : IIncrementalGenerator
                   .Append(model.CommandName).Append(".Cancel, () => ").Append(model.CommandName).AppendLine(".CanBeCanceled);");
             }
 
+            WritePublish(source, model);
+
             WriteTypeClosing(source, model.Headers.Length);
 
-            var hintName = model.TypeName.Replace('<', '_').Replace('>', '_') + "." + model.CommandName + ".g.cs";
+            // Имя файла — по методу, а не по команде: Save и SaveAsync дают одно имя команды, и повтор
+            // hint name уронил бы генератор вместо понятной ошибки компилятора.
+            var hintName = model.TypeName.Replace('<', '_').Replace('>', '_') + "." + model.MethodName + ".g.cs";
             context.AddSource(hintName, SourceText.From(source.ToString(), Encoding.UTF8));
         }
     }
 
+    /// <summary>
+    /// Emits the helper that sends the <c>[Publishes]</c> message through the channel of the scope the object
+    /// was created from.
+    /// </summary>
+    private static void WritePublish(StringBuilder source, CommandModel model)
+    {
+        if (model.PublishesType == null)
+        {
+            return;
+        }
+
+        source.AppendLine();
+        source.Append("    private void Publish").Append(model.CommandName).AppendLine("()");
+        source.AppendLine("    {");
+        source.AppendLine("        if (Services.GetService(typeof(global::Keel.Abstractions.IMessengerService)) is global::Keel.Abstractions.IMessengerService messages)");
+        source.AppendLine("        {");
+        source.Append("            messages.Publish(new ").Append(model.PublishesType).AppendLine("());");
+        source.AppendLine("        }");
+        source.AppendLine("    }");
+    }
+
     private static string Arguments(CommandModel model)
     {
-        return CanExecuteArgument(model, ExecuteArgument(model));
+        var execute = model.PublishesType == null ? ExecuteArgument(model) : ExecuteWithPublish(model);
+
+        return CanExecuteArgument(model, execute);
+    }
+
+    /// <summary>
+    /// Body of the command that publishes a message after the method finishes: an exception skips the
+    /// publish, so a subscriber never hears about a failure that did not happen.
+    /// </summary>
+    private static string ExecuteWithPublish(CommandModel model)
+    {
+        var publish = "Publish" + model.CommandName + "();";
+
+        if (!model.IsAsync)
+        {
+            if (model.ParameterType == null)
+            {
+                return "() => { " + model.MethodName + "(); " + publish + " }";
+            }
+
+            var guard = model.GuardsParameter ? "if (parameter is null) { return; } " : string.Empty;
+
+            return "parameter => { " + guard + model.MethodName + "(parameter); " + publish + " }";
+        }
+
+        if (model.ParameterType == null)
+        {
+            var parameter = model.HasCancellationToken ? "cancellationToken" : "()";
+            var argument = model.HasCancellationToken ? "cancellationToken" : string.Empty;
+
+            return "async " + parameter + " => { await " + model.MethodName + "(" + argument + "); " + publish + " }";
+        }
+
+        var parameterGuard = model.GuardsParameter ? "if (parameter is null) { return; } " : string.Empty;
+        var lambda = model.HasCancellationToken ? "(parameter, cancellationToken)" : "parameter";
+        var call = model.HasCancellationToken ? "parameter, cancellationToken" : "parameter";
+
+        return "async " + lambda + " => { " + parameterGuard + "await " + model.MethodName + "(" + call + "); " + publish + " }";
     }
 
     private static string ExecuteArgument(CommandModel model)
@@ -286,19 +433,51 @@ public sealed class CommandGenerator : IIncrementalGenerator
 
     private static string CanExecuteArgument(CommandModel model, string execute)
     {
-        if (model.CanExecute == null)
-        {
-            return execute;
-        }
-
         if (model.ParameterType == null)
         {
-            return execute + ", " + (model.CanExecuteIsMethod ? model.CanExecute : "() => " + model.CanExecute);
+            var predicate = ParameterlessCanExecute(model);
+
+            return predicate == null ? execute : execute + ", " + predicate;
         }
 
-        return execute + ", " + (model.GuardsParameter
-          ? "parameter => parameter is not null && " + model.CanExecute + "(parameter)"
-          : "parameter => " + model.CanExecute + "(parameter!)");
+        var body = ParameterizedCanExecute(model);
+
+        return body == null ? execute : execute + ", parameter => " + body;
+    }
+
+    private static string? ParameterlessCanExecute(CommandModel model)
+    {
+        if (!model.RequiresValid && model.CanExecute == null)
+        {
+            return null;
+        }
+
+        var own = model.CanExecute == null
+          ? null
+          : model.CanExecuteIsMethod ? model.CanExecute + "()" : model.CanExecute;
+
+        if (!model.RequiresValid)
+        {
+            return model.CanExecuteIsMethod ? model.CanExecute : "() => " + model.CanExecute;
+        }
+
+        return own == null ? "() => !HasErrors" : "() => !HasErrors && " + own;
+    }
+
+    private static string? ParameterizedCanExecute(CommandModel model)
+    {
+        string? body = model.RequiresValid ? "!HasErrors" : null;
+
+        if (model.CanExecute != null)
+        {
+            var own = model.GuardsParameter
+              ? "parameter is not null && " + model.CanExecute + "(parameter)"
+              : model.CanExecute + "(parameter!)";
+
+            body = body == null ? own : body + " && " + own;
+        }
+
+        return body;
     }
 
     private static string Initializer(CommandModel model)
@@ -366,6 +545,8 @@ public sealed class CommandGenerator : IIncrementalGenerator
         bool HasCancellationToken,
         string? CanExecute,
         bool CanExecuteIsMethod,
+        bool RequiresValid,
+        string? PublishesType,
         bool GuardsParameter,
         bool AllowConcurrent,
         bool RethrowOnTask,
@@ -389,6 +570,8 @@ public sealed class CommandGenerator : IIncrementalGenerator
                 false,
                 null,
                 false,
+                false,
+                null,
                 false,
                 false,
                 false,

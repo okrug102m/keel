@@ -72,6 +72,12 @@ public sealed class NavigationService : INavigationService, IDisposable
     {
         cancellationToken.ThrowIfCancellationRequested();
 
+        // Экран, который не хочет уходить (несохранённые изменения), оставляет стек как есть.
+        if (!await CanLeaveCurrentAsync(cancellationToken).ConfigureAwait(true))
+        {
+            return;
+        }
+
         if (!saveHistory)
         {
             await ClearHistoryAsync().ConfigureAwait(true);
@@ -215,6 +221,11 @@ public sealed class NavigationService : INavigationService, IDisposable
         // Cancellation must not destroy the screen the caller is still looking at.
         cancellationToken.ThrowIfCancellationRequested();
 
+        if (!await CanLeaveCurrentAsync(cancellationToken).ConfigureAwait(true))
+        {
+            return;
+        }
+
         try
         {
             await RemoveTopAsync().ConfigureAwait(true);
@@ -283,6 +294,11 @@ public sealed class NavigationService : INavigationService, IDisposable
       where T : IViewModel
     {
         cancellationToken.ThrowIfCancellationRequested();
+
+        if (!await CanLeaveCurrentAsync(cancellationToken).ConfigureAwait(true))
+        {
+            return;
+        }
 
         if (!_cache.TryGetValue(typeof(T), out var element))
         {
@@ -433,6 +449,16 @@ public sealed class NavigationService : INavigationService, IDisposable
 
         element.Resume();
         Navigated?.Invoke(element.ViewModel);
+    }
+
+    /// <summary>
+    /// Спрашивает текущий экран, можно ли его покинуть: экран без <see cref="INavigationGuard"/> отпускает
+    /// всегда, а отказ оставляет его текущим и не трогает стек.
+    /// </summary>
+    private async Task<bool> CanLeaveCurrentAsync(CancellationToken cancellationToken)
+    {
+        return CurrentElement?.ViewModel is not INavigationGuard guard
+          || await guard.CanLeaveAsync(cancellationToken).ConfigureAwait(true);
     }
 
     private NavigationElement Create<T>(object? parameter, bool cached) where T : IViewModel

@@ -114,6 +114,8 @@ public static class ServiceCollectionExtensions
         services.TryAddScoped<IFragmentSlots>(provider => provider.GetRequiredService<FragmentService>());
         services.TryAddScoped<IFragmentStore>(provider => provider.GetRequiredService<FragmentService>());
         services.TryAddScoped<IMessengerService, MessageService>();
+        // The channel of the application itself: a message that must outlive a screen goes here.
+        services.TryAddSingleton<IApplicationMessenger>(provider => new MessageService(provider.GetRequiredService<IUiDispatcher>()));
         services.TryAddSingleton<WindowViewModelLifetime>();
         services.TryAddSingleton<IDialogService, DialogService>();
         // Replaced by the platform packages: the core cannot draw a window.

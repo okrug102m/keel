@@ -17,7 +17,7 @@ namespace Keel.Services;
 /// allocate, does not box a value type and, while no handler is asynchronous or needs the UI thread,
 /// does not touch the state machine of a task at all.
 /// </remarks>
-public sealed class MessageService : IMessengerService
+public sealed class MessageService : IMessengerService, IApplicationMessenger
 {
     private static readonly MessageSubscription DefaultOptions = new();
     private static readonly MessageSubscription StrongOptions = new() { Weak = false };

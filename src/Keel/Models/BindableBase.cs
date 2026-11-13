@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
@@ -161,12 +162,16 @@ public abstract class BindableBase : INotifyPropertyChanged, INotifyPropertyChan
     /// <paramref name="sourceName"/> в <c>[DependsOn]</c>.
     /// </summary>
     /// <param name="sourceName">Имя члена-источника, как оно записано в <c>[DependsOn]</c>.</param>
-    /// <param name="source">Вложенный объект; <c>null</c> пропускается, чтобы подписка не падала.</param>
+    /// <param name="source">
+    /// Вложенный объект; <c>null</c> пропускается, чтобы подписка не падала.
+    /// </param>
     /// <remarks>
-    /// Ссылка на владельца слабая: подписка не удерживает экран живым, даже если объект уничтожен без
-    /// <see cref="ReleaseDependentSources"/>.
+    /// Коллекция наблюдается по <see cref="INotifyCollectionChanged"/>, а не по
+    /// <see cref="INotifyPropertyChanged"/>: одна операция — одно уведомление зависимого члена, а не два
+    /// (коллекция поднимает и <c>Count</c>, и <c>Item[]</c>). Ссылка на владельца слабая: подписка не
+    /// удерживает экран живым, даже если объект уничтожен без <see cref="ReleaseDependentSources"/>.
     /// </remarks>
-    protected void SubscribeToSource(string sourceName, INotifyPropertyChanged? source)
+    protected void SubscribeToSource(string sourceName, object? source)
     {
         ArgumentException.ThrowIfNullOrEmpty(sourceName);
 
@@ -175,7 +180,10 @@ public abstract class BindableBase : INotifyPropertyChanged, INotifyPropertyChan
             return;
         }
 
-        _sourceSubscriptions.Add(new SourceSubscription(this, sourceName, source));
+        if (source is INotifyCollectionChanged || source is INotifyPropertyChanged)
+        {
+            _sourceSubscriptions.Add(new SourceSubscription(this, sourceName, source));
+        }
     }
 
     /// <summary>
@@ -287,23 +295,54 @@ public abstract class BindableBase : INotifyPropertyChanged, INotifyPropertyChan
     {
         private readonly WeakReference<BindableBase> _owner;
         private readonly string _sourceName;
-        private readonly INotifyPropertyChanged _source;
+        private readonly object _source;
 
-        public SourceSubscription(BindableBase owner, string sourceName, INotifyPropertyChanged source)
+        public SourceSubscription(BindableBase owner, string sourceName, object source)
         {
             _owner = new WeakReference<BindableBase>(owner);
             _sourceName = sourceName;
             _source = source;
-            _source.PropertyChanged += OnSourcePropertyChanged;
+
+            if (source is INotifyCollectionChanged collection)
+            {
+                collection.CollectionChanged += OnSourceChanged;
+                return;
+            }
+
+            ((INotifyPropertyChanged)source).PropertyChanged += OnSourcePropertyChanged;
         }
 
-        public void Detach() => _source.PropertyChanged -= OnSourcePropertyChanged;
+        public void Detach()
+        {
+            if (_source is INotifyCollectionChanged collection)
+            {
+                collection.CollectionChanged -= OnSourceChanged;
+            }
+
+            if (_source is INotifyPropertyChanged notifier)
+            {
+                notifier.PropertyChanged -= OnSourcePropertyChanged;
+            }
+        }
 
         private void OnSourcePropertyChanged(object? sender, PropertyChangedEventArgs args)
         {
             _ = sender;
             _ = args;
 
+            Forward();
+        }
+
+        private void OnSourceChanged(object? sender, NotifyCollectionChangedEventArgs args)
+        {
+            _ = sender;
+            _ = args;
+
+            Forward();
+        }
+
+        private void Forward()
+        {
             if (_owner.TryGetTarget(out var owner))
             {
                 owner.OnSourceChanged(_sourceName);

@@ -14,10 +14,18 @@ KEEL006 | Keel.Generators | Error | The generated property name is already used
 KEEL010 | Keel.Generators | Error | The command method takes too many parameters
 KEEL011 | Keel.Generators | Error | The command method must return void, Task, Task<T> or a ValueTask
 KEEL012 | Keel.Generators | Error | The CanExecute member must be a bool member with the same signature
+KEEL013 | Keel.Generators | Error | [Command(RequiresValid)] needs a type that implements INotifyDataErrorInfo
+KEEL014 | Keel.Generators | Error | [Overlay] needs a partial type
+KEEL015 | Keel.Generators | Error | [MessageHandler] needs a partial type
+KEEL016 | Keel.Generators | Error | A [MessageHandler] method takes one message and returns void or Task
+KEEL017 | Keel.Generators | Error | An asynchronous [MessageHandler] cannot be weak
+KEEL018 | Keel.Generators | Error | [Publishes] needs a type that derives from ManagedObject
 KEEL021 | Keel.Generators | Error | A partial property cannot have an initializer
+KEEL023 | Keel.Generators | Error | A validation attribute on an [Observable] field is ignored
 KEEL030 | Keel.Generators | Error | [DependsOn] names a member that does not exist
 KEEL031 | Keel.Generators | Error | [DependsOn] names no sources
 KEEL032 | Keel.Generators | Error | [DependsOn] on a method requires [Command]
 KEEL033 | Keel.Generators | Error | [Notifies] names a member that does not exist
 KEEL034 | Keel.Generators | Error | [DependsOn] names a field that never raises a notification
+KEEL035 | Keel.Generators | Error | [CompareWith] names a member that does not exist
 KEEL040 | Keel.Generators | Error | The [DesignData] factory must be a static parameterless method of the type

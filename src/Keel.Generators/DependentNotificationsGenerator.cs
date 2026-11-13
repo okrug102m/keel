@@ -18,6 +18,7 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
     private const string RelayCommandMetadataName = "Keel.Attributes.CommandAttribute";
     private const string ObservableMetadataName = "Keel.Attributes.ObservableAttribute";
     private const string NotifyPropertyChangedMetadataName = "System.ComponentModel.INotifyPropertyChanged";
+    private const string NotifyCollectionChangedMetadataName = "System.Collections.Specialized.INotifyCollectionChanged";
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -176,8 +177,10 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
     }
 
     /// <summary>
-    /// True when the source member is of a type that implements <see cref="System.ComponentModel.INotifyPropertyChanged"/>;
-    /// such a member is observed automatically, so a change inside it reaches the dependent members.
+    /// True when the source member is of a type whose changes can be observed through an interface — an object
+    /// that raises <see cref="System.ComponentModel.INotifyPropertyChanged"/> or a collection that raises
+    /// <see cref="System.Collections.Specialized.INotifyCollectionChanged"/> — so a change inside it reaches
+    /// the dependent members.
     /// </summary>
     private static bool ImplementsNotifyPropertyChanged(INamedTypeSymbol type, string name)
     {
@@ -232,12 +235,17 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
     }
 
     /// <summary>
-    /// True when the type itself implements <see cref="System.ComponentModel.INotifyPropertyChanged"/>, so its
-    /// changes can be observed through the interface without any reflection.
+    /// True when the type itself implements an interface that reports its changes, so its changes can be
+    /// observed without any reflection.
     /// </summary>
     private static bool IsNotifiable(ITypeSymbol type)
     {
-        return type.AllInterfaces.Any(candidate => candidate.ToDisplayString() == NotifyPropertyChangedMetadataName);
+        return type.AllInterfaces.Any(candidate =>
+        {
+            var name = candidate.ToDisplayString();
+
+            return name == NotifyPropertyChangedMetadataName || name == NotifyCollectionChangedMetadataName;
+        });
     }
 
     private static bool HasMember(INamedTypeSymbol type, string name)

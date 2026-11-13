@@ -49,10 +49,17 @@ public partial class PlatformParityTests
         "Focus",
         "SelectAllOnFocus",
         "ScrollToEnd",
+        "ScrollToItem",
+        "HorizontalScroll",
+        "HorizontalScrollDirection",
+        "HoldCommand",
+        "DismissOnClick",
+        "FocusTrigger",
         "EnterKeyCommand",
         "DoubleClickCommand",
         "LongPressCommand",
         "DropFilesCommand",
+        "PasteFiles",
         "When",
         "DataTrigger",
         "MultiDataTrigger",
@@ -186,7 +193,7 @@ public partial class PlatformParityTests
         return directory?.FullName ?? throw new InvalidOperationException("Keel.sln was not found above the test directory.");
     }
 
-    [GeneratedRegex(@"public (?:sealed |static |abstract |partial )*class (\w+)")]
+    [GeneratedRegex(@"public (?:sealed |static |abstract |partial )*(?:class|enum) (\w+)")]
     private static partial Regex TypeRegex();
 
     [GeneratedRegex(@"public (?:static )?[\w?<>,\. ]+ (Get\w+)\((?:AvaloniaObject|DependencyObject)")]

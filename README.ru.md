@@ -22,7 +22,7 @@ Keel — MVVM-фреймворк для WPF и Avalonia. Вы пишете мо�
 2. Первый экран: WPF
 3. Первый экран: Avalonia
 4. Модель и вьюха
-5. Было и стало — двенадцать обычных задач
+5. Обычные задачи: без Keel и с Keel
 6. Уведомления об изменениях
 7. Команды
 8. Валидация
@@ -184,7 +184,7 @@ public sealed partial class HomeViewModel : ViewModel
 `HomeView` в пространстве имён `.Views`; если не нашлось и его — показывается заметная заглушка
 `FallbackView`, а не пустое место.
 
-## Было и стало: двенадцать обычных задач
+## Обычные задачи: без Keel и с Keel
 
 ### 1. Свойство, которое уведомляет
 
@@ -506,7 +506,9 @@ partial void OnQueryChanged(string? value) => SearchCommand.NotifyCanExecuteChan
 [Notifies(nameof(IsEmpty))]
 [Notifies(nameof(ClearCommand))]
 public partial string? Query { get; set; }
+```
 
+```csharp
 [Observable]
 [DependsOn(nameof(Query), nameof(Items))]
 public bool IsSearchEmpty => Items.Count == 0 && string.IsNullOrEmpty(Query);
@@ -515,6 +517,10 @@ public bool IsSearchEmpty => Items.Count == 0 && string.IsNullOrEmpty(Query);
 `[Notifies]` стоит на источнике, `[DependsOn]` — на зависимом члене. Оба имени проверяются на компиляции,
 поэтому опечатка — ошибка сборки, а не тихо неработающая привязка. `[DependsOn]` дополнительно срабатывает
 на ручное `OnPropertyChanged` и на изменения вложенного объекта, который сам уведомляет об изменениях.
+
+Коллекция — такой же источник: `[DependsOn(nameof(Items))]` подписывается на `CollectionChanged`
+(и на `INotifyPropertyChanged`, если коллекция умеет только его), поэтому `Items.Add` обновляет
+`IsEmpty`, а `ReplaceAll` обновляет его один раз, а не дважды.
 
 ## Команды
 
@@ -547,9 +553,13 @@ public partial class EditorViewModel : ViewModel
 | Флаг | Смысл |
 |---|---|
 | `CanExecute` | имя `bool`-свойства или метода; для команды с параметром — метод с тем же параметром |
+| `RequiresValid` | `CanExecute` дополнительно требует, чтобы у модели не было ошибок валидации |
 | `AllowConcurrent` | повторный вызов запускает второй прогон вместо игнорирования |
 | `RethrowOnTask` | ошибка остаётся в задаче, а не только в `ExecutionFailed` |
 | `WithCancelCommand` | рядом появляется `<Имя>CancelCommand` |
+
+`RequiresValid` заменяет ручной предикат и подписку на `ErrorsChanged`: команда сама выключается, пока
+форма невалидна, и пересчитывается при каждом изменении ошибок.
 
 Без генератора команда — обычное поле: `new RelayCommand(Save, () => CanSave)`.
 
@@ -578,6 +588,44 @@ public partial class OrderViewModel : ValidatableBase
 Доступно снаружи: `HasErrors`, `GetErrors("Quantity")`, событие `ErrorsChanged`, `ValidateAllProperties()`
 для проверки перед сохранением и `ClearErrors()` после сброса.
 
+### Локализация сообщений
+
+Сообщение переводится так, как это всегда делает `DataAnnotations`: класс ресурсов и `nameof`. IDE подсказывает
+имя ресурса, компилятор его проверяет, текст приходит уже переведённым:
+
+```csharp
+[Observable]
+[Required(
+    ErrorMessageResourceType = typeof(AppResources),
+    ErrorMessageResourceName = nameof(AppResources.ValidationNameRequired))]
+public partial string? Name { get; set; }
+```
+
+Пара работает у любого атрибута проверки, включая `[CompareWith]`. Своей локализации в Keel нет: ни ключей,
+ни ресурсов, ни строк во фреймворке — тексты и переключение языка остаются в приложении.
+
+Ошибки хранятся текстом, поэтому после смены языка один раз вызовите `ValidateAllProperties()` и форма
+перерисуется.
+
+### Пара полей
+
+`[CompareWith]` держит подтверждение в согласии с источником. Атрибут ставится на член, который показывает
+ошибку, а сгенерированный сеттер перепроверяет его при каждом изменении второго члена:
+
+```csharp
+[Observable]
+public partial string? Password { get; set; }
+
+[Observable]
+[CompareWith(nameof(Password), ErrorMessage = "Пароли не совпадают")]
+public partial string? Confirmation { get; set; }
+```
+
+Без сообщения текст по умолчанию называет оба члена: `'Confirmation' must match 'Password'.` Изменение любого
+из полей обновляет ошибку и `HasErrors`, поэтому `[Command(RequiresValid = true)]` подхватывает это без кода.
+Атрибут проверки живёт на partial-свойстве: на `[Observable]`-поле он никогда не сработает — это `KEEL023`;
+неизвестное имя в `[CompareWith]` — `KEEL035`.
+
 ## Коллекции
 
 `ObservableRangeCollection<T>` меняет много элементов за раз и поднимает один `Reset` вместо события на
@@ -590,6 +638,14 @@ Orders.ReplaceAll(loaded);      // заменило всё: одно событ�
 Orders.AddRange(more);          // добавило пачку: одно событие
 Orders.RemoveAll(order => order.IsExpired);
 Orders.ApplySort(comparer);
+```
+
+Обновление списка без потери выбора и скролла — `SyncBy`: экземпляры с тем же ключом переиспользуются,
+а `Add`/`Remove`/`Move` поднимаются только для изменившихся строк, без `Reset`:
+
+```csharp
+// SelectedItem и прокрутка остаются на месте: выбранный экземпляр — тот же объект
+Orders.SyncBy(loaded, order => order.Id, (existing, incoming) => existing.CopyFrom(incoming));
 ```
 
 Коллекции нужно менять в UI-потоке — фреймворк не оборачивает их и не подменяет. Загрузку в модель
@@ -619,6 +675,21 @@ public bool IsEmpty => !Loading.IsBusy && Items.Count == 0;
 | `onError` в конструкторе | лог без `catch` в каждом методе |
 | `ClearError()` | сброс ошибки без запуска операции |
 
+Операция, у которой есть результат, — `AsyncState<T>`: то же состояние занятости плюс последнее успешное
+значение. Неудачное обновление не стирает данные, а отмена не считается ошибкой.
+
+```csharp
+public AsyncState<IReadOnlyList<Order>> Orders { get; } = new();
+
+[Command]
+private Task LoadAsync(CancellationToken token) =>
+  Orders.RunAsync(async inner => await api.LoadAsync(inner), token);
+
+// Пока идёт обновление, вьюха показывает Orders.Value; при ошибке появляется Orders.Error.
+[DependsOn(nameof(Orders))]
+public bool IsEmpty => !Orders.HasValue || Orders.Value!.Count == 0;
+```
+
 Общий форматтер и единый приёмник фоновых ошибок задаются один раз:
 
 ```csharp
@@ -644,6 +715,17 @@ LoadAsync().FireAndForget(exception => Status = "не удалось");
 ```
 
 Отменённая задача не считается ошибкой и не попадает ни в приёмник, ни в `UnhandledError`.
+
+`LatestOperation` — когда важен только последний запуск: поиск, фильтр, переключение вкладки.
+
+```csharp
+private readonly LatestOperation _search = new();
+
+partial void OnQueryChanged(string? value) => _search.Run(token => LoadAsync(value, token));
+```
+
+Новый вызов отменяет предыдущий; завершение старого прогона не сбрасывает состояние нового и не
+считается ошибкой.
 
 ## Навигация
 
@@ -677,6 +759,18 @@ public partial class OrderViewModel : ViewModel, INavigationAware
 Каждый экран создаётся в своём DI-scope, который освобождается вместе с ним, поэтому scoped-зависимости
 (`IFragmentService`, `IMessengerService`, свои сервисы) живут ровно столько же, сколько экран. Пауза
 экрана паузит и его части, возобновление — возобновляет.
+
+Экран с несохранёнными изменениями может не отпускать: реализуйте `INavigationGuard`, и `Back`,
+`NavigateTo` и `NavigateToCached` спросят его до того, как что-то изменять. Отказ оставляет экран
+текущим и стек нетронутым.
+
+```csharp
+public sealed partial class EditorViewModel : ViewModel, INavigationGuard
+{
+    public Task<bool> CanLeaveAsync(CancellationToken cancellationToken = default) =>
+      dialogs.ConfirmDiscardAsync(cancellationToken);
+}
+```
 
 Синхронные `NavigateTo` и `Back` блокируются на асинхронных хуках, поэтому экран, который ждёт UI-поток,
 открывают через `NavigateToAsync` и `BackAsync`. `OnCreatedAsync`, `OnPauseAsync` и `OnDestroyAsync`
@@ -822,6 +916,39 @@ var order = await messenger.RequestAsync<LoadRequest, Order>(new LoadRequest(42)
 Публикация синхронная и без аллокаций, пока в канале нет асинхронных обработчиков. Если асинхронные
 обработчики есть, публикуйте через `PublishAsync`: `Publish` их дожидается и может заблокировать UI-поток.
 
+`IApplicationMessenger` — второй канал, синглтон: сообщение, которое должно пережить экран (выход из
+аккаунта, смена темы, вернувшееся соединение), публикуется здесь и доходит до подписчика другого экрана.
+Правила подписки те же.
+
+```csharp
+// Экран подписывается на общеприложенческое сообщение.
+_subscriptions.Add(_application.Subscribe<SignedOut>(OnSignedOut));
+
+// Любой экран публикует его.
+_application.Publish(new SignedOut());
+```
+
+Подписку можно объявить атрибутом — тогда её ведёт сам экран:
+
+```csharp
+// Генератор подписывает при создании экрана и снимает подписку в OnDestroy.
+[MessageHandler]
+private void OnOrderUpdated(OrderUpdated message) => ...;
+
+// Общеприложенческий канал и UI-поток — параметрами атрибута.
+[MessageHandler(Scope = MessageScope.Application, DispatchToUi = true)]
+private Task OnSignedOut(SignedOut message, CancellationToken token) => ...;
+
+// Публикация после успешной команды: при ошибке сообщение не уходит.
+[Command]
+[Publishes(typeof(OrderSaved))]
+private Task SaveAsync(CancellationToken token) => repository.SaveAsync(token);
+```
+
+Синхронный обработчик по умолчанию слабый, асинхронный — сильный (его состояние нельзя терять), и оба
+освобождаются вместе с экраном. Обработчики работают на экранах, фрагментах, диалогах и окнах — везде,
+где объект создаётся контейнером.
+
 ## Диалоги
 
 Диалог — модель с типизированным результатом:
@@ -902,7 +1029,7 @@ windows.OpenWindows;
 // Слой на весь экран: учитывает resize и «вырез» камеры
 await overlays.ShowAsync<CallViewModel, object>(call, new OverlayOptions { Placement = OverlayPlacement.Fill });
 
-// Тот же экземпляр и та же вьюха, теперь перетаскиваемое окошко в углу
+// Тот же экземпляр и та же вьюха — как перетаскиваемое окошко в углу
 overlays.Update(call, new OverlayOptions
 {
     Placement = OverlayPlacement.BottomRight,
@@ -914,6 +1041,16 @@ overlays.Update(call, new OverlayOptions
 });
 
 overlays.CloseTop();   // системная кнопка «назад» на Android
+```
+
+Опции можно объявить один раз на модели, а не в каждом вызове:
+
+```csharp
+[Overlay(Placement = OverlayPlacement.BottomRight, Width = 220, Height = 140, Draggable = true, Modal = false)]
+public sealed partial class CallViewModel : ViewModel;
+
+// Явных опций нет — берутся из атрибута
+await overlays.ShowAsync<CallViewModel, object>();
 ```
 
 | Параметр | Смысл |
@@ -983,11 +1120,31 @@ overlays.CloseTop();   // системная кнопка «назад» на An
 <ScrollViewer behaviors:ScrollToEnd.Value="True"
               behaviors:ScrollToEnd.OnlyWhenAtBottom="True"
               behaviors:ScrollToEnd.Tolerance="48" />
+
+<!-- Выбранный элемент списка прокручивается в центр -->
+<ListBox behaviors:ScrollToItem.Value="{Binding SelectedItem}" />
+
+<!-- Стрелки листают горизонтальную ленту; в Avalonia элемент называется #Strip -->
+<Button behaviors:HorizontalScroll.Direction="Right"
+        behaviors:HorizontalScroll.Target="{Binding ElementName=Strip}" />
+
+<!-- Фокус возвращается в поле на каждый новый запрос -->
+<TextBox behaviors:FocusTrigger.Value="{Binding FocusRequest}" />
+
+<!-- «Удерживать для записи»: работа идёт между нажатием и отпусканием -->
+<Button behaviors:HoldCommand.Command="{Binding StartRecording}"
+        behaviors:HoldCommand.ReleaseCommand="{Binding StopRecording}" />
+
+<!-- Выпадающий список закрывается по нажатию мимо него -->
+<Border behaviors:DismissOnClick.Command="{Binding CloseSuggestions}" />
+
+<!-- Файлы из буфера уходят в команду по Ctrl+V (Cmd+V на macOS), когда зона в фокусе -->
+<Border Focusable="True" behaviors:PasteFiles.Command="{Binding AddFilesCommand}" />
 ```
 
 | Группа | Что есть |
 |---|---|
-| Поведения | `EventToCommand`, `DoubleClickCommand`, `LongPressCommand`, `EnterKeyCommand`, `DropFilesCommand`, `KeyBinding`, `KeyGesture`, `Focus`, `FocusWhen` (+ `SelectAll`), `SelectAllOnFocus`, `ScrollToEnd`, `VisibleWhen`, `CollapsedWhen`, `PasswordBoxBinding` (WPF) |
+| Поведения | `EventToCommand`, `DoubleClickCommand`, `LongPressCommand`, `EnterKeyCommand`, `DropFilesCommand`, `PasteFiles`, `HoldCommand`, `DismissOnClick`, `ScrollToItem`, `HorizontalScroll`, `FocusTrigger`, `KeyBinding`, `KeyGesture`, `Focus`, `FocusWhen` (+ `SelectAll`), `SelectAllOnFocus`, `ScrollToEnd`, `VisibleWhen`, `CollapsedWhen`, `PasswordBoxBinding` (WPF) |
 | Триггеры | `When`, `DataTrigger`, `MultiDataTrigger`, `PropertyTrigger`, `EventTrigger`, `ConditionalStyle` |
 | Конвертеры | `InverseBool`, `BoolToVisibility`, `NullToBool`, `NullToVisibility`, `StringEmptyToBool`, `EnumToBool`, `Compare`, `ByteSize`; в XAML — разметкой `{conv:InverseBool}` |
 | Свойства контрола | `[StyledProperty]`, `[DirectProperty]`, `[AttachedProperty]` в Avalonia; `[DependencyProperty]`, `[AttachedProperty]` в WPF — по `partial`-члену |
@@ -1055,7 +1212,7 @@ trimming и NativeAOT видят каждую модель:
 ```csharp
 protected override IKeelRegistration? Registration => Keel.Generated.KeelRegistration.Instance;
 
-// Плагины, которых компилятор не видит, по-прежнему сканируются
+// Плагины, которых компилятор не видит, сканируются дополнительно
 protected override Assembly[] PluginAssemblies => [typeof(FeatureModule).Assembly];
 ```
 

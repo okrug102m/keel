@@ -128,7 +128,8 @@ public sealed class OverlayService : IOverlayService
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        options ??= new OverlayOptions();
+        // Порядок: явные параметры вызова, затем опции из [Overlay] на самой модели, затем умолчания.
+        options ??= (viewModel as IOverlayOptionsSource)?.Options ?? new OverlayOptions();
 
         var host = _host ?? throw new InvalidOperationException(
           "No OverlayHost is attached: put a Keel.Views.OverlayHost into the root of the window.");

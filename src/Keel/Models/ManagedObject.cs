@@ -11,6 +11,7 @@ public abstract class ManagedObject : BindableBase, IInternalManagedObject, ISer
 {
     private IServiceProvider _services = EmptyServiceProvider.Instance;
     private CancellationToken _lifetime = CancellationToken.None;
+    private IDisposable? _messages;
 
     public IServiceProvider Services => _services;
 
@@ -26,6 +27,9 @@ public abstract class ManagedObject : BindableBase, IInternalManagedObject, ISer
     public virtual void OnDestroy()
     {
         ReleaseDependentSources();
+
+        _messages?.Dispose();
+        _messages = null;
     }
 
     /// <inheritdoc />
@@ -48,5 +52,26 @@ public abstract class ManagedObject : BindableBase, IInternalManagedObject, ISer
         // Ранний шов: объект создан контейнером, значит можно подписаться на вложенные источники
         // [DependsOn] до первого обращения вьюхи.
         EnsureDependentSources();
+        AttachMessages(provider);
+    }
+
+    /// <summary>
+    /// Подписывает обработчики <c>[MessageHandler]</c>, если тип их объявил: каналы приходят из того же
+    /// scope, что и остальные зависимости, и освобождаются в <see cref="OnDestroy"/>.
+    /// </summary>
+    private void AttachMessages(IServiceProvider provider)
+    {
+        if (_messages != null || this is not IMessageHandlerHost host)
+        {
+            return;
+        }
+
+        var screen = provider.GetService(typeof(IMessengerService)) as IMessengerService;
+        var application = provider.GetService(typeof(IApplicationMessenger)) as IApplicationMessenger;
+
+        if (screen != null || application != null)
+        {
+            _messages = host.AttachMessages(screen, application);
+        }
     }
 }

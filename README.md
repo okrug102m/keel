@@ -22,7 +22,7 @@ and the generators travel inside it, there is no separate core package.
 2. First screen: WPF
 3. First screen: Avalonia
 4. View model and view
-5. Before and after — twelve everyday tasks
+5. Everyday tasks: without Keel and with Keel
 6. Change notification
 7. Commands
 8. Validation
@@ -183,7 +183,7 @@ public sealed partial class HomeViewModel : ViewModel
 `ContentControl`. Without the attribute the `HomeViewModel` → `HomeView` convention in the `.Views` namespace
 applies; when that fails too, a visible `FallbackView` is shown instead of a blank area.
 
-## Before and after: twelve everyday tasks
+## Everyday tasks: without Keel and with Keel
 
 ### 1. A property that notifies
 
@@ -514,6 +514,10 @@ public bool IsSearchEmpty => Items.Count == 0 && string.IsNullOrEmpty(Query);
 time, so a typo is a build error instead of a silently dead binding. `[DependsOn]` also reacts to a manual
 `OnPropertyChanged` and to changes inside a nested object that raises notifications itself.
 
+A collection is a source too: `[DependsOn(nameof(Items))]` subscribes to `CollectionChanged` (and to
+`INotifyPropertyChanged` for a collection that only raises that), so `Items.Add` refreshes `IsEmpty`, and
+`ReplaceAll` refreshes it once instead of twice.
+
 ## Commands
 
 ```csharp
@@ -544,9 +548,13 @@ error is never lost. Cancellation goes nowhere: it is not a failure. The flags:
 | Flag | Meaning |
 |---|---|
 | `CanExecute` | name of a `bool` property or method; for a command with a parameter, a method with the same parameter |
+| `RequiresValid` | `CanExecute` also requires the view model to have no validation errors |
 | `AllowConcurrent` | a call made while running starts another execution instead of being ignored |
 | `RethrowOnTask` | the failure stays in the task instead of only reaching `ExecutionFailed` |
 | `WithCancelCommand` | a `<Name>CancelCommand` is generated next to the command |
+
+`RequiresValid` replaces a hand-written predicate and the `ErrorsChanged` subscription: the command turns
+itself off while the form is invalid and re-evaluates on every validation change.
 
 Without the generator a command is an ordinary field: `new RelayCommand(Save, () => CanSave)`.
 
@@ -575,6 +583,43 @@ public partial class OrderViewModel : ValidatableBase
 Available from outside: `HasErrors`, `GetErrors("Quantity")`, the `ErrorsChanged` event,
 `ValidateAllProperties()` for a check before saving and `ClearErrors()` after a reset.
 
+### Localized messages
+
+A message is localized the way `DataAnnotations` always does it: a resource class and `nameof`. The IDE
+completes the resource name, the compiler checks it, and the text arrives translated:
+
+```csharp
+[Observable]
+[Required(
+    ErrorMessageResourceType = typeof(AppResources),
+    ErrorMessageResourceName = nameof(AppResources.ValidationNameRequired))]
+public partial string? Name { get; set; }
+```
+
+Any validation attribute supports this pair, `[CompareWith]` included. Keel adds no localization of its own: no
+keys, no resource files, no framework strings — the application owns the texts and the language switch.
+
+Errors are stored as text, so a language switch needs one `ValidateAllProperties()` to repaint the form.
+
+### A pair of fields
+
+`[CompareWith]` keeps a confirmation in step with its source. The attribute sits on the member that shows the
+error, and the generated setter revalidates it whenever the other member changes:
+
+```csharp
+[Observable]
+public partial string? Password { get; set; }
+
+[Observable]
+[CompareWith(nameof(Password), ErrorMessage = "Passwords do not match")]
+public partial string? Confirmation { get; set; }
+```
+
+Without a message the default names both members: `'Confirmation' must match 'Password'.` Changing either field
+updates the error and `HasErrors`, so `[Command(RequiresValid = true)]` follows without further code. A validation
+attribute belongs to the partial property: on an `[Observable]` field it would never run, which is reported as
+`KEEL023`; an unknown name in `[CompareWith]` is `KEEL035`.
+
 ## Collections
 
 `ObservableRangeCollection<T>` changes many items at once and raises one `Reset` instead of an event per item:
@@ -586,6 +631,14 @@ Orders.ReplaceAll(loaded);      // everything replaced: one event
 Orders.AddRange(more);          // a batch appended: one event
 Orders.RemoveAll(order => order.IsExpired);
 Orders.ApplySort(comparer);
+```
+
+Refreshing a list without losing the selection or the scroll is `SyncBy`: instances with the same key are
+reused and only `Add`/`Remove`/`Move` are raised for the rows that change, never a `Reset`:
+
+```csharp
+// SelectedItem and the scroll stay where they were: the selected instance is the same object
+Orders.SyncBy(loaded, order => order.Id, (existing, incoming) => existing.CopyFrom(incoming));
 ```
 
 Collections must be changed on the UI thread — the framework does not wrap them and does not replace them.
@@ -616,6 +669,21 @@ public bool IsEmpty => !Loading.IsBusy && Items.Count == 0;
 | `onError` in the constructor | logging without a `catch` in every method |
 | `ClearError()` | drops the error without running anything |
 
+An operation that produces a value is `AsyncState<T>`: the same busy state plus the last successful
+result. A failed refresh keeps the data, and a cancellation is not an error.
+
+```csharp
+public AsyncState<IReadOnlyList<Order>> Orders { get; } = new();
+
+[Command]
+private Task LoadAsync(CancellationToken token) =>
+  Orders.RunAsync(async inner => await api.LoadAsync(inner), token);
+
+// While a refresh runs the view still shows Orders.Value; a failure only sets Orders.Error.
+[DependsOn(nameof(Orders))]
+public bool IsEmpty => !Orders.HasValue || Orders.Value!.Count == 0;
+```
+
 The global formatter and the single receiver of background failures are set once:
 
 ```csharp
@@ -641,6 +709,17 @@ LoadAsync().FireAndForget(exception => Status = "failed");
 ```
 
 A cancelled task is not a failure and reaches neither the receiver nor `UnhandledError`.
+
+`LatestOperation` is for when only the newest run matters: a search box, a filter, a tab switch.
+
+```csharp
+private readonly LatestOperation _search = new();
+
+partial void OnQueryChanged(string? value) => _search.Run(token => LoadAsync(value, token));
+```
+
+A new call cancels the previous one; a late completion of an older run neither clears the state of the new
+one nor counts as a failure.
 
 ## Navigation
 
@@ -674,6 +753,18 @@ public partial class OrderViewModel : ViewModel, INavigationAware
 Every screen is resolved from its own DI scope, which is disposed with the screen, so scoped dependencies
 (`IFragmentService`, `IMessengerService`, your own) live exactly as long as the screen. Pausing a screen pauses
 its parts, resuming brings them back.
+
+A screen with unsaved changes can refuse to leave: implement `INavigationGuard`, and `Back`, `NavigateTo`
+and `NavigateToCached` ask it before anything changes. A refusal keeps the screen current and the stack
+untouched.
+
+```csharp
+public sealed partial class EditorViewModel : ViewModel, INavigationGuard
+{
+    public Task<bool> CanLeaveAsync(CancellationToken cancellationToken = default) =>
+      dialogs.ConfirmDiscardAsync(cancellationToken);
+}
+```
 
 The synchronous `NavigateTo` and `Back` block on the asynchronous hooks, so a screen that awaits the UI thread
 is opened with `NavigateToAsync` and `BackAsync`. `OnCreatedAsync`, `OnPauseAsync` and `OnDestroyAsync` are
@@ -821,6 +912,39 @@ method group (`OnOrderUpdated`) or turn `Weak` off. `DisposableBag` releases the
 A publish is synchronous and allocation-free while the channel has no asynchronous handler. With asynchronous
 handlers, publish through `PublishAsync`: `Publish` waits for them and can block the UI thread.
 
+`IApplicationMessenger` is the second channel, a singleton: a message that has to outlive a screen — a sign-out,
+a theme change, a connection that came back — is published there and reaches a subscriber of another screen.
+The subscription rules are the same.
+
+```csharp
+// A screen subscribes to an application-wide message.
+_subscriptions.Add(application.Subscribe<SignedOut>(OnSignedOut));
+
+// Any screen publishes it.
+application.Publish(new SignedOut());
+```
+
+A subscription can be declared by an attribute, and then the screen owns it:
+
+```csharp
+// The generator subscribes when the screen is created and releases the subscription in OnDestroy.
+[MessageHandler]
+private void OnOrderUpdated(OrderUpdated message) => ...;
+
+// The application channel and the UI thread come from the attribute.
+[MessageHandler(Scope = MessageScope.Application, DispatchToUi = true)]
+private Task OnSignedOut(SignedOut message, CancellationToken token) => ...;
+
+// A publish after a successful command: a failure sends nothing.
+[Command]
+[Publishes(typeof(OrderSaved))]
+private Task SaveAsync(CancellationToken token) => repository.SaveAsync(token);
+```
+
+A synchronous handler is weak by default, an asynchronous one is strong (its state cannot be collected),
+and both are released with the screen. Handlers work on screens, fragments, dialogs and windows — wherever
+the container creates the object.
+
 ## Dialogs
 
 A dialog is a model with a typed result:
@@ -902,7 +1026,7 @@ recreating the view:
 // A full-screen layer that respects a resize and the camera cutout
 await overlays.ShowAsync<CallViewModel, object>(call, new OverlayOptions { Placement = OverlayPlacement.Fill });
 
-// The same instance and the same view, now a draggable corner window
+// The same instance and the same view, as a draggable corner window
 overlays.Update(call, new OverlayOptions
 {
     Placement = OverlayPlacement.BottomRight,
@@ -914,6 +1038,16 @@ overlays.Update(call, new OverlayOptions
 });
 
 overlays.CloseTop();   // the system back button on Android
+```
+
+Options can be declared once on the view model instead of at every call site:
+
+```csharp
+[Overlay(Placement = OverlayPlacement.BottomRight, Width = 220, Height = 140, Draggable = true, Modal = false)]
+public sealed partial class CallViewModel : ViewModel;
+
+// No explicit options: the attribute supplies them
+await overlays.ShowAsync<CallViewModel, object>();
 ```
 
 | Option | Meaning |
@@ -983,11 +1117,31 @@ built-in texts or icons: everything comes from properties and a template.
 <ScrollViewer behaviors:ScrollToEnd.Value="True"
               behaviors:ScrollToEnd.OnlyWhenAtBottom="True"
               behaviors:ScrollToEnd.Tolerance="48" />
+
+<!-- The selected row is scrolled into the middle of the list -->
+<ListBox behaviors:ScrollToItem.Value="{Binding SelectedItem}" />
+
+<!-- Arrow buttons step through a horizontal strip; Avalonia names the element with #Strip -->
+<Button behaviors:HorizontalScroll.Direction="Right"
+        behaviors:HorizontalScroll.Target="{Binding ElementName=Strip}" />
+
+<!-- The focus returns to the field on every new request -->
+<TextBox behaviors:FocusTrigger.Value="{Binding FocusRequest}" />
+
+<!-- Push to talk: work starts on press and ends on release -->
+<Button behaviors:HoldCommand.Command="{Binding StartRecording}"
+        behaviors:HoldCommand.ReleaseCommand="{Binding StopRecording}" />
+
+<!-- A suggestions list closes on a press outside it -->
+<Border behaviors:DismissOnClick.Command="{Binding CloseSuggestions}" />
+
+<!-- Files from the clipboard go to the command on Ctrl+V (Cmd+V on macOS) while the zone has focus -->
+<Border Focusable="True" behaviors:PasteFiles.Command="{Binding AddFilesCommand}" />
 ```
 
 | Group | What is there |
 |---|---|
-| Behaviors | `EventToCommand`, `DoubleClickCommand`, `LongPressCommand`, `EnterKeyCommand`, `DropFilesCommand`, `KeyBinding`, `KeyGesture`, `Focus`, `FocusWhen` (+ `SelectAll`), `SelectAllOnFocus`, `ScrollToEnd`, `VisibleWhen`, `CollapsedWhen`, `PasswordBoxBinding` (WPF) |
+| Behaviors | `EventToCommand`, `DoubleClickCommand`, `LongPressCommand`, `EnterKeyCommand`, `DropFilesCommand`, `PasteFiles`, `HoldCommand`, `DismissOnClick`, `ScrollToItem`, `HorizontalScroll`, `FocusTrigger`, `KeyBinding`, `KeyGesture`, `Focus`, `FocusWhen` (+ `SelectAll`), `SelectAllOnFocus`, `ScrollToEnd`, `VisibleWhen`, `CollapsedWhen`, `PasswordBoxBinding` (WPF) |
 | Triggers | `When`, `DataTrigger`, `MultiDataTrigger`, `PropertyTrigger`, `EventTrigger`, `ConditionalStyle` |
 | Converters | `InverseBool`, `BoolToVisibility`, `NullToBool`, `NullToVisibility`, `StringEmptyToBool`, `EnumToBool`, `Compare`, `ByteSize`; in XAML as markup, `{conv:InverseBool}` |
 | Control properties | `[StyledProperty]`, `[DirectProperty]`, `[AttachedProperty]` in Avalonia; `[DependencyProperty]`, `[AttachedProperty]` in WPF — all over a `partial` member |
@@ -1055,7 +1209,7 @@ and NativeAOT see every view model:
 ```csharp
 protected override IKeelRegistration? Registration => Keel.Generated.KeelRegistration.Instance;
 
-// Plugins the compiler cannot see are still scanned
+// Plugins the compiler cannot see are scanned in addition
 protected override Assembly[] PluginAssemblies => [typeof(FeatureModule).Assembly];
 ```
 

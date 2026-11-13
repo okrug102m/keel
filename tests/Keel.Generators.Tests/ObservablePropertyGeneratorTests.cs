@@ -99,6 +99,93 @@ public class ObservablePropertyGeneratorTests
     }
 
     [Fact]
+    public void CompareWith_RevalidatesTheDependentMemberFromTheSourceSetter()
+    {
+        const string source = """
+            using Keel.Attributes;
+
+            namespace Sample;
+
+            public partial class Form : Keel.Models.ValidatableBase
+            {
+                [Observable]
+                public partial string? Password { get; set; }
+
+                [Observable]
+                [CompareWith(nameof(Password))]
+                public partial string? Confirmation { get; set; }
+            }
+            """;
+
+        var text = GeneratorHarness.Generate(source, new ObservablePropertyGenerator());
+
+        // Одна проверка — в сеттере самой Confirmation, вторая — в сеттере Password: пара пересчитывается
+        // при изменении любого из двух.
+        Assert.Equal(2, Count(text, "validatable.ValidateProperty(Confirmation, nameof(Confirmation));"));
+        Assert.Equal(1, Count(text, "validatable.ValidateProperty(Password, nameof(Password));"));
+    }
+
+    [Fact]
+    public void CompareWith_UnknownTarget_ReportsKeel035()
+    {
+        const string source = """
+            using Keel.Attributes;
+
+            namespace Sample;
+
+            public partial class Form : Keel.Models.ValidatableBase
+            {
+                [Observable]
+                [CompareWith("Missing")]
+                public partial string? Confirmation { get; set; }
+            }
+            """;
+
+        var diagnostics = GeneratorHarness.Run(source, new ObservablePropertyGenerator());
+
+        var diagnostic = Assert.Single(diagnostics, candidate => candidate.Id == "KEEL035");
+        Assert.Contains("Missing", GeneratorHarness.Message(diagnostic), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ValidationAttributeOnAField_ReportsKeel023()
+    {
+        const string source = """
+            using System.ComponentModel.DataAnnotations;
+            using Keel.Attributes;
+
+            namespace Sample;
+
+            public partial class Form : Keel.Models.ValidatableBase
+            {
+                [Observable]
+                [Required]
+                private string? _name;
+            }
+            """;
+
+        var diagnostics = GeneratorHarness.Run(source, new ObservablePropertyGenerator());
+
+        var diagnostic = Assert.Single(diagnostics, candidate => candidate.Id == "KEEL023");
+        var message = GeneratorHarness.Message(diagnostic);
+
+        Assert.Contains("'_name'", message, StringComparison.Ordinal);
+        Assert.Contains("'Name'", message, StringComparison.Ordinal);
+    }
+
+    private static int Count(string text, string value)
+    {
+        var count = 0;
+
+        for (var index = text.IndexOf(value, StringComparison.Ordinal); index >= 0; index = text.IndexOf(value, index + value.Length, StringComparison.Ordinal))
+        {
+            count++;
+        }
+
+        return count;
+    }
+
+    [Fact]
     public void FieldForm_KeepsTheInitializer()
     {
         const string source = """

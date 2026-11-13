@@ -127,10 +127,74 @@ internal static class Diagnostics
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
+    public static readonly DiagnosticDescriptor ValidationAttributeOnField = new(
+        id: "KEEL023",
+        title: "A validation attribute on an [Observable] field is ignored",
+        messageFormat: "Field '{0}' carries a validation attribute, but validation runs on the generated property: move the attribute to a partial property instead, which produces '{1}'",
+        category: "Keel.Generators",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor UnknownCompareTarget = new(
+        id: "KEEL035",
+        title: "[CompareWith] names a member that does not exist",
+        messageFormat: "'{0}' is not a property or a field of type '{1}': [CompareWith] takes the name of another property to compare with",
+        category: "Keel.Generators",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
     public static readonly DiagnosticDescriptor DesignFactoryIsInvalid = new(
         id: "KEEL040",
         title: "The [DesignData] factory must be a static parameterless method of the type",
         messageFormat: "'{0}' is not a static parameterless method of '{1}' that returns '{1}': [DesignData] needs such a factory to build the sample",
+        category: "Keel.Generators",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor RequiresValidNeedsValidation = new(
+        id: "KEEL013",
+        title: "[Command(RequiresValid)] needs a validating type",
+        messageFormat: "'{0}' has [Command(RequiresValid = true)] but type '{1}' does not implement INotifyDataErrorInfo: derive from ValidatableBase or drop the flag",
+        category: "Keel.Generators",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor OverlayTypeMustBePartial = new(
+        id: "KEEL014",
+        title: "[Overlay] needs a partial type",
+        messageFormat: "Type '{0}' must be partial: the generator adds the options of its [Overlay] attribute to it",
+        category: "Keel.Generators",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor HandlerTypeMustBePartial = new(
+        id: "KEEL015",
+        title: "[MessageHandler] needs a partial type",
+        messageFormat: "Type '{0}' must be partial: the generator adds the subscriptions of its [MessageHandler] methods to it",
+        category: "Keel.Generators",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor HandlerSignature = new(
+        id: "KEEL016",
+        title: "A [MessageHandler] method takes one message and returns void or Task",
+        messageFormat: "'{0}' must take exactly one message parameter, optionally followed by CancellationToken, and return void or Task",
+        category: "Keel.Generators",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor AsyncHandlerCannotBeWeak = new(
+        id: "KEEL017",
+        title: "An asynchronous [MessageHandler] cannot be weak",
+        messageFormat: "'{0}' returns a task, so it cannot be held weakly: drop Weak = true, the subscription is released with the screen",
+        category: "Keel.Generators",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor PublishesNeedsManagedObject = new(
+        id: "KEEL018",
+        title: "[Publishes] needs a managed object",
+        messageFormat: "'{0}' has [Publishes] but type '{1}' does not derive from ManagedObject: the generated command takes the channel from the scope the object was created from",
         category: "Keel.Generators",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);

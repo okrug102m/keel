@@ -111,6 +111,11 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+            <!-- CompareWith: пара перепроверяется от изменения любого поля -->
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBox Width="140" PasswordChar="●" Text="{Binding Form.Password, Mode=TwoWay}" />
+                <TextBox Width="140" PasswordChar="●" Text="{Binding Form.Confirmation, Mode=TwoWay}" />
+            </StackPanel>
 
             <TextBlock Text="Debounce, messenger, collection" FontWeight="Bold" Margin="0,8,0,0" />
             <TextBox Text="{Binding Query}" PlaceholderText="type to debounce" />
@@ -153,8 +158,10 @@
             </StackPanel>
             <Border Background="AliceBlue"
                     Height="56"
-                    behaviors:DropFilesCommand.Command="{Binding AddFilesCommand}">
-                <TextBlock Text="Drop files here" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                    Focusable="True"
+                    behaviors:DropFilesCommand.Command="{Binding AddFilesCommand}"
+                    behaviors:PasteFiles.Command="{Binding AddFilesCommand}">
+                <TextBlock Text="Drop files here or press Ctrl+V" VerticalAlignment="Center" HorizontalAlignment="Center" />
             </Border>
             <TextBlock Text="{Binding FileList}" />
             <Button Content="Clear files (CanExecute by [DependsOn])"
@@ -163,6 +170,30 @@
             <StackPanel Orientation="Horizontal" Spacing="8">
                 <TextBox Width="180" PasswordChar="●" Text="{Binding Secret, Mode=TwoWay}" />
                 <TextBlock Text="{Binding Secret}" VerticalAlignment="Center" />
+            </StackPanel>
+            <!-- Стрелки листают горизонтальную ленту шагами; фокус возвращается в поле по счётчику. -->
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <Button Content="◀"
+                        behaviors:HorizontalScroll.Direction="Left"
+                        behaviors:HorizontalScroll.Target="{Binding #strip}" />
+                <ScrollViewer x:Name="strip"
+                              Width="200" Height="36"
+                              HorizontalScrollBarVisibility="Hidden"
+                              VerticalScrollBarVisibility="Disabled">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Border Width="110" Height="32" Background="LightSteelBlue" />
+                        <Border Width="110" Height="32" Background="LightBlue" />
+                        <Border Width="110" Height="32" Background="LightGreen" />
+                        <Border Width="110" Height="32" Background="LightSalmon" />
+                    </StackPanel>
+                </ScrollViewer>
+                <Button Content="▶"
+                        behaviors:HorizontalScroll.Direction="Right"
+                        behaviors:HorizontalScroll.Target="{Binding #strip}" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Content="Focus the field" Command="{Binding RequestFocusCommand}" />
+                <TextBox Width="180" behaviors:FocusTrigger.Value="{Binding FocusRequest}" />
             </StackPanel>
             <views:BusyHost State="{Binding Busy}" RetryCommand="{Binding FailCommand}" RetryContent="Retry">
                 <ListBox Height="90" ItemsSource="{Binding Items}"

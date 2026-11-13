@@ -1,3 +1,6 @@
+using System.Collections;
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using Keel.Attributes;
 using Keel.Models;
 
@@ -111,6 +114,53 @@ public class NestedSourceDependsOnTests
 
         Assert.Equal(1, raised);
     }
+
+    [Fact]
+    public void CollectionSource_NotifiesTheDependentOnAddAndRemove()
+    {
+        var viewModel = new CollectionDependentViewModel();
+        var raised = new List<string?>();
+        viewModel.PropertyChanged += (_, args) => raised.Add(args.PropertyName);
+
+        viewModel.Items.Add("first");
+
+        Assert.Contains(nameof(CollectionDependentViewModel.IsEmpty), raised);
+
+        raised.Clear();
+        viewModel.Items.Remove("first");
+
+        Assert.Contains(nameof(CollectionDependentViewModel.IsEmpty), raised);
+    }
+
+    [Fact]
+    public void RangeCollectionSource_NotifiesTheDependentOnABatch()
+    {
+        var viewModel = new RangeDependentViewModel();
+        var raised = 0;
+        viewModel.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(RangeDependentViewModel.IsEmpty))
+            {
+                raised++;
+            }
+        };
+
+        viewModel.Items.ReplaceAll(["a", "b"]);
+
+        Assert.Equal(1, raised);
+    }
+
+    [Fact]
+    public void CollectionThatRaisesOnlyCollectionChanged_NotifiesTheDependent()
+    {
+        var viewModel = new NotifyOnlyDependentViewModel();
+        var raised = new List<string?>();
+        viewModel.PropertyChanged += (_, args) => raised.Add(args.PropertyName);
+
+        viewModel.Items.Add("first");
+
+        Assert.Contains(nameof(NotifyOnlyDependentViewModel.IsEmpty), raised);
+    }
 }
 
 /// <summary>
@@ -160,4 +210,53 @@ public partial class ManagedNestedViewModel : ManagedObject
 
     [DependsOn(nameof(State))]
     public int Doubled => State.Value * 2;
+}
+
+public partial class CollectionDependentViewModel : BindableBase
+{
+    public ObservableCollection<string> Items { get; } = [];
+
+    [DependsOn(nameof(Items))]
+    public bool IsEmpty => Items.Count == 0;
+}
+
+public partial class RangeDependentViewModel : BindableBase
+{
+    public Keel.Collections.ObservableRangeCollection<string> Items { get; } = [];
+
+    [DependsOn(nameof(Items))]
+    public bool IsEmpty => Items.Count == 0;
+}
+
+/// <summary>
+/// Коллекция, которая умеет только <see cref="INotifyCollectionChanged"/>: <c>[DependsOn]</c> обязан
+/// принимать и её, иначе зависимое свойство молча не работает.
+/// </summary>
+public sealed class NotifyOnlyCollection<T> : IReadOnlyList<T>, INotifyCollectionChanged
+{
+    private readonly List<T> _items = [];
+
+    public event NotifyCollectionChangedEventHandler? CollectionChanged;
+
+    public T this[int index] => _items[index];
+
+    public int Count => _items.Count;
+
+    public void Add(T item)
+    {
+        _items.Add(item);
+        CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, item));
+    }
+
+    public IEnumerator<T> GetEnumerator() => _items.GetEnumerator();
+
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+}
+
+public partial class NotifyOnlyDependentViewModel : BindableBase
+{
+    public NotifyOnlyCollection<string> Items { get; } = new();
+
+    [DependsOn(nameof(Items))]
+    public bool IsEmpty => Items.Count == 0;
 }

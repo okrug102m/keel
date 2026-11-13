@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Themes.Fluent;
 using Keel.Abstractions;
 using Keel.Attributes;
 using Keel.Extensions;
@@ -18,6 +19,11 @@ public sealed class TestApp : ConfigurableApplication
     public override void OnFrameworkInitializationCompleted()
     {
         base.OnFrameworkInitializationCompleted();
+
+        // Тема нужна поведениям, которые работают через шаблон контрола: без неё у ScrollViewer нет ни
+        // содержимого, ни extent/viewport.
+        Styles.Add(new FluentTheme());
+
         this.UseDataTemplatesBuilderByAttributes();
     }
 }

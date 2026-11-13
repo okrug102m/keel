@@ -12,7 +12,7 @@ namespace Keel.Models;
 /// private Task RefreshAsync() => Loading.RunAsync(LoadAsync);
 /// </code>
 /// </example>
-public sealed class BusyState : BindableBase
+public class BusyState : BindableBase
 {
     private readonly Func<Exception, string>? _errorText;
     private readonly Action<Exception>? _onError;

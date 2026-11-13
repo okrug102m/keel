@@ -121,6 +121,11 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+            <!-- CompareWith: пара перепроверяется от изменения любого поля -->
+            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                <PasswordBox Width="140" behaviors:PasswordBoxBinding.BoundPassword="{Binding Form.Password, Mode=TwoWay}" />
+                <PasswordBox Width="140" Margin="8,0,0,0" behaviors:PasswordBoxBinding.BoundPassword="{Binding Form.Confirmation, Mode=TwoWay}" />
+            </StackPanel>
 
             <TextBlock Text="Debounce, messenger, collection" FontWeight="Bold" Margin="0,8,0,4" />
             <TextBox Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" />
@@ -171,8 +176,10 @@
             <Border Background="AliceBlue"
                     Height="56"
                     Margin="0,6,0,0"
-                    behaviors:DropFilesCommand.Command="{Binding AddFilesCommand}">
-                <TextBlock Text="Drop files here" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                    Focusable="True"
+                    behaviors:DropFilesCommand.Command="{Binding AddFilesCommand}"
+                    behaviors:PasteFiles.Command="{Binding AddFilesCommand}">
+                <TextBlock Text="Drop files here or press Ctrl+V" VerticalAlignment="Center" HorizontalAlignment="Center" />
             </Border>
             <TextBlock Text="{Binding FileList}" />
             <Button Content="Clear files (CanExecute by [DependsOn])"
@@ -182,6 +189,30 @@
             <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                 <PasswordBox Width="180" behaviors:PasswordBoxBinding.BoundPassword="{Binding Password, Mode=TwoWay}" />
                 <TextBlock Text="{Binding Password}" VerticalAlignment="Center" Margin="8,0,0,0" />
+            </StackPanel>
+            <!-- Стрелки листают горизонтальную ленту шагами; фокус возвращается в поле по счётчику. -->
+            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                <Button Content="◀" Padding="6,2"
+                        behaviors:HorizontalScroll.Direction="Left"
+                        behaviors:HorizontalScroll.Target="{Binding ElementName=strip}" />
+                <ScrollViewer x:Name="strip"
+                              Width="200" Height="36"
+                              HorizontalScrollBarVisibility="Hidden"
+                              VerticalScrollBarVisibility="Disabled">
+                    <StackPanel Orientation="Horizontal">
+                        <Border Width="110" Height="32" Background="LightSteelBlue" />
+                        <Border Width="110" Height="32" Background="LightBlue" />
+                        <Border Width="110" Height="32" Background="LightGreen" />
+                        <Border Width="110" Height="32" Background="LightSalmon" />
+                    </StackPanel>
+                </ScrollViewer>
+                <Button Content="▶" Padding="6,2"
+                        behaviors:HorizontalScroll.Direction="Right"
+                        behaviors:HorizontalScroll.Target="{Binding ElementName=strip}" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                <Button Content="Focus the field" Padding="8,2" Command="{Binding RequestFocusCommand}" />
+                <TextBox Width="180" Margin="8,0,0,0" behaviors:FocusTrigger.Value="{Binding FocusRequest}" />
             </StackPanel>
             <views:BusyHost State="{Binding Busy}" RetryCommand="{Binding FailCommand}" RetryContent="Retry" Margin="0,6,0,0">
                 <ListBox Height="90" ItemsSource="{Binding Items}" behaviors:ScrollToEnd.Enabled="True" behaviors:ScrollToEnd.OnlyWhenAtBottom="True" />

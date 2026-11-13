@@ -18,6 +18,8 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
     private const string AttributeMetadataName = "Keel.Attributes.ObservableAttribute";
     private const string NotifiesMetadataName = "Keel.Attributes.NotifiesAttribute";
     private const string CommandMetadataName = "Keel.Attributes.CommandAttribute";
+    private const string CompareWithMetadataName = "Keel.Attributes.CompareWithAttribute";
+    private const string ValidationAttributeMetadataName = "System.ComponentModel.DataAnnotations.ValidationAttribute";
     private const string ValidatableMetadataName = "Keel.Abstractions.IValidatable";
 
     private static readonly SymbolDisplayFormat TypeFormat = SymbolDisplayFormat.FullyQualifiedFormat
@@ -105,6 +107,17 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
             return PropertyModel.Failed(Diagnostics.FieldMustBePrivateInstance, location, field.Name);
         }
 
+        // Атрибуты проверки значения читает Validator по свойству, а не по полю: на поле они молча ничего
+        // не делают, поэтому лучше сказать об этом сразу.
+        if (field.GetAttributes().Any(IsValidationAttribute))
+        {
+            return PropertyModel.Failed(
+              Diagnostics.ValidationAttributeOnField,
+              location,
+              field.Name,
+              PropertyNameFor(field.Name));
+        }
+
         var propertyName = PropertyNameFor(field.Name);
 
         if (containingType.GetMembers(propertyName).Length > 0)
@@ -129,6 +142,14 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
 
         foreach (var attribute in attributes)
         {
+            if (attribute.AttributeClass?.ToDisplayString() == CompareWithMetadataName
+              && attribute.ConstructorArguments.Length == 1
+              && attribute.ConstructorArguments[0].Value is string other
+              && !HasNotifiableMember(containingType, other))
+            {
+                return PropertyModel.Failed(Diagnostics.UnknownCompareTarget, location, other, TypeWriter.DisplayName(containingType));
+            }
+
             if (attribute.AttributeClass?.ToDisplayString() != NotifiesMetadataName
               || attribute.ConstructorArguments.Length != 1
               || attribute.ConstructorArguments[0].Value is not string target)
@@ -169,6 +190,7 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
             Validates: Validates(containingType),
             ChangedFor: changedFor.ToImmutableArray(),
             Commands: commands.ToImmutableArray(),
+            RevalidateFor: RevalidateFor(containingType, propertyName),
             Location: location,
             Error: null,
             ErrorArguments: ImmutableArray<string>.Empty);
@@ -242,6 +264,61 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
         return false;
     }
 
+    /// <summary>
+    /// Members of the same type that have <c>[CompareWith(nameof(thisMember))]</c>: their error depends on
+    /// this value, so the setter revalidates them.
+    /// </summary>
+    private static ImmutableArray<string> RevalidateFor(INamedTypeSymbol type, string propertyName)
+    {
+        var dependents = new List<string>();
+
+        foreach (var member in type.GetMembers())
+        {
+            var memberName = member switch
+            {
+                IPropertySymbol property => property.Name,
+                IFieldSymbol field => PropertyNameFor(field.Name),
+                _ => null,
+            };
+
+            if (memberName == null || string.Equals(memberName, propertyName, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            foreach (var attribute in member.GetAttributes())
+            {
+                if (attribute.AttributeClass?.ToDisplayString() == CompareWithMetadataName
+                  && attribute.ConstructorArguments.Length == 1
+                  && attribute.ConstructorArguments[0].Value is string other
+                  && string.Equals(other, propertyName, StringComparison.Ordinal))
+                {
+                    dependents.Add(memberName);
+                    break;
+                }
+            }
+        }
+
+        return dependents.ToImmutableArray();
+    }
+
+    /// <summary>
+    /// True when the attribute is a data annotation that validates a value, including
+    /// <c>[CompareWith]</c>: such attributes belong to the generated property, not to the backing field.
+    /// </summary>
+    private static bool IsValidationAttribute(AttributeData attribute)
+    {
+        for (var type = attribute.AttributeClass; type != null; type = type.BaseType)
+        {
+            if (type.ToDisplayString() == ValidationAttributeMetadataName)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static string FieldNameFor(INamedTypeSymbol type, string propertyName)
     {
         var candidate = char.ToLowerInvariant(propertyName[0]) + propertyName.Substring(1);
@@ -302,6 +379,14 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
                 source.AppendLine("            {");
                 source.Append("                validatable.ValidateProperty(").Append(model.PropertyName)
                     .Append(", nameof(").Append(model.PropertyName).AppendLine("));");
+
+                foreach (var dependent in model.RevalidateFor)
+                {
+                    // Пара с [CompareWith] перепроверяется здесь: меняется источник — меняется и её ошибка.
+                    source.Append("                validatable.ValidateProperty(").Append(dependent)
+                        .Append(", nameof(").Append(dependent).AppendLine("));");
+                }
+
                 source.AppendLine("            }");
             }
 
@@ -369,6 +454,7 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
         bool Validates,
         ImmutableArray<string> ChangedFor,
         ImmutableArray<string> Commands,
+        ImmutableArray<string> RevalidateFor,
         Location? Location,
         DiagnosticDescriptor? Error,
         ImmutableArray<string> ErrorArguments)
@@ -384,6 +470,7 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
                 string.Empty,
                 false,
                 false,
+                ImmutableArray<string>.Empty,
                 ImmutableArray<string>.Empty,
                 ImmutableArray<string>.Empty,
                 location,

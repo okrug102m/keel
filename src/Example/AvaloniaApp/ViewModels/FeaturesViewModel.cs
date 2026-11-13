@@ -140,11 +140,20 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
     [Observable]
     public partial string? Background { get; set; }
 
+    /// <summary>
+    /// Счётчик запросов фокуса: каждое изменение возвращает фокус в поле (FocusTrigger).
+    /// </summary>
+    [Observable]
+    public partial int FocusRequest { get; set; }
+
     [Command]
     private void Increment() => Count++;
 
     [Command]
     private void Decrement() => Count = Math.Max(0, Count - 1);
+
+    [Command]
+    private void RequestFocus() => FocusRequest++;
 
     [Command]
     private void AddItem()
@@ -414,9 +423,19 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
         public FormViewModel() => ErrorsChanged += (_, _) => OnPropertyChanged(nameof(Errors));
 
         [Observable]
-        [Required]
-        [StringLength(12, MinimumLength = 2)]
+        [Required(ErrorMessage = "Enter a name")]
+        [StringLength(12, MinimumLength = 2, ErrorMessage = "From 2 to 12 characters")]
         public partial string? Name { get; set; }
+
+        [Observable]
+        public partial string? Password { get; set; }
+
+        /// <summary>
+        /// Сообщение пары: атрибут перепроверяется при изменении любой из сторон.
+        /// </summary>
+        [Observable]
+        [CompareWith(nameof(Password), ErrorMessage = "Passwords do not match")]
+        public partial string? Confirmation { get; set; }
 
         public IReadOnlyList<string> Errors => GetErrors(null).Cast<string>().ToArray();
     }

@@ -37,4 +37,12 @@ public sealed class CommandAttribute : Attribute
     /// and cancels the running execution. Asynchronous commands only.
     /// </summary>
     public bool WithCancelCommand { get; set; }
+
+    /// <summary>
+    /// When true the generated <c>CanExecute</c> also requires the view model to have no validation errors,
+    /// and the command re-evaluates itself whenever <c>ErrorsChanged</c> is raised. The containing type has
+    /// to implement <see cref="System.ComponentModel.INotifyDataErrorInfo"/>, which
+    /// <c>ValidatableBase</c> already does.
+    /// </summary>
+    public bool RequiresValid { get; set; }
 }
