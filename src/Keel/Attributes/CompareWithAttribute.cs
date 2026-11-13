@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 
 namespace Keel.Attributes;
 
@@ -20,6 +21,12 @@ namespace Keel.Attributes;
 public sealed class CompareWithAttribute : ValidationAttribute
 {
     /// <summary>
+    /// Properties already found, per type and name: validation runs on every keystroke, so the lookup happens
+    /// once. The table holds the types weakly, so a collectible assembly is collectible with its cache.
+    /// </summary>
+    private static readonly ConditionalWeakTable<Type, Dictionary<string, PropertyInfo?>> Cache = new();
+
+    /// <summary>
     /// Names the property to compare with.
     /// </summary>
     /// <param name="otherProperty">Name of the other public property of the same object.</param>
@@ -34,16 +41,12 @@ public sealed class CompareWithAttribute : ValidationAttribute
     public string OtherProperty { get; }
 
     /// <inheritdoc />
-    [UnconditionalSuppressMessage(
-      "Trimming",
-      "IL2075",
-      Justification = "The other member belongs to the validated type, which is the application's own view model and is rooted by the application.")]
     protected override ValidationResult? IsValid(object? value, ValidationContext validationContext)
     {
         ArgumentNullException.ThrowIfNull(validationContext);
 
         var type = validationContext.ObjectType;
-        var property = type.GetProperty(OtherProperty, BindingFlags.Public | BindingFlags.Instance);
+        var property = Find(type, OtherProperty);
 
         if (property == null)
         {
@@ -55,6 +58,36 @@ public sealed class CompareWithAttribute : ValidationAttribute
         return Equals(value, property.GetValue(validationContext.ObjectInstance))
           ? ValidationResult.Success
           : new ValidationResult(Message(validationContext), [validationContext.MemberName ?? OtherProperty]);
+    }
+
+    [UnconditionalSuppressMessage(
+      "Trimming",
+      "IL2070",
+      Justification = "The other member belongs to the validated type, which is the application's own view model and is rooted by the application.")]
+    [UnconditionalSuppressMessage(
+      "Trimming",
+      "IL2075",
+      Justification = "The other member belongs to the validated type, which is the application's own view model and is rooted by the application.")]
+    private static PropertyInfo? Find(Type type, string name)
+    {
+        var cache = Cache.GetValue(type, static _ => new Dictionary<string, PropertyInfo?>(StringComparer.Ordinal));
+
+        lock (cache)
+        {
+            if (cache.TryGetValue(name, out var cached))
+            {
+                return cached;
+            }
+        }
+
+        var property = type.GetProperty(name, BindingFlags.Public | BindingFlags.Instance);
+
+        lock (cache)
+        {
+            cache[name] = property;
+        }
+
+        return property;
     }
 
     /// <summary>

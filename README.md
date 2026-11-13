@@ -766,9 +766,11 @@ public sealed partial class EditorViewModel : ViewModel, INavigationGuard
 }
 ```
 
-The synchronous `NavigateTo` and `Back` block on the asynchronous hooks, so a screen that awaits the UI thread
-is opened with `NavigateToAsync` and `BackAsync`. `OnCreatedAsync`, `OnPauseAsync` and `OnDestroyAsync` are
-awaited, and `LifetimeToken` is cancelled after `OnDestroyAsync` — background work stops with the screen.
+The synchronous `NavigateTo` and `Back` never block: when every hook finishes without suspending, the call is
+complete on return, otherwise the navigation continues on its own and the call returns at once. Await
+`NavigateToAsync` and `BackAsync` when the outcome matters — for example when a guard asks a question.
+`OnCreatedAsync`, `OnPauseAsync` and `OnDestroyAsync` are awaited, and `LifetimeToken` is cancelled after
+`OnDestroyAsync` — background work stops with the screen.
 
 ### A work area with its own stack
 

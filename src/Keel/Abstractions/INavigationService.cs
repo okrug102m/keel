@@ -77,7 +77,9 @@ public interface INavigationService
     }
 
     /// <summary>
-    /// Destroys the current screen and resumes the previous one.
+    /// Destroys the current screen and resumes the previous one. The call never blocks: it finishes before
+    /// returning when every hook completes without suspending, otherwise the operation continues on its own;
+    /// await <see cref="BackAsync"/> when the outcome matters.
     /// </summary>
     void Back();
 

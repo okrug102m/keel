@@ -183,5 +183,34 @@ internal sealed class NavigationElement : IDisposable
         }
     }
 
-    private IFragmentService? Fragments => Scope.ServiceProvider.GetService<IFragmentService>();
+    private IFragmentService? _fragments;
+    private bool _fragmentsResolved;
+
+    /// <summary>
+    /// Parts of the screen, resolved once and kept: a scope the container has already disposed has none,
+    /// which is the normal state during shutdown after the container is gone.
+    /// </summary>
+    private IFragmentService? Fragments
+    {
+        get
+        {
+            if (_fragmentsResolved)
+            {
+                return _fragments;
+            }
+
+            _fragmentsResolved = true;
+
+            try
+            {
+                _fragments = Scope.ServiceProvider.GetService<IFragmentService>();
+            }
+            catch (ObjectDisposedException)
+            {
+                // Контейнер собран: пауз и возобновлений для этого экрана больше не будет.
+            }
+
+            return _fragments;
+        }
+    }
 }

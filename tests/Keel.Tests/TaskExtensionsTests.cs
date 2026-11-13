@@ -49,13 +49,26 @@ public class TaskExtensionsTests
     [Fact]
     public async Task CancelledTask_ReachesNobody()
     {
+        // Считаем только отмену: посторонняя фоновая ошибка другого теста не должна влиять на проверку.
         var reached = 0;
-        using var scope = RuntimeScope.With(unhandledError: _ => Interlocked.Increment(ref reached));
+        using var scope = RuntimeScope.With(unhandledError: exception =>
+        {
+            if (exception is OperationCanceledException)
+            {
+                Interlocked.Increment(ref reached);
+            }
+        });
         using var cancellation = new CancellationTokenSource();
 
         await cancellation.CancelAsync();
 
-        CanceledAsync(cancellation.Token).FireAndForget(_ => Interlocked.Increment(ref reached));
+        CanceledAsync(cancellation.Token).FireAndForget(exception =>
+        {
+            if (exception is OperationCanceledException)
+            {
+                Interlocked.Increment(ref reached);
+            }
+        });
 
         await Task.Delay(200);
 

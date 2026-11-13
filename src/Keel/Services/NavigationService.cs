@@ -1,4 +1,5 @@
 using Keel.Abstractions;
+using Keel.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Keel.Services;
@@ -9,9 +10,10 @@ namespace Keel.Services;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The synchronous <see cref="NavigateTo{T}(bool)"/> and <see cref="Back()"/> block on the asynchronous hooks:
-/// a screen that awaits something handled by the UI thread has to be opened with
-/// <see cref="NavigateToAsync{T}"/> or <see cref="BackAsync"/> instead.
+/// Synchronous methods (<see cref="NavigateTo{T}(bool)"/>, <see cref="NavigateToCached{T}"/>,
+/// <see cref="Back()"/>) never block the calling thread: when every hook completes without suspending they
+/// finish before returning, otherwise they start the operation and return, and it finishes on its own. Await
+/// <see cref="NavigateToAsync{T}"/> or <see cref="BackAsync"/> when the outcome matters.
 /// </para>
 /// <para>
 /// One instance is the root stack of the application; <see cref="CreateScope"/> builds another one over the
@@ -57,12 +59,12 @@ public sealed class NavigationService : INavigationService, IDisposable
 
     public void NavigateTo<T>(bool saveHistory = false) where T : IViewModel
     {
-        NavigateToAsync<T>(null, saveHistory).GetAwaiter().GetResult();
+        Start(NavigateToAsync<T>(null, saveHistory));
     }
 
     public void NavigateTo<T>(object? parameter, bool saveHistory = false) where T : IViewModel
     {
-        NavigateToAsync<T>(parameter, saveHistory).GetAwaiter().GetResult();
+        Start(NavigateToAsync<T>(parameter, saveHistory));
     }
 
     public async Task NavigateToAsync<T>(
@@ -134,7 +136,7 @@ public sealed class NavigationService : INavigationService, IDisposable
 
     public void NavigateToCached<T>(object? parameter = null) where T : IViewModel
     {
-        NavigateToCachedAsync<T>(parameter).GetAwaiter().GetResult();
+        Start(NavigateToCachedAsync<T>(parameter));
     }
 
     public bool RemoveCached<T>() where T : IViewModel
@@ -182,7 +184,7 @@ public sealed class NavigationService : INavigationService, IDisposable
 
     public void Back()
     {
-        BackAsync(null).GetAwaiter().GetResult();
+        Start(BackAsync(null));
     }
 
     /// <summary>
@@ -208,7 +210,7 @@ public sealed class NavigationService : INavigationService, IDisposable
 
     public void Back(object? result)
     {
-        BackAsync(result).GetAwaiter().GetResult();
+        Start(BackAsync(result));
     }
 
     public async Task BackAsync(object? result = null, CancellationToken cancellationToken = default)
@@ -268,25 +270,8 @@ public sealed class NavigationService : INavigationService, IDisposable
 
         foreach (var element in elements)
         {
-            try
-            {
-                // The screen scope may already be disposed by the container; do not touch it from
-                // shutdown code, and never let one bad OnDestroy abort the rest of the shutdown.
-                element.Pause();
-                element.ViewModel.OnDestroy();
-                element.ViewModel.OnDestroyAsync(element.LifetimeToken).GetAwaiter().GetResult();
-            }
-            catch
-            {
-                // Shutdown must continue for the remaining screens.
-            }
-            finally
-            {
-                element.CancelLifetime();
-                element.DisposeScopes();
-                element.Scope.Dispose();
-                Release(element);
-            }
+            // Экран освобождает сама задача: ждать её здесь — значит заблокировать поток, на котором живёт UI.
+            Start(ShutdownElementAsync(element));
         }
     }
 
@@ -421,15 +406,25 @@ public sealed class NavigationService : INavigationService, IDisposable
 
     /// <summary>
     /// Destroys a cached screen that leaves the cache: the same hooks as a normal close, without touching the
-    /// history.
+    /// history. The screen is released by the task, so the caller is never blocked on an asynchronous hook.
     /// </summary>
-    private static void DestroyCached(NavigationElement element)
+    private static void DestroyCached(NavigationElement element) => Start(DestroyCachedAsync(element));
+
+    /// <summary>
+    /// Destroys one screen of a stack that is going away: a failure does not stop the shutdown and does not
+    /// stay silent, and the scope is disposed whatever the hooks do.
+    /// </summary>
+    private static async Task ShutdownElementAsync(NavigationElement element)
     {
         try
         {
             element.Pause();
             element.ViewModel.OnDestroy();
-            element.ViewModel.OnDestroyAsync(element.LifetimeToken).GetAwaiter().GetResult();
+            await element.ViewModel.OnDestroyAsync(element.LifetimeToken).ConfigureAwait(true);
+        }
+        catch (Exception exception)
+        {
+            Report(exception);
         }
         finally
         {
@@ -437,6 +432,56 @@ public sealed class NavigationService : INavigationService, IDisposable
             element.DisposeScopes();
             element.Scope.Dispose();
             Release(element);
+        }
+    }
+
+    private static async Task DestroyCachedAsync(NavigationElement element)
+    {
+        try
+        {
+            element.Pause();
+            element.ViewModel.OnDestroy();
+            await element.ViewModel.OnDestroyAsync(element.LifetimeToken).ConfigureAwait(true);
+        }
+        finally
+        {
+            element.CancelLifetime();
+            element.DisposeScopes();
+            element.Scope.Dispose();
+            Release(element);
+        }
+    }
+
+    /// <summary>
+    /// Runs an operation started by a synchronous method. A task that already finished keeps the old
+    /// behaviour, including its exception; a task that is still running is left to finish on its own, so the
+    /// calling thread — usually the UI thread — is never blocked and cannot deadlock.
+    /// </summary>
+    private static void Start(Task task)
+    {
+        if (task.IsCompleted)
+        {
+            task.GetAwaiter().GetResult();
+            return;
+        }
+
+        // Ошибку увидит приёмник приложения: сюда она уже не вернётся, поток отпущен.
+        task.FireAndForget();
+    }
+
+    /// <summary>
+    /// Routes a failure of the shutdown to the application receiver; a broken receiver does not abort the
+    /// release of the remaining screens.
+    /// </summary>
+    private static void Report(Exception exception)
+    {
+        try
+        {
+            KeelRuntime.UnhandledError?.Invoke(exception);
+        }
+        catch (Exception)
+        {
+            // Приёмник упал: исходная ошибка уже не вернётся, но освобождение экрана продолжится.
         }
     }
 

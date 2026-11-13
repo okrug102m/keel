@@ -7,8 +7,9 @@ namespace Keel.Abstractions;
 /// <remarks>
 /// The question is asked before the screen changes state, so a refusal leaves it exactly as it was: not
 /// paused, not destroyed, still current. <see cref="INavigationService.BackAsync"/> and
-/// <see cref="INavigationService.NavigateToAsync{T}"/> await the answer; the synchronous <c>Back</c>,
-/// <c>NavigateTo</c> and <c>NavigateToCached</c> block on it, like they do on every other asynchronous hook.
+/// <see cref="INavigationService.NavigateToAsync{T}"/> await the answer. The synchronous <c>Back</c>,
+/// <c>NavigateTo</c> and <c>NavigateToCached</c> wait for an answer that arrives without suspending and
+/// otherwise return at once, leaving the decision and the navigation to finish in the background.
 /// </remarks>
 /// <example>
 /// <code>

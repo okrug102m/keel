@@ -21,6 +21,26 @@ public class AsyncStateTests
     }
 
     [Fact]
+    public async Task Value_IsPublishedBeforeTheBusyFlagGoesDown()
+    {
+        var state = new AsyncState<int>();
+        int? seenOnIdle = null;
+
+        state.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(BusyState.IsBusy) && !state.IsBusy)
+            {
+                seenOnIdle = state.Value;
+            }
+        };
+
+        Assert.True(await state.RunAsync(_ => Task.FromResult(42)));
+
+        // К моменту, когда IsBusy сбросился, новое значение уже опубликовано.
+        Assert.Equal(42, seenOnIdle);
+    }
+
+    [Fact]
     public async Task Failure_KeepsThePreviousValueAndSetsTheError()
     {
         var state = new AsyncState<int>(exception => $"failed: {exception.Message}");

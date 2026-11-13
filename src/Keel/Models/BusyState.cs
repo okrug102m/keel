@@ -97,6 +97,7 @@ public class BusyState : BindableBase
         try
         {
             await operation(cancellationToken).ConfigureAwait(true);
+            OnSucceeded();
             return true;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -117,6 +118,14 @@ public class BusyState : BindableBase
                 IsBusy = false;
             }
         }
+    }
+
+    /// <summary>
+    /// Called right after a successful run and before <see cref="IsBusy"/> goes down, so a derived state
+    /// publishes its result while the busy flag still describes the run that produced it.
+    /// </summary>
+    protected virtual void OnSucceeded()
+    {
     }
 
     /// <summary>

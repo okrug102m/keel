@@ -1,4 +1,3 @@
-using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
@@ -11,11 +10,9 @@ namespace Keel.Models;
 /// </summary>
 public abstract class BindableBase : INotifyPropertyChanged, INotifyPropertyChanging
 {
-    private readonly List<SourceSubscription> _sourceSubscriptions = [];
+    private DependentSources? _sources;
     private PropertyChangedEventHandler? _propertyChanged;
-    private bool _sourceSubscriptionsReady;
-    private int _dependentDepth;
-    private HashSet<string>? _dependentNotified;
+    private bool _sourcesReady;
 
     /// <inheritdoc />
     public event PropertyChangedEventHandler? PropertyChanged
@@ -140,12 +137,12 @@ public abstract class BindableBase : INotifyPropertyChanged, INotifyPropertyChan
     /// </summary>
     protected void EnsureDependentSources()
     {
-        if (_sourceSubscriptionsReady)
+        if (_sourcesReady)
         {
             return;
         }
 
-        _sourceSubscriptionsReady = true;
+        _sourcesReady = true;
         SubscribeDependentSources();
     }
 
@@ -166,7 +163,7 @@ public abstract class BindableBase : INotifyPropertyChanged, INotifyPropertyChan
     /// Вложенный объект; <c>null</c> пропускается, чтобы подписка не падала.
     /// </param>
     /// <remarks>
-    /// Коллекция наблюдается по <see cref="INotifyCollectionChanged"/>, а не по
+    /// Коллекция наблюдается по <c>INotifyCollectionChanged</c>, а не по
     /// <see cref="INotifyPropertyChanged"/>: одна операция — одно уведомление зависимого члена, а не два
     /// (коллекция поднимает и <c>Count</c>, и <c>Item[]</c>). Ссылка на владельца слабая: подписка не
     /// удерживает экран живым, даже если объект уничтожен без <see cref="ReleaseDependentSources"/>.
@@ -180,10 +177,7 @@ public abstract class BindableBase : INotifyPropertyChanged, INotifyPropertyChan
             return;
         }
 
-        if (source is INotifyCollectionChanged || source is INotifyPropertyChanged)
-        {
-            _sourceSubscriptions.Add(new SourceSubscription(this, sourceName, source));
-        }
+        (_sources ??= new DependentSources(this)).Add(sourceName, source);
     }
 
     /// <summary>
@@ -191,13 +185,9 @@ public abstract class BindableBase : INotifyPropertyChanged, INotifyPropertyChan
     /// </summary>
     protected void ReleaseDependentSources()
     {
-        foreach (var subscription in _sourceSubscriptions)
-        {
-            subscription.Detach();
-        }
-
-        _sourceSubscriptions.Clear();
-        _sourceSubscriptionsReady = false;
+        _sources?.Release();
+        _sources = null;
+        _sourcesReady = false;
     }
 
     /// <summary>
@@ -228,45 +218,17 @@ public abstract class BindableBase : INotifyPropertyChanged, INotifyPropertyChan
     {
         ArgumentException.ThrowIfNullOrEmpty(memberName);
 
-        _dependentNotified ??= new HashSet<string>(StringComparer.Ordinal);
-
-        return _dependentNotified.Add(memberName);
-    }
-
-    private void NotifyDependents(string? propertyName)
-    {
-        if (_dependentDepth == 0)
-        {
-            _dependentNotified ??= new HashSet<string>(StringComparer.Ordinal);
-            _dependentNotified.Clear();
-
-            // Источник уже уведомлён: это защищает от пары «A зависит от B, B зависит от A».
-            if (!string.IsNullOrEmpty(propertyName))
-            {
-                _dependentNotified.Add(propertyName);
-            }
-        }
-
-        _dependentDepth++;
-
-        try
-        {
-            RaiseDependentNotifications(propertyName);
-        }
-        finally
-        {
-            _dependentDepth--;
-        }
+        return (_sources ??= new DependentSources(this)).Mark(memberName);
     }
 
     /// <summary>
-    /// Принимает изменение вложенного источника: любое уведомление от него означает, что изменился член,
-    /// названный в <c>[DependsOn]</c>, даже если источник сообщил пустое имя.
+    /// Runs the generated override; the helper that owns the subscriptions calls it.
     /// </summary>
-    /// <param name="sourceName">Имя члена-источника из <c>[DependsOn]</c>.</param>
-    private void OnSourceChanged(string sourceName)
+    internal void RaiseDependentNotificationsCore(string? propertyName) => RaiseDependentNotifications(propertyName);
+
+    private void NotifyDependents(string? propertyName)
     {
-        NotifyDependents(sourceName);
+        (_sources ??= new DependentSources(this)).Notify(propertyName);
     }
 
     /// <summary>
@@ -285,71 +247,5 @@ public abstract class BindableBase : INotifyPropertyChanged, INotifyPropertyChan
         ArgumentNullException.ThrowIfNull(args);
 
         PropertyChanging?.Invoke(this, args);
-    }
-
-    /// <summary>
-    /// One subscription to a nested source: it holds the owner weakly, so a screen that forgot to release its
-    /// subscriptions is still collected.
-    /// </summary>
-    private sealed class SourceSubscription
-    {
-        private readonly WeakReference<BindableBase> _owner;
-        private readonly string _sourceName;
-        private readonly object _source;
-
-        public SourceSubscription(BindableBase owner, string sourceName, object source)
-        {
-            _owner = new WeakReference<BindableBase>(owner);
-            _sourceName = sourceName;
-            _source = source;
-
-            if (source is INotifyCollectionChanged collection)
-            {
-                collection.CollectionChanged += OnSourceChanged;
-                return;
-            }
-
-            ((INotifyPropertyChanged)source).PropertyChanged += OnSourcePropertyChanged;
-        }
-
-        public void Detach()
-        {
-            if (_source is INotifyCollectionChanged collection)
-            {
-                collection.CollectionChanged -= OnSourceChanged;
-            }
-
-            if (_source is INotifyPropertyChanged notifier)
-            {
-                notifier.PropertyChanged -= OnSourcePropertyChanged;
-            }
-        }
-
-        private void OnSourcePropertyChanged(object? sender, PropertyChangedEventArgs args)
-        {
-            _ = sender;
-            _ = args;
-
-            Forward();
-        }
-
-        private void OnSourceChanged(object? sender, NotifyCollectionChangedEventArgs args)
-        {
-            _ = sender;
-            _ = args;
-
-            Forward();
-        }
-
-        private void Forward()
-        {
-            if (_owner.TryGetTarget(out var owner))
-            {
-                owner.OnSourceChanged(_sourceName);
-                return;
-            }
-
-            Detach();
-        }
     }
 }

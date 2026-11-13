@@ -12,6 +12,7 @@ public class NavigationGuardTests
         var services = new ServiceCollection();
         services.AddScoped<PlainScreen>();
         services.AddScoped<EditableScreen>();
+        services.AddScoped<SlowGuardScreen>();
 
         return services.BuildServiceProvider();
     }
@@ -111,6 +112,43 @@ public class NavigationGuardTests
         Assert.IsType<PlainScreen>(navigation.Current);
         Assert.Equal(1, ((EditableScreen)visited[0]).Destroyed);
     }
+
+    [Fact]
+    public async Task Back_WithAGuardThatWaits_ReturnsWithoutBlockingTheThread()
+    {
+        using var container = BuildContainer();
+        var navigation = CreateNavigation(container, out var visited);
+
+        navigation.NavigateTo<PlainScreen>(saveHistory: true);
+        navigation.NavigateTo<SlowGuardScreen>(saveHistory: true);
+
+        var slow = (SlowGuardScreen)visited[^1];
+
+        // Синхронный вызов не ждёт решения: поток, на котором живёт UI, остаётся свободным.
+        navigation.Back();
+
+        Assert.Same(slow, navigation.Current);
+
+        slow.Answer.SetResult(true);
+        await WaitUntilAsync(() => navigation.Current is PlainScreen);
+
+        Assert.Equal(1, slow.Destroyed);
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+
+        while (!condition())
+        {
+            if (DateTime.UtcNow > deadline)
+            {
+                throw new TimeoutException("The navigation did not finish in time.");
+            }
+
+            await Task.Delay(10);
+        }
+    }
 }
 
 public sealed class PlainScreen : ViewModel
@@ -131,6 +169,20 @@ public sealed class EditableScreen : ViewModel, INavigationGuard
     }
 
     public override void OnPause() => Paused++;
+
+    public override void OnDestroy() => Destroyed++;
+}
+
+/// <summary>
+/// Guard whose answer arrives later, like a dialog: it proves that a synchronous call does not wait for it.
+/// </summary>
+public sealed class SlowGuardScreen : ViewModel, INavigationGuard
+{
+    public TaskCompletionSource<bool> Answer { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public int Destroyed { get; private set; }
+
+    public Task<bool> CanLeaveAsync(CancellationToken cancellationToken = default) => Answer.Task;
 
     public override void OnDestroy() => Destroyed++;
 }

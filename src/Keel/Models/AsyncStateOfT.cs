@@ -7,9 +7,11 @@ namespace Keel.Models;
 /// </summary>
 /// <remarks>
 /// The value is replaced only by a successful run: a failure or a cancellation leaves it untouched, which is
-/// what a list, a profile or a chart needs instead of an empty screen with an error message. The error text
-/// comes from the same formatter as <see cref="BusyState"/>, and <c>[DependsOn]</c> on this property sees
-/// <see cref="BusyState.IsBusy"/>, <see cref="BusyState.Error"/>, <see cref="Value"/> and the rest.
+/// what a list, a profile or a chart needs instead of an empty screen with an error message. The value is
+/// published before <see cref="BusyState.IsBusy"/> goes down, so a handler of the busy flag already sees the
+/// result of the run it describes. The error text comes from the same formatter as <see cref="BusyState"/>,
+/// and <c>[DependsOn]</c> on this property sees <see cref="BusyState.IsBusy"/>, <see cref="BusyState.Error"/>,
+/// <see cref="Value"/> and the rest.
 /// </remarks>
 /// <example>
 /// <code>
@@ -26,7 +28,9 @@ namespace Keel.Models;
 public sealed class AsyncState<T> : BusyState
 {
     private T? _value;
+    private T? _pending;
     private bool _hasValue;
+    private bool _hasPending;
     private DateTimeOffset? _updatedAt;
 
     /// <summary>
@@ -72,33 +76,34 @@ public sealed class AsyncState<T> : BusyState
     /// error and a failure keeps the previous <see cref="Value"/>.
     /// </summary>
     /// <returns><c>true</c> when the operation completed and produced a value.</returns>
-    public async Task<bool> RunAsync(
+    public Task<bool> RunAsync(
       Func<CancellationToken, Task<T>> operation,
       CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(operation);
 
-        T? result = default;
+        // Значение публикуется из OnSucceeded: к моменту, когда IsBusy сбрасывается, оно уже новое.
+        return RunAsync(
+          async token =>
+          {
+              _pending = await operation(token).ConfigureAwait(true);
+              _hasPending = true;
+          },
+          cancellationToken);
+    }
 
-        var succeeded = await base
-          .RunAsync(
-            async token =>
-            {
-                result = await operation(token).ConfigureAwait(true);
-            },
-            cancellationToken)
-          .ConfigureAwait(true);
-
-        if (!succeeded)
+    /// <inheritdoc />
+    protected override void OnSucceeded()
+    {
+        if (!_hasPending)
         {
-            return false;
+            return;
         }
 
-        Value = result;
+        _hasPending = false;
+        Value = _pending;
         HasValue = true;
         UpdatedAt = DateTimeOffset.UtcNow;
-
-        return true;
     }
 
     /// <summary>

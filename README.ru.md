@@ -772,10 +772,11 @@ public sealed partial class EditorViewModel : ViewModel, INavigationGuard
 }
 ```
 
-Синхронные `NavigateTo` и `Back` блокируются на асинхронных хуках, поэтому экран, который ждёт UI-поток,
-открывают через `NavigateToAsync` и `BackAsync`. `OnCreatedAsync`, `OnPauseAsync` и `OnDestroyAsync`
-ожидаются, а `LifetimeToken` отменяется после `OnDestroyAsync` — фоновая работа останавливается вместе с
-экраном.
+Синхронные `NavigateTo` и `Back` не блокируют поток: если все хуки завершаются без приостановки, вызов
+закончен к моменту возврата, иначе навигация продолжается сама, а вызов сразу возвращается. Ждите через
+`NavigateToAsync` и `BackAsync`, когда важен результат — например, когда guard задаёт вопрос.
+`OnCreatedAsync`, `OnPauseAsync` и `OnDestroyAsync` ожидаются, а `LifetimeToken` отменяется после
+`OnDestroyAsync` — фоновая работа останавливается вместе с экраном.
 
 ### Свой стек у рабочей области
 
