@@ -59,4 +59,14 @@ public interface IOverlayService
     /// True while at least one overlay is open.
     /// </summary>
     bool IsOpen { get; }
+
+    /// <summary>
+    /// Hands the service the host it draws into: the platform host calls it as soon as it joins the visual
+    /// tree, so an application with its own container only calls it itself. An implementation that draws
+    /// nowhere ignores the argument, and the core never inspects it.
+    /// </summary>
+    /// <param name="host">Platform host object, usually the <c>OverlayHost</c> control.</param>
+    void AttachHost(object? host)
+    {
+    }
 }

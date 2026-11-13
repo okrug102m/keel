@@ -2,256 +2,144 @@
 
 **English** · [Русский](README.ru.md)
 
-📚 [Documentation](http://192.168.31.136:3000/rustam/Keel/wiki/Home) · [Документация](http://192.168.31.136:3000/rustam/Keel/wiki/RU-index)
+📚 [Documentation](http://192.168.31.136:3000/rustam/Keel/wiki/Home) · [Feature matrix](http://192.168.31.136:3000/rustam/Keel/wiki/EN-feature-matrix)
 
-Keel is a small MVVM framework for WPF and Avalonia: screens with a navigation stack, fragments —
-reusable parts cached inside the screen that shows them, a global event channel, change notification and
-commands. It is meant for applications with many screens and many reusable parts, where dragging in Prism
-or ReactiveUI is more framework than the job needs.
+Keel is an MVVM framework for WPF and Avalonia. You write the view model of a screen and its markup; the
+framework takes the plumbing: change notification, commands, a navigation stack, reusable parts of a screen,
+a message channel, dialogs, windows and overlays.
 
-Each package depends only on `Microsoft.Extensions.DependencyInjection`, and nothing runs behind your back:
-no monitoring scope, no timers, no reflection over property getters. `[Observable]` and `[Command]` come
-from a source generator that ships inside the package and runs at compile time, so there is nothing to enable
-at startup and nothing to pay for at runtime.
+Everything that can be computed at compile time is computed by a source generator: `[Observable]`, `[Command]`,
+`[DependsOn]`, `[View]` and `[DesignData]` use no reflection at run time. The framework polls nothing on a
+timer, looks up no property by name and starts no background thread. The core knows no operating system, so
+the same screen code works in both packages.
 
-## Why it exists
+The only dependency is `Microsoft.Extensions.DependencyInjection`. Each package is self-contained: the core
+and the generators travel inside it, there is no separate core package.
 
-MVVM works out of the box on both platforms, but every application writes identical plumbing by hand:
-`INotifyPropertyChanged` in every model, a `DataTemplate` per view in `App.xaml`, `ICommand` wrappers,
-`ContentControl` juggling to place a part inside a screen, manual service scopes, and event subscriptions
-that keep dead view models alive. Keel deletes that plumbing and keeps the rest: you write view models and
-views, and XAML composes them.
+## Contents
 
-| Task | Plain WPF / Avalonia | Keel |
-|---|---|---|
-| Notify about a change | field, property and a `SetProperty` call — about 8 lines per property | `[Observable]` over a `partial` property |
-| Map a view model to its view | a `DataTemplate` block in `App.xaml` for every view | `[View(typeof(HomeView))]` on the class |
-| A command | an `ICommand` field, `CanExecute`, manual `RaiseCanExecuteChanged()` calls | `[Command]` on a method |
-| A computed property | a raise for it in every setter that feeds it, and a manual raise for a nested object | `[DependsOn(nameof(Source))]` once, on the computed member; a source that implements `INotifyPropertyChanged` is followed too |
-| State of an operation | `IsBusy` and `Error` written by hand in every async method | `BusyState.RunAsync`, with the error text from `KeelRuntime` and an `onError` handler instead of a `catch` for logging |
-| A part inside a screen | `ContentControl`, a property, a template, manual replacement and notification | `<keel:KeyContent Key="Left" />` or `<keel:TypeContent … />` |
-| Dependencies of a screen | `new` everywhere, a static locator, or a scope managed by hand | one DI scope per screen, dependencies injected |
-| Disposing a screen | a hand-written `Dispose` chain, scoped services that outlive the screen | the scope dies with the screen, fragments included |
-| Part to screen communication | a direct reference to the parent, or an event that leaks | global events with weak subscriptions |
-| Back navigation and pause | a hand-written stack; timers keep running under a covered screen | a stack with `Back()`, `saveHistory`, and pause reaching every part |
+1. Install
+2. First screen: WPF
+3. First screen: Avalonia
+4. View model and view
+5. Before and after — twelve everyday tasks
+6. Change notification
+7. Commands
+8. Validation
+9. Collections
+10. Busy state, errors and background work
+11. Navigation
+12. Fragments
+13. Message channel
+14. Dialogs
+15. Windows
+16. Overlays
+17. Controls
+18. Behaviors, triggers, converters
+19. Adaptive layout
+20. Threading
+21. Dependency injection
+22. Startup settings
+23. Design-time data
+24. Testing
+25. Trimming and NativeAOT
+26. Platform differences
+27. Samples and building
+28. License
 
-Where the saving comes from, concretely: a property costs a field, a property with a `SetProperty` call
-and a `PropertyChanged` raise — four to eight lines, or one line on Keel. A command costs a field with
-`CanExecute` and the calls that re-evaluate it, or one attribute on a method. A view costs a
-`DataTemplate` block in `App.xaml`, or one attribute on the class. The saving is per member, so it grows
-with the number of screens, parts and commands in the application.
-
-### A screen, side by side
-
-```csharp
-// without Keel
-public sealed class HomeViewModel : INotifyPropertyChanged
-{
-    private int _count;
-    public event PropertyChangedEventHandler? PropertyChanged;
-    public int Count
-    {
-        get => _count;
-        set
-        {
-            _count = value;
-            PropertyChanged?.Invoke(this, new(nameof(Count)));
-        }
-    }
-    public ICommand StartCommand { get; }
-    public HomeViewModel() => StartCommand = new RelayCommand(() => Count++);
-}
-```
-```xml
-<!-- without Keel: one template per view, written by hand -->
-<DataTemplate DataType="{x:Type vm:HomeViewModel}">
-    <views:HomeView />
-</DataTemplate>
-```
-```csharp
-// with Keel
-[View(typeof(HomeView))]
-public partial class HomeViewModel : ViewModel
-{
-    [Observable]
-    public partial int Count { get; set; }
-
-    [Command]
-    private void Start() => Count++;
-}
-```
-
-What Keel is not: no modules or regions, no container of its own, no validation framework, no navigation
-by URL, no hidden conventions. You register services, you write view models, you compose views in XAML.
-
-## Packages
-
-Two packages. There is no separate core package: the `Keel` assembly and its generator travel inside both.
+## Install
 
 | Package | Target | Contents |
 |---|---|---|
-| `Keel.Wpf` | `net10.0-windows` | the whole core — abstractions, `BindableBase`, view model bases, navigation, fragments, global events, commands — plus the `[Observable]`/`[Command]` generator, the WPF `ConfigurableApplication`, view model ↔ view binding, `TypeContent` and `KeyContent`, and the `[DependencyProperty]`/`[AttachedProperty]` generator |
-| `Keel.Avalonia` | `net10.0` | the platform-neutral core with both generators, plus the Avalonia `ConfigurableApplication`, view model ↔ view binding, `TypeContent` and `KeyContent`, and the `[StyledProperty]`/`[DirectProperty]`/`[AttachedProperty]` generator |
+| `Keel.Wpf` | `net10.0-windows` | the core, the `[Observable]`/`[Command]` and `[DependencyProperty]`/`[AttachedProperty]` generators, `ConfigurableApplication`, view model ↔ view binding, controls, behaviors, triggers, converters |
+| `Keel.Avalonia` | `net10.0` | the same core and `[Observable]`/`[Command]` plus `[StyledProperty]`/`[DirectProperty]`/`[AttachedProperty]`, the Avalonia layer |
 
-The only package dependency is `Microsoft.Extensions.DependencyInjection`. `Keel.Avalonia` also depends on
-`Avalonia`; the WPF package uses the `Microsoft.WindowsDesktop.App.WPF` framework reference.
+```bash
+# package source: the Forgejo registry of the repository owner
+dotnet nuget add source http://192.168.31.136:3000/api/packages/rustam/nuget/index.json --name forgejo
 
-### What comes from where
-
-Both generators are placed in `analyzers/dotnet/cs`, so one `PackageReference` is enough for everything.
-
-| Piece | Inside the package | Role |
-|---|---|---|
-| `ViewModel`, `Fragment`, `BindableBase`, `ValidatableBase`, commands, navigation, messenger | `lib/*/Keel.dll` | logic and state, no UI |
-| `[Observable]`, `[Command]` | `analyzers/dotnet/cs/Keel.Generators.dll` | properties and commands at compile time |
-| `ConfigurableApplication`, `TypeContent`, `KeyContent`, converters, behaviors, triggers | `lib/*/Keel.Wpf.dll` or `Keel.Avalonia.dll` | platform integration |
-| `[DependencyProperty]` / `[StyledProperty]` and friends | `analyzers/dotnet/cs/Keel.Wpf.Generators.dll` or `Keel.Avalonia.Generators.dll` | control properties at compile time |
-
-### View model and view
-
-A screen is a pair: a **view model** with the logic and a **view** with the XAML. The link is declared on the
-view model, and `[View]` points from it at the view.
-
-```csharp
-// HomeViewModel.cs — the view model names its view
-[View(typeof(HomeView))]
-public sealed partial class HomeViewModel : ViewModel
-{
-    [Observable]
-    public partial int Count { get; set; }
-}
+dotnet add package Keel.Wpf
+dotnet add package Keel.Avalonia
 ```
 
-```csharp
-// HomeView.xaml.cs — the view is a control from the same application
-public sealed partial class HomeView : UserControl
-{
-}
-```
+The requirement is .NET 10 and, for WPF, `Microsoft.WindowsDesktop.App.WPF`. The rest comes along:
+`Avalonia` for the Avalonia package, `Microsoft.Extensions.DependencyInjection` for both.
+
+## First screen: WPF
 
 ```xml
-<!-- HomeView.xaml — the XAML of that control -->
-<UserControl x:Class="MyApp.Views.HomeView"
-    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation">
-    <TextBlock Text="{Binding Count}" />
-</UserControl>
-```
-
-So the pair is `HomeViewModel` → `HomeView`: the attribute lives on the view model, the view is an ordinary
-control, and nothing is registered by hand. `UseKeelDataTemplates()` turns every such pair into a
-`DataTemplate`, so binding `HomeViewModel` anywhere renders `HomeView`.
-
-## WPF
-
-### Application root
-
-`App.xaml` — the root element comes from `Keel.Wpf`:
-
-```xml
+<!-- App.xaml: the application root is ConfigurableApplication, not Application -->
 <keel:ConfigurableApplication x:Class="MyApp.App"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:keel="clr-namespace:Keel;assembly=Keel.Wpf" />
 ```
 
-`App.xaml.cs`:
-
 ```csharp
+// App.xaml.cs: the container is already built, show the window
 public partial class App
 {
     protected override void OnStartup(StartupEventArgs e)
     {
-        base.OnStartup(e);                            // builds the service provider
+        base.OnStartup(e);
 
-        this.UseDataTemplatesBuilderByAttributes();   // [View] → DataTemplate
+        this.UseKeelDataTemplates();
 
-        var services = AppContainer!;
-        var window = services.GetRequiredService<MainWindow>();
-        window.DataContext = services.GetRequiredService<ShellViewModel>();
-        MainWindow = window;
-        window.Show();
+        MainWindow = AppContainer!.GetRequiredService<MainWindow>();
+        MainWindow.DataContext = AppContainer.GetRequiredService<MainWindowViewModel>();
+        MainWindow.Show();
     }
 
-    protected override void ConfigureServices(IServiceCollection services)
-    {
-        services.AddSingleton(_ => new MainWindow());
-    }
+    protected override void ConfigureServices(IServiceCollection services) =>
+      services.AddSingleton(_ => new MainWindow());
 }
 ```
 
-`base.OnStartup` builds an `IServiceProvider` from `ConfigureServices` plus the framework services, and
-scans the entry assembly for `IViewModel`, `IFragment` and `IWindowViewModel` implementations. The provider
-is available as `AppContainer`, the scanned types as `ViewModels`. `OnExit` disposes the provider, which
-destroys the screens that are still on the navigation stack.
-
-### Binding a view to its view model
+```xml
+<!-- MainWindow.xaml: the window shows whatever screen the stack points at -->
+<Window x:Class="MyApp.MainWindow" ...>
+    <ContentControl Content="{Binding Current}" />
+</Window>
+```
 
 ```csharp
-[View(typeof(HomeView))]
-public sealed class HomeViewModel : ViewModel
+// MainWindowViewModel.cs: the root model of the window opens the first screen
+public sealed class MainWindowViewModel : WindowViewModel
 {
+    public MainWindowViewModel(INavigationService navigation)
+        : base(navigation)
+    {
+    }
+
+    public override void OnCreated() => NavigationService.NavigateTo<HomeViewModel>();
 }
 ```
 
-`this.UseDataTemplatesBuilderByAttributes()` turns every such pair into a `DataTemplate` in
-`Application.Resources`, so a content control renders the view of whatever view model it is bound to:
+## First screen: Avalonia
 
 ```xml
-<ContentControl Content="{Binding Current}" />
-```
-
-### Composing a screen
-
-Controls live in the `Keel` namespace of the `Keel.Wpf` assembly:
-
-```xml
-xmlns:keel="clr-namespace:Keel;assembly=Keel.Wpf"
-```
-
-A part that exists once per screen, and two parts of one type with different data:
-
-```xml
-<StackPanel>
-    <keel:TypeContent Data="{x:Type vm:ChartViewModel}" />
-    <keel:KeyContent Key="Left" />
-    <keel:KeyContent Key="Right" />
-</StackPanel>
-```
-
-Every content control takes the fragment service from its own data context, which is inherited from the
-screen, so a fragment lives exactly as long as the screen that shows it. Replacing a keyed slot
-re-renders the control immediately.
-
-## Avalonia
-
-### Application root
-
-`App.axaml`:
-
-```xml
+<!-- App.axaml: the same root, from the Keel.Avalonia assembly -->
 <keel:ConfigurableApplication xmlns="https://github.com/avaloniaui"
-                              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                              xmlns:keel="clr-namespace:Keel;assembly=Keel.Avalonia"
-                              x:Class="MyApp.App"
-                              RequestedThemeVariant="Default">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:keel="clr-namespace:Keel;assembly=Keel.Avalonia"
+    x:Class="MyApp.App">
     <Application.Styles>
         <FluentTheme />
     </Application.Styles>
 </keel:ConfigurableApplication>
 ```
 
-`App.axaml.cs`:
-
 ```csharp
+// App.axaml.cs: base.OnFrameworkInitializationCompleted() builds the container
 public partial class App : Keel.ConfigurableApplication
 {
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
     public override void OnFrameworkInitializationCompleted()
     {
-        base.OnFrameworkInitializationCompleted();    // builds the service provider
+        base.OnFrameworkInitializationCompleted();
 
-        this.UseDataTemplatesBuilderByAttributes();   // [View] → ViewDataTemplate
+        this.UseKeelDataTemplates();
 
         var window = new MainWindow
         {
@@ -263,76 +151,319 @@ public partial class App : Keel.ConfigurableApplication
             desktop.MainWindow = window;
         }
     }
+}
+```
 
-    protected override void ConfigureServices(IServiceCollection services)
+The window model and `MainWindow.axaml` are the same as in WPF: `<ContentControl Content="{Binding Current}" />`.
+
+From here the two applications do not differ: the same view models, the same markup with the `keel`
+namespace pointing at its own package.
+
+## View model and view
+
+A screen model inherits `ViewModel`, a view is an ordinary `UserControl`. The link is declared once, by an
+attribute on the model:
+
+```csharp
+[View(typeof(HomeView))]
+public sealed partial class HomeViewModel : ViewModel
+{
+    [Observable]
+    public partial int Count { get; set; }
+}
+```
+
+```xml
+<UserControl x:Class="MyApp.Views.HomeView" ...>
+    <TextBlock Text="{Binding Count}" />
+</UserControl>
+```
+
+`UseKeelDataTemplates()` turns every pair into a `DataTemplate`, so a `HomeViewModel` renders `HomeView` in any
+`ContentControl`. Without the attribute the `HomeViewModel` → `HomeView` convention in the `.Views` namespace
+applies; when that fails too, a visible `FallbackView` is shown instead of a blank area.
+
+## Before and after: twelve everyday tasks
+
+### 1. A property that notifies
+
+```csharp
+// Without Keel
+private int _count;
+public int Count
+{
+    get => _count;
+    set
     {
+        if (_count == value) return;
+        _count = value;
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Count)));
     }
 }
 ```
 
-Call `base.OnFrameworkInitializationCompleted` first: it builds the `IServiceProvider` from
-`ConfigureServices` plus the framework services, and scans the entry assembly for `IViewModel`,
-`IFragment` and `IWindowViewModel` implementations. The provider is available as `AppContainer`, the
-scanned types as `ViewModels`. It is disposed on `IControlledApplicationLifetime.Exit`, which destroys the
-screens that are still on the navigation stack.
+```csharp
+// With Keel: the generator writes the field, the setter and the comparison
+[Observable]
+public partial int Count { get; set; }
+```
 
-### Binding a view to its view model
+### 2. A property computed from others
 
 ```csharp
-[View(typeof(HomeView))]
-public sealed class HomeViewModel : ViewModel
+// Without Keel: the dependent notification has to be remembered in every source setter
+private string? _query;
+public string? Query
 {
+    get => _query;
+    set
+    {
+        _query = value;
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Query)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsEmpty)));
+    }
+}
+
+public bool IsEmpty => string.IsNullOrEmpty(Query);
+```
+
+```csharp
+// With Keel: the dependency is declared once, on the dependent member
+[Observable]
+public partial string? Query { get; set; }
+
+[DependsOn(nameof(Query))]
+public bool IsEmpty => string.IsNullOrEmpty(Query);
+```
+
+`[DependsOn]` reacts to any notification of the source, including a manual `OnPropertyChanged` and a change
+inside a nested object that implements `INotifyPropertyChanged` itself.
+
+### 3. A command with `CanExecute`
+
+```csharp
+// Without Keel: a command class, the predicate, and every RaiseCanExecuteChanged call
+public ICommand SaveCommand { get; }
+
+public MyViewModel()
+{
+    SaveCommand = new RelayCommand(Save, () => !string.IsNullOrEmpty(Name));
+}
+
+private void Save() { ... }
+```
+
+```csharp
+// With Keel: a method and one reference to the predicate
+[Command(CanExecute = nameof(CanSave))]
+private void Save() { ... }
+
+public bool CanSave => !string.IsNullOrEmpty(Name);
+```
+
+`Save()` becomes the `SaveCommand` property; a method that returns `Task` becomes an `AsyncRelayCommand`. The
+command is created on first access, the predicate and the `CanExecute` refresh are generated too.
+
+### 4. A screen and its template
+
+```xml
+<!-- Without Keel: a block per pair in App.xaml -->
+<DataTemplate DataType="{x:Type vm:HomeViewModel}">
+    <views:HomeView />
+</DataTemplate>
+```
+
+```csharp
+// With Keel: an attribute on the model
+[View(typeof(HomeView))]
+public sealed partial class HomeViewModel : ViewModel;
+```
+
+### 5. A long operation with busy state and an error
+
+```csharp
+// Without Keel: try/catch/finally in every asynchronous method
+public async Task LoadAsync(CancellationToken token)
+{
+    IsBusy = true;
+    Error = null;
+    try
+    {
+        Items = await api.LoadAsync(token);
+    }
+    catch (Exception exception)
+    {
+        logger.LogWarning(exception, "load failed");
+        Error = "Could not load the list";
+    }
+    finally
+    {
+        IsBusy = false;
+    }
 }
 ```
 
-`this.UseDataTemplatesBuilderByAttributes()` adds a `ViewDataTemplate` to `Application.DataTemplates` for
-every such pair, so a content control renders the view of whatever view model it is bound to:
+```csharp
+// With Keel: the state of an operation is an object, the error text is set once per application
+public BusyState Loading { get; } = new(
+  exception => $"Operation failed: {exception.Message}",
+  exception => logger.LogWarning(exception, "request failed"));
 
-```xml
-<ContentControl Content="{Binding Current}" />
+[Command]
+private Task LoadAsync(CancellationToken token) => Loading.RunAsync(LoadCoreAsync, token);
+
+// The view binds to the state, not to three separate properties
+// <keel:BusyHost State="{Binding Loading}"> <ListView ItemsSource="{Binding Items}" /> </keel:BusyHost>
 ```
 
-### Composing a screen
+Cancellation is not an error and never reaches `Error`. `Exception` is kept for logging and for a view that
+needs it, while the text comes from a formatter, so localization stays in the application.
 
-Controls live in the `Keel` namespace of the `Keel.Avalonia` assembly:
+### 6. A list that loads
 
-```xml
-xmlns:keel="clr-namespace:Keel;assembly=Keel.Avalonia"
+```csharp
+// Without Keel: ObservableCollection, the dispatcher and a manual Reset
+var items = await api.LoadAsync(token);
+await Dispatcher.InvokeAsync(() =>
+{
+    Items.Clear();
+    foreach (var item in items) Items.Add(item);
+});
 ```
 
-A part that exists once per screen, and two parts of one type with different data:
-
-```xml
-<StackPanel>
-    <keel:TypeContent Data="{x:Type vm:ChartViewModel}" />
-    <keel:KeyContent Key="Left" />
-    <keel:KeyContent Key="Right" />
-</StackPanel>
+```csharp
+// With Keel: one replacement of the content is one Reset event
+Items.ReplaceAll(await api.LoadAsync(token));
 ```
 
-Every content control takes the fragment service from its own data context, which is inherited from the
-screen, so a fragment lives exactly as long as the screen that shows it. Replacing a keyed slot
-re-renders the control immediately.
+```xml
+<ListView ItemsSource="{Binding Items}" />
+```
 
-## View models
+### 7. A part inside a screen
 
-`ManagedObject` is the base of everything the framework creates: it holds the service scope the object
-was resolved from (`Services`) and the lifecycle callbacks.
+```csharp
+// Without Keel: a property, a ContentControl and a template kept in sync by hand
+public object? Chart { get; set; }
+// ...and in markup: <ContentControl Content="{Binding Chart}" />
+```
 
-| Type | Purpose |
-|---|---|
-| `ViewModel` | a screen that lives on the navigation stack |
-| `WindowViewModel` | the root model of a window, created once per application |
-| `Fragment` | a reusable part of a screen, cached in that screen's scope |
+```xml
+<!-- With Keel: the part is created by the container in the screen scope, drawn by its template -->
+<keel:TypeContent Data="{x:Type vm:ChartViewModel}" />
+```
 
-`Services` is the scope of the screen: any dependency can be resolved from it, and it is disposed
-together with the screen.
+The part takes constructor dependencies, lives exactly as long as the screen and is paused together with it.
+
+### 8. A part telling the screen what happened
+
+```csharp
+// Without Keel: the part holds a reference to the screen, or an event that keeps it alive
+public event EventHandler? OrderOpened;
+OrderOpened?.Invoke(this, EventArgs.Empty);
+```
+
+```csharp
+// With Keel: the part publishes an event, the screen decides what to do
+// in the part:
+[Command]
+private void Open() => events.Publish(new OrderOpened(orderId));
+
+// in the screen that shows it:
+events.Subscribe<OrderOpened>(message => navigation.NavigateTo<OrderViewModel>(message.Id.ToString(), saveHistory: true));
+```
+
+The subscription holds its target weakly and falls away by itself when the screen is forgotten.
+
+### 9. A dialog with a result
+
+```csharp
+// Without Keel: a window, ShowDialog, the Closed event and a flag so the result is read once
+var window = new GreetingWindow { Owner = this };
+window.Closed += (_, _) => { ... };
+window.ShowDialog();
+```
+
+```csharp
+// With Keel: a dialog is an ordinary model, the caller awaits the result
+public partial class GreetingViewModel : DialogViewModel<string>
+{
+    [Observable]
+    public partial string? Name { get; set; }
+
+    [Command]
+    private void Accept() => Close(Name ?? string.Empty);
+
+    [Command]
+    private void Decline() => Cancel();
+}
+
+// in the screen:
+var name = await dialogs.ShowAsync<GreetingViewModel, string>();
+Status = name is null ? "cancelled" : $"hello, {name}";
+```
+
+### 10. A search box
+
+```csharp
+// Without Keel: a timer, its cancellation, and the thread its callback runs on
+private Timer? _timer;
+
+partial void OnQueryChanged(string? value)
+{
+    _timer?.Dispose();
+    _timer = new Timer(_ => Status = $"search: {value}", null, 300, Timeout.Infinite);
+}
+```
+
+```csharp
+// With Keel: one field for the life of the model, the action returns to the thread that scheduled it
+private readonly Debouncer _search = new();
+
+partial void OnQueryChanged(string? value) =>
+  _search.Debounce(TimeSpan.FromMilliseconds(300), () => Status = $"search: {value}");
+```
+
+### 11. Validation
+
+```csharp
+// Without Keel: INotifyDataErrorInfo, an error dictionary, Validator calls, the ErrorsChanged event
+```
+
+```csharp
+// With Keel: DataAnnotations attributes, validation in the generated setter
+public partial class OrderViewModel : ValidatableBase
+{
+    [Observable]
+    [Required]
+    [StringLength(20, MinimumLength = 3)]
+    public partial string? Number { get; set; }
+}
+```
+
+```xml
+<!-- The view knows nothing about validation: WPF and Avalonia show the errors themselves -->
+<TextBox Text="{Binding Number, UpdateSourceTrigger=PropertyChanged}" />
+```
+
+### 12. A confirmation on top of the window
+
+```csharp
+// Without Keel: another window for one question, which breaks the flow of the user
+var confirm = new ConfirmWindow();
+confirm.ShowDialog();
+```
+
+```csharp
+// With Keel: a layer above the content; there may be no windows at all
+var answer = await overlays.ShowAsync<ConfirmViewModel, bool>(
+  new OverlayOptions { Placement = OverlayPlacement.Center, Width = 360 });
+```
 
 ## Change notification
 
 `BindableBase` raises `PropertyChanged` only from `SetProperty`, and only when the value really changed
-(`EqualityComparer<T>.Default`). The property itself is one line — the generator writes the backing field
-and the setter:
+(`EqualityComparer<T>.Default`). The property is one line; the generator writes the field and the setter:
 
 ```csharp
 public partial class ProgressViewModel : ViewModel
@@ -342,20 +473,7 @@ public partial class ProgressViewModel : ViewModel
 }
 ```
 
-What the compiler sees:
-
-```csharp
-private double _progress = default!;
-
-public partial double Progress
-{
-    get => _progress;
-    set => SetProperty(ref _progress, value);
-}
-```
-
-A notification happens exactly when a setter runs with a new value, on the thread that called the setter.
-If you prefer to write it yourself, nothing breaks:
+The hand-written form works too:
 
 ```csharp
 private double _progress;
@@ -363,88 +481,210 @@ private double _progress;
 public double Progress
 {
     get => _progress;
-    set => SetProperty(ref _progress, value);   // no event when the value is equal
+    set => SetProperty(ref _progress, value);
 }
 ```
 
-A property computed from others gets an explicit notification:
+The second declaration form is a field: `[Observable] private double _progress = 0.5;` generates the
+`Progress` property and keeps the initializer.
+
+Reacting to a change without a separate property:
 
 ```csharp
-private bool _isRunning;
+[Observable]
+public partial string? Query { get; set; }
 
-public bool IsIdle => !IsRunning;
-
-public bool IsRunning
-{
-    get => _isRunning;
-    set => SetProperty(ref _isRunning, value, () => OnPropertyChanged(nameof(IsIdle)));
-}
+partial void OnQueryChanged(string? value) => SearchCommand.NotifyCanExecuteChanged();
 ```
 
-Lists bound to the UI keep their own notifications: use `ObservableCollection<T>` and change it on the
-thread the UI runs on. The framework does not wrap collections and does not replace them.
+Several dependent members of one source:
+
+```csharp
+[Observable]
+[Notifies(nameof(IsEmpty))]
+[Notifies(nameof(ClearCommand))]
+public partial string? Query { get; set; }
+
+[Observable]
+[DependsOn(nameof(Query), nameof(Items))]
+public bool IsSearchEmpty => Items.Count == 0 && string.IsNullOrEmpty(Query);
+```
+
+`[Notifies]` sits on the source, `[DependsOn]` on the dependent member. Both names are checked at compile
+time, so a typo is a build error instead of a silently dead binding. `[DependsOn]` also reacts to a manual
+`OnPropertyChanged` and to changes inside a nested object that raises notifications itself.
 
 ## Commands
 
-The generator turns a parameterless method into a command:
-
 ```csharp
-public partial class TestViewModel : Fragment
+public partial class EditorViewModel : ViewModel
 {
     [Command]
-    private void Start() => Data.IsActive = true;
+    private void Save() { ... }                        // SaveCommand, RelayCommand
 
     [Command(CanExecute = nameof(CanRefresh))]
-    private async Task RefreshAsync() => await api.LoadAsync();
+    private async Task RefreshAsync(CancellationToken token) => await api.LoadAsync(token);
+    // RefreshCommand, AsyncRelayCommand; the CanRefresh predicate is refreshed for you
 
-    public bool CanRefresh => !IsBusy;
+    [Command(WithCancelCommand = true)]
+    private async Task ImportAsync(CancellationToken token) => ...;
+    // ImportCommand and ImportCancelCommand
+
+    public bool CanRefresh => !Loading.IsBusy;
 }
 ```
 
-`Start()` becomes `StartCommand` (`RelayCommand`), `RefreshAsync()` becomes `RefreshCommand`
-(`AsyncRelayCommand`). `CanExecute` accepts a `bool` property or a parameterless `bool` method, and is
-re-evaluated whenever the view model raises `PropertyChanged` for it. A command is created on first
-access, so a view model with ten commands allocates nothing until the UI asks for them.
+A method takes no parameter or one parameter, plus an optional trailing `CancellationToken`. Returning `void`
+gives a `RelayCommand`; `Task`, `Task<T>`, `ValueTask`, `ValueTask<T>` give an `AsyncRelayCommand`.
 
-Without the generator a command is a field:
+An `AsyncRelayCommand` starts the task and returns immediately, so a second click cannot start a parallel run.
+A failure goes to `ExecutionFailed` and, when nobody listens, to `KeelRuntime.UnhandledError`, so a command
+error is never lost. Cancellation goes nowhere: it is not a failure. The flags:
+
+| Flag | Meaning |
+|---|---|
+| `CanExecute` | name of a `bool` property or method; for a command with a parameter, a method with the same parameter |
+| `AllowConcurrent` | a call made while running starts another execution instead of being ignored |
+| `RethrowOnTask` | the failure stays in the task instead of only reaching `ExecutionFailed` |
+| `WithCancelCommand` | a `<Name>CancelCommand` is generated next to the command |
+
+Without the generator a command is an ordinary field: `new RelayCommand(Save, () => CanSave)`.
+
+Markup mistakes are caught by the compiler: a non-`partial` class, a method with two parameters or an unknown
+name in `CanExecute` are diagnostics `KEEL001`…`KEEL012`.
+
+## Validation
+
+`ValidatableBase` implements `INotifyDataErrorInfo` over `System.ComponentModel.DataAnnotations` attributes.
+The generated setter validates the property on every assignment, so the view shows the error immediately:
 
 ```csharp
-public RelayCommand StartCommand { get; } = new(() => timer.Start(), () => !IsRunning);
-public AsyncRelayCommand RefreshCommand { get; }
+public partial class OrderViewModel : ValidatableBase
+{
+    [Observable]
+    [Required]
+    [Range(1, 100)]
+    public partial int Quantity { get; set; }
+
+    [Observable]
+    [RegularExpression(@"^\d{3}-\d{4}$", ErrorMessage = "Format: 123-4567")]
+    public partial string? Code { get; set; }
+}
 ```
 
-* `RelayCommand` / `RelayCommand<T>` — synchronous, `CanExecuteChanged` is raised only by
-  `RaiseCanExecuteChanged()`.
-* `AsyncRelayCommand` — starts the task and returns immediately; disables itself while running, so a
-  second click cannot start a parallel run; reports failures through `ExecutionFailed`.
+Available from outside: `HasErrors`, `GetErrors("Quantity")`, the `ErrorsChanged` event,
+`ValidateAllProperties()` for a check before saving and `ClearErrors()` after a reset.
 
-Misuse is a compile error, not a runtime surprise: a non-`partial` class, a property without a setter or
-a method with parameters are reported as `KEEL001`…`KEEL012`.
+## Collections
+
+`ObservableRangeCollection<T>` changes many items at once and raises one `Reset` instead of an event per item:
+
+```csharp
+public ObservableRangeCollection<Order> Orders { get; } = [];
+
+Orders.ReplaceAll(loaded);      // everything replaced: one event
+Orders.AddRange(more);          // a batch appended: one event
+Orders.RemoveAll(order => order.IsExpired);
+Orders.ApplySort(comparer);
+```
+
+Collections must be changed on the UI thread — the framework does not wrap them and does not replace them.
+The load reaches the model through `AsyncRelayCommand`, `BusyState.RunAsync` or `IUiDispatcher`; the thread
+story ends there.
+
+## Busy state, errors and background work
+
+`BusyState` is the state of one operation, usually a property of the model:
+
+```csharp
+public BusyState Loading { get; } = new(
+  exception => $"Operation failed: {exception.Message}",   // text for the user
+  exception => logger.LogWarning(exception, "request failed"));   // where logging belongs
+
+[Command]
+private Task LoadAsync() => Loading.RunAsync(LoadCoreAsync);
+
+[DependsOn(nameof(Loading), nameof(Items))]
+public bool IsEmpty => !Loading.IsBusy && Items.Count == 0;
+```
+
+| Member | What it gives |
+|---|---|
+| `IsBusy` | `true` while at least one operation runs; nested calls are counted |
+| `Error`, `Exception` | the text from the formatter and the exception itself |
+| `RunAsync` | runs, clears the previous error, returns `false` on a failure or a cancellation |
+| `onError` in the constructor | logging without a `catch` in every method |
+| `ClearError()` | drops the error without running anything |
+
+The global formatter and the single receiver of background failures are set once:
+
+```csharp
+// in ConfigureServices
+services.ConfigureKeel(options =>
+{
+    options.ErrorText = exception => localizer["error", exception.Message];
+    options.UnhandledError = exception => logger.LogError(exception, "background operation");
+});
+```
+
+`KeelRuntime.ErrorText` and `KeelRuntime.UnhandledError` are the same settings applied directly, for an
+application that builds its own container.
+
+A task started without awaiting, whose exception is not lost:
+
+```csharp
+// [Command] Execute returns void, so starting work in the background is the normal case
+LoadAsync().FireAndForget();
+
+// a receiver for this call only
+LoadAsync().FireAndForget(exception => Status = "failed");
+```
+
+A cancelled task is not a failure and reaches neither the receiver nor `UnhandledError`.
 
 ## Navigation
 
 ```csharp
-navigation.NavigateTo<HomeViewModel>();                       // replaces the whole history
-navigation.NavigateTo<DetailsViewModel>(saveHistory: true);  // keeps the current screen paused
+navigation.NavigateTo<HomeViewModel>();                        // replace the history
+navigation.NavigateTo<DetailsViewModel>(saveHistory: true);    // push on top, the screen below is paused
 navigation.CanGoBack;
-navigation.Back();                                           // destroys the current screen, resumes the previous
+navigation.Back();                                             // destroy the top screen, resume the one below
+navigation.Current;                                            // the current screen
 ```
 
-`Back()` throws `InvalidOperationException` when there is nothing to go back to. Each screen is resolved
-from its own service scope, which is disposed together with the screen, so scoped dependencies
-(`IFragmentService`, `IMessengerService`, your own) live exactly as long as the screen. Fragments of a
-covered screen are paused with it and resumed when it comes back.
+```csharp
+// A screen takes a parameter and receives the result of the screen that closed on top of it
+await navigation.NavigateToAsync<OrderViewModel>(orderId, saveHistory: true);
+await navigation.BackAsync(result: "saved");
+```
 
-### A shell with its own stack
+```csharp
+public partial class OrderViewModel : ViewModel, INavigationAware
+{
+    public string? OrderId { get; private set; }
 
-`CreateScope()` returns an independent stack over the same container: its own history, its own screen
-scopes and its own cache. The root stack is untouched, which is what a shell with a permanent rail and a
-work area needs — and `NavigationHost` draws it:
+    public void OnNavigatedTo(object? parameter) => OrderId = (string?)parameter;
+
+    public void OnNavigatedFrom() { }
+
+    public void OnNavigatedBack(object? result) => Status = (string?)result;
+}
+```
+
+Every screen is resolved from its own DI scope, which is disposed with the screen, so scoped dependencies
+(`IFragmentService`, `IMessengerService`, your own) live exactly as long as the screen. Pausing a screen pauses
+its parts, resuming brings them back.
+
+The synchronous `NavigateTo` and `Back` block on the asynchronous hooks, so a screen that awaits the UI thread
+is opened with `NavigateToAsync` and `BackAsync`. `OnCreatedAsync`, `OnPauseAsync` and `OnDestroyAsync` are
+awaited, and `LifetimeToken` is cancelled after `OnDestroyAsync` — background work stops with the screen.
+
+### A work area with its own stack
 
 ```csharp
 public partial class ShellViewModel : ViewModel
 {
-    // Created in OnCreated: only then is this screen on the stack, and the nested stack is tied to it.
+    // Created in OnCreated: only then is the screen on the stack, and the nested stack is tied to it
     public INavigationService? Workspace { get; private set; }
 
     public override void OnCreated()
@@ -460,322 +700,209 @@ public partial class ShellViewModel : ViewModel
 
 ```xml
 <Grid ColumnDefinitions="80,360,*">
-    <!-- the rail and the list stay here, in the shell -->
+    <!-- the rail and the list stay in the shell -->
     <keel:NavigationHost Grid.Column="2" Service="{Binding Workspace}" />
 </Grid>
 ```
 
-The nested stack follows the screen that created it: pausing the shell pauses the current screen of the work
-area and its fragments, resuming resumes it, destroying the shell disposes the whole nested stack together
-with the cache. `CanGoBack` and `Back()` work inside their own stack.
+A nested stack follows its parent: pausing the shell pauses the current section and its parts, destroying the
+shell destroys the whole nested stack together with the cache. `CanGoBack` and `Back()` work inside their own
+stack.
 
-### Cached sections
+### Sections without losing state
 
-`NavigateToCached<T>` keeps the instance: the next call to the same type returns the same screen with its
-draft and its scroll, without `OnCreated` — only `OnPause` of the screen that leaves and `OnResume` of the one
-that returns. A switch A→B→A therefore costs nothing:
+`NavigateToCached<T>` creates a screen once and returns the same instance on the next visit:
 
 ```csharp
-workspace.NavigateToCached<ChatsViewModel>();   // created once
+workspace.NavigateToCached<ChatsViewModel>();     // OnCreated, the draft and the scroll live here
 workspace.NavigateToCached<SettingsViewModel>();
-workspace.NavigateToCached<ChatsViewModel>();    // same instance, state alive
+workspace.NavigateToCached<ChatsViewModel>();     // the same instance: only OnResume
 
-workspace.Cached;                                // screens held by the cache
-workspace.RemoveCached<SettingsViewModel>();     // OnDestroy + its scope is released
+workspace.Cached;                                 // what the cache holds
+workspace.RemoveCached<SettingsViewModel>();      // OnDestroy and the scope is released
 workspace.ClearCache();
 ```
 
-`Back()` from a normal screen returns to the cached one and resumes it; a cached screen is never destroyed by
-`Back()` or by a navigation that drops the history. The cache key is the screen type, so two screens of one
-type with different data are fragments (`KeyFragment`), not cached screens. The parameter is passed only
-when the screen is created; `saveHistory` does not apply.
+A cached screen does not enter the history: `Back()` from a normal screen returns to it and resumes it. The
+cache key is the screen type; two screens of one type with different data are parts (`KeyContent`), not a
+cached screen.
 
-### One chain for the system back gesture
+### The system back gesture
 
-A phone has a back button and a back gesture; a desktop mouse has a back button and a keyboard has
-`BrowserBack`. All of them walk the same chain through `IBackRouter`: the top overlay first, then the nested
-stack of the current screen, then the root one. Put one `BackRequestHandler` into the root of the window or
-of the single view — it draws nothing and takes no space:
+The back button of a phone, the back button of a mouse and `BrowserBack` walk one chain through `IBackRouter`:
+the top overlay, then the nested stack of the current screen, then the root one. Put one handler into the root
+of the window:
 
 ```xml
-<!-- Avalonia: the platform raises BackRequested; WPF routes the mouse back button and the key -->
 <views:BackRequestHandler />
 ```
 
-When nothing is left to close the platform does what it would have done without Keel — closes the single view
-or returns to the previous activity. `INavigationService.TryGoBack()` is the same step without the exception:
-open a nested stack first when the back button of a work area must not close the whole shell.
-
-Navigation is the screen's decision, not a fragment's. A part raises a global event and the screen that
-hosts it decides where to go, so the part stays independent of the screen it happens to sit in:
-
-```csharp
-// in a fragment: it reports what the user did and nothing else
-[Command]
-private void Open() => events.Publish(new OrderOpened(orderId));
-
-// in the screen that hosts it: the decision where to go lives here
-events.Subscribe<OrderOpened>(e => navigation.NavigateTo<OrderViewModel>(saveHistory: true));
-```
+When there is nothing left to close, the platform does what it would have done without the framework.
+`TryGoBack()` is the same step without the exception.
 
 ## Fragments
 
-A fragment is a view model of a reusable part of a screen. It lives in the scope of the screen that shows
-it and is identified in two ways.
+A fragment is the model of a reusable part of a screen. It lives in the scope of the screen and is addressed in
+two ways.
 
-**By type** — one instance per type per screen, created on first access:
+**By type** — one instance per type per screen:
 
 ```csharp
-var chart = fragments.TypeFragment.GetOrCreate<ChartViewModel>();   // resolved once, OnCreated() on the first call
-fragments.TypeFragment.Require<ChartViewModel>();                   // throws when it was never created
-fragments.TypeFragment.TryGet<ChartViewModel>(out var existing);    // false instead of throwing
-fragments.TypeFragment.Remove<ChartViewModel>();                    // destroys it, the next access creates a fresh one
+var chart = fragments.TypeFragment.GetOrCreate<ChartViewModel>();
+fragments.TypeFragment.TryGet<ChartViewModel>(out var existing);
+fragments.TypeFragment.Remove<ChartViewModel>();   // the next access creates a fresh one
 ```
-
-In WPF the part is placed by the control, with the namespace of the `Keel.Wpf` assembly:
 
 ```xml
-<UserControl xmlns:keel="clr-namespace:Keel;assembly=Keel.Wpf">
-    <keel:TypeContent Data="{x:Type vm:ChartViewModel}" />
-</UserControl>
+<keel:TypeContent Data="{x:Type vm:ChartViewModel}" />
 ```
 
-In Avalonia the part is placed by the control, with the namespace of the `Keel.Avalonia` assembly:
-
-```xml
-<UserControl xmlns:keel="clr-namespace:Keel;assembly=Keel.Avalonia">
-    <keel:TypeContent Data="{x:Type vm:ChartViewModel}" />
-</UserControl>
-```
-
-**By key** — a named slot that any code fills and replaces, so two places can show two instances of one
-type with different data:
+**By key** — a named slot that can hold different instances of one type:
 
 ```csharp
 fragments.KeyFragment.CreateFragment<ChartViewModel>("Left", pointsA);   // arguments go to the constructor
 fragments.KeyFragment.CreateFragment<ChartViewModel>("Right", pointsB);
-fragments.KeyFragment.SetFragment("Right", anotherInstance);           // replaces, the previous one is destroyed
-fragments.KeyFragment.Require<ChartViewModel>("Left");                 // typed read
+fragments.KeyFragment.SetFragment("Right", another);                     // the previous one is destroyed
 fragments.KeyFragment.RemoveFragment("Right");
 ```
 
-The keyed slots in WPF markup:
-
 ```xml
-<UserControl xmlns:keel="clr-namespace:Keel;assembly=Keel.Wpf">
-    <keel:KeyContent Key="Left" />
-    <keel:KeyContent Key="Right" />
-</UserControl>
-```
-
-The keyed slots in Avalonia markup:
-
-```xml
-<UserControl xmlns:keel="clr-namespace:Keel;assembly=Keel.Avalonia">
-    <keel:KeyContent Key="Left" />
-    <keel:KeyContent Key="Right" />
-</UserControl>
+<keel:KeyContent Key="Left" />
+<keel:KeyContent Key="Right" />
 ```
 
 | Need | Use |
 |---|---|
-| A part that exists once per screen (header, sidebar, a summary shown in two places) | `TypeContent` → `GetOrCreate<T>()` |
-| Several places with one type and different data | `KeyContent` + `CreateFragment<T>(key, …)` |
-| A pre-built instance, or one received from elsewhere | `KeyContent` + `SetFragment(key, instance)` |
-| N identical items, a feed, a list | not slots: `ItemsControl` + a collection |
+| A part in a single instance (header, sidebar) | `TypeContent` + `GetOrCreate<T>()` |
+| One type in two places with different data | `KeyContent` + `CreateFragment<T>(key, …)` |
+| A ready instance from somewhere else | `KeyContent` + `SetFragment(key, instance)` |
+| A list of identical items | not slots: `ItemsControl` and a collection |
 
-`CreateFragment` resolves constructor dependencies from DI and passes the extra arguments to the
-constructor, so a fragment that needs data (`new ChartViewModel(points)`) is still created by the
-container.
+The container builds the part: dependencies come from the constructor, data through `CreateFragment`. The
+controls take the service from their `DataContext`, so a part belongs to the screen that shows it. One
+instance cannot live in two places: a second attempt throws `InvalidOperationException`, otherwise `OnDestroy`
+would run twice.
 
-One dependency, two paths: `IFragmentService` exposes `TypeFragment` and `KeyFragment`, and both are
-served by the same scoped object, so a fragment created through one path is visible to the other. The
-service also owns the instances — the only interface with `Dispose` (`IFragmentStore`) is never handed to
-a view model.
+## Message channel
 
-The controls take the service from their own data context, which is inherited from the screen, so a
-fragment belongs to the screen that shows it and dies with it. Replacing or emptying a slot raises
-`INotifyCollectionChanged` (and `PropertyChanged` for `Item[]`), so a control shows the new content at
-once.
-
-One instance lives in one place: putting the same object into the type cache and into a slot, or into two
-slots, throws `InvalidOperationException` — otherwise `Dispose` would destroy it twice.
-
-`IFragmentSlots.Fragments` is the keyed store — a read-only view of the same instance the methods mutate;
-`IFragmentStore.Instances` is a flat collection of live fragments of both stores, in creation order.
-
-### Why parts instead of plain properties
-
-A part rendered by `TypeContent` or `KeyContent` is created by the container, so it gets constructor
-dependencies and lives in the screen scope. A property would have to be filled by the screen itself,
-which means the screen decides how to build every part and when to destroy it — that is the plumbing the
-controls remove. When a part needs data at creation time, the screen passes it to `CreateFragment` and the
-container still builds the instance.
-
-## Global events
-
-Every view model and fragment of a screen shares one event channel, `IMessengerService`:
+`IMessengerService` is one channel per screen scope. The message type is the whole contract:
 
 ```csharp
-events.Subscribe<OrderUpdated>(OnOrderUpdated);   // weak reference to `this`
-events.Publish(new OrderUpdated(order));          // handlers on the calling thread
-events.Unsubscribe<OrderUpdated>(OnOrderUpdated);
+// in a screen: a weak subscription, a filter, an asynchronous handler, a request
+_subscriptions.Add(messenger.Subscribe<OrderUpdated>(OnOrderUpdated));
+
+_subscriptions.Add(messenger.Subscribe<FeatureMessage>(
+  OnFiltered,
+  new MessageSubscription<FeatureMessage> { Filter = message => message.Value % 2 == 0 }));
+
+_subscriptions.Add(messenger.Subscribe<FeatureMessage>(
+  OnMessageAsync,
+  new MessageSubscription { Weak = false, DispatchToUi = true }));
+
+_subscriptions.Add(messenger.Respond<LoadRequest, Order>(request => repository.Get(request.Id)));
 ```
 
-A message is a plain class or record; the type is the topic. `Publish` snapshots the subscriber list
-(subscribing or unsubscribing inside a handler is safe), runs every handler even if one throws, and
-rethrows the collected exceptions as one `AggregateException`. Subscriptions hold their target weakly — a
-forgotten `Unsubscribe` does not leak, dead entries are pruned on the next publish. Capturing lambdas are
-rejected with an `ArgumentException`, because such a delegate would be collected immediately.
+```csharp
+messenger.Publish(new OrderUpdated(order));                  // handlers on the calling thread
+await messenger.PublishAsync(new OrderUpdated(order));      // waits for asynchronous handlers
+var order = await messenger.RequestAsync<LoadRequest, Order>(new LoadRequest(42));
+```
 
-The channel is created with the screen scope, so a screen and all its parts see the same events, and the
-channel dies with the screen.
-
-## Lifecycle
-
-| Callback | `ViewModel` (screens) | `Fragment` (cached) |
-|---|---|---|
-| `OnCreated` | after `NavigateTo` resolved the screen | on the first `GetOrCreate`/`CreateFragment`/`SetFragment` |
-| `OnPause` | when another screen is pushed on top | with its screen: the service pauses every live fragment |
-| `OnResume` | when `Back()` returns to the screen | with its screen |
-| `OnDestroy` | after the screen left the stack | on `Remove<T>()`/`RemoveFragment`, or scope disposal |
-
-## Threading
-
-Nothing in the framework polls or blocks. `SetProperty` raises on the calling thread. WPF marshals scalar
-binding updates to its dispatcher, but Avalonia does not guarantee that, and collections must be changed on
-the UI thread. Keep the UI context in a background loop or marshal through `IUiDispatcher`.
-Long-running work belongs in `AsyncRelayCommand` or an `async` method with `await Task.Delay` / `await`
-I/O — never `Task.Wait()` or `Task.Delay(...).Wait()`, which block a thread pool thread.
-
-## Dependency injection
-
-`Microsoft.Extensions.DependencyInjection` is the composition root:
-
-* `ConfigureServices(IServiceCollection)` — your registrations; they run before the provider is built.
-* Framework services are added with `TryAdd…`, so your own implementations win.
-* Lifetimes: `INavigationService` — singleton; `IFragmentService` (one instance behind `TypeFragment`,
-  `KeyFragment` and `IFragmentStore`) and `IMessengerService` (the global event channel) — scoped, one per
-  screen scope; `IFragment` implementations — transient; `IViewModel` — scoped; `IWindowViewModel` —
-  singleton.
-* Fragments are registered through a factory, so a fragment with constructor arguments does not break the
-  container validation; pass such arguments to `CreateFragment`.
-* The screens come from the registration the generator writes at compile time — no reflection, so trimming
-  and NativeAOT see every view model:
-
-  ```csharp
-  public partial class App : Keel.ConfigurableApplication
-  {
-      protected override IKeelRegistration? Registration => Keel.Generated.KeelRegistration.Instance;
-
-      protected override Assembly[] PluginAssemblies => [typeof(FeatureModule).Assembly];  // scanned too
-  }
-  ```
-
-  Without the override the application keeps the assembly scan below; `ConfigureKeel(options => …)` applies
-  the runtime settings and registers nothing.
-* Assembly scanning stays for plugins the compiler cannot see: `AddKeel(typeof(App).Assembly)`, or by default
-  the entry assembly plus the loaded assemblies that reference Keel. Call `ForceLoadAssemblies()` before
-  startup only if your view models live in an assembly that nothing touches yet.
-* `AppContainer` is a plain `IServiceProvider`: `GetRequiredService<T>()`, `CreateScope()`, no
-  container-specific API to learn.
-* The provider is built with `ValidateOnBuild`, so a missing dependency fails at startup instead of at the
-  first navigation.
-
-## Samples
-
-* `src/Example/WpfApp` — a WPF application: a shell window, one screen that hosts one typed fragment and
-  two keyed slots, commands on a fragment, and a feature gallery with every behavior, trigger, converter,
-  dialog, window, navigation result and messenger path. Run it with `WpfApp.exe --smoke` to open the gallery
-  directly.
-* `src/Example/AvaloniaApp` — the Avalonia gallery: title screen, feature gallery, `AvaloniaApp --smoke` opens it directly.
-
-The gallery is the executable version of the [feature matrix](http://192.168.31.136:3000/rustam/Keel/wiki/EN-feature-matrix).
-
-## Infrastructure
-
-The pieces every application writes by hand, with the same rules as the rest of Keel: no hidden threads, no
-timers that poll, and an explicit way out of every state.
-
-| Type | Problem it solves |
+| Option | Meaning |
 |---|---|
-| `ObservableRangeCollection<T>` | `AddRange`, `ReplaceAll`, `ApplySort`, `RemoveAll` — one `Reset` per call instead of one event per item |
-| `Debouncer` | a search box: one run after the user stops typing |
-| `Throttler` | a refresh button: at most one run per interval |
-| `IUiDispatcher` | one seam for the UI thread; WPF and Avalonia register their own, tests get `ImmediateUiDispatcher` |
-| `BusyState` | `IsBusy`, `Error`, `Exception`, `RunAsync` and an optional `onError` handler, so a view binds to the state of an operation and a log line needs no `catch`; the text of `Error` comes from a formatter |
-| `KeelRuntime` | `ErrorText` and `UnhandledError`: the text the user sees and the one receiver of background failures |
-| `FireAndForget` | `Task` and `Task<T>` started without awaiting, with the exception observed instead of lost |
-| `IDialogService` + `DialogViewModel<TResult>` | a dialog returns a typed result as a task, the caller awaits it; `Keel.Wpf`/`Keel.Avalonia` ship an `IDialogHost` that shows the view model in a window and closes it when the result is set |
-| `DisposableBag` | one place to release every subscription of a screen |
-| `ValidatableBase` | `INotifyDataErrorInfo` over `[Required]`, `[Range]`, `[StringLength]`: the generated setter validates on every assignment |
-| `IMessengerService` | `IDisposable` subscriptions, weak or strong, filters, async handlers, request/response, per-subscription error policy and optional dispatch to the UI thread |
+| `Weak` | the target is held weakly; a forgotten unsubscribe does not leak, dead subscriptions are pruned on publish |
+| `Filter` | the handler receives only matching messages; `MessageSubscription<T>` passes them already typed |
+| `DispatchToUi` | the handler runs on the UI thread |
+| `Errors` | `Throw` collects failures into an `AggregateException`, `Ignore` lets one subscriber stay silent |
+
+Closures in a weak subscription are rejected: such a delegate would be collected immediately. Subscribe a
+method group (`OnOrderUpdated`) or turn `Weak` off. `DisposableBag` releases the subscriptions in `OnDestroy`.
+
+A publish is synchronous and allocation-free while the channel has no asynchronous handler. With asynchronous
+handlers, publish through `PublishAsync`: `Publish` waits for them and can block the UI thread.
+
+## Dialogs
+
+A dialog is a model with a typed result:
 
 ```csharp
-public BusyState Loading { get; } = new();
-
-private readonly DisposableBag _subscriptions = new();
-
-public override void OnCreated() => _subscriptions.Add(Messenger.Subscribe<Saved>(OnSaved));
-
-[Command]
-private Task RefreshAsync() => Loading.RunAsync(LoadAsync);
-```
-
-## Navigation with parameters and results
-
-A screen receives what it was opened with and answers the screen below it when it closes, so no shared
-state and no static fields are needed to pass data between screens.
-
-```csharp
-public partial class OrderScreen : ViewModel, INavigationAware
+public partial class GreetingViewModel : DialogViewModel<string>
 {
-    // Written by OnNavigatedTo before OnCreated, so the first load already knows the id.
-    public string? OrderId { get; private set; }
+    [Observable]
+    public partial string? Name { get; set; }
 
-    // The value NavigateToAsync was called with; cast it once, here, and keep a typed property.
-    public void OnNavigatedTo(object? parameter) => OrderId = (string?)parameter;
+    [Command]
+    private void Accept() => Close(Name ?? string.Empty);
 
-    // What the screen closed on top of this one passed to Back(result); null when it passed nothing.
-    public void OnNavigatedBack(object? result)
-    {
-    }
-
-    public override Task OnCreatedAsync(CancellationToken cancellationToken) => LoadAsync(cancellationToken);
+    [Command]
+    private void Decline() => Cancel();
 }
 ```
 
 ```csharp
-// Opens the screen with "42" and waits until its OnCreatedAsync has finished.
-await navigation.NavigateToAsync<OrderScreen>("42", saveHistory: true);
-
-// The screen closes itself and hands "saved" to the screen below, which gets it in OnNavigatedBack.
-await navigation.BackAsync(result: "saved");
+// The caller awaits the result: null means the dialog was cancelled or closed by its X
+var name = await dialogs.ShowAsync<GreetingViewModel, string>(cancellationToken);
 ```
 
-`OnCreatedAsync`, `OnPauseAsync` and `OnDestroyAsync` are awaited by the asynchronous navigation methods,
-and `LifetimeToken` is cancelled after `OnDestroyAsync`, so work started by the screen stops with it.
-`NavigateTo`/`Back` stay synchronous and block on those hooks; a screen that awaits UI work must be opened
-with the asynchronous methods.
-
-`BackAsync` returns no value: the result travels to the screen below, not back to the caller. The full
-order of hooks, including the rollback when `OnCreatedAsync` throws, is in the wiki:
-[Navigation and fragments](http://192.168.31.136:3000/rustam/Keel/wiki/EN-navigation-fragments).
-
-Both examples open `GreetingDialogViewModel` from `TitleViewModel` through `IDialogService` and bind the
-returned string, so the dialog path is exercised by the sample applications, not only by tests.
-
-## Overlays and picture-in-picture
-
-An overlay is a view model shown on top of the content of `OverlayHost`, which is a panel in the root of the
-window — or of the single view, where there are no windows at all. The same model can be a full-screen layer
-and then a corner window, and `Update` moves it without recreating the view:
+`DialogService` creates the dialog in its own scope, runs `OnCreated`/`OnDestroy` and shows it through the
+platform `IDialogHost`. A window draws `DialogHost`; where there are no windows, dialogs go through overlays
+with one registration:
 
 ```csharp
-// A call layer that covers the host, including a resize and a notch.
+services.Replace(ServiceDescriptor.Singleton<IDialogHost, OverlayDialogHost>());
+```
+
+## Windows
+
+```csharp
+// A window around a model: the await completes when the user closes it
+await windows.ShowAsync<AboutViewModel>();
+
+// A window with options that remembers its size and position
+await windows.ShowAsync<DetailsViewModel>(new WindowOptions
+{
+    Id = "details",
+    Title = "Details",
+    Width = 640,
+    Height = 480,
+    RememberPlacement = true,
+    Placement = WindowPlacement.CenterOwner,
+});
+
+// A modal window that returns a result
+var answer = await windows.ShowDialogAsync<bool>(new ConfirmViewModel(), new WindowOptions { Modal = true });
+
+// Close a window from code and see what is open
+windows.Close(viewModel, result: true);
+windows.OpenWindows;
+```
+
+The title is optional: a model that implements `IWindowTitle` names its window itself. A model created outside
+the container works too: `ShowAsync(viewModel)` gives it the window scope and calls `OnCreated`/`OnDestroy`. A
+non-empty `Id` raises the window that is already open instead of opening a second one. `SizeToContent` treats
+`Width`/`Height` as a maximum.
+
+Window positions are kept by `IWindowPlacementStore`; by default it is JSON in the application data folder,
+falling back to the temporary folder. Saving never throws: on failure the window opens where it would have
+opened without the store.
+
+## Overlays
+
+An overlay is a model on top of the content of `OverlayHost`, a panel in the root of a window or of the single
+view. The same instance can be a full-screen layer and then a corner window, and `Update` moves it without
+recreating the view:
+
+```xml
+<keel:OverlayHost>
+    <Grid> the ordinary application content </Grid>
+</keel:OverlayHost>
+```
+
+```csharp
+// A full-screen layer that respects a resize and the camera cutout
 await overlays.ShowAsync<CallViewModel, object>(call, new OverlayOptions { Placement = OverlayPlacement.Fill });
 
-// The same view and the same DataContext, now a draggable corner window that stays above other overlays.
+// The same instance and the same view, now a draggable corner window
 overlays.Update(call, new OverlayOptions
 {
     Placement = OverlayPlacement.BottomRight,
@@ -786,185 +913,252 @@ overlays.Update(call, new OverlayOptions
     Modal = false,
 });
 
-// The system back button on Android.
-overlays.CloseTop();
+overlays.CloseTop();   // the system back button on Android
 ```
 
-| Piece | What it does |
+| Option | Meaning |
 |---|---|
-| `OverlayPlacement` | `Fill`, `Center`, `Bottom`, `Left`, `Right` and the four corners |
-| `Inset` | distance from the edge for the corner placements, `12` by default |
-| `Draggable` | drag with a mouse or a finger; the layer stays inside the host and snaps to the nearest corner |
+| `Placement` | `Fill`, `Center`, `Bottom`, `Left`, `Right` and the four corners |
+| `Inset` | distance from the edge for the corners, 12 by default |
+| `Draggable` | drag with a mouse or a finger; the layer snaps to the nearest corner |
 | `TopMost` | stays above the overlays opened later |
-| `IgnoreSafeArea` | a notch or a system bar is respected by default and ignored on request |
-| `Update` | new placement, size and flags for an open overlay, keeping its view |
+| `IgnoreSafeArea` | a cutout and system bars are respected by default |
+| `Modal`, `CloseOnEscape`, `CloseOnClickOutside` | how it closes and whether it blocks input |
+| `Update` | new options for an open overlay, keeping its view |
 | `CloseTop` | closes the top of the stack |
-| `OverlayHost.Attach` | connects the host to the service when the application builds its own container |
 
-System picture-in-picture is the platform addition on top of that: `IPictureInPictureHost` with
-`IsSupported`, `TryEnter` and `Exit`. The core registers `UnsupportedPictureInPictureHost`, which reports
-`false` on the desktop; `Keel.Avalonia.Android` and `Keel.Avalonia.iOS` replace it with the real thing. The
-in-application corner overlay works everywhere, so an application keeps one code path and only asks the
-system when `IsSupported` is true.
+System picture-in-picture is the addition on top: `IPictureInPictureHost` with `IsSupported`, `TryEnter`,
+`Exit`. The desktop registers a stub that reports `false`; `Keel.Avalonia.Android` and `Keel.Avalonia.iOS`
+replace it with the real thing. The corner overlay works everywhere, so the application keeps one code path
+and asks the system only when `IsSupported` is true.
+
+## Controls
+
+| Control | What it does |
+|---|---|
+| `BusyHost` | a progress indicator and an error panel above the content, driven by `BusyState` |
+| `EmptyState` | an empty state with a title, a description and a command |
+| `ResponsiveContent` | one of three bodies, chosen by width |
+| `TypeContent` | a part by type |
+| `KeyContent` | a part by key |
+| `NavigationHost` | a nested stack, connected through the `Service` property |
+| `BackRequestHandler` | the system back gesture through one chain |
+| `OverlayHost` | the root above which overlays are shown |
+
+```xml
+<keel:BusyHost State="{Binding Loading}" RetryCommand="{Binding RefreshCommand}">
+    <ListView ItemsSource="{Binding Items}" />
+</keel:BusyHost>
+
+<keel:EmptyState
+    IsActive="{Binding IsEmpty}"
+    Title="Nothing here yet"
+    Description="The first order will appear here."
+    Command="{Binding RefreshCommand}"
+    CommandContent="Refresh" />
+```
+
+`BusyHost` shows the indicator while `IsBusy` and a panel with `Error` on failure; `RetryCommand` becomes a
+retry button and the error template (`ErrorTemplate`) receives the `BusyState` itself. `EmptyState` has no
+built-in texts or icons: everything comes from properties and a template.
+
+## Behaviors, triggers, converters
+
+```xml
+<!-- Visibility from a bool, no converter -->
+<TextBlock Text="offline" behaviors:VisibleWhen.Value="{Binding IsOffline}" />
+
+<!-- Send on Enter and focus with the text selected -->
+<TextBox behaviors:EnterKeyCommand.Command="{Binding SendCommand}"
+         behaviors:FocusWhen.Value="{Binding IsComposerFocused}"
+         behaviors:FocusWhen.SelectAll="True" />
+
+<!-- A keyboard shortcut inside the element or the window -->
+<Button behaviors:KeyGesture.Key="S"
+        behaviors:KeyGesture.Modifiers="Control"
+        behaviors:KeyGesture.Command="{Binding SaveCommand}"
+        behaviors:KeyGesture.Scope="Window" />
+
+<!-- A feed that sticks to the end but does not jump while the user reads above -->
+<ScrollViewer behaviors:ScrollToEnd.Value="True"
+              behaviors:ScrollToEnd.OnlyWhenAtBottom="True"
+              behaviors:ScrollToEnd.Tolerance="48" />
+```
+
+| Group | What is there |
+|---|---|
+| Behaviors | `EventToCommand`, `DoubleClickCommand`, `LongPressCommand`, `EnterKeyCommand`, `DropFilesCommand`, `KeyBinding`, `KeyGesture`, `Focus`, `FocusWhen` (+ `SelectAll`), `SelectAllOnFocus`, `ScrollToEnd`, `VisibleWhen`, `CollapsedWhen`, `PasswordBoxBinding` (WPF) |
+| Triggers | `When`, `DataTrigger`, `MultiDataTrigger`, `PropertyTrigger`, `EventTrigger`, `ConditionalStyle` |
+| Converters | `InverseBool`, `BoolToVisibility`, `NullToBool`, `NullToVisibility`, `StringEmptyToBool`, `EnumToBool`, `Compare`, `ByteSize`; in XAML as markup, `{conv:InverseBool}` |
+| Control properties | `[StyledProperty]`, `[DirectProperty]`, `[AttachedProperty]` in Avalonia; `[DependencyProperty]`, `[AttachedProperty]` in WPF — all over a `partial` member |
+
+Every behavior releases its subscriptions when the element leaves the tree and starts no timers. Triggers are
+built on bindings: no code is evaluated on every change.
 
 ## Adaptive layout
 
-One view, three shapes. `ResponsiveContent` picks a body from the width it is arranged into — compact below
-600, normal from 600 to 1024, wide from 1024 — so a phone, a narrow window and a full desktop share the same
-view and the same view model:
+One view, three shapes. `ResponsiveContent` picks a body from the width it is arranged into: compact below 600,
+normal from 600 to 1024, wide from 1024.
 
 ```xml
-<views:ResponsiveContent>
-    <views:ResponsiveContent.CompactContent>
+<keel:ResponsiveContent>
+    <keel:ResponsiveContent.CompactContent>
         <Grid> one column </Grid>
-    </views:ResponsiveContent.CompactContent>
-    <views:ResponsiveContent.WideContent>
+    </keel:ResponsiveContent.CompactContent>
+    <keel:ResponsiveContent.WideContent>
         <Grid> rail, list and content </Grid>
-    </views:ResponsiveContent.WideContent>
-</views:ResponsiveContent>
+    </keel:ResponsiveContent.WideContent>
+</keel:ResponsiveContent>
 ```
 
 A class without its own body falls back to the next narrower one, so two bodies cover three classes. The
-thresholds live in one shared place, so WPF and Avalonia switch at the same width; the class is exposed as
-`SizeClass` for a style or a trigger, and the bodies swap on a resize and on a phone rotation without any
-wiring.
+thresholds live in one place, so WPF and Avalonia switch at the same width; the current class is exposed as
+`SizeClass` for a style or a trigger. Bodies swap on a resize and on a phone rotation without any wiring.
 
-## Packages
+## Threading
 
-| Package | What it gives you |
+The framework polls nothing and blocks nothing. `SetProperty` raises on the calling thread, and so do the
+`[DependsOn]` notifications. WPF marshals scalar binding updates to its dispatcher, Avalonia does not guarantee
+that, and collections must be changed on the UI thread.
+
+* `Debouncer` returns to the thread that scheduled it, so its action may touch bindings.
+* `Throttler` runs its action immediately, on the calling thread.
+* `IUiDispatcher` is the only seam to the UI thread: `IsOnUiThread`, `Post`, `InvokeAsync`.
+* Long-running work belongs in `AsyncRelayCommand`, `BusyState.RunAsync` or an `async` method with `await`.
+  Never `Task.Wait()` or `Task.Delay(...).Wait()`: they block a thread pool thread.
+
+## Dependency injection
+
+`Microsoft.Extensions.DependencyInjection` is the composition root:
+
+* `ConfigureServices(IServiceCollection)` in `ConfigurableApplication` takes your registrations; they run
+  before the provider is built.
+* Framework services are added with `TryAdd…`, so your implementation wins. The platform `IUiDispatcher` and
+  `IDialogHost` are swapped in with `Replace`.
+* The provider is built with `ValidateOnBuild`: a missing dependency fails at startup, not at the first
+  navigation.
+* `AppContainer` is a plain `IServiceProvider`; there is no container-specific API to learn.
+
+| Service | Lifetime |
 |---|---|
-| `Keel.Wpf` | the core (view models, fragments, navigation, messenger, commands, `[Observable]`, `[Command]`) plus `ConfigurableApplication`, view templates, `UiDispatcher`, `DialogHost` and the WPF property generator |
-| `Keel.Avalonia` | the same core, plus the Avalonia layer and the Avalonia property generator |
+| `INavigationService` | singleton (the root stack) |
+| `IWindowService`, `IDialogService`, `IOverlayService`, `IViewFactory`, `IUiDispatcher` | singleton |
+| `IFragmentService` (also `ITypedFragments`, `IFragmentSlots`, `IFragmentStore`) | scoped, one per screen |
+| `IMessengerService` | scoped, one per screen |
+| `ViewModel` | scoped |
+| `WindowViewModel` | singleton |
+| `Fragment` | transient, created through a factory |
 
-The test doubles (`TestServices`, `RecordingUiDispatcher`, `DelegateDialogHost`, `NavigationRecorder`,
-`TestOverlayService`) live in `src/Keel.Testing` and are used through a project reference; they are not a
-package.
+The screen types come from the registration the generator wrote at compile time — no reflection, so trimming
+and NativeAOT see every view model:
 
 ```csharp
-// A view model test with no window system at all: the dispatcher queues work and the test drains it.
+protected override IKeelRegistration? Registration => Keel.Generated.KeelRegistration.Instance;
+
+// Plugins the compiler cannot see are still scanned
+protected override Assembly[] PluginAssemblies => [typeof(FeatureModule).Assembly];
+```
+
+Without that line the assembly scan applies: the entry assembly plus the loaded assemblies that reference Keel.
+`ForceLoadAssemblies()` is needed only when the models live in an assembly nothing has touched yet.
+
+## Startup settings
+
+Everything the application sets once lives in `KeelOptions`:
+
+```csharp
+protected override void ConfigureServices(IServiceCollection services)
+{
+    services.ConfigureKeel(options =>
+    {
+        options.ErrorText = exception => localizer["error", exception.Message];
+        options.UnhandledError = exception => logger.LogError(exception, "background operation");
+    });
+
+    services.AddSingleton<IOrderRepository, OrderRepository>();
+}
+```
+
+`AddKeel(options => ...)`, `AddKeelWpf(options => ...)` and `AddKeelAvalonia(options => ...)` take the same
+delegate when the container is built by hand. The settings are read without locks, so assign them before the
+first window.
+
+## Design-time data
+
+```csharp
+[DesignData(nameof(CreateDesign))]
+public sealed partial class InboxViewModel : ViewModel
+{
+    public static InboxViewModel CreateDesign() => new() { Items = SampleItems() };
+}
+```
+
+```xml
+<views:InboxView
+    d:DataContext="{x:Static vm:InboxViewModel.DesignInstance}" />
+```
+
+The generator adds `public static InboxViewModel DesignInstance`. The factory must be `static`, take no
+parameters and return the type itself — anything else is a compile error. The instance is created once and
+must not make network calls.
+
+## Testing
+
+A screen model is tested without a window system: the test doubles live in `src/Keel.Testing` (a project of
+this repository, not a package) and are used through a project reference.
+
+```csharp
 using var provider = TestServices.Build(services => services.AddScoped<OrderViewModel>());
 var dispatcher = provider.GetRequiredService<RecordingUiDispatcher>();
 
 var screen = provider.CreateScope().ServiceProvider.GetRequiredService<OrderViewModel>();
 await screen.LoadAsync(CancellationToken.None);
-dispatcher.RunPending();
+
+dispatcher.RunPending();   // runs what the model sent to the UI thread
 ```
 
-Validation goes through data annotations, so a view model needs no extra package:
-
-```csharp
-public partial class OrderViewModel : ValidatableBase
-{
-    [Observable]
-    [Required]
-    [StringLength(20, MinimumLength = 3)]
-    public partial string? Number { get; set; }
-}
-
-// Number = "ab"; → HasErrors, GetErrors("Number") and ErrorsChanged
-```
+`TestServices` builds a container with `ValidateOnBuild`, `RecordingUiDispatcher` queues work instead of
+dispatching it, `DelegateDialogHost` answers a dialog without a window, `NavigationRecorder` records
+navigations and `TestOverlayService` shows overlays without a host.
 
 ## Trimming and NativeAOT
 
-The core is annotated as AOT compatible: `[Observable]` and `[Command]` are compile-time, weak messenger
-subscriptions fall back from `Expression.Compile` to `MethodInfo.CreateDelegate` when dynamic code is not
-available, and trimming analysis runs as part of the build. What trimming cannot see through is the assembly
-scan in `AddKeel`, so a trimmed application has to keep its view models and fragments rooted — the scanner is
-the one place where the framework reflects over types it did not create itself.
+The core is marked as AOT compatible: `[Observable]`, `[Command]`, `[DependsOn]`, `[View]` and `[DesignData]`
+work at compile time, weak channel subscriptions fall back from `Expression.Compile` to
+`MethodInfo.CreateDelegate` when dynamic code is unavailable. The only place where the framework reflects over
+types it did not create is the assembly scan in `AddKeel`; a trimmed application uses the generated
+registration and keeps its models rooted.
 
-## Building and testing
+## Platform differences
+
+| Area | WPF | Avalonia |
+|---|---|---|
+| Application root | `keel:ConfigurableApplication` in `App.xaml` | `keel:ConfigurableApplication` in `App.axaml` |
+| Control namespace | `clr-namespace:Keel;assembly=Keel.Wpf` | `clr-namespace:Keel;assembly=Keel.Avalonia` |
+| Control properties | `[DependencyProperty]`, `[AttachedProperty]` | `[StyledProperty]`, `[DirectProperty]`, `[AttachedProperty]` |
+| Password | `PasswordBoxBinding` | no separate behavior |
+| Dialogs | a window through `DialogHost` | a window through `DialogHost` or the `OverlayDialogHost` overlay |
+
+Everything else — view models, navigation, parts, the channel, commands, dialogs, windows, overlays, behaviors,
+triggers, converters — matches: the same model code compiles and runs in both packages.
+
+## Samples and building
+
+* `src/Example/WpfApp` — the feature gallery: commands, validation, `BusyState`, `[DependsOn]`,
+  `FireAndForget`, `Debouncer`, `Throttler`, the channel, converters, behaviors, triggers, parts, dialogs,
+  windows, overlays and navigation with a parameter and a result. `WpfApp.exe --smoke` opens it directly.
+* `src/Example/AvaloniaApp` — the same gallery on Avalonia, `AvaloniaApp --smoke`.
 
 ```bash
 dotnet build
-dotnet test tests/Keel.Tests/Keel.Tests.csproj
-```
-
-```bash
-dotnet test tests/Keel.Avalonia.Tests/Keel.Avalonia.Tests.csproj   # headless Avalonia, any OS
-```
-
-```bash
+dotnet test tests/Keel.Tests/Keel.Tests.csproj                      # core, any OS
+dotnet test tests/Keel.Avalonia.Tests/Keel.Avalonia.Tests.csproj    # headless Avalonia, any OS
 dotnet test tests/Keel.Wpf.Tests/Keel.Wpf.Tests.csproj              # WPF layer, Windows only
 ```
 
-```bash
-dotnet test tests/Keel.Parity.Tests/Keel.Parity.Tests.csproj        # WPF/Avalonia source parity
-dotnet test tests/Keel.Wpf.Generators.Tests/Keel.Wpf.Generators.Tests.csproj
-dotnet test tests/Keel.Avalonia.Generators.Tests/Keel.Avalonia.Generators.Tests.csproj
-```
-
-The samples have a deterministic startup check:
-
-```bash
-dotnet src/Example/WpfApp/bin/Release/net10.0-windows/WpfApp.dll --smoke
-dotnet src/Example/AvaloniaApp/bin/Release/net10.0/AvaloniaApp.dll --smoke
-```
-
-Core and Avalonia tests run on any OS. The WPF layer needs the Windows desktop runtime, so its tests run
-only on Windows; the projects themselves build on Linux and macOS through `EnableWindowsTargeting`
-(already enabled in `Directory.Build.props`). Running the samples needs a desktop session.
-
-## Release
-
-Both packages share one version, stored in `build/Version.props`:
-
-```bash
-scripts/bump.sh patch           # 1.0.0 → 1.0.1, commits and tags v1.0.1
-scripts/bump.sh 1.2.0 --push    # explicit version, commit, tag and push
-
-./scripts/pack.sh               # Linux, macOS, Git Bash
-pwsh ./build/pack.ps1           # Windows PowerShell 7; 5.1: powershell -NoProfile -File ./build/pack.ps1
-```
-
-The pack scripts build `Keel.Wpf` and `Keel.Avalonia` into `artifacts/` and verify the contents of both
-packages: the core assembly, both generators, the XML docs, the README and the icon.
-
-Pushing a `v*` tag publishes the packages to the Forgejo NuGet registry through
-`scripts/publish.sh` and links them to the repository, so they appear under its Packages tab; running the
-same script locally does the same, and `--skip-duplicate` makes a repeated run harmless.
+Core and Avalonia tests run on any OS; the WPF layer needs Windows, but builds on Linux and macOS through
+`EnableWindowsTargeting` from `Directory.Build.props`.
 
 ## License
 
 MIT — see [LICENSE](LICENSE).
-
-## Platform packages
-
-`Keel.Avalonia` and `Keel.Wpf` are the only packages: each one contains the core and adds what needs a window
-system.
-
-| Area | What you get |
-|------|--------------|
-| Composition | `AddKeelAvalonia()` / `AddKeelWpf()` inside `ConfigurableApplication.ConfigureServices` |
-| Views | `IViewFactory` with `[View]` first, the `FooViewModel` → `FooView` convention second, a visible fallback view last; `UseKeelDataTemplates()` registers the templates |
-| Windows | `IWindowService` opens a window around a view model in its own DI scope, modal or not, and disposes the scope with the window |
-| Dialogs | `DialogService` runs the dialog in its own scope with the lifecycle hooks; the platform supplies the window (`IDialogHost`) |
-| Converters | `InverseBool`, `NullToBool`, `StringEmptyToBool`, `EnumToBool`, `Compare`, `ByteSize`, `BoolToVisibility`, `NullToVisibility`, plus `{conv:...}` markup extensions |
-| Behaviors | `EventToCommand`, `KeyBinding`, `Focus`, `SelectAllOnFocus`, `ScrollToEnd`, `EnterKeyCommand`, `DoubleClickCommand`, `LongPressCommand`, `DropFilesCommand` in both packages, plus `PasswordBoxBinding` (WPF) — all released when the element leaves the tree |
-| Triggers | `When`, `DataTrigger`, `MultiDataTrigger`, `PropertyTrigger`, `EventTrigger`, `ConditionalStyle` in both packages, built on bindings only, no code evaluation |
-| Properties | `[StyledProperty]`, `[DirectProperty]` and `[AttachedProperty]` for Avalonia; `[DependencyProperty]` and `[AttachedProperty]` for WPF. The property, hooks, flags and default value come from a partial member, and the generator ships inside the package |
-
-### Same API in both packages
-
-The packages expose the same types under the same namespaces, so the same C# and XAML works in either:
-
-* `ConfigurableApplication` with `AppContainer`, `ViewModels`, `ConfigureServices` and `BuildContainer`;
-* `Keel.Services.ViewFactory`, `WindowService`, `DialogHost`, `UiDispatcher`, `ViewModelTemplateSelector`;
-* `Keel.Views.FallbackView`, `WindowView`, `ViewDataTemplate`;
-* `Keel.Extensions.UseKeelDataTemplates()`;
-* the behaviors, the triggers and the converters, with the same attached property names and accessors.
-
-Differences are deliberate and few:
-
-* `AddKeelAvalonia()` / `AddKeelWpf()` are the entry points into dependency injection.
-* `[StyledProperty]` and `[DirectProperty]` exist only in Avalonia, `[DependencyProperty]` only in WPF;
-  `[AttachedProperty]` exists in both. `BindsTwoWayByDefault` is WPF-only: Avalonia sets the mode on the binding.
-* `PasswordBoxBinding` exists only in WPF: in Avalonia a `TextBox` binds `Text` and sets `PasswordChar`.
-* `KeyBinding.Gesture` is parsed by the platform: `Ctrl+S` works in both, while the `KeyGesture` type is the
-  platform one.
-
-`UseKeelDataTemplates()` renders every view model found by the scan in both packages. A view model registered in
-the container later gets a template in Avalonia at render time; in WPF assign `ViewModelTemplateSelector` to
-`ContentTemplateSelector` for that spot, because WPF resolves implicit templates when the content is shown.
-
-`tests/Keel.Parity.Tests` compares the two packages and fails when a name, an attached property or an accessor
-starts to drift.

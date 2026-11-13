@@ -55,10 +55,7 @@ public class OverlayHost : Panel
     {
         ArgumentNullException.ThrowIfNull(overlays);
 
-        if (overlays is OverlayService service)
-        {
-            service.Attach(this);
-        }
+        overlays.AttachHost(this);
     }
 
     /// <summary>
@@ -456,8 +453,9 @@ public class OverlayHost : Panel
 
     private void AttachService()
     {
-        if (Application.Current is ConfigurableApplication application
-          && application.AppContainer?.GetService(typeof(IOverlayService)) is IOverlayService overlays)
+        // Композиционный корень достаётся через контракт, а не через конкретный класс приложения.
+        if (Application.Current is IKeelApplication { Services: { } services }
+          && services.GetService(typeof(IOverlayService)) is IOverlayService overlays)
         {
             Attach(overlays);
         }

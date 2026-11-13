@@ -7,7 +7,10 @@ namespace Keel.Abstractions;
 public interface IMessengerService : IDisposable
 {
     /// <summary>
-    /// Delivers <paramref name="message"/> to every subscriber of <typeparamref name="T"/>.
+    /// Delivers <paramref name="message"/> to every subscriber of <typeparamref name="T"/> and waits for
+    /// the asynchronous ones, so a channel with an asynchronous handler must be published from
+    /// <see cref="PublishAsync{T}"/> instead: blocking the UI thread here can deadlock a handler that
+    /// resumes on it.
     /// </summary>
     /// <exception cref="AggregateException">
     /// A handler failed and its <see cref="MessageSubscription.Errors"/> is
@@ -31,6 +34,26 @@ public interface IMessengerService : IDisposable
     IDisposable Subscribe<T>(Action<T> handler, MessageSubscription options);
 
     /// <summary>
+    /// Subscribes with typed options, so <see cref="MessageSubscription{T}.Filter"/> receives the message
+    /// without a cast. The default implementation adapts them for a channel that has no typed overload.
+    /// </summary>
+    IDisposable Subscribe<T>(Action<T> handler, MessageSubscription<T> options)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        ArgumentNullException.ThrowIfNull(options);
+
+        var filter = options.Filter;
+
+        return Subscribe(handler, new MessageSubscription
+        {
+            Weak = options.Weak,
+            Filter = filter is null ? null : message => filter((T)message!),
+            DispatchToUi = options.DispatchToUi,
+            Errors = options.Errors,
+        });
+    }
+
+    /// <summary>
     /// Subscribes an asynchronous handler; the publish completes only when the handler does.
     /// </summary>
     IDisposable Subscribe<T>(Func<T, CancellationToken, Task> handler, MessageSubscription? options = null);
@@ -50,48 +73,4 @@ public interface IMessengerService : IDisposable
     /// </summary>
     /// <exception cref="InvalidOperationException">No responder is registered.</exception>
     Task<TResponse> RequestAsync<TRequest, TResponse>(TRequest request, CancellationToken cancellationToken = default);
-}
-
-/// <summary>
-/// How a subscription behaves.
-/// </summary>
-public sealed record MessageSubscription
-{
-    /// <summary>
-    /// When true (default) the target is held weakly: a view model that forgot to unsubscribe can still be
-    /// collected, and dead subscriptions are pruned on the next publish. Method groups only — a closure
-    /// would be collected immediately, so it is rejected.
-    /// </summary>
-    public bool Weak { get; init; } = true;
-
-    /// <summary>
-    /// Receives the message only when the filter returns true; <c>null</c> means every message.
-    /// </summary>
-    public Func<object, bool>? Filter { get; init; }
-
-    /// <summary>
-    /// When true the handler runs on the UI thread through <see cref="IUiDispatcher"/>.
-    /// </summary>
-    public bool DispatchToUi { get; init; }
-
-    /// <summary>
-    /// What happens when this handler throws.
-    /// </summary>
-    public MessageErrorPolicy Errors { get; init; } = MessageErrorPolicy.Throw;
-}
-
-/// <summary>
-/// Error policy of one subscription.
-/// </summary>
-public enum MessageErrorPolicy
-{
-    /// <summary>
-    /// Collect the exception and throw <see cref="AggregateException"/> after every handler has run.
-    /// </summary>
-    Throw,
-
-    /// <summary>
-    /// Swallow the exception so one broken subscriber cannot break the others.
-    /// </summary>
-    Ignore,
 }

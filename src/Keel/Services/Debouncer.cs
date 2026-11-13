@@ -4,6 +4,10 @@ namespace Keel.Services;
 /// Runs an action once after the calls stop. Every new call pushes the deadline back, which is what a
 /// search box needs: one request after the user pauses instead of one per keystroke.
 /// </summary>
+/// <remarks>
+/// The action runs where it was scheduled: the call site and its thread are remembered, so a handler that
+/// updates a binding still runs on the UI thread instead of the timer thread the provider uses.
+/// </remarks>
 /// <example>
 /// <code>
 /// private readonly Debouncer search = new();
@@ -20,6 +24,8 @@ public sealed class Debouncer : IDisposable
     private readonly TimeProvider _timeProvider;
     private readonly object _gate = new();
     private ITimer? _timer;
+    private Action? _pending;
+    private SynchronizationContext? _context;
     private bool _disposed;
 
     /// <summary>
@@ -38,25 +44,25 @@ public sealed class Debouncer : IDisposable
         ArgumentNullException.ThrowIfNull(action);
         ArgumentOutOfRangeException.ThrowIfLessThan(delay, TimeSpan.Zero);
 
+        // Контекст вызывающего потока: таймер сработает в пуле, а действие должно вернуться туда, где его
+        // запланировали, — иначе обновление привязки приходит из чужого потока.
+        var context = SynchronizationContext.Current;
+
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
 
-            _timer?.Dispose();
-            _timer = _timeProvider.CreateTimer(
-              _ =>
-              {
-                  lock (_gate)
-                  {
-                      _timer?.Dispose();
-                      _timer = null;
-                  }
+            _pending = action;
+            _context = context;
 
-                  action();
-              },
-              null,
-              delay,
+            // Один таймер на всю жизнь: повторный вызов только переносит срок, а не создаёт новый объект.
+            _timer ??= _timeProvider.CreateTimer(
+              static state => ((Debouncer)state!).RunPending(),
+              this,
+              Timeout.InfiniteTimeSpan,
               Timeout.InfiniteTimeSpan);
+
+            _timer.Change(delay, Timeout.InfiniteTimeSpan);
         }
     }
 
@@ -67,8 +73,9 @@ public sealed class Debouncer : IDisposable
     {
         lock (_gate)
         {
-            _timer?.Dispose();
-            _timer = null;
+            _pending = null;
+            _context = null;
+            _timer?.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         }
     }
 
@@ -83,8 +90,58 @@ public sealed class Debouncer : IDisposable
             }
 
             _disposed = true;
+            _pending = null;
+            _context = null;
             _timer?.Dispose();
             _timer = null;
         }
+    }
+
+    private void RunPending()
+    {
+        Action? action;
+        SynchronizationContext? context;
+
+        lock (_gate)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            action = _pending;
+            context = _context;
+            _pending = null;
+            _context = null;
+        }
+
+        if (action == null)
+        {
+            return;
+        }
+
+        if (context == null || context == SynchronizationContext.Current)
+        {
+            action();
+            return;
+        }
+
+        context.Post(static state => ((Call)state!).Run(), new Call(action));
+    }
+
+    /// <summary>
+    /// Пара «действие и его вызывающий контекст», чтобы <see cref="SynchronizationContext.Post"/> не
+    /// захватывал замыкание.
+    /// </summary>
+    private sealed class Call
+    {
+        private readonly Action _action;
+
+        public Call(Action action)
+        {
+            _action = action;
+        }
+
+        public void Run() => _action();
     }
 }

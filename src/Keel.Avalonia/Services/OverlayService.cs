@@ -48,6 +48,18 @@ public sealed class OverlayService : IOverlayService
         _host = host;
     }
 
+    /// <summary>
+    /// Typed form of <see cref="IOverlayService.AttachHost"/>: the host is this platform's control, so the
+    /// cast stays here and not in the host, which must not know the implementation.
+    /// </summary>
+    void IOverlayService.AttachHost(object? host)
+    {
+        if (host is OverlayHost overlayHost)
+        {
+            Attach(overlayHost);
+        }
+    }
+
     /// <inheritdoc />
     public async Task<TResult?> ShowAsync<TViewModel, TResult>(
       OverlayOptions? options = null,

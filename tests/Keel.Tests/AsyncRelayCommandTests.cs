@@ -2,6 +2,7 @@ using Keel.Commands;
 
 namespace Keel.Tests;
 
+[Collection("KeelRuntime")]
 public class AsyncRelayCommandTests
 {
     private static Task WaitUntilIdle(AsyncRelayCommand command)
@@ -92,5 +93,54 @@ public class AsyncRelayCommandTests
         command.Execute(null);
 
         Assert.Equal(0, runs);
+    }
+
+    [Fact]
+    public async Task Execute_WhenNobodyListens_ReportsToTheGlobalReceiver()
+    {
+        var unhandled = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var scope = RuntimeScope.With(unhandledError: exception => unhandled.TrySetResult(exception));
+        var command = new AsyncRelayCommand(() => throw new InvalidOperationException("boom"));
+
+        command.Execute(null);
+
+        var reported = await unhandled.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal("boom", reported.Message);
+    }
+
+    [Fact]
+    public async Task Execute_WhenSubscriberListens_DoesNotReachTheGlobalReceiver()
+    {
+        var global = 0;
+        using var scope = RuntimeScope.With(unhandledError: _ => global++);
+        var failure = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var command = new AsyncRelayCommand(() => throw new InvalidOperationException("boom"));
+        command.ExecutionFailed += exception => failure.TrySetResult(exception);
+
+        command.Execute(null);
+
+        await failure.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(0, global);
+    }
+
+    [Fact]
+    public async Task Cancel_DoesNotReachTheGlobalReceiver()
+    {
+        var global = 0;
+        using var scope = RuntimeScope.With(unhandledError: _ => global++);
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var command = new AsyncRelayCommand(async token =>
+        {
+            started.SetResult();
+            await Task.Delay(Timeout.InfiniteTimeSpan, token);
+        });
+
+        var idle = WaitUntilIdle(command);
+        command.Execute(null);
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        command.Cancel();
+        await idle;
+
+        Assert.Equal(0, global);
     }
 }

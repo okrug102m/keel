@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using Keel.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -20,13 +19,8 @@ namespace Keel.Services;
 /// in use and outlive the history: leaving them only pauses them.
 /// </para>
 /// </remarks>
-public class NavigationService : INavigationService, IDisposable
+public sealed class NavigationService : INavigationService, IDisposable
 {
-    // Один экземпляр не может принадлежать двум стекам или кэшам: ключ слабый, поэтому таблица не держит
-    // экран живым, а значение говорит, кто им владеет.
-    private static readonly ConditionalWeakTable<IViewModel, NavigationService> Owners = new();
-    private static readonly object OwnerGate = new();
-
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly NavigationElement? _owner;
     private readonly List<NavigationElement> _history = [];
@@ -455,210 +449,23 @@ public class NavigationService : INavigationService, IDisposable
     /// </summary>
     private void Claim(NavigationElement element)
     {
-        lock (OwnerGate)
+        if (ScreenOwnership.TryClaim(element.ViewModel, this))
         {
-            if (Owners.TryGetValue(element.ViewModel, out var owner) && !ReferenceEquals(owner, this))
-            {
-                element.Scope.Dispose();
-
-                throw new InvalidOperationException(
-                  $"Screen '{element.ViewModel.GetType().Name}' already belongs to another navigation stack.");
-            }
-
-            Owners.AddOrUpdate(element.ViewModel, this);
+            return;
         }
+
+        element.Scope.Dispose();
+
+        throw new InvalidOperationException(
+          $"Screen '{element.ViewModel.GetType().Name}' already belongs to another navigation stack.");
     }
 
-    private static void Release(NavigationElement element)
-    {
-        lock (OwnerGate)
-        {
-            Owners.Remove(element.ViewModel);
-        }
-    }
+    private static void Release(NavigationElement element) => ScreenOwnership.Release(element.ViewModel);
 
-    private sealed class NavigationElement : IDisposable
-    {
-        private readonly CancellationTokenSource _lifetime = new();
-        private readonly List<NavigationService> _scopes = [];
-        private bool _paused;
+    internal void ParentPaused() => CurrentElement?.Pause();
 
-        private NavigationElement(IServiceScope scope, IViewModel viewModel, object? parameter, bool cached)
-        {
-            Scope = scope;
-            ViewModel = viewModel;
-            Parameter = parameter;
-            IsCached = cached;
-        }
+    internal Task ParentPausedAsync() => CurrentElement?.PauseAsync() ?? Task.CompletedTask;
 
-        public IServiceScope Scope { get; }
-
-        public IViewModel ViewModel { get; }
-
-        public object? Parameter { get; }
-
-        public bool IsCached { get; }
-
-        public CancellationToken LifetimeToken => _lifetime.Token;
-
-        public bool IsPaused => _paused;
-
-        public static NavigationElement Create<T>(IServiceScope scope, object? parameter, bool cached)
-          where T : IViewModel
-        {
-            try
-            {
-                var viewModel = (IViewModel)scope.ServiceProvider.GetRequiredService(typeof(T));
-
-                if (viewModel is IServiceProviderHost host)
-                {
-                    host.AttachServices(scope.ServiceProvider);
-                }
-
-                var element = new NavigationElement(scope, viewModel, parameter, cached);
-
-                if (viewModel is ILifetimeHost lifetimeHost)
-                {
-                    lifetimeHost.AttachLifetime(element.LifetimeToken);
-                }
-
-                return element;
-            }
-            catch
-            {
-                scope.Dispose();
-                throw;
-            }
-        }
-
-        public void AddScope(NavigationService scope) => _scopes.Add(scope);
-
-        public void RemoveScope(NavigationService scope) => _scopes.Remove(scope);
-
-        /// <summary>
-        /// Destroys the stacks created from this screen: the nested work area has no life of its own once the
-        /// screen that owns it is gone.
-        /// </summary>
-        public void DisposeScopes()
-        {
-            foreach (var scope in _scopes.ToArray())
-            {
-                scope.Dispose();
-            }
-
-            _scopes.Clear();
-        }
-
-        public void NotifyNavigatedTo()
-        {
-            if (ViewModel is INavigationAware aware)
-            {
-                aware.OnNavigatedTo(Parameter);
-            }
-        }
-
-        public void NotifyNavigatedBack(object? result)
-        {
-            if (ViewModel is INavigationAware aware)
-            {
-                aware.OnNavigatedBack(result);
-            }
-        }
-
-        /// <summary>
-        /// Goes back in the stacks created from this screen, the most recent one first: the work area of the
-        /// screen the user is looking at is closer than the history around that screen.
-        /// </summary>
-        /// <returns><c>true</c> when a nested stack closed a screen.</returns>
-        public bool TryGoBackInScopes()
-        {
-            var scopes = _scopes.ToArray();
-
-            for (var index = scopes.Length - 1; index >= 0; index--)
-            {
-                if (scopes[index].TryGoBack())
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        public void Pause()
-        {
-            if (_paused)
-            {
-                return;
-            }
-
-            MarkPaused();
-
-            foreach (var scope in _scopes.ToArray())
-            {
-                scope.ParentPaused();
-            }
-        }
-
-        public async Task PauseAsync()
-        {
-            if (_paused)
-            {
-                return;
-            }
-
-            MarkPaused();
-            await ViewModel.OnPauseAsync(LifetimeToken).ConfigureAwait(true);
-
-            foreach (var scope in _scopes.ToArray())
-            {
-                await scope.ParentPausedAsync().ConfigureAwait(true);
-            }
-        }
-
-        public void Resume()
-        {
-            if (!_paused)
-            {
-                return;
-            }
-
-            _paused = false;
-            ViewModel.OnResume();
-            Fragments?.ResumeAll();
-
-            foreach (var scope in _scopes.ToArray())
-            {
-                scope.ParentResumed();
-            }
-        }
-
-        public void CancelLifetime()
-        {
-            _lifetime.Cancel();
-            _lifetime.Dispose();
-        }
-
-        public void Dispose() => CancelLifetime();
-
-        private void MarkPaused()
-        {
-            _paused = true;
-            Fragments?.PauseAll();
-            ViewModel.OnPause();
-
-            if (ViewModel is INavigationAware aware)
-            {
-                aware.OnNavigatedFrom();
-            }
-        }
-
-        private IFragmentService? Fragments => Scope.ServiceProvider.GetService<IFragmentService>();
-    }
-
-    private void ParentPaused() => CurrentElement?.Pause();
-
-    private Task ParentPausedAsync() => CurrentElement?.PauseAsync() ?? Task.CompletedTask;
-
-    private void ParentResumed() => CurrentElement?.Resume();
+    internal void ParentResumed() => CurrentElement?.Resume();
 }
+

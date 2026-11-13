@@ -22,6 +22,8 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Keel.Wpf" />
     <InternalsVisibleTo Include="Keel.Avalonia" />
+    <!-- The mobile stub and the lifetime helper are internal: the tests check them directly. -->
+    <InternalsVisibleTo Include="Keel.Avalonia.Tests" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework'">
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />

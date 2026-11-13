@@ -58,7 +58,7 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
         _subscriptions.Add(
           _messenger.Subscribe<FeatureMessage>(
             OnFilteredMessage,
-            new MessageSubscription { Filter = message => ((FeatureMessage)message).Value % 2 == 0 }));
+            new MessageSubscription<FeatureMessage> { Filter = message => message.Value % 2 == 0 }));
         _subscriptions.Add(
           _messenger.Subscribe<FeatureMessage>(
             OnMessageAsync,

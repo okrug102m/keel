@@ -10,12 +10,14 @@ namespace Keel;
 /// WPF <see cref="Application"/> that owns the composition root. The service provider is built on
 /// startup and disposed on exit, which destroys every screen left on the navigation stack.
 /// </summary>
-public abstract class ConfigurableApplication : Application
+public abstract class ConfigurableApplication : Application, IKeelApplication
 {
     /// <summary>
     /// Composition root. Available after <see cref="Application.OnStartup"/> has run.
     /// </summary>
     public IServiceProvider? AppContainer { get; private set; }
+
+    IServiceProvider? IKeelApplication.Services => AppContainer;
 
     /// <summary>
     /// View model and fragment types found by assembly scanning. <c>UseKeelDataTemplates</c>

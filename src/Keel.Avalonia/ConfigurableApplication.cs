@@ -16,12 +16,14 @@ namespace Keel;
 /// Call <c>base.OnFrameworkInitializationCompleted()</c> first: it builds the provider, so
 /// <see cref="AppContainer"/> is ready for the code that follows.
 /// </remarks>
-public abstract class ConfigurableApplication : Application
+public abstract class ConfigurableApplication : Application, IKeelApplication
 {
     /// <summary>
     /// Composition root. Available after <see cref="OnFrameworkInitializationCompleted"/> has run.
     /// </summary>
     public IServiceProvider? AppContainer { get; private set; }
+
+    IServiceProvider? IKeelApplication.Services => AppContainer;
 
     /// <summary>
     /// View model and fragment types found by assembly scanning.

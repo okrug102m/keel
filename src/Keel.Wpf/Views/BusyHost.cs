@@ -2,8 +2,6 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Threading;
-using Keel.Abstractions;
 using Keel.Models;
 
 namespace Keel.Views;
@@ -69,7 +67,6 @@ public class BusyHost : Panel
     private readonly StackPanel _error = new();
     private readonly ProgressBar _indicator = new() { IsIndeterminate = true };
     private BusyState? _observed;
-    private IUiDispatcher? _dispatcher;
 
     /// <summary>
     /// Creates the host and its two layers.
@@ -88,8 +85,6 @@ public class BusyHost : Panel
 
         _busy.Visibility = Visibility.Collapsed;
         _error.Visibility = Visibility.Collapsed;
-
-        Loaded += (_, _) => ResolveDispatcher();
     }
 
     /// <inheritdoc cref="StateProperty" />
@@ -200,27 +195,15 @@ public class BusyHost : Panel
         }
     }
 
-    private void ResolveDispatcher()
-    {
-        _dispatcher ??= Application.Current is ConfigurableApplication application
-          ? application.AppContainer?.GetService(typeof(IUiDispatcher)) as IUiDispatcher
-          : null;
-    }
-
     private void OnStatePropertyChanged(object? sender, PropertyChangedEventArgs args)
     {
         _ = sender;
         _ = args;
 
-        if (_dispatcher is { IsOnUiThread: false } dispatcher)
+        // Контрол меняет свой визуальный элемент, поэтому ему нужен диспетчер своей платформы, а не шов
+        // IUiDispatcher: тот существует для моделей, которые не знают, где живут.
+        if (!Dispatcher.CheckAccess())
         {
-            dispatcher.Post(Refresh);
-            return;
-        }
-
-        if (_dispatcher == null && !Dispatcher.CheckAccess())
-        {
-            // Хост ещё не подключён к контейнеру: берём диспетчер платформы, чтобы не менять UI из чужого потока.
             _ = Dispatcher.InvokeAsync(Refresh);
             return;
         }

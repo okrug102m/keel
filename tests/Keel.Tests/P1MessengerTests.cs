@@ -28,7 +28,7 @@ public class P1MessengerTests
 
         using var subscription = messenger.Subscribe<int>(
           value => received.Add(value),
-          new MessageSubscription { Weak = false, Filter = message => (int)message > 10 });
+          new MessageSubscription<int> { Weak = false, Filter = message => message > 10 });
 
         messenger.Publish(5);
         messenger.Publish(11);
@@ -132,6 +132,48 @@ public class P1MessengerTests
     }
 
     [Fact]
+    public void DispatchToUi_WhenWeakHandlerThrows_ReportsTheError()
+    {
+        var dispatcher = new RecordingDispatcher();
+        using var messenger = new MessageService(dispatcher);
+        var listener = new ThrowingListener();
+
+        using var subscription = messenger.Subscribe<int>(listener.Handle, new MessageSubscription { DispatchToUi = true });
+
+        var exception = Assert.Throws<AggregateException>(() => messenger.Publish(1));
+
+        Assert.Single(exception.InnerExceptions);
+        Assert.IsType<InvalidOperationException>(exception.InnerExceptions[0]);
+        Assert.Equal([1], listener.Received);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(3)]
+    [InlineData(10)]
+    public void Publish_IntoAChannelWithoutAsyncHandlers_DoesNotAllocate(int subscribers)
+    {
+        using var messenger = new MessageService();
+        var listener = new Listener();
+        var message = new Signal();
+
+        for (var index = 0; index < subscribers; index++)
+        {
+            messenger.Subscribe<Signal>(listener.OnSignal);
+        }
+
+        messenger.Publish(message);
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        messenger.Publish(message);
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.Equal(subscribers * 2, listener.Count);
+        Assert.Equal(0, allocated);
+    }
+
+    [Fact]
     public void WeakSubscription_IsCollectedWithItsTarget()
     {
         using var messenger = new MessageService();
@@ -161,6 +203,17 @@ public class P1MessengerTests
         public int Count { get; private set; }
 
         public void OnSignal(Signal signal) => Count++;
+    }
+
+    private sealed class ThrowingListener
+    {
+        public List<int> Received { get; } = [];
+
+        public void Handle(int value)
+        {
+            Received.Add(value);
+            throw new InvalidOperationException($"boom {value}");
+        }
     }
 
     private sealed class RecordingDispatcher : IUiDispatcher

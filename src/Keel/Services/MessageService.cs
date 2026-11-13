@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using System.Reflection;
@@ -11,11 +12,22 @@ namespace Keel.Services;
 /// forgot to unsubscribe can still be collected and dead subscriptions are pruned on the next publish;
 /// asynchronous and strong subscriptions are held explicitly and must be disposed.
 /// </summary>
+/// <remarks>
+/// Every message type gets its own channel with a ready array of subscribers, so a publish does not
+/// allocate, does not box a value type and, while no handler is asynchronous or needs the UI thread,
+/// does not touch the state machine of a task at all.
+/// </remarks>
 public sealed class MessageService : IMessengerService
 {
+    private static readonly MessageSubscription DefaultOptions = new();
+    private static readonly MessageSubscription StrongOptions = new() { Weak = false };
+
+    // Тип замыкания проверяется один раз: лямбда, захватившая состояние, всегда одного и того же типа.
+    private static readonly ConcurrentDictionary<Type, bool> ClosureTypes = new();
+
     private readonly object _gate = new();
     private readonly IUiDispatcher _dispatcher;
-    private readonly Dictionary<Type, List<Subscription>> _subscribers = new();
+    private readonly Dictionary<Type, object> _channels = new();
     private readonly Dictionary<(Type Request, Type Response), List<object>> _responders = new();
 
     /// <summary>
@@ -38,7 +50,7 @@ public sealed class MessageService : IMessengerService
     }
 
     /// <inheritdoc />
-    public IDisposable Subscribe<T>(Action<T> handler) => Subscribe(handler, new MessageSubscription());
+    public IDisposable Subscribe<T>(Action<T> handler) => Subscribe(handler, DefaultOptions);
 
     /// <inheritdoc />
     public IDisposable Subscribe<T>(Action<T> handler, MessageSubscription options)
@@ -46,7 +58,19 @@ public sealed class MessageService : IMessengerService
         ArgumentNullException.ThrowIfNull(handler);
         ArgumentNullException.ThrowIfNull(options);
 
-        return Add(typeof(T), Subscription.ForAction(handler, options));
+        var filter = options.Filter;
+        var typed = filter is null ? null : new Func<T, bool>(message => filter(message!));
+
+        return Add(typeof(T), Create(handler, options.Weak, typed, options.DispatchToUi, options.Errors));
+    }
+
+    /// <inheritdoc />
+    public IDisposable Subscribe<T>(Action<T> handler, MessageSubscription<T> options)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        ArgumentNullException.ThrowIfNull(options);
+
+        return Add(typeof(T), Create(handler, options.Weak, options.Filter, options.DispatchToUi, options.Errors));
     }
 
     /// <inheritdoc />
@@ -54,7 +78,7 @@ public sealed class MessageService : IMessengerService
     {
         ArgumentNullException.ThrowIfNull(handler);
 
-        options ??= new MessageSubscription { Weak = false };
+        options ??= StrongOptions;
 
         if (options.Weak)
         {
@@ -64,7 +88,10 @@ public sealed class MessageService : IMessengerService
               nameof(options));
         }
 
-        return Add(typeof(T), new DelegateSubscription<T>(handler, options));
+        var filter = options.Filter;
+        var typed = filter is null ? null : new Func<T, bool>(message => filter(message!));
+
+        return Add(typeof(T), new AsyncSubscription<T>(handler, typed, options.DispatchToUi, options.Errors));
     }
 
     /// <inheritdoc />
@@ -74,62 +101,63 @@ public sealed class MessageService : IMessengerService
 
         lock (_gate)
         {
-            if (!_subscribers.TryGetValue(typeof(T), out var list))
+            if (!_channels.TryGetValue(typeof(T), out var boxed))
             {
                 return;
             }
 
-            list.RemoveAll(subscription => subscription.Matches(handler));
-            Prune();
+            var channel = (Channel<T>)boxed;
+            channel.RemoveHandler(handler);
+
+            if (channel.Count == 0)
+            {
+                _channels.Remove(typeof(T));
+            }
         }
     }
 
     /// <inheritdoc />
-    public void Publish<T>(T message) => PublishAsync(message, CancellationToken.None).ConfigureAwait(false).GetAwaiter().GetResult();
+    public void Publish<T>(T message)
+    {
+        var (channel, snapshot, needsAsync) = Acquire<T>();
+
+        if (channel == null)
+        {
+            return;
+        }
+
+        if (!needsAsync)
+        {
+            DeliverSynchronously(channel, snapshot, message, CancellationToken.None);
+            return;
+        }
+
+        DeliverAsynchronously(channel, snapshot, message, CancellationToken.None).GetAwaiter().GetResult();
+    }
 
     /// <inheritdoc />
-    public async Task PublishAsync<T>(T message, CancellationToken cancellationToken = default)
+    public Task PublishAsync<T>(T message, CancellationToken cancellationToken = default)
     {
-        var snapshot = Snapshot(typeof(T));
-        List<Exception>? errors = null;
-        List<Subscription>? dead = null;
+        var (channel, snapshot, needsAsync) = Acquire<T>();
 
-        foreach (var subscription in snapshot)
+        if (channel == null)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            if (subscription.Filter != null && !subscription.Filter(message!))
-            {
-                continue;
-            }
-
-            try
-            {
-                var alive = await subscription.InvokeAsync(message, _dispatcher, cancellationToken).ConfigureAwait(false);
-
-                if (!alive)
-                {
-                    (dead ??= []).Add(subscription);
-                }
-            }
-            catch (Exception exception) when (subscription.Errors == MessageErrorPolicy.Ignore)
-            {
-                _ = exception;
-            }
-            catch (Exception exception)
-            {
-                (errors ??= []).Add(exception);
-            }
+            return Task.CompletedTask;
         }
 
-        if (dead != null)
+        if (needsAsync)
         {
-            Remove(dead);
+            return DeliverAsynchronously(channel, snapshot, message, cancellationToken);
         }
 
-        if (errors != null)
+        try
         {
-            throw new AggregateException("One or more message handlers failed.", errors);
+            DeliverSynchronously(channel, snapshot, message, cancellationToken);
+            return Task.CompletedTask;
+        }
+        catch (Exception exception)
+        {
+            return Task.FromException(exception);
         }
     }
 
@@ -208,63 +236,185 @@ public sealed class MessageService : IMessengerService
 
         lock (_gate)
         {
-            _subscribers.Clear();
+            _channels.Clear();
             _responders.Clear();
         }
     }
 
-    private Unsubscriber Add(Type type, Subscription subscription)
+    private static Subscription<T> Create<T>(
+      Action<T> handler,
+      bool weak,
+      Func<T, bool>? filter,
+      bool dispatchToUi,
+      MessageErrorPolicy errors)
+    {
+        return weak
+          ? WeakActionSubscription<T>.Create(handler, filter, dispatchToUi, errors)
+          : new ActionSubscription<T>(handler, filter, dispatchToUi, errors);
+    }
+
+    /// <summary>
+    /// Забирает канал и его снимок подписк под общим локом: снимок и признаки «нужен UI-поток» и
+    /// «есть асинхронные обработчики» читаются вместе, поэтому решение о пути доставки не устаревает.
+    /// </summary>
+    private (Channel<T>? Channel, Subscription<T>[] Snapshot, bool NeedsAsync) Acquire<T>()
     {
         lock (_gate)
         {
-            if (!_subscribers.TryGetValue(type, out var list))
+            if (!_channels.TryGetValue(typeof(T), out var boxed))
             {
-                list = [];
-                _subscribers.Add(type, list);
+                return (null, [], false);
             }
 
-            list.Add(subscription);
-        }
+            var channel = (Channel<T>)boxed;
 
-        return new Unsubscriber(() =>
+            return (channel, channel.Snapshot, channel.HasAsync || (channel.HasDispatch && !_dispatcher.IsOnUiThread));
+        }
+    }
+
+    /// <summary>
+    /// Доставляет сообщение в вызывающем потоке: ни задач, ни боксинга. Годится, когда ни один
+    /// обработчик канала не асинхронный и не требует UI-потока.
+    /// </summary>
+    private void DeliverSynchronously<T>(
+      Channel<T> channel,
+      Subscription<T>[] snapshot,
+      T message,
+      CancellationToken cancellationToken)
+    {
+        List<Exception>? errors = null;
+        List<Subscription<T>>? dead = null;
+
+        foreach (var subscription in snapshot)
         {
-            lock (_gate)
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (!subscription.Passes(message))
             {
-                if (_subscribers.TryGetValue(type, out var list))
+                continue;
+            }
+
+            try
+            {
+                if (!subscription.Invoke(message, cancellationToken))
                 {
-                    list.Remove(subscription);
-                    Prune();
+                    (dead ??= []).Add(subscription);
                 }
             }
-        });
-    }
+            catch (Exception exception) when (subscription.Errors == MessageErrorPolicy.Ignore)
+            {
+                _ = exception;
+            }
+            catch (Exception exception)
+            {
+                (errors ??= []).Add(exception);
+            }
+        }
 
-    private Subscription[] Snapshot(Type type)
-    {
-        lock (_gate)
+        if (dead != null)
         {
-            return _subscribers.TryGetValue(type, out var list) ? list.ToArray() : [];
+            Collect(channel, dead);
+        }
+
+        if (errors != null)
+        {
+            throw new AggregateException("One or more message handlers failed.", errors);
         }
     }
 
-    private void Remove(List<Subscription> collected)
+    private async Task DeliverAsynchronously<T>(
+      Channel<T> channel,
+      Subscription<T>[] snapshot,
+      T message,
+      CancellationToken cancellationToken)
     {
-        lock (_gate)
+        List<Exception>? errors = null;
+        List<Subscription<T>>? dead = null;
+
+        foreach (var subscription in snapshot)
         {
-            foreach (var list in _subscribers.Values)
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (!subscription.Passes(message))
             {
-                list.RemoveAll(collected.Contains);
+                continue;
             }
 
-            Prune();
+            try
+            {
+                var alive = await subscription.InvokeAsync(message, _dispatcher, cancellationToken).ConfigureAwait(false);
+
+                if (!alive)
+                {
+                    (dead ??= []).Add(subscription);
+                }
+            }
+            catch (Exception exception) when (subscription.Errors == MessageErrorPolicy.Ignore)
+            {
+                _ = exception;
+            }
+            catch (Exception exception)
+            {
+                (errors ??= []).Add(exception);
+            }
+        }
+
+        if (dead != null)
+        {
+            Collect(channel, dead);
+        }
+
+        if (errors != null)
+        {
+            throw new AggregateException("One or more message handlers failed.", errors);
         }
     }
 
-    private void Prune()
+    private Unsubscriber Add<T>(Type type, Subscription<T> subscription)
     {
-        foreach (var type in _subscribers.Where(pair => pair.Value.Count == 0).Select(pair => pair.Key).ToArray())
+        lock (_gate)
         {
-            _subscribers.Remove(type);
+            if (!_channels.TryGetValue(type, out var boxed))
+            {
+                boxed = new Channel<T>();
+                _channels.Add(type, boxed);
+            }
+
+            ((Channel<T>)boxed).Add(subscription);
+        }
+
+        return new Unsubscriber(() => Remove(type, subscription));
+    }
+
+    private void Remove<T>(Type type, Subscription<T> subscription)
+    {
+        lock (_gate)
+        {
+            if (!_channels.TryGetValue(type, out var boxed))
+            {
+                return;
+            }
+
+            var channel = (Channel<T>)boxed;
+            channel.Remove(subscription);
+
+            if (channel.Count == 0)
+            {
+                _channels.Remove(type);
+            }
+        }
+    }
+
+    private void Collect<T>(Channel<T> channel, List<Subscription<T>> collected)
+    {
+        lock (_gate)
+        {
+            channel.RemoveRange(collected);
+
+            if (channel.Count == 0)
+            {
+                _channels.Remove(typeof(T));
+            }
         }
     }
 
@@ -285,80 +435,202 @@ public sealed class MessageService : IMessengerService
         }
     }
 
-    private abstract class Subscription
+    /// <summary>
+    /// Канал одного типа сообщения: сами подписки и готовый массив для публикации, который
+    /// пересобирается только при добавлении и удалении, а не на каждое сообщение.
+    /// </summary>
+    private sealed class Channel<T>
     {
-        protected Subscription(MessageSubscription options)
+        private readonly List<Subscription<T>> _items = [];
+
+        private Subscription<T>[] _snapshot = [];
+
+        public int Count => _items.Count;
+
+        public bool HasAsync { get; private set; }
+
+        public bool HasDispatch { get; private set; }
+
+        public Subscription<T>[] Snapshot => _snapshot;
+
+        public void Add(Subscription<T> subscription)
         {
-            Filter = options.Filter;
-            DispatchToUi = options.DispatchToUi;
-            Errors = options.Errors;
+            _items.Add(subscription);
+            Rebuild();
         }
 
-        public Func<object, bool>? Filter { get; }
+        public void Remove(Subscription<T> subscription)
+        {
+            if (_items.Remove(subscription))
+            {
+                Rebuild();
+            }
+        }
+
+        public void RemoveRange(List<Subscription<T>> subscriptions)
+        {
+            foreach (var subscription in subscriptions)
+            {
+                _items.Remove(subscription);
+            }
+
+            Rebuild();
+        }
+
+        public void RemoveHandler(Delegate handler)
+        {
+            if (_items.RemoveAll(subscription => subscription.Matches(handler)) > 0)
+            {
+                Rebuild();
+            }
+        }
+
+        private void Rebuild()
+        {
+            _snapshot = _items.Count == 0 ? [] : _items.ToArray();
+
+            var hasAsync = false;
+            var hasDispatch = false;
+
+            foreach (var subscription in _items)
+            {
+                hasAsync |= subscription.Async;
+                hasDispatch |= subscription.DispatchToUi;
+            }
+
+            HasAsync = hasAsync;
+            HasDispatch = hasDispatch;
+        }
+    }
+
+    private abstract class Subscription<T>
+    {
+        protected Subscription(Func<T, bool>? filter, bool dispatchToUi, MessageErrorPolicy errors)
+        {
+            Filter = filter;
+            DispatchToUi = dispatchToUi;
+            Errors = errors;
+        }
+
+        public Func<T, bool>? Filter { get; }
 
         public bool DispatchToUi { get; }
 
         public MessageErrorPolicy Errors { get; }
 
-        public static Subscription ForAction<T>(Action<T> handler, MessageSubscription options)
-        {
-            return options.Weak
-              ? WeakSubscription<T>.Create(handler, options)
-              : new DelegateSubscription<T>(handler, options);
-        }
+        public virtual bool Async => false;
 
         public abstract bool Matches(Delegate handler);
 
+        public bool Passes(T message) => Filter is null || Filter(message);
+
         /// <summary>
-        /// Delivers the message and reports whether the target is still alive.
+        /// Delivers the message on the calling thread; <c>false</c> means the target is gone.
         /// </summary>
-        public abstract Task<bool> InvokeAsync(object? message, IUiDispatcher dispatcher, CancellationToken cancellationToken);
+        public abstract bool Invoke(T message, CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Delivers the message, marshalling to the UI thread when asked; <c>false</c> means the target is gone.
+        /// </summary>
+        public virtual Task<bool> InvokeAsync(T message, IUiDispatcher dispatcher, CancellationToken cancellationToken)
+        {
+            if (DispatchToUi && !dispatcher.IsOnUiThread)
+            {
+                return DispatchAsync(message, dispatcher, cancellationToken);
+            }
+
+            return Task.FromResult(Invoke(message, cancellationToken));
+        }
+
+        private async Task<bool> DispatchAsync(T message, IUiDispatcher dispatcher, CancellationToken cancellationToken)
+        {
+            return await dispatcher
+              .InvokeAsync(() =>
+              {
+                  cancellationToken.ThrowIfCancellationRequested();
+                  return Invoke(message, cancellationToken);
+              })
+              .ConfigureAwait(false);
+        }
     }
 
-    private sealed class DelegateSubscription<T> : Subscription
+    private sealed class ActionSubscription<T> : Subscription<T>
     {
-        private readonly Delegate _handler;
+        private readonly Action<T> _handler;
 
-        public DelegateSubscription(Delegate handler, MessageSubscription options)
-          : base(options)
+        public ActionSubscription(Action<T> handler, Func<T, bool>? filter, bool dispatchToUi, MessageErrorPolicy errors)
+          : base(filter, dispatchToUi, errors)
         {
             _handler = handler;
         }
 
         public override bool Matches(Delegate handler) => handler.Equals(_handler);
 
-        public override async Task<bool> InvokeAsync(object? message, IUiDispatcher dispatcher, CancellationToken cancellationToken)
-        {
-            if (DispatchToUi && !dispatcher.IsOnUiThread)
-            {
-                await dispatcher.InvokeAsync(() => Dispatch(message, cancellationToken)).ConfigureAwait(false);
-                return true;
-            }
-
-            await Dispatch(message, cancellationToken).ConfigureAwait(false);
-            return true;
-        }
-
-        private Task Dispatch(object? message, CancellationToken cancellationToken)
-        {
-            return _handler switch
-            {
-                Action<T> action => Run(action, (T)message!, cancellationToken),
-                Func<T, CancellationToken, Task> asyncHandler => asyncHandler((T)message!, cancellationToken),
-                _ => throw new InvalidOperationException($"Unsupported handler type {_handler.GetType()}."),
-            };
-        }
-
-        private static Task Run(Action<T> action, T message, CancellationToken cancellationToken)
+        public override bool Invoke(T message, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            action(message);
-            return Task.CompletedTask;
+            _handler(message);
+            return true;
         }
     }
 
-    private sealed class WeakSubscription<T> : Subscription
+    private sealed class AsyncSubscription<T> : Subscription<T>
+    {
+        private readonly Func<T, CancellationToken, Task> _handler;
+
+        public AsyncSubscription(
+          Func<T, CancellationToken, Task> handler,
+          Func<T, bool>? filter,
+          bool dispatchToUi,
+          MessageErrorPolicy errors)
+          : base(filter, dispatchToUi, errors)
+        {
+            _handler = handler;
+        }
+
+        public override bool Async => true;
+
+        public override bool Matches(Delegate handler) => handler.Equals(_handler);
+
+        public override bool Invoke(T message, CancellationToken cancellationToken)
+        {
+            throw new InvalidOperationException("An asynchronous subscription is delivered through InvokeAsync.");
+        }
+
+        public override Task<bool> InvokeAsync(T message, IUiDispatcher dispatcher, CancellationToken cancellationToken)
+        {
+            if (DispatchToUi && !dispatcher.IsOnUiThread)
+            {
+                return DispatchAsync(message, dispatcher, cancellationToken);
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+
+            return Complete(_handler(message, cancellationToken));
+        }
+
+        private async Task<bool> DispatchAsync(T message, IUiDispatcher dispatcher, CancellationToken cancellationToken)
+        {
+            await dispatcher.InvokeAsync(() => Run(message, cancellationToken)).ConfigureAwait(false);
+            return true;
+        }
+
+        private Task Run(T message, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            return _handler(message, cancellationToken);
+        }
+
+        private static async Task<bool> Complete(Task task)
+        {
+            await task.ConfigureAwait(false);
+            return true;
+        }
+    }
+
+    private sealed class WeakActionSubscription<T> : Subscription<T>
     {
         // Expression.Compile is the fast path but it needs dynamic code; under NativeAOT the delegate is
         // created from the method info instead, which is slower but supported.
@@ -366,24 +638,35 @@ public sealed class MessageService : IMessengerService
 
         private readonly WeakReference? _target;
         private readonly MethodInfo _method;
-        private readonly Action<object?, object?>? _invoker;
+        private readonly Action<object?, T>? _invoker;
 
-        private WeakSubscription(WeakReference? target, MethodInfo method, Action<object?, object?>? invoker, MessageSubscription options)
-          : base(options)
+        private WeakActionSubscription(
+          WeakReference? target,
+          MethodInfo method,
+          Action<object?, T>? invoker,
+          Func<T, bool>? filter,
+          bool dispatchToUi,
+          MessageErrorPolicy errors)
+          : base(filter, dispatchToUi, errors)
         {
             _target = target;
             _method = method;
             _invoker = invoker;
         }
 
-        public static WeakSubscription<T> Create(Action<T> handler, MessageSubscription options)
+        public static WeakActionSubscription<T> Create(
+          Action<T> handler,
+          Func<T, bool>? filter,
+          bool dispatchToUi,
+          MessageErrorPolicy errors)
         {
             var method = handler.Method;
             var target = handler.Target;
 
             if (target == null)
             {
-                return new WeakSubscription<T>(null, method, CreateInvoker(method, isStatic: true), options);
+                return new WeakActionSubscription<T>(
+                  null, method, CreateInvoker(method, isStatic: true), filter, dispatchToUi, errors);
             }
 
             if (IsCapturingClosure(target))
@@ -395,7 +678,8 @@ public sealed class MessageService : IMessengerService
                   nameof(handler));
             }
 
-            return new WeakSubscription<T>(new WeakReference(target), method, CreateInvoker(method, isStatic: false), options);
+            return new WeakActionSubscription<T>(
+              new WeakReference(target), method, CreateInvoker(method, isStatic: false), filter, dispatchToUi, errors);
         }
 
         public override bool Matches(Delegate handler)
@@ -410,64 +694,49 @@ public sealed class MessageService : IMessengerService
               : ReferenceEquals(_target.Target, handler.Target);
         }
 
-        public override Task<bool> InvokeAsync(object? message, IUiDispatcher dispatcher, CancellationToken cancellationToken)
+        public override bool Invoke(T message, CancellationToken cancellationToken)
         {
             var instance = _target?.Target;
 
             if (_target != null && instance == null)
             {
-                return Task.FromResult(false);
+                return false;
             }
 
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (DispatchToUi && !dispatcher.IsOnUiThread)
+            if (_invoker != null)
             {
-                return dispatcher
-                  .InvokeAsync(() => Invoke(instance, message))
-                  .ContinueWith(_ => true, TaskScheduler.Default);
+                _invoker(instance, message);
+                return true;
             }
 
-            Invoke(instance, message);
-            return Task.FromResult(true);
+            _method.CreateDelegate<Action<T>>(_target == null ? null : instance)(message);
+            return true;
         }
 
         [UnconditionalSuppressMessage(
           "Trimming",
-          "IL2075",
+          "IL2070",
           Justification = "The type is the compiler-generated closure of the handler; it is rooted together with the method that created it.")]
-        private static bool IsCapturingClosure(object target)
-        {
-            var type = target.GetType();
-            return type.IsDefined(typeof(CompilerGeneratedAttribute), false)
-              && type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).Length > 0;
-        }
+        private static bool IsCapturingClosure(object target) =>
+          ClosureTypes.GetOrAdd(target.GetType(), static type =>
+            type.IsDefined(typeof(CompilerGeneratedAttribute), false)
+            && type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).Length > 0);
 
-        private void Invoke(object? instance, object? message)
-        {
-            if (_invoker != null)
-            {
-                _invoker(instance, message);
-                return;
-            }
-
-            var handler = _method.CreateDelegate<Action<T>>(_target == null ? null : instance);
-            handler((T)message!);
-        }
-
-        private static Action<object?, object?>? CreateInvoker(MethodInfo method, bool isStatic)
+        private static Action<object?, T>? CreateInvoker(MethodInfo method, bool isStatic)
         {
             return CanCompile ? Compile(method, isStatic) : null;
         }
 
-        private static Action<object?, object?> Compile(MethodInfo method, bool isStatic)
+        private static Action<object?, T> Compile(MethodInfo method, bool isStatic)
         {
             var targetParameter = Expression.Parameter(typeof(object), "target");
-            var messageParameter = Expression.Parameter(typeof(object), "message");
+            var messageParameter = Expression.Parameter(typeof(T), "message");
             var instance = isStatic ? null : Expression.Convert(targetParameter, method.DeclaringType!);
-            var call = Expression.Call(instance, method, Expression.Convert(messageParameter, typeof(T)));
+            var call = Expression.Call(instance, method, messageParameter);
 
-            return Expression.Lambda<Action<object?, object?>>(call, targetParameter, messageParameter).Compile();
+            return Expression.Lambda<Action<object?, T>>(call, targetParameter, messageParameter).Compile();
         }
     }
 }

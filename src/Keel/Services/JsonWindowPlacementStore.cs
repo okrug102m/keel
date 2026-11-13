@@ -16,6 +16,7 @@ public sealed class JsonWindowPlacementStore : IWindowPlacementStore
 {
     private const string FolderName = "Keel";
     private const string FileName = "window-placements.json";
+    private const string TemporarySuffix = ".tmp";
 
     private readonly object _gate = new();
     private readonly string _path;
@@ -129,9 +130,16 @@ public sealed class JsonWindowPlacementStore : IWindowPlacementStore
                 Directory.CreateDirectory(folder);
             }
 
+            // Пишем во временный файл и подменяем готовым: оборванная запись не оставит битый JSON.
+            var temporary = _path + TemporarySuffix;
             var file = new WindowPlacementFile { Windows = _states! };
-            using var stream = File.Create(_path);
-            JsonSerializer.Serialize(stream, file, WindowPlacementJsonContext.Default.WindowPlacementFile);
+
+            using (var stream = File.Create(temporary))
+            {
+                JsonSerializer.Serialize(stream, file, WindowPlacementJsonContext.Default.WindowPlacementFile);
+            }
+
+            File.Move(temporary, _path, overwrite: true);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException)
         {

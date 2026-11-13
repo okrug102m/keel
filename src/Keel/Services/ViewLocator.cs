@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Keel.Attributes;
@@ -14,12 +15,22 @@ public static class ViewLocator
 
     private const string ViewsSegment = ".ViewModels";
 
+    // Один поиск на тип модели: атрибут, рефлексия и сборка типа читаются один раз, дальше — попадание в кэш.
+    private static readonly ConcurrentDictionary<Type, Type?> Cache = new();
+
     /// <summary>
     /// Resolves the view type: <see cref="ViewAttribute"/> wins, then the <c>FooViewModel</c> → <c>FooView</c>
     /// convention in the matching <c>.Views</c> namespace, then the same convention in the view model's own
     /// namespace.
     /// </summary>
     /// <returns>The view type or <c>null</c> when neither the attribute nor the convention finds one.</returns>
+    public static Type? Resolve(Type viewModelType)
+    {
+        ArgumentNullException.ThrowIfNull(viewModelType);
+
+        return Cache.GetOrAdd(viewModelType, ResolveCore);
+    }
+
     [UnconditionalSuppressMessage(
       "Trimming",
       "IL2070",
@@ -28,10 +39,8 @@ public static class ViewLocator
       "Trimming",
       "IL2026",
       Justification = "Views are resolved from the application's own assembly by name; the views are rooted by the XAML that uses them.")]
-    public static Type? Resolve(Type viewModelType)
+    private static Type? ResolveCore(Type viewModelType)
     {
-        ArgumentNullException.ThrowIfNull(viewModelType);
-
         var attribute = viewModelType.GetCustomAttribute<ViewAttribute>();
         if (attribute != null)
         {

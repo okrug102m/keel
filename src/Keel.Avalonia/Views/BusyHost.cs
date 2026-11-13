@@ -4,7 +4,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Layout;
-using Keel.Abstractions;
+using Avalonia.Threading;
 using Keel.Models;
 
 namespace Keel.Views;
@@ -52,7 +52,6 @@ public class BusyHost : Panel
     private readonly StackPanel _error = new() { Orientation = Orientation.Vertical };
     private readonly ProgressBar _indicator = new() { IsIndeterminate = true };
     private BusyState? _observed;
-    private IUiDispatcher? _dispatcher;
 
     /// <summary>
     /// Creates the host and its two layers.
@@ -71,8 +70,6 @@ public class BusyHost : Panel
 
         _busy.IsVisible = false;
         _error.IsVisible = false;
-
-        AttachedToVisualTree += (_, _) => ResolveDispatcher();
 
         StateProperty.Changed.AddClassHandler<BusyHost>((host, args) => host.OnStateChanged(args.GetNewValue<BusyState?>()));
         RetryCommandProperty.Changed.AddClassHandler<BusyHost>((host, _) => host.Refresh());
@@ -160,13 +157,6 @@ public class BusyHost : Panel
         return finalSize;
     }
 
-    private void ResolveDispatcher()
-    {
-        _dispatcher ??= Application.Current is ConfigurableApplication application
-          ? application.AppContainer?.GetService(typeof(IUiDispatcher)) as IUiDispatcher
-          : null;
-    }
-
     private void OnStateChanged(BusyState? state)
     {
         if (_observed != null)
@@ -189,16 +179,11 @@ public class BusyHost : Panel
         _ = sender;
         _ = args;
 
-        if (_dispatcher is { IsOnUiThread: false } dispatcher)
+        // Контрол меняет свой визуальный элемент, поэтому ему нужен диспетчер своей платформы, а не шов
+        // IUiDispatcher: тот существует для моделей, которые не знают, где живут.
+        if (!Dispatcher.UIThread.CheckAccess())
         {
-            dispatcher.Post(Refresh);
-            return;
-        }
-
-        if (_dispatcher == null && !Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
-        {
-            // Хост ещё не подключён к контейнеру: берём диспетчер платформы, чтобы не менять UI из чужого потока.
-            Avalonia.Threading.Dispatcher.UIThread.Post(Refresh);
+            Dispatcher.UIThread.Post(Refresh);
             return;
         }
 
