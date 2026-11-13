@@ -28,5 +28,4 @@ KEEL032 | Keel.Generators | Error | [DependsOn] on a method requires [Command]
 KEEL033 | Keel.Generators | Error | [Notifies] names a member that does not exist
 KEEL034 | Keel.Generators | Error | [DependsOn] names a field that never raises a notification
 KEEL035 | Keel.Generators | Error | [CompareWith] names a member that does not exist
-KEEL036 | Keel.Generators | Error | [DependsOn(Items = true)] needs a collection source
 KEEL040 | Keel.Generators | Error | The [DesignData] factory must be a static parameterless method of the type

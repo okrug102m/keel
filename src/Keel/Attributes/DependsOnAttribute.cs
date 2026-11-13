@@ -31,14 +31,4 @@ public sealed class DependsOnAttribute : Attribute
     /// Names of the members this one depends on.
     /// </summary>
     public IReadOnlyList<string> Properties { get; }
-
-    /// <summary>
-    /// True also reports the changes of the items a collection source holds: a member computed over the state
-    /// of the rows (a selected count, a summary) follows them without a subscription of its own.
-    /// </summary>
-    /// <remarks>
-    /// Applies to the collection sources of this attribute only; an item that raises nothing is skipped, and a
-    /// source that is not a collection is reported as <c>KEEL036</c>.
-    /// </remarks>
-    public bool Items { get; set; }
 }

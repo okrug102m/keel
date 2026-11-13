@@ -63,7 +63,6 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
             return DependentMember.Failed(key, Diagnostics.DependencyListIsEmpty, location, memberName);
         }
 
-        var itemSources = ItemSources(context.Attributes);
         var notifiable = new List<string>();
 
         foreach (var source in sources)
@@ -95,19 +94,6 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
             }
         }
 
-        foreach (var source in itemSources)
-        {
-            // Элементы есть только у коллекции: у обычного объекта [DependsOn] и так следит за его свойствами.
-            if (!ImplementsNotifyCollectionChanged(containingType, source))
-            {
-                return DependentMember.Failed(
-                  key,
-                  Diagnostics.DependencyItemsOnNonCollection,
-                  location,
-                  source);
-            }
-        }
-
         return new DependentMember(
             TypeKey: key,
             Namespace: containingType.ContainingNamespace.IsGlobalNamespace
@@ -119,7 +105,6 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
             IsCommand: isCommand,
             Sources: sources,
             NotifiableSources: notifiable.ToImmutableArray(),
-            ItemSources: itemSources,
             Location: location,
             Error: null,
             ErrorArguments: ImmutableArray<string>.Empty);
@@ -169,52 +154,6 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
         }
 
         return sources.ToImmutableArray();
-    }
-
-    /// <summary>
-    /// Names of the sources whose items are watched: <c>[DependsOn(Items = true)]</c> reports a change of an
-    /// item's own property, not only a change of the collection.
-    /// </summary>
-    private static ImmutableArray<string> ItemSources(ImmutableArray<AttributeData> attributes)
-    {
-        var sources = new List<string>();
-
-        foreach (var attribute in attributes)
-        {
-            if (!NamedBool(attribute, "Items"))
-            {
-                continue;
-            }
-
-            if (attribute.ConstructorArguments.Length != 1
-              || attribute.ConstructorArguments[0].Kind != TypedConstantKind.Array)
-            {
-                continue;
-            }
-
-            foreach (var argument in attribute.ConstructorArguments[0].Values)
-            {
-                if (argument.Value is string name && !sources.Contains(name, StringComparer.Ordinal))
-                {
-                    sources.Add(name);
-                }
-            }
-        }
-
-        return sources.ToImmutableArray();
-    }
-
-    private static bool NamedBool(AttributeData attribute, string name)
-    {
-        foreach (var argument in attribute.NamedArguments)
-        {
-            if (argument.Key == name && argument.Value.Value is bool value)
-            {
-                return value;
-            }
-        }
-
-        return false;
     }
 
     /// <summary>
@@ -293,68 +232,6 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
         }
 
         return false;
-    }
-
-    /// <summary>
-    /// True when the source is a collection, so its items can be watched: <c>[DependsOn(Items = true)]</c> makes
-    /// sense only there.
-    /// </summary>
-    private static bool ImplementsNotifyCollectionChanged(INamedTypeSymbol type, string name)
-    {
-        for (var current = type; current != null; current = current.BaseType)
-        {
-            var isDeclaringType = SymbolEqualityComparer.Default.Equals(current, type);
-
-            foreach (var member in current.GetMembers(name))
-            {
-                if (member is not (IPropertySymbol or IFieldSymbol))
-                {
-                    continue;
-                }
-
-                if (member.DeclaredAccessibility == Accessibility.Private && !isDeclaringType)
-                {
-                    continue;
-                }
-
-                var memberType = member is IPropertySymbol property ? property.Type : ((IFieldSymbol)member).Type;
-
-                if (IsCollection(memberType))
-                {
-                    return true;
-                }
-            }
-
-            // [Observable]-поле превращается в свойство: имя сопоставляется по тому же правилу.
-            foreach (var field in current.GetMembers().OfType<IFieldSymbol>())
-            {
-                if (!string.Equals(TypeWriter.PropertyNameFor(field.Name), name, StringComparison.Ordinal))
-                {
-                    continue;
-                }
-
-                if (field.DeclaredAccessibility == Accessibility.Private && !isDeclaringType)
-                {
-                    continue;
-                }
-
-                if (field.GetAttributes().Any(attribute => attribute.AttributeClass?.ToDisplayString() == ObservableMetadataName)
-                  && IsCollection(field.Type))
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    /// True when the type implements <see cref="System.Collections.Specialized.INotifyCollectionChanged"/>.
-    /// </summary>
-    private static bool IsCollection(ITypeSymbol type)
-    {
-        return type.AllInterfaces.Any(candidate => candidate.ToDisplayString() == NotifyCollectionChangedMetadataName);
     }
 
     /// <summary>
@@ -508,25 +385,13 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
             return;
         }
 
-        // Источник слушается по элементам, если этого попросил хотя бы один зависимый член.
-        var itemSources = ordered
-          .SelectMany(member => member.ItemSources)
-          .ToImmutableHashSet(StringComparer.Ordinal);
-
         source.AppendLine("    protected override void SubscribeDependentSources()");
         source.AppendLine("    {");
         source.AppendLine("        base.SubscribeDependentSources();");
 
         foreach (var name in sources)
         {
-            source.Append("        SubscribeToSource(nameof(").Append(name).Append("), ").Append(name);
-
-            if (itemSources.Contains(name))
-            {
-                source.Append(", watchItems: true");
-            }
-
-            source.AppendLine(");");
+            source.Append("        SubscribeToSource(nameof(").Append(name).Append("), ").Append(name).AppendLine(");");
         }
 
         source.AppendLine("    }");
@@ -586,7 +451,6 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
         bool IsCommand,
         ImmutableArray<string> Sources,
         ImmutableArray<string> NotifiableSources,
-        ImmutableArray<string> ItemSources,
         Location? Location,
         DiagnosticDescriptor? Error,
         ImmutableArray<string> ErrorArguments)
@@ -604,7 +468,6 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
                 string.Empty,
                 string.Empty,
                 false,
-                ImmutableArray<string>.Empty,
                 ImmutableArray<string>.Empty,
                 ImmutableArray<string>.Empty,
                 location,
