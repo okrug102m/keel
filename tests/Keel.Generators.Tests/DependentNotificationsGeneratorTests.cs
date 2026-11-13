@@ -231,4 +231,56 @@ public class DependentNotificationsGeneratorTests
 
         Assert.Contains(diagnostics, candidate => candidate.Id == "KEEL001");
     }
+
+    [Fact]
+    public void ItemsFlag_SubscribesToTheItemsOfTheCollection()
+    {
+        const string source = """
+            using System.Collections.ObjectModel;
+            using Keel.Attributes;
+
+            namespace Sample;
+
+            public partial class Screen : Keel.Models.BindableBase
+            {
+                public ObservableCollection<Row> Rows { get; } = [];
+
+                [DependsOn(nameof(Rows), Items = true)]
+                public int SelectedCount => 0;
+            }
+
+            public sealed class Row : Keel.Models.BindableBase
+            {
+            }
+            """;
+
+        var text = GeneratorHarness.Generate(source, new DependentNotificationsGenerator());
+
+        Assert.Contains("SubscribeToSource(nameof(Rows), Rows, watchItems: true);", text);
+        Assert.Contains("case \"Rows\":", text);
+    }
+
+    [Fact]
+    public void ItemsFlagOnANonCollection_ReportsKeel036()
+    {
+        const string source = """
+            using Keel.Attributes;
+
+            namespace Sample;
+
+            public partial class Screen : Keel.Models.BindableBase
+            {
+                [Observable]
+                private string _query = string.Empty;
+
+                [DependsOn(nameof(Query), Items = true)]
+                public bool IsEmpty => Query.Length == 0;
+            }
+            """;
+
+        var diagnostics = GeneratorHarness.Run(source, new DependentNotificationsGenerator());
+
+        var diagnostic = Assert.Single(diagnostics, candidate => candidate.Id == "KEEL036");
+        Assert.Contains("Query", GeneratorHarness.Message(diagnostic), StringComparison.Ordinal);
+    }
 }

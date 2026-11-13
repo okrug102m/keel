@@ -127,6 +127,14 @@ internal static class Diagnostics
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
+    public static readonly DiagnosticDescriptor DependencyItemsOnNonCollection = new(
+        id: "KEEL036",
+        title: "[DependsOn(Items = true)] needs a collection source",
+        messageFormat: "'{0}' is not a collection: [DependsOn] with Items reports the changes of the items a collection holds, so the source has to implement INotifyCollectionChanged",
+        category: "Keel.Generators",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
     public static readonly DiagnosticDescriptor ValidationAttributeOnField = new(
         id: "KEEL023",
         title: "A validation attribute on an [Observable] field is ignored",

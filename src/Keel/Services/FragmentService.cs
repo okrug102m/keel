@@ -220,7 +220,7 @@ public sealed class FragmentService : IFragmentService, ITypedFragments, IFragme
         {
             try
             {
-                _ordered[index].OnDestroy();
+                Destroy(_ordered[index]);
             }
             catch
             {
@@ -309,6 +309,21 @@ public sealed class FragmentService : IFragmentService, ITypedFragments, IFragme
     {
         _owners.Remove(fragment);
         _ordered.Remove(fragment);
+        Destroy(fragment);
+    }
+
+    /// <summary>
+    /// Destroys a fragment through <see cref="IDisposable"/> when it has one, so a fragment the container also
+    /// owns is released once: the second call is a no-op.
+    /// </summary>
+    private static void Destroy(IFragment fragment)
+    {
+        if (fragment is IDisposable disposable)
+        {
+            disposable.Dispose();
+            return;
+        }
+
         fragment.OnDestroy();
     }
 

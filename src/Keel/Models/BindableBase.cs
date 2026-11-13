@@ -162,13 +162,16 @@ public abstract class BindableBase : INotifyPropertyChanged, INotifyPropertyChan
     /// <param name="source">
     /// Вложенный объект; <c>null</c> пропускается, чтобы подписка не падала.
     /// </param>
+    /// <param name="watchItems">
+    /// <c>true</c> — слушать и изменения свойств элементов коллекции, а не только её состава.
+    /// </param>
     /// <remarks>
     /// Коллекция наблюдается по <c>INotifyCollectionChanged</c>, а не по
     /// <see cref="INotifyPropertyChanged"/>: одна операция — одно уведомление зависимого члена, а не два
     /// (коллекция поднимает и <c>Count</c>, и <c>Item[]</c>). Ссылка на владельца слабая: подписка не
     /// удерживает экран живым, даже если объект уничтожен без <see cref="ReleaseDependentSources"/>.
     /// </remarks>
-    protected void SubscribeToSource(string sourceName, object? source)
+    protected void SubscribeToSource(string sourceName, object? source, bool watchItems = false)
     {
         ArgumentException.ThrowIfNullOrEmpty(sourceName);
 
@@ -177,7 +180,7 @@ public abstract class BindableBase : INotifyPropertyChanged, INotifyPropertyChan
             return;
         }
 
-        (_sources ??= new DependentSources(this)).Add(sourceName, source);
+        (_sources ??= new DependentSources(this)).Add(sourceName, source, watchItems);
     }
 
     /// <summary>
