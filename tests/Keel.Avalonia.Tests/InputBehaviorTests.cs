@@ -130,6 +130,40 @@ public class InputBehaviorTests
     });
 
     [Fact]
+    public void HoldCommand_SurvivesLeavingAndReturningToTheTree() => AvaloniaTestHost.Run(() =>
+    {
+        var pressed = 0;
+        var control = Surface();
+        HoldCommand.SetCommand(control, new Keel.Commands.RelayCommand(() => pressed++));
+
+        var root = new Grid();
+        root.Children.Add(control);
+
+        var window = AvaloniaTestHost.Show(root, width: 200, height: 100);
+
+        try
+        {
+            window.MouseDown(new Point(20, 20), MouseButton.Left);
+            window.MouseUp(new Point(20, 20), MouseButton.Left);
+            Assert.Equal(1, pressed);
+
+            // Вкладка переключилась: элемент ушёл из дерева и вернулся без изменения свойств.
+            root.Children.Remove(control);
+            AvaloniaTestHost.Relay();
+            root.Children.Add(control);
+            AvaloniaTestHost.Relay();
+
+            window.MouseDown(new Point(20, 20), MouseButton.Left);
+            window.MouseUp(new Point(20, 20), MouseButton.Left);
+            Assert.Equal(2, pressed);
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
+    [Fact]
     public void HorizontalScroll_MovesTheViewportAndStopsAtTheEnd() => AvaloniaTestHost.Run(() =>
     {
         var viewer = new ScrollViewer

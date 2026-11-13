@@ -6,8 +6,8 @@ namespace Keel.Behaviors;
 
 /// <summary>
 /// Bookkeeping shared by the WPF behaviors: every behavior owns one subscription per element, keyed by the
-/// behavior type. Re-applying a behavior replaces only its own subscription, and leaving the tree releases
-/// every subscription of the element.
+/// behavior type. Re-applying a behavior replaces only its own subscription, leaving the tree releases
+/// subscriptions, and coming back builds them again from the factory kept for that.
 /// </summary>
 internal static class BehaviorSupport
 {
@@ -24,25 +24,27 @@ internal static class BehaviorSupport
 
         var set = Subscriptions.GetValue(element, _ => new SubscriptionSet());
 
-        if (set.Items.Remove(key, out var previous))
-        {
-            previous.Dispose();
-        }
+        // Фабрика живёт дольше подписки: элемент выгружается и загружается снова (виртуализация, смена
+        // вкладки, пересборка шаблона), и поведение собирается заново без повторного изменения свойства.
+        set.Factories[key] = attach;
+
+        Detach(set, key);
 
         var created = attach();
 
-        if (created is null)
+        if (created is not null)
+        {
+            set.Items[key] = created;
+        }
+
+        if (set.Hooked)
         {
             return;
         }
 
-        set.Items[key] = created;
-
-        if (!set.Hooked)
-        {
-            set.Hooked = true;
-            element.Unloaded += OnUnloaded;
-        }
+        set.Hooked = true;
+        element.Unloaded += OnUnloaded;
+        element.Loaded += OnLoaded;
     }
 
     /// <summary>
@@ -55,11 +57,7 @@ internal static class BehaviorSupport
             return;
         }
 
-        if (set.Hooked)
-        {
-            element.Unloaded -= OnUnloaded;
-            set.Hooked = false;
-        }
+        Unhook(element, set);
 
         foreach (var subscription in set.Items.Values)
         {
@@ -67,6 +65,7 @@ internal static class BehaviorSupport
         }
 
         set.Items.Clear();
+        set.Factories.Clear();
         Subscriptions.Remove(element);
     }
 
@@ -80,18 +79,12 @@ internal static class BehaviorSupport
             return;
         }
 
-        if (set.Items.Remove(key, out var subscription))
-        {
-            subscription.Dispose();
-        }
+        Detach(set, key);
+        set.Factories.Remove(key);
 
-        if (set.Items.Count == 0)
+        if (set.Items.Count == 0 && set.Factories.Count == 0)
         {
-            if (set.Hooked)
-            {
-                element.Unloaded -= OnUnloaded;
-            }
-
+            Unhook(element, set);
             Subscriptions.Remove(element);
         }
     }
@@ -111,13 +104,84 @@ internal static class BehaviorSupport
         return true;
     }
 
+    private static void Detach(SubscriptionSet set, object key)
+    {
+        if (set.Items.Remove(key, out var subscription))
+        {
+            subscription.Dispose();
+        }
+    }
+
+    private static void Unhook(FrameworkElement element, SubscriptionSet set)
+    {
+        if (!set.Hooked)
+        {
+            return;
+        }
+
+        set.Hooked = false;
+        element.Unloaded -= OnUnloaded;
+        element.Loaded -= OnLoaded;
+    }
+
     private static void OnUnloaded(object sender, RoutedEventArgs args)
     {
         _ = args;
 
-        if (sender is FrameworkElement element)
+        if (sender is not FrameworkElement element || !Subscriptions.TryGetValue(element, out var set))
         {
-            Release(element);
+            return;
+        }
+
+        // Выгрузились из дерева: снимаем подписки, но фабрики остаются, чтобы собрать их при загрузке.
+        foreach (var subscription in set.Items.Values)
+        {
+            subscription.Dispose();
+        }
+
+        set.Items.Clear();
+    }
+
+    private static void OnLoaded(object sender, RoutedEventArgs args)
+    {
+        _ = args;
+
+        if (sender is FrameworkElement element && Subscriptions.TryGetValue(element, out var set))
+        {
+            Reattach(set);
+        }
+    }
+
+    private static void Reattach(SubscriptionSet set)
+    {
+        // Фабрика может сама вызвать Replace: не зацикливаемся.
+        if (set.Reattaching)
+        {
+            return;
+        }
+
+        set.Reattaching = true;
+
+        try
+        {
+            foreach (var (key, attach) in set.Factories.ToArray())
+            {
+                if (set.Items.ContainsKey(key))
+                {
+                    continue;
+                }
+
+                var created = attach();
+
+                if (created is not null)
+                {
+                    set.Items[key] = created;
+                }
+            }
+        }
+        finally
+        {
+            set.Reattaching = false;
         }
     }
 
@@ -125,7 +189,11 @@ internal static class BehaviorSupport
     {
         public Dictionary<object, IDisposable> Items { get; } = new();
 
+        public Dictionary<object, Func<IDisposable?>> Factories { get; } = new();
+
         public bool Hooked { get; set; }
+
+        public bool Reattaching { get; set; }
     }
 }
 

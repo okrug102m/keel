@@ -1149,8 +1149,9 @@ await overlays.ShowAsync<CallViewModel, object>();
 | Конвертеры | `InverseBool`, `BoolToVisibility`, `NullToBool`, `NullToVisibility`, `StringEmptyToBool`, `EnumToBool`, `Compare`, `ByteSize`; в XAML — разметкой `{conv:InverseBool}` |
 | Свойства контрола | `[StyledProperty]`, `[DirectProperty]`, `[AttachedProperty]` в Avalonia; `[DependencyProperty]`, `[AttachedProperty]` в WPF — по `partial`-члену |
 
-Все поведения снимают подписки, когда элемент уходит из дерева, и не запускают таймеров. Триггеры
-построены на привязках: никакого вычисления кода на каждое изменение.
+Все поведения снимают подписки, когда элемент уходит из дерева, и собирают заново, когда он возвращается (смена
+вкладки, пересборка шаблона, виртуализированная строка), и не запускают таймеров. Триггеры построены на
+привязках: никакого вычисления кода на каждое изменение.
 
 ## Адаптивная раскладка
 

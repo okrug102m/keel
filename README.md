@@ -1146,8 +1146,9 @@ built-in texts or icons: everything comes from properties and a template.
 | Converters | `InverseBool`, `BoolToVisibility`, `NullToBool`, `NullToVisibility`, `StringEmptyToBool`, `EnumToBool`, `Compare`, `ByteSize`; in XAML as markup, `{conv:InverseBool}` |
 | Control properties | `[StyledProperty]`, `[DirectProperty]`, `[AttachedProperty]` in Avalonia; `[DependencyProperty]`, `[AttachedProperty]` in WPF — all over a `partial` member |
 
-Every behavior releases its subscriptions when the element leaves the tree and starts no timers. Triggers are
-built on bindings: no code is evaluated on every change.
+Every behavior releases its subscriptions when the element leaves the tree, builds them again when it returns
+— a tab switch, a rebuilt template or a virtualized row — and starts no timers. Triggers are built on
+bindings: no code is evaluated on every change.
 
 ## Adaptive layout
 
