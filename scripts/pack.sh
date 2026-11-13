@@ -13,6 +13,7 @@ mkdir -p "$output"
 projects=(
   "src/Keel.Wpf/Keel.Wpf.csproj"
   "src/Keel.Avalonia/Keel.Avalonia.csproj"
+  "src/Keel.Testing/Keel.Testing.csproj"
 )
 
 for project in "${projects[@]}"; do
@@ -73,6 +74,13 @@ verify "Keel.Avalonia" \
   "lib/net10.0/Keel.Avalonia.xml" \
   "analyzers/dotnet/cs/Keel.Generators.dll" \
   "analyzers/dotnet/cs/Keel.Avalonia.Generators.dll" \
+  "README.md" \
+  "icon.png"
+
+# Без Keel.dll: ядро приходит из платформенного пакета, который приложение и так несёт.
+verify "Keel.Testing" \
+  "lib/net10.0/Keel.Testing.dll" \
+  "lib/net10.0/Keel.Testing.xml" \
   "README.md" \
   "icon.png"
 

@@ -835,9 +835,20 @@ wiring.
 |---|---|
 | `Keel.Wpf` | the core (view models, fragments, navigation, messenger, commands, `[Observable]`, `[Command]`) plus `ConfigurableApplication`, view templates, `UiDispatcher`, `DialogHost` and the WPF property generator |
 | `Keel.Avalonia` | the same core, plus the Avalonia layer and the Avalonia property generator |
+| `Keel.Testing` | a view model test kit: a recording UI dispatcher, a dialog host that answers without a window, a navigation recorder, an overlay service without a host and the composition a test needs |
 
-The test doubles (`RecordingUiDispatcher`, `DelegateDialogHost`, `NavigationRecorder`) live in
-`src/Keel.Testing` and are used through a project reference; they are not a package.
+The test kit carries no copy of the core: it compiles against the `Keel.dll` that comes inside `Keel.Wpf` or
+`Keel.Avalonia`, so the three packages are released with one version.
+
+```csharp
+// A view model test with no window system at all: the dispatcher queues work and the test drains it.
+using var provider = TestServices.Build(services => services.AddScoped<OrderViewModel>());
+var dispatcher = provider.GetRequiredService<RecordingUiDispatcher>();
+
+var screen = provider.CreateScope().ServiceProvider.GetRequiredService<OrderViewModel>();
+await screen.LoadAsync(CancellationToken.None);
+dispatcher.RunPending();
+```
 
 Validation goes through data annotations, so a view model needs no extra package:
 

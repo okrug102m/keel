@@ -1,5 +1,7 @@
+using Keel.Abstractions;
 using Keel.Testing;
 using Keel.ViewModels;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Keel.Tests;
 
@@ -65,6 +67,66 @@ public class KeelTestingPackageTests
         Assert.Equal(["order-1"], recorder.Parameters.Cast<object?>());
         Assert.Equal(["done"], recorder.Results.Cast<object?>());
         Assert.Equal(1, recorder.Backs);
+    }
+
+    [Fact]
+    public async Task TestOverlayService_ShowsAndClosesLikeTheHost()
+    {
+        var overlays = new TestOverlayService();
+        var viewModel = new object();
+
+        var task = overlays.ShowAsync<object, object>(viewModel, new OverlayOptions { Placement = OverlayPlacement.Bottom });
+
+        Assert.True(overlays.IsOpen);
+        Assert.Same(viewModel, Assert.Single(overlays.Shown));
+        Assert.Equal(OverlayPlacement.Bottom, overlays.LastOptions?.Placement);
+
+        overlays.Close(viewModel, "closed");
+
+        Assert.False(overlays.IsOpen);
+        Assert.Equal("closed", await task.WaitAsync(TimeSpan.FromSeconds(5)));
+    }
+
+    [Fact]
+    public async Task TestOverlayService_ClosesTheTopOneAndAppliesNewOptions()
+    {
+        var overlays = new TestOverlayService();
+        var first = new object();
+        var second = new object();
+        _ = overlays.ShowAsync<object, object>(first, new OverlayOptions());
+        _ = overlays.ShowAsync<object, object>(second, new OverlayOptions());
+
+        Assert.True(overlays.Update(first, new OverlayOptions { Placement = OverlayPlacement.TopLeft }));
+        overlays.CloseTop();
+
+        Assert.Same(first, Assert.Single(overlays.Shown));
+        Assert.False(overlays.Update(second, new OverlayOptions()));
+    }
+
+    [Fact]
+    public async Task TestOverlayService_CancellationClosesTheOverlay()
+    {
+        var overlays = new TestOverlayService();
+        using var cancellation = new CancellationTokenSource();
+
+        var task = overlays.ShowAsync<object, object>(new object(), null, cancellation.Token);
+        await cancellation.CancelAsync();
+
+        Assert.Null(await task.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.False(overlays.IsOpen);
+    }
+
+    [Fact]
+    public void TestServices_RunAViewModelWithoutAUiThread()
+    {
+        using var provider = TestServices.Build(services => services.AddScoped<TestScreen>());
+
+        Assert.IsAssignableFrom<IUiDispatcher>(provider.GetRequiredService<RecordingUiDispatcher>());
+
+        var navigation = provider.GetRequiredService<INavigationService>();
+        navigation.NavigateTo<TestScreen>();
+
+        Assert.IsType<TestScreen>(navigation.Current);
     }
 
     private sealed class AnswerDialog : DialogViewModel<string>

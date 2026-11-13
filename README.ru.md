@@ -835,9 +835,20 @@ overlays.CloseTop();
 |---|---|
 | `Keel.Wpf` | ядро (view models, фрагменты, навигация, messenger, команды, `[Observable]`, `[Command]`) плюс `ConfigurableApplication`, шаблоны вью, `UiDispatcher`, `DialogHost` и WPF-генератор свойств |
 | `Keel.Avalonia` | ядро с обоими генераторами плюс слой Avalonia и генератор свойств Avalonia |
+| `Keel.Testing` | тестовый кит для моделей: записывающий UI-диспетчер, dialog host без окна, рекордер навигации, сервис оверлеев без хоста и композиция для теста |
 
-Тестовые двойники (`RecordingUiDispatcher`, `DelegateDialogHost`, `NavigationRecorder`) лежат в
-`src/Keel.Testing` и подключаются ссылкой на проект: отдельного пакета для них нет.
+Кит не несёт копию ядра: он собирается против того `Keel.dll`, который лежит внутри `Keel.Wpf` или
+`Keel.Avalonia`, поэтому все три пакета выходят одной версией.
+
+```csharp
+// Тест модели без оконной системы: диспетчер копит работу, тест её прокачивает.
+using var provider = TestServices.Build(services => services.AddScoped<OrderViewModel>());
+var dispatcher = provider.GetRequiredService<RecordingUiDispatcher>();
+
+var screen = provider.CreateScope().ServiceProvider.GetRequiredService<OrderViewModel>();
+await screen.LoadAsync(CancellationToken.None);
+dispatcher.RunPending();
+```
 
 Валидация работает через data annotations, отдельный пакет не нужен:
 
