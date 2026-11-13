@@ -2,7 +2,7 @@
 
   <!-- Версию меняет только scripts/bump.sh: все три пакета выходят одной версией. -->
   <PropertyGroup>
-    <Version>3.4.0</Version>
+    <Version>3.5.0</Version>
   </PropertyGroup>
 
 </Project>
