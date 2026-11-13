@@ -43,6 +43,7 @@
   <ItemGroup>
     <Compile Include="../Keel.Platform.Shared/Converters/*.cs" LinkBase="Converters/Shared" />
     <Compile Include="../Keel.Platform.Shared/Overlays/*.cs" LinkBase="Services/Shared" />
+    <Compile Include="../Keel.Platform.Shared/Views/*.cs" LinkBase="Views/Shared" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework'">
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />

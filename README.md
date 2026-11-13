@@ -807,6 +807,28 @@ System picture-in-picture is the platform addition on top of that: `IPictureInPi
 in-application corner overlay works everywhere, so an application keeps one code path and only asks the
 system when `IsSupported` is true.
 
+## Adaptive layout
+
+One view, three shapes. `ResponsiveContent` picks a body from the width it is arranged into — compact below
+600, normal from 600 to 1024, wide from 1024 — so a phone, a narrow window and a full desktop share the same
+view and the same view model:
+
+```xml
+<views:ResponsiveContent>
+    <views:ResponsiveContent.CompactContent>
+        <Grid> one column </Grid>
+    </views:ResponsiveContent.CompactContent>
+    <views:ResponsiveContent.WideContent>
+        <Grid> rail, list and content </Grid>
+    </views:ResponsiveContent.WideContent>
+</views:ResponsiveContent>
+```
+
+A class without its own body falls back to the next narrower one, so two bodies cover three classes. The
+thresholds live in one shared place, so WPF and Avalonia switch at the same width; the class is exposed as
+`SizeClass` for a style or a trigger, and the bodies swap on a resize and on a phone rotation without any
+wiring.
+
 ## Packages
 
 | Package | What it gives you |

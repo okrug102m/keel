@@ -92,6 +92,23 @@
                     <views:NavigationHost Grid.Column="1" Service="{Binding Workspace}" />
                 </Grid>
             </Border>
+            <views:ResponsiveContent Margin="0,8,0,0">
+                <views:ResponsiveContent.CompactContent>
+                    <Border Background="MistyRose" Padding="6">
+                        <TextBlock Text="compact: one column (host &lt; 600)" />
+                    </Border>
+                </views:ResponsiveContent.CompactContent>
+                <views:ResponsiveContent.NormalContent>
+                    <Border Background="Honeydew" Padding="6">
+                        <TextBlock Text="normal: two panes (600 .. 1024)" />
+                    </Border>
+                </views:ResponsiveContent.NormalContent>
+                <views:ResponsiveContent.WideContent>
+                    <Border Background="LightBlue" Padding="6">
+                        <TextBlock Text="wide: rail, list and content (&gt;= 1024)" />
+                    </Border>
+                </views:ResponsiveContent.WideContent>
+            </views:ResponsiveContent>
             <TextBox Margin="0,6,0,0"
                      Text="{Binding Form.Name, UpdateSourceTrigger=PropertyChanged}"
                      behaviors:SelectAllOnFocus.Enabled="True"

@@ -45,5 +45,6 @@
   <ItemGroup>
     <Compile Include="../Keel.Platform.Shared/Converters/*.cs" LinkBase="Converters/Shared" />
     <Compile Include="../Keel.Platform.Shared/Overlays/*.cs" LinkBase="Services/Shared" />
+    <Compile Include="../Keel.Platform.Shared/Views/*.cs" LinkBase="Views/Shared" />
   </ItemGroup>
 </Project>
