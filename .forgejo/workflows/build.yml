@@ -1,8 +1,8 @@
-# Копия этого файла обязательна и в .github/workflows/build.yml: репозиторий зеркалится.
+# A copy of this file is required in .github/workflows/build.yml too: the repository is mirrored.
 #
-# Запуск только вручную: прогон на каждый коммит этому репозиторию не нужен. Кнопка «Run workflow»
-# запускает сборку и тесты; чтобы ещё и опубликовать пакеты в реестр, укажите publish = true
-# (версия берётся из build/Version.props).
+# Manual runs only: this repository does not need a run on every commit. The Run workflow button
+# runs the build and the tests; to also publish the packages to the registry, set publish = true
+# (the version comes from build/Version.props).
 name: build
 
 on:
@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   build:
-    # Метка раннера как в остальных репозиториях на этом сервере.
+    # The runner label, as in the other repositories on this server.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -32,7 +32,7 @@ jobs:
       - name: Restore
         run: dotnet restore
 
-      # Стиль проверяется сборкой (EnforceCodeStyleInBuild), но форматирование — только здесь.
+      # Style is checked by the build (EnforceCodeStyleInBuild), but formatting only here.
       - name: Format
         run: dotnet format --verify-no-changes --no-restore
 
@@ -75,7 +75,7 @@ jobs:
           name: nupkg
           path: artifacts/*.nupkg
 
-      # Публикация — тоже по кнопке: те же пакеты, что только что проверены, уходят в реестр.
+      # Publishing is also behind a button: the very packages just checked go to the registry.
       - name: Publish to the Forgejo NuGet registry
         if: ${{ github.server_url != 'https://github.com' && inputs.publish == 'true' }}
         env:

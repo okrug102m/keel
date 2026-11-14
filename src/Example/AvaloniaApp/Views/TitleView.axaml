@@ -17,12 +17,12 @@
 
     <DockPanel>
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="8">
-            <Button Content="Открыть галерею" Command="{Binding OpenFeaturesCommand}" />
+            <Button Content="Open the gallery" Command="{Binding OpenFeaturesCommand}" />
             <TextBlock Text="{Binding Result}" Foreground="DimGray" VerticalAlignment="Center" />
         </StackPanel>
         <!-- A dialog returns a typed result that the screen binds to; a converter hides the hint silently. -->
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="8">
-            <Button Content="Представиться" Command="{Binding RenameCommand}" />
+            <Button Content="Introduce yourself" Command="{Binding RenameCommand}" />
             <TextBlock Text="{Binding Greeting}" VerticalAlignment="Center" />
             <TextBlock Text="(no name yet)"
                        VerticalAlignment="Center"

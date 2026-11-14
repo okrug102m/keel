@@ -13,7 +13,7 @@ output="$root/artifacts"
 server="${FORGEJO_URL:-}"
 token="${NUGET_TOKEN:-}"
 owner="${1:-${GITHUB_REPOSITORY_OWNER:-${FORGEJO_REPOSITORY_OWNER:-}}}"
-# Локальный запуск не задаёт переменные CI, а `set -u` на пустой ссылке падает.
+# A local run does not set the CI variables, and `set -u` fails on an empty reference.
 repository="${FORGEJO_REPOSITORY:-${GITHUB_REPOSITORY:-}}"
 repository="${repository#*/}"
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Версия всех трёх пакетов живёт в build/Version.props: скрипт правит её там и коммитит.
+# The version of all three packages lives in build/Version.props: the script edits and commits it there.
 #
-#   scripts/bump.sh patch|minor|major   поднять часть версии
-#   scripts/bump.sh 1.4.0               поставить версию явно
-#   scripts/bump.sh patch --push        ещё и запушить (тег ставится тем же коммитом)
+#   scripts/bump.sh patch|minor|major   raise one part of the version
+#   scripts/bump.sh 1.4.0               set the version explicitly
+#   scripts/bump.sh patch --push        also push (the tag is made by the same commit)
 set -euo pipefail
 
 cd "$(dirname "$0")/.."

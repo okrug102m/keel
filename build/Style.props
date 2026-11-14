@@ -1,39 +1,39 @@
 <Project>
 
-  <!-- Общие правила сборки и анализа. Импортируется из Directory.Build.props:
+  <!-- Shared build and analysis rules. Imported from Directory.Build.props:
          <Import Project="build/Style.props" />                                      -->
   <PropertyGroup>
 
-    <!-- Язык и компилятор.
-         LangVersion намеренно не задан: он наследуется от TargetFramework, поэтому
-         обновление TFM не приносит молча новые правила языка. `latest` разрешал бы
-         использовать то, чего в целевой платформе ещё нет. -->
+    <!-- Language and compiler.
+         LangVersion is deliberately not set: it is inherited from TargetFramework, so an
+         update of the TFM does not silently bring new language rules. `latest` would allow
+         using what the target platform does not have yet. -->
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
 
-    <!-- Предупреждение = недоделанное решение. Без этого стилевые правила остаются
-         советами, которые никто не читает. -->
+    <!-- A warning is an unfinished decision. Without this the style rules stay
+         advice nobody reads. -->
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
 
-    <!-- Единственное исключение: NU1900 значит «базу уязвимостей проверить не удалось»
-         (сеть, таймаут), а не «уязвимость найдена». NU1901..NU1904 остаются ошибками. -->
+    <!-- The only exception: NU1900 means the vulnerability database could not be
+         checked (network, timeout), not that a vulnerability was found. NU1901..NU1904 stay errors. -->
     <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1900</WarningsNotAsErrors>
 
-    <!-- Встроенные анализаторы .NET: recommended-профиль ловит реальные дефекты
-         (потерянный CancellationToken, неверный Dispose, культура) и почти не шумит. -->
+    <!-- Built-in .NET analyzers: the recommended profile catches real defects
+         (a lost CancellationToken, a wrong Dispose, a culture) and barely makes noise. -->
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
 
-    <!-- Главное: без этого .editorconfig влияет только на IDE, а сборка молчит. -->
+    <!-- The important part: without this .editorconfig only affects the IDE and the build stays silent. -->
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
 
-    <!-- XML-документация генерируется ради IDE0005 (лишние using) и IDE0079.
-         CS1591 (нет документации на публичном члене) отключён: правило про доки
-         проверяется ревью, а не компилятором, иначе оно блокирует любой эксперимент. -->
+    <!-- The XML documentation is generated for IDE0005 (unused usings) and IDE0079.
+         CS1591 (no documentation on a public member) is off: the docs rule
+         is checked by review rather than by the compiler, otherwise it blocks any experiment. -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
 
-    <!-- Детерминированная сборка: одинаковый вход — одинаковый бинарник. -->
+    <!-- Deterministic build: the same input gives the same binary. -->
     <Deterministic>true</Deterministic>
     <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
   </PropertyGroup>

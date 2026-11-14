@@ -1,9 +1,9 @@
 <Project>
 
-  <!-- Правила кода и сборки: https://192.168.31.136:3000/rustam/CodeStyle -->
+  <!-- Code and build rules: https://192.168.31.136:3000/rustam/CodeStyle -->
   <Import Project="build/Style.props" />
 
-  <!-- Единственное место, где живёт версия: scripts/bump.sh правит этот файл. -->
+  <!-- The only place the version lives: scripts/bump.sh edits this file. -->
   <Import Project="build/Version.props" />
 
   <PropertyGroup>
@@ -16,7 +16,7 @@
     <PackageIcon>icon.png</PackageIcon>
   </PropertyGroup>
 
-  <!-- Одна копия README и иконки на все пакеты: дублировать этот ItemGroup в проектах не нужно. -->
+  <!-- One copy of README and the icon for all packages: no need to repeat this ItemGroup per project. -->
   <ItemGroup>
     <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="\" Visible="false" />
     <None Include="$(MSBuildThisFileDirectory)build/icon.png" Pack="true" PackagePath="\" Visible="false" />

@@ -110,7 +110,7 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <!-- CompareWith: пара перепроверяется от изменения любого поля -->
+            <!-- CompareWith: the pair is re-checked when either field changes -->
             <StackPanel Orientation="Horizontal" Spacing="8">
                 <TextBox Width="140" PasswordChar="●" Text="{Binding Form.Password, Mode=TwoWay}" />
                 <TextBox Width="140" PasswordChar="●" Text="{Binding Form.Confirmation, Mode=TwoWay}" />
@@ -166,7 +166,7 @@
             <Button Content="Clear files (CanExecute by [DependsOn])"
                     Command="{Binding ClearFilesCommand}"
                     HorizontalAlignment="Left" />
-            <!-- Элементы коллекции: счётчик и команда обновляются без ручных подписок -->
+            <!-- Collection items: the counter and the command update without manual subscriptions -->
             <ItemsControl ItemsSource="{Binding Rows}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
@@ -183,7 +183,7 @@
                 <TextBox Width="180" PasswordChar="●" Text="{Binding Secret, Mode=TwoWay}" />
                 <TextBlock Text="{Binding Secret}" VerticalAlignment="Center" />
             </StackPanel>
-            <!-- Стрелки листают горизонтальную ленту шагами; фокус возвращается в поле по счётчику. -->
+            <!-- The arrows page the horizontal strip; the focus returns to the field through the counter. -->
             <StackPanel Orientation="Horizontal" Spacing="6">
                 <Button Content="◀"
                         behaviors:HorizontalScroll.Direction="Left"

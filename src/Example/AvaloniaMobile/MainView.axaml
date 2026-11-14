@@ -2,7 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:views="clr-namespace:Keel.Views;assembly=Keel.Avalonia"
              x:Class="AvaloniaMobile.MainView">
-    <!-- Тот же корень, что в окне десктопа: экран, оверлеи, системный back и safe area. -->
+    <!-- The same root as in the desktop window: the screen, overlays, the system back and the safe area. -->
     <views:ApplicationRoot>
         <views:ApplicationRoot.Content>
             <ScrollViewer>

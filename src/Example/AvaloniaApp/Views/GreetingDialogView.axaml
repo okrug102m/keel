@@ -3,11 +3,11 @@
              x:Class="AvaloniaApp.Views.GreetingDialogView"
              Width="320">
     <StackPanel Margin="16" Spacing="8">
-        <TextBlock Text="Как вас зовут?" />
-        <TextBox Text="{Binding Name}" PlaceholderText="Имя" />
+        <TextBlock Text="What is your name?" />
+        <TextBox Text="{Binding Name}" PlaceholderText="Name" />
         <StackPanel Orientation="Horizontal" Spacing="8">
             <Button Content="OK" Command="{Binding AcceptCommand}" />
-            <Button Content="Отмена" Command="{Binding DeclineCommand}" />
+            <Button Content="Cancel" Command="{Binding DeclineCommand}" />
         </StackPanel>
     </StackPanel>
 </UserControl>

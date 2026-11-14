@@ -2,8 +2,8 @@
 
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
-    <!-- netstandard2.0 по умолчанию даёт C# 7.3. Генератор исполняется внутри компилятора,
-         а не на платформе потребителя, поэтому язык ограничивает только наш SDK. -->
+    <!-- netstandard2.0 gives C# 7.3 by default. The generator runs inside the compiler,
+         not on the consumer platform, so only our SDK limits the language. -->
     <LangVersion>latest</LangVersion>
     <IsRoslynComponent>true</IsRoslynComponent>
     <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
