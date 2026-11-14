@@ -4,7 +4,7 @@ using Avalonia.Markup.Xaml;
 namespace Keel.Converters;
 
 /// <summary>
-/// Markup extension base for the converters: <c>Visibility="{Binding IsBusy, Converter={conv:BoolToVisibility}}"</c>
+/// Markup extension base for the converters: <c>IsVisible="{Binding IsBusy, Converter={conv:BoolToVisibility}}"</c>
 /// without declaring the converter in resources first.
 /// </summary>
 /// <typeparam name="TConverter">Converter created for every use.</typeparam>

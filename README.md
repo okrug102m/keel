@@ -1185,7 +1185,7 @@ built-in texts or icons: everything comes from properties and a template.
 ## Behaviors, triggers, converters
 
 ```xml
-<!-- Visibility from a bool, no converter -->
+<!-- Visible from a bool, no converter -->
 <TextBlock Text="offline" behaviors:VisibleWhen.Value="{Binding IsOffline}" />
 
 <!-- Send on Enter and focus with the text selected -->

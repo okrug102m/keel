@@ -4,15 +4,15 @@ using Keel.Models;
 namespace Keel.Tests;
 
 /// <summary>
-/// The shapes that have to keep working side by side: hooks, dependent notifications, field initializers,
-/// parameterized commands, cancellation and the typed command interfaces.
+/// Both declaration forms — a field and a partial property — keep working side by side, with hooks, dependent
+/// notifications, initializers, parameterized commands, cancellation and the typed command interfaces.
 /// </summary>
-public class ParityTests
+public class DeclarationFormsTests
 {
     [Fact]
     public void FieldForm_KeepsTheInitializer()
     {
-        var viewModel = new ParityViewModel();
+        var viewModel = new DeclarationFormsViewModel();
 
         Assert.Equal(5, viewModel.Count);
     }
@@ -20,7 +20,7 @@ public class ParityTests
     [Fact]
     public void Hooks_RunAroundTheChange_AndOnlyWhenTheValueDiffers()
     {
-        var viewModel = new ParityViewModel();
+        var viewModel = new DeclarationFormsViewModel();
 
         viewModel.Name = "a";
         viewModel.Name = "a";
@@ -32,21 +32,21 @@ public class ParityTests
     [Fact]
     public void Notifies_RaisesTheDependentProperty()
     {
-        var viewModel = new ParityViewModel();
+        var viewModel = new DeclarationFormsViewModel();
         var raised = new List<string?>();
         viewModel.PropertyChanged += (_, args) => raised.Add(args.PropertyName);
 
         viewModel.Count = 7;
 
-        Assert.Contains(nameof(ParityViewModel.Count), raised);
-        Assert.Contains(nameof(ParityViewModel.Doubled), raised);
+        Assert.Contains(nameof(DeclarationFormsViewModel.Count), raised);
+        Assert.Contains(nameof(DeclarationFormsViewModel.Doubled), raised);
         Assert.Equal(14, viewModel.Doubled);
     }
 
     [Fact]
     public void Notifies_RefreshesTheCommand()
     {
-        var viewModel = new ParityViewModel();
+        var viewModel = new DeclarationFormsViewModel();
         var raised = 0;
         viewModel.SaveCommand.CanExecuteChanged += (_, _) => raised++;
 
@@ -61,7 +61,7 @@ public class ParityTests
     [Fact]
     public void RelayCommandT_TakesAParameterAndUsesTypedCanExecute()
     {
-        var viewModel = new ParityViewModel();
+        var viewModel = new DeclarationFormsViewModel();
 
         var command = Assert.IsAssignableFrom<IRelayCommand<int>>(viewModel.RemoveCommand);
 
@@ -77,7 +77,7 @@ public class ParityTests
     [Fact]
     public async Task AsyncCommand_WithArgument_ExposesTheTypedInterface()
     {
-        var viewModel = new ParityViewModel();
+        var viewModel = new DeclarationFormsViewModel();
         var command = Assert.IsAssignableFrom<IAsyncRelayCommand<int>>(viewModel.LoadCommand);
 
         var gate = new TaskCompletionSource();
@@ -100,7 +100,7 @@ public class ParityTests
     [Fact]
     public async Task AsyncCommand_WithTaskOfResult_Completes()
     {
-        var viewModel = new ParityViewModel();
+        var viewModel = new DeclarationFormsViewModel();
 
         await viewModel.ComputeCommand.ExecuteAsync(null);
 
@@ -111,7 +111,7 @@ public class ParityTests
     [Fact]
     public async Task AsyncCommand_WithValueTask_Completes()
     {
-        var viewModel = new ParityViewModel();
+        var viewModel = new DeclarationFormsViewModel();
 
         await viewModel.PingCommand.ExecuteAsync(null);
 
@@ -122,7 +122,7 @@ public class ParityTests
     [Fact]
     public async Task WithCancelCommand_StopsTheRunningExecution()
     {
-        var viewModel = new ParityViewModel();
+        var viewModel = new DeclarationFormsViewModel();
         var started = new TaskCompletionSource();
         viewModel.LongStarted = started;
 

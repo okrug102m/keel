@@ -3,8 +3,8 @@ using System.Globalization;
 namespace Keel.Converters;
 
 /// <summary>
-/// <c>bool</c> → <c>IsVisible</c>. Avalonia's visibility is a bool, so the converter is a rename with an
-/// <c>Invert</c> parameter.
+/// <c>bool</c> → <c>IsVisible</c>. The target property is a bool, so the converter only renames the value and
+/// keeps an <c>Invert</c> parameter.
 /// </summary>
 public sealed class BoolToVisibilityConverter : ConverterBase<bool, bool>
 {

@@ -3,7 +3,7 @@ using Keel.ViewModels;
 
 namespace Keel.Tests;
 
-public partial class ParityViewModel : ViewModel
+public partial class DeclarationFormsViewModel : ViewModel
 {
     [Observable]
     [Notifies(nameof(Doubled))]
