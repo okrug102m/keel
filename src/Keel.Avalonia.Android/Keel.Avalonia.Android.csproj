@@ -5,12 +5,14 @@
     <RootNamespace>Keel</RootNamespace>
     <AssemblyName>Keel.Avalonia.Android</AssemblyName>
     <Description>System picture-in-picture for Android: the Keel IPictureInPictureHost over PictureInPictureParams. Built for the Android target only, so the desktop packages stay free of platform APIs.</Description>
-    <PackageTags>android;picture-in-picture;mvvm</PackageTags>
-    <!-- Собирается вместе с приложением: версия живёт в Version.props, но в реестр уходят только
-         Keel.Wpf и Keel.Avalonia. -->
-    <IsPackable>false</IsPackable>
+    <PackageTags>android;picture-in-picture;notifications;mvvm</PackageTags>
+    <!-- В реестр уходит вместе с остальными пакетами: одна версия на всё. -->
+    <IsPackable>true</IsPackable>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Ядро компилируется, но внутрь пакета не попадает: его приносит Keel.Avalonia. -->
     <ProjectReference Include="../Keel/Keel.csproj" PrivateAssets="all" />
+    <!-- Зависимость пакета: приложение получает Avalonia, генераторы и ядро через него. -->
+    <ProjectReference Include="../Keel.Avalonia/Keel.Avalonia.csproj" />
   </ItemGroup>
 </Project>

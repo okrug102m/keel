@@ -122,6 +122,9 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<IDialogHost, UnsupportedDialogHost>();
         // Replaced by the mobile packages: the desktop has no system picture-in-picture.
         services.TryAddSingleton<IPictureInPictureHost, UnsupportedPictureInPictureHost>();
+        // Replaced by the mobile packages: the desktop shows windows instead, so a no-op keeps the same screen
+        // working and answers IsSupported = false.
+        services.TryAddSingleton<INotificationService, NoopNotificationService>();
     }
 
     [UnconditionalSuppressMessage(
