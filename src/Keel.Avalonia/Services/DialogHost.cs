@@ -23,6 +23,13 @@ public sealed class DialogHost : IDialogHost
             return;
         }
 
+        if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime)
+        {
+            throw new NotSupportedException(
+              "This application has no separate windows: register OverlayDialogHost as IDialogHost so dialogs " +
+              "are drawn as overlays.");
+        }
+
         var window = new WindowView(new ContentControl { Content = dialog })
         {
             SizeToContent = SizeToContent.WidthAndHeight,

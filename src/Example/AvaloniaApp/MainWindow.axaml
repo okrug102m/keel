@@ -5,9 +5,7 @@
         Title="Keel"
         Width="800"
         Height="450">
-    <Grid>
-        <ContentControl Content="{Binding Current}" />
-        <!-- Одна цепочка для системного «назад»: оверлей, вложенный стек, корневой стек. -->
-        <views:BackRequestHandler />
-    </Grid>
+    <!-- Один корень: экран, оверлеи поверх него, системный back и safe area. Та же разметка годится для
+         single view на телефоне, где окна нет. -->
+    <views:ApplicationRoot Content="{Binding Current}" />
 </Window>

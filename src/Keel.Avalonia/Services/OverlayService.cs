@@ -20,7 +20,10 @@ public sealed class OverlayService : IOverlayService
     private readonly IServiceProvider _services;
     private readonly IViewFactory _views;
     private readonly List<Entry> _entries = [];
-    private OverlayHost? _host;
+    // Стек хостов: оверлей рисует верхний, а ушедший из дерева хост больше ничего не получает.
+    private readonly List<OverlayHost> _hosts = [];
+
+    private OverlayHost? Host => _hosts.Count == 0 ? null : _hosts[^1];
 
     /// <summary>
     /// Creates the service over the container that owns the scopes and the factory that draws the views.
@@ -38,14 +41,27 @@ public sealed class OverlayService : IOverlayService
     public bool IsOpen => _entries.Count > 0;
 
     /// <summary>
-    /// Connects the host that draws the overlays; the host calls it when it joins the visual tree.
+    /// Connects the host that draws the overlays; the host calls it when it joins the visual tree. A host that
+    /// joins later becomes the one that draws, and the one before it is used again when it leaves.
     /// </summary>
     /// <param name="host">Panel that will draw the overlays.</param>
     public void Attach(OverlayHost host)
     {
         ArgumentNullException.ThrowIfNull(host);
 
-        _host = host;
+        _hosts.Remove(host);
+        _hosts.Add(host);
+    }
+
+    /// <summary>
+    /// Takes the host back when it leaves the visual tree, so it never draws an overlay opened after that.
+    /// </summary>
+    /// <param name="host">Panel that was passed to <see cref="Attach"/>.</param>
+    public void Detach(OverlayHost host)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+
+        _hosts.Remove(host);
     }
 
     /// <summary>
@@ -57,6 +73,17 @@ public sealed class OverlayService : IOverlayService
         if (host is OverlayHost overlayHost)
         {
             Attach(overlayHost);
+        }
+    }
+
+    /// <summary>
+    /// Typed form of <see cref="IOverlayService.DetachHost"/>.
+    /// </summary>
+    void IOverlayService.DetachHost(object? host)
+    {
+        if (host is OverlayHost overlayHost)
+        {
+            Detach(overlayHost);
         }
     }
 
@@ -111,14 +138,14 @@ public sealed class OverlayService : IOverlayService
 
         var entry = _entries.Find(candidate => ReferenceEquals(candidate.ViewModel, viewModel));
 
-        if (entry == null || _host == null)
+        if (entry == null || Host is not { } host)
         {
             return false;
         }
 
         entry.Options = options;
 
-        return _host.Update(entry.Container, options);
+        return host.Update(entry.Container, options);
     }
 
     private async Task<TResult?> ShowCoreAsync<TViewModel, TResult>(
@@ -132,7 +159,7 @@ public sealed class OverlayService : IOverlayService
         // Порядок: явные параметры вызова, затем опции из [Overlay] на самой модели, затем умолчания.
         options ??= (viewModel as IOverlayOptionsSource)?.Options ?? new OverlayOptions();
 
-        var host = _host ?? throw new InvalidOperationException(
+        var host = Host ?? throw new InvalidOperationException(
           "No OverlayHost is attached: put a Keel.Views.OverlayHost into the root of the window or of the single view.");
 
         var content = _views.Create(viewModel) as Control ?? new FallbackView(viewModel.GetType());

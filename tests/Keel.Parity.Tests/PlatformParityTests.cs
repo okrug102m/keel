@@ -111,7 +111,15 @@ public partial class PlatformParityTests
         var avalonia = Types(Path.Combine(RepositoryRoot(), "src", "Keel.Avalonia"))
           .Concat(Types(Path.Combine(RepositoryRoot(), "src", "Keel.Platform.Shared"))).ToHashSet(StringComparer.Ordinal);
 
-        Assert.Empty(avalonia.Except(wpf).Except(["AttachedPropertyAttribute", "DirectPropertyAttribute", "StyledPropertyAttribute"]));
+        Assert.Empty(avalonia.Except(wpf).Except([
+            "AttachedPropertyAttribute",
+            "DirectPropertyAttribute",
+            "StyledPropertyAttribute",
+            // Корень приложения и нативная поверхность: single view и нативные вьюхи есть только в Avalonia,
+            // у WPF нет ни того, ни другого.
+            "ApplicationRoot",
+            "NativeSurface",
+        ]));
         Assert.Empty(wpf.Except(avalonia).Except(["AttachedPropertyAttribute", "DependencyPropertyAttribute", "PasswordBoxBinding"]));
     }
 

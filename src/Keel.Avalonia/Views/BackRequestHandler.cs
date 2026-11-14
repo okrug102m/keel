@@ -24,6 +24,7 @@ public class BackRequestHandler : Control
 {
     private IBackRouter? _router;
     private TopLevel? _topLevel;
+    private bool _attachedByHand;
 
     /// <summary>
     /// Creates the handler; it takes no space and receives no input of its own.
@@ -45,6 +46,7 @@ public class BackRequestHandler : Control
         ArgumentNullException.ThrowIfNull(router);
 
         _router = router;
+        _attachedByHand = true;
     }
 
     /// <inheritdoc />
@@ -71,6 +73,13 @@ public class BackRequestHandler : Control
             _topLevel.BackRequested -= OnBackRequested;
             _topLevel = null;
         }
+
+        // Роутер, найденный в контейнере, отпускается вместе с деревом: после смены контейнера он
+        // должен быть найден заново, а не остаться от прежнего.
+        if (!_attachedByHand)
+        {
+            _router = null;
+        }
     }
 
     /// <summary>
@@ -92,8 +101,10 @@ public class BackRequestHandler : Control
 
     private static IBackRouter? ResolveRouter()
     {
-        return Application.Current is ConfigurableApplication application
-          ? application.AppContainer?.GetService(typeof(IBackRouter)) as IBackRouter
+        // Композиционный корень — контракт, а не конкретный класс приложения: так обработчик находит
+        // роутер и у приложения со своим контейнером.
+        return Application.Current is IKeelApplication { Services: { } services }
+          ? services.GetService(typeof(IBackRouter)) as IBackRouter
           : null;
     }
 }

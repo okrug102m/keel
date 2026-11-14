@@ -69,4 +69,13 @@ public interface IOverlayService
     void AttachHost(object? host)
     {
     }
+
+    /// <summary>
+    /// Takes the host back when it leaves the visual tree, so a host that is gone never receives the next
+    /// overlay. The service returns to the host that was attached before it.
+    /// </summary>
+    /// <param name="host">Host that was passed to <see cref="AttachHost"/>.</param>
+    void DetachHost(object? host)
+    {
+    }
 }

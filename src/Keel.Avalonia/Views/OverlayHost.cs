@@ -24,7 +24,14 @@ public class OverlayHost : Panel
 {
     private const double DragThreshold = 3;
 
+    /// <summary>
+    /// Identifies the <see cref="Backdrop"/> property.
+    /// </summary>
+    public static readonly StyledProperty<IBrush?> BackdropProperty =
+      AvaloniaProperty.Register<OverlayHost, IBrush?>(nameof(Backdrop));
+
     private readonly List<Entry> _entries = [];
+    private IOverlayService? _service;
     private Entry? _dragEntry;
     private Point _dragStart;
     private OverlayBox _dragStartBox;
@@ -40,7 +47,20 @@ public class OverlayHost : Panel
         AddHandler(PointerMovedEvent, OnPointerMoved, RoutingStrategies.Bubble, handledEventsToo: true);
         AddHandler(PointerReleasedEvent, OnPointerReleased, RoutingStrategies.Bubble, handledEventsToo: true);
         AddHandler(PointerCaptureLostEvent, OnPointerCaptureLost, RoutingStrategies.Bubble, handledEventsToo: true);
-        AttachedToVisualTree += (_, _) => AttachService();
+    }
+
+    /// <summary>
+    /// Brush of the layer under a modal overlay — the place where the application dims what is behind a dialog.
+    /// </summary>
+    /// <remarks>
+    /// The framework supplies no colours: the default is transparent, so the look is unchanged unless the
+    /// application or its theme sets a brush. The layer still takes the input of a modal overlay when it draws
+    /// nothing at all.
+    /// </remarks>
+    public IBrush? Backdrop
+    {
+        get => GetValue(BackdropProperty);
+        set => SetValue(BackdropProperty, value);
     }
 
     /// <summary>
@@ -59,7 +79,63 @@ public class OverlayHost : Panel
     {
         ArgumentNullException.ThrowIfNull(overlays);
 
+        // Повторное подключение к другому контейнеру: прежний сервис сначала отпускает этот хост, иначе он
+        // остался бы в его стеке и мог получить оверлей, которого никто не увидит.
+        if (_service is { } previous && !ReferenceEquals(previous, overlays))
+        {
+            previous.DetachHost(this);
+        }
+
+        _service = overlays;
         overlays.AttachHost(this);
+    }
+
+    /// <summary>
+    /// Takes the host back when it leaves the visual tree, so a host that is gone never receives an overlay
+    /// opened later; the service keeps the previous host.
+    /// </summary>
+    /// <param name="overlays">Service this host was attached to.</param>
+    public void Detach(IOverlayService overlays)
+    {
+        ArgumentNullException.ThrowIfNull(overlays);
+
+        overlays.DetachHost(this);
+    }
+
+    /// <inheritdoc />
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+
+        AttachService();
+    }
+
+    /// <inheritdoc />
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+
+        if (_service is { } service)
+        {
+            Detach(service);
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+
+        if (change.Property == BackdropProperty)
+        {
+            foreach (var entry in _entries)
+            {
+                if (entry.Backdrop != null)
+                {
+                    entry.Backdrop.Background = BackdropBrush;
+                }
+            }
+        }
     }
 
     /// <summary>
@@ -252,12 +328,14 @@ public class OverlayHost : Panel
 
     private Border CreateBackdrop(OverlayOptions options)
     {
-        var backdrop = new Border { Background = Brushes.Transparent };
+        var backdrop = new Border { Background = BackdropBrush };
         backdrop.AddHandler(PointerPressedEvent, OnBackdropPressed, RoutingStrategies.Bubble);
         ApplyBackdrop(backdrop, options);
 
         return backdrop;
     }
+
+    private IBrush BackdropBrush => Backdrop ?? Brushes.Transparent;
 
     private static void ApplyBackdrop(Entry entry)
     {
@@ -458,6 +536,11 @@ public class OverlayHost : Panel
 
     private void AttachService()
     {
+        if (_service != null)
+        {
+            return;
+        }
+
         // Композиционный корень достаётся через контракт, а не через конкретный класс приложения.
         if (Application.Current is IKeelApplication { Services: { } services }
           && services.GetService(typeof(IOverlayService)) is IOverlayService overlays)

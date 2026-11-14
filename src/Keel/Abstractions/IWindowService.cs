@@ -11,6 +11,14 @@ namespace Keel.Abstractions;
 public interface IWindowService
 {
     /// <summary>
+    /// True when the platform can show separate windows. A single-view application — a phone — reports
+    /// <c>false</c> and its show methods throw <see cref="NotSupportedException"/> instead of failing inside
+    /// the UI framework; the same view model is shown with <c>IOverlayService</c> there.
+    /// </summary>
+    /// <remarks>The default keeps an existing implementation compiling and behaves as before.</remarks>
+    bool IsSupported => true;
+
+    /// <summary>
     /// Resolves <typeparamref name="TViewModel"/>, shows it in a window and returns a task that completes when
     /// the window closes.
     /// </summary>

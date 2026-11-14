@@ -39,6 +39,10 @@ public sealed class WindowService : IWindowService
     }
 
     /// <inheritdoc />
+    public bool IsSupported =>
+      Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime;
+
+    /// <inheritdoc />
     public IReadOnlyList<object> OpenWindows => _open.Select(entry => entry.ViewModel).ToArray();
 
     /// <inheritdoc />
@@ -124,6 +128,15 @@ public sealed class WindowService : IWindowService
       CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+
+        // На single view окна некуда показать: падение внутри Avalonia ничего не объясняет, поэтому здесь
+        // явная ошибка с тем, чем заменить окно.
+        if (!IsSupported)
+        {
+            throw new NotSupportedException(
+              "This application has no separate windows: show the view model with IOverlayService, and register " +
+              "OverlayDialogHost as IDialogHost so dialogs use the same host.");
+        }
 
         options ??= new WindowOptions();
 

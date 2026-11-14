@@ -32,7 +32,6 @@
         </Style>
     </UserControl.Resources>
 
-    <views:OverlayHost>
     <ScrollViewer>
         <StackPanel Margin="12" Spacing="4">
             <TextBlock Text="Feature gallery" FontSize="20" FontWeight="Bold" />
@@ -279,5 +278,4 @@
             </StackPanel>
         </StackPanel>
     </ScrollViewer>
-    </views:OverlayHost>
 </UserControl>
