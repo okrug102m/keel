@@ -914,8 +914,10 @@ var order = await messenger.RequestAsync<LoadRequest, Order>(new LoadRequest(42)
 Closures in a weak subscription are rejected: such a delegate would be collected immediately. Subscribe a
 method group (`OnOrderUpdated`) or turn `Weak` off. `DisposableBag` releases the subscriptions in `OnDestroy`.
 
-A publish is synchronous and allocation-free while the channel has no asynchronous handler. With asynchronous
-handlers, publish through `PublishAsync`: `Publish` waits for them and can block the UI thread.
+A publish is synchronous and allocation-free while the channel has no asynchronous handler. `Publish` refuses
+such a channel on the UI thread — waiting there would block the continuation of the handler — and throws
+`InvalidOperationException`; use `PublishAsync` for it. Off the UI thread `Publish` waits for the async
+handlers, so a background caller can still stay synchronous.
 
 `IApplicationMessenger` is the second channel, a singleton: a message that has to outlive a screen — a sign-out,
 a theme change, a connection that came back — is published there and reaches a subscriber of another screen.

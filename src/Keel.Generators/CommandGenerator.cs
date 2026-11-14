@@ -396,7 +396,11 @@ public sealed class CommandGenerator : IIncrementalGenerator
         source.AppendLine("    {");
         source.AppendLine("        if (Services.GetService(typeof(global::Keel.Abstractions.IMessengerService)) is global::Keel.Abstractions.IMessengerService messages)");
         source.AppendLine("        {");
-        source.Append("            messages.Publish(new ").Append(model.PublishesType).AppendLine("());");
+        // PublishAsync, not Publish: the message type may have an asynchronous handler, and a synchronous
+        // publish of that channel throws instead of blocking the calling thread.
+        source.Append("            global::Keel.Tasks.TaskExtensions.FireAndForget(messages.PublishAsync(new ")
+          .Append(model.PublishesType)
+          .AppendLine("()));");
         source.AppendLine("        }");
         source.AppendLine("    }");
     }

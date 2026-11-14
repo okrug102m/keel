@@ -31,15 +31,22 @@ public class P1PrimitivesTests
     }
 
     [Fact]
-    public async Task Debouncer_RunsTheLastActionOnly()
+    public void Debouncer_RunsTheLastActionOnly()
     {
         var runs = 0;
-        using var debouncer = new Debouncer();
+        var time = new ManualTimeProvider();
+        using var debouncer = new Debouncer(time);
 
         debouncer.Debounce(TimeSpan.FromMilliseconds(300), () => runs++);
-        debouncer.Debounce(TimeSpan.FromMilliseconds(300), () => runs += 10);
+        time.Advance(TimeSpan.FromMilliseconds(200));
 
-        await Task.Delay(600);
+        debouncer.Debounce(TimeSpan.FromMilliseconds(300), () => runs += 10);
+        time.Advance(TimeSpan.FromMilliseconds(250));
+
+        Assert.Equal(0, runs);
+
+        time.Advance(TimeSpan.FromMilliseconds(60));
+        time.Advance(TimeSpan.FromSeconds(5));
 
         Assert.Equal(10, runs);
     }
@@ -48,12 +55,12 @@ public class P1PrimitivesTests
     public void Debouncer_Cancel_DropsThePendingAction()
     {
         var runs = 0;
-        using var debouncer = new Debouncer();
+        var time = new ManualTimeProvider();
+        using var debouncer = new Debouncer(time);
 
         debouncer.Debounce(TimeSpan.FromMilliseconds(20), () => runs++);
         debouncer.Cancel();
-
-        Thread.Sleep(150);
+        time.Advance(TimeSpan.FromSeconds(5));
 
         Assert.Equal(0, runs);
     }
@@ -62,12 +69,13 @@ public class P1PrimitivesTests
     public void Throttler_RunsOncePerInterval()
     {
         var runs = 0;
-        var throttler = new Throttler();
+        var time = new ManualTimeProvider();
+        var throttler = new Throttler(time);
 
         Assert.True(throttler.Throttle(TimeSpan.FromMilliseconds(80), () => runs++));
         Assert.False(throttler.Throttle(TimeSpan.FromMilliseconds(80), () => runs++));
 
-        Thread.Sleep(120);
+        time.Advance(TimeSpan.FromMilliseconds(82));
 
         Assert.True(throttler.Throttle(TimeSpan.FromMilliseconds(80), () => runs++));
         Assert.Equal(2, runs);

@@ -2,6 +2,7 @@ using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Keel.Tasks;
 
 namespace Keel.Behaviors;
 
@@ -82,13 +83,18 @@ public static class LongPressCommand
                 cancel();
             }
 
-            async void pointerPressed(object? sender, PointerPressedEventArgs args)
+            void pointerPressed(object? sender, PointerPressedEventArgs args)
             {
                 _ = sender;
 
+                pressAsync(args).FireAndForget();
+            }
+
+            async Task pressAsync(PointerPressedEventArgs args)
+            {
                 pending?.Cancel();
 
-                var source = new CancellationTokenSource();
+                using var source = new CancellationTokenSource();
                 pending = source;
 
                 try
@@ -100,15 +106,14 @@ public static class LongPressCommand
                     return;
                 }
 
+                var command = GetCommand(control);
                 var parameter = GetCommandParameter(control) ?? control.DataContext;
 
-                if (GetCommand(control)?.CanExecute(parameter) == true)
+                if (command?.CanExecute(parameter) == true)
                 {
-                    GetCommand(control)!.Execute(parameter);
+                    command.Execute(parameter);
                     args.Handled = true;
                 }
-
-                source.Dispose();
 
                 if (ReferenceEquals(pending, source))
                 {

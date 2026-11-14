@@ -117,6 +117,11 @@ public sealed class MessageService : IMessengerService, IApplicationMessenger
     }
 
     /// <inheritdoc />
+    /// <remarks>
+    /// A wait that happens on the UI thread would block the very thread the handlers resume on, so such a
+    /// channel is refused instead of freezing the caller; that case is published through
+    /// <see cref="PublishAsync{T}"/>.
+    /// </remarks>
     public void Publish<T>(T message)
     {
         var (channel, snapshot, needsAsync) = Acquire<T>();
@@ -130,6 +135,13 @@ public sealed class MessageService : IMessengerService, IApplicationMessenger
         {
             DeliverSynchronously(channel, snapshot, message, CancellationToken.None);
             return;
+        }
+
+        if (_dispatcher.IsOnUiThread)
+        {
+            throw new InvalidOperationException(
+              $"The channel of '{typeof(T)}' has an asynchronous subscriber, so publishing it on the UI thread "
+              + "would wait for a continuation that needs that same thread. Publish it with PublishAsync instead.");
         }
 
         DeliverAsynchronously(channel, snapshot, message, CancellationToken.None).GetAwaiter().GetResult();

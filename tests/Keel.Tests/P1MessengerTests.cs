@@ -147,6 +147,34 @@ public class P1MessengerTests
         Assert.Equal([1], listener.Received);
     }
 
+    [Fact]
+    public void Publish_OnTheUiThread_RefusesToWaitForAnAsyncHandler()
+    {
+        using var messenger = new MessageService(new RecordingDispatcher(onUiThread: true));
+        using var subscription = messenger.Subscribe<int>(static (_, _) => Task.CompletedTask);
+
+        var exception = Assert.Throws<InvalidOperationException>(() => messenger.Publish(1));
+
+        Assert.Contains("PublishAsync", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Publish_OffTheUiThread_WaitsForTheAsyncHandler()
+    {
+        using var messenger = new MessageService(new RecordingDispatcher());
+        var handled = false;
+
+        using var subscription = messenger.Subscribe<int>(async (_, cancellationToken) =>
+        {
+            await Task.Delay(1, cancellationToken);
+            handled = true;
+        });
+
+        messenger.Publish(1);
+
+        Assert.True(handled);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
@@ -218,9 +246,13 @@ public class P1MessengerTests
 
     private sealed class RecordingDispatcher : IUiDispatcher
     {
+        private readonly bool _onUiThread;
+
+        public RecordingDispatcher(bool onUiThread = false) => _onUiThread = onUiThread;
+
         public int Invocations { get; private set; }
 
-        public bool IsOnUiThread => false;
+        public bool IsOnUiThread => _onUiThread;
 
         public void Post(Action action)
         {

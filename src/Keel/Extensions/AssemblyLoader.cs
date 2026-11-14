@@ -35,8 +35,9 @@ public static class AssemblyLoader
             {
                 references = assembly.GetReferencedAssemblies();
             }
-            catch (Exception)
+            catch (Exception exception) when (exception is FileNotFoundException or FileLoadException or BadImageFormatException)
             {
+                // A reference that cannot be read is not a reference that can be loaded.
                 continue;
             }
 
@@ -52,7 +53,7 @@ public static class AssemblyLoader
                     domain.Load(reference);
                     loaded.Add(reference.Name);
                 }
-                catch (Exception)
+                catch (Exception exception) when (exception is FileNotFoundException or FileLoadException or BadImageFormatException)
                 {
                     // Optional or missing dependency: the scan skips it as well.
                 }

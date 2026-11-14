@@ -7,11 +7,14 @@ namespace Keel.Abstractions;
 public interface IMessengerService : IDisposable
 {
     /// <summary>
-    /// Delivers <paramref name="message"/> to every subscriber of <typeparamref name="T"/> and waits for
-    /// the asynchronous ones, so a channel with an asynchronous handler must be published from
-    /// <see cref="PublishAsync{T}"/> instead: blocking the UI thread here can deadlock a handler that
-    /// resumes on it.
+    /// Delivers <paramref name="message"/> to every subscriber of <typeparamref name="T"/> without leaving
+    /// the caller: handlers run one after another, and asynchronous ones are waited for.
     /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// The channel has an asynchronous subscriber and the call happens on the UI thread, where waiting
+    /// would block the continuation of that subscriber. Such a channel is published through
+    /// <see cref="PublishAsync{T}"/>.
+    /// </exception>
     /// <exception cref="AggregateException">
     /// A handler failed and its <see cref="MessageSubscription.Errors"/> is
     /// <see cref="MessageErrorPolicy.Throw"/>.
