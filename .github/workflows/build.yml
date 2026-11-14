@@ -50,10 +50,15 @@ jobs:
       - name: Test generators
         run: dotnet test tests/Keel.Generators.Tests/Keel.Generators.Tests.csproj --no-build -c Release
 
+      # The same driver tests over the Avalonia property attributes.
+      - name: Test Avalonia generators
+        run: dotnet test tests/Keel.Avalonia.Generators.Tests/Keel.Avalonia.Generators.Tests.csproj --no-build -c Release
+
       # The package is built by the same TFM as the library: if analyzers/README/icon stop
-      # landing inside, the verification in the script fails.
+      # landing inside, the verification in the script fails. The mobile packages need the android
+      # and ios workloads, which a runner does not have, so only the desktop package is packed here.
       - name: Pack
-        run: bash ./scripts/pack.sh
+        run: bash ./scripts/pack.sh --desktop-only
 
       - name: Upload artifacts (GitHub)
         if: ${{ github.server_url == 'https://github.com' }}

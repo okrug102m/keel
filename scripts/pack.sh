@@ -1,13 +1,23 @@
 #!/usr/bin/env bash
 # Builds the NuGet packages into artifacts/ and verifies the important entries.
-# Usage: ./scripts/pack.sh [Configuration] (default Release)
+# Usage: ./scripts/pack.sh [Configuration] [--desktop-only] (default Release)
 #
 # The mobile packages need the android and ios workloads; the Android one also needs an SDK with the
-# platform the workload targets, named by ANDROID_HOME.
+# platform the workload targets, named by ANDROID_HOME. A machine without the workloads — a CI runner,
+# for one — packs the desktop package alone with --desktop-only.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-configuration="${1:-Release}"
+configuration="Release"
+desktop_only=0
+
+for argument in "$@"; do
+  case "$argument" in
+    --desktop-only) desktop_only=1 ;;
+    *) configuration="$argument" ;;
+  esac
+done
+
 output="$root/artifacts"
 
 rm -rf "$output"
@@ -15,9 +25,14 @@ mkdir -p "$output"
 
 projects=(
   "src/Keel.Avalonia/Keel.Avalonia.csproj"
-  "src/Keel.Avalonia.Android/Keel.Avalonia.Android.csproj"
-  "src/Keel.Avalonia.iOS/Keel.Avalonia.iOS.csproj"
 )
+
+if (( ! desktop_only )); then
+  projects+=(
+    "src/Keel.Avalonia.Android/Keel.Avalonia.Android.csproj"
+    "src/Keel.Avalonia.iOS/Keel.Avalonia.iOS.csproj"
+  )
+fi
 
 for project in "${projects[@]}"; do
   echo "packing $project"
@@ -88,18 +103,20 @@ verify "Keel.Avalonia" \
   "README.md" \
   "icon.png"
 
-# The mobile packages sit in the folder of their platform, and its number follows the installed workload,
-# so the entries are matched by shape instead of an exact name.
-verify_pattern "Keel.Avalonia.Android" \
-  '^lib/net10\.0-android[0-9.]*/Keel\.Avalonia\.Android\.dll$' \
-  '^lib/net10\.0-android[0-9.]*/Keel\.Avalonia\.Android\.xml$' \
-  '^README\.md$' \
-  '^icon\.png$'
+if (( ! desktop_only )); then
+  # The mobile packages sit in the folder of their platform, and its number follows the installed workload,
+  # so the entries are matched by shape instead of an exact name.
+  verify_pattern "Keel.Avalonia.Android" \
+    '^lib/net10\.0-android[0-9.]*/Keel\.Avalonia\.Android\.dll$' \
+    '^lib/net10\.0-android[0-9.]*/Keel\.Avalonia\.Android\.xml$' \
+    '^README\.md$' \
+    '^icon\.png$'
 
-verify_pattern "Keel.Avalonia.iOS" \
-  '^lib/net10\.0-ios[0-9.]*/Keel\.Avalonia\.iOS\.dll$' \
-  '^lib/net10\.0-ios[0-9.]*/Keel\.Avalonia\.iOS\.xml$' \
-  '^README\.md$' \
-  '^icon\.png$'
+  verify_pattern "Keel.Avalonia.iOS" \
+    '^lib/net10\.0-ios[0-9.]*/Keel\.Avalonia\.iOS\.dll$' \
+    '^lib/net10\.0-ios[0-9.]*/Keel\.Avalonia\.iOS\.xml$' \
+    '^README\.md$' \
+    '^icon\.png$'
+fi
 
 echo "packages are in $output"
