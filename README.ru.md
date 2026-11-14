@@ -4,14 +4,14 @@
 
 📚 [Документация](http://192.168.31.136:3000/rustam/Keel/wiki/RU-index) · [Матрица фич](http://192.168.31.136:3000/rustam/Keel/wiki/RU-feature-matrix)
 
-Keel — MVVM-фреймворк для WPF и Avalonia. Вы пишете модель экрана и его разметку, а фреймворк берёт на себя
+Keel — MVVM-фреймворк для Avalonia. Вы пишете модель экрана и его разметку, а фреймворк берёт на себя
 обвязку: уведомления об изменениях, команды, навигацию со стеком, части экрана, шину сообщений, диалоги,
 окна и оверлеи.
 
 Всё, что можно посчитать на этапе компиляции, считает генератор: `[Observable]`, `[Command]`, `[DependsOn]`,
 `[View]` и `[DesignData]` не используют рефлексию в рантайме. Фреймворк ничего не опрашивает по таймеру,
-не ищет свойства по имени и не запускает фоновых потоков. Ядро не знает ни одной ОС, поэтому один и тот же
-код экрана работает в обоих пакетах.
+не ищет свойства по имени и не запускает фоновых потоков. Ядро не знает ни одной ОС, поэтому код экрана
+один и тот же на десктопе и на телефоне.
 
 Единственная зависимость — `Microsoft.Extensions.DependencyInjection`. Все пакеты самодостаточны: ядро и
 генераторы лежат внутри, отдельного пакета с ядром нет.
@@ -19,42 +19,39 @@ Keel — MVVM-фреймворк для WPF и Avalonia. Вы пишете мо�
 ## Содержание
 
 1. Установка
-2. Первый экран: WPF
-3. Первый экран: Avalonia
-4. Модель и вьюха
-5. Обычные задачи: без Keel и с Keel
-6. Уведомления об изменениях
-7. Команды
-8. Валидация
-9. Коллекции
-10. Занятость, ошибки и фоновые операции
-11. Навигация
-12. Части экрана
-13. Шина сообщений
-14. Диалоги
-15. Окна
-16. Оверлеи
-17. Уведомления
-18. Контролы
-19. Поведения, триггеры, конвертеры
-20. Адаптивная раскладка
-21. Потоки
-22. Внедрение зависимостей
-23. Настройки на старте
-24. Данные для дизайнера
-25. Тестирование
-26. Trimming и NativeAOT
-27. Различия платформ
-28. Android и iOS
-29. Примеры и сборка
-30. Лицензия
+2. Первый экран
+3. Модель и вьюха
+4. Обычные задачи: без Keel и с Keel
+5. Уведомления об изменениях
+6. Команды
+7. Валидация
+8. Коллекции
+9. Занятость, ошибки и фоновые операции
+10. Навигация
+11. Части экрана
+12. Шина сообщений
+13. Диалоги
+14. Окна
+15. Оверлеи
+16. Уведомления
+17. Контролы
+18. Поведения, триггеры, конвертеры
+19. Адаптивная раскладка
+20. Потоки
+21. Внедрение зависимостей
+22. Настройки на старте
+23. Данные для дизайнера
+24. Тестирование
+25. Trimming и NativeAOT
+26. Android и iOS
+27. Примеры и сборка
+28. Лицензия
 
 ## Установка
 
 | Пакет | Платформа | Что внутри |
 |---|---|---|
-| `Keel.Wpf` | `net10.0-windows` | ядро, генераторы `[Observable]`/`[Command]` и `[DependencyProperty]`/`[AttachedProperty]`, `ConfigurableApplication`, привязка модели к вьюхе, контролы, поведения, триггеры, конвертеры |
-| `Keel.Avalonia` | `net10.0` | то же ядро и генераторы `[Observable]`/`[Command]` и `[StyledProperty]`/`[DirectProperty]`/`[AttachedProperty]`, Avalonia-слой |
+| `Keel.Avalonia` | `net10.0` | ядро, генераторы `[Observable]`/`[Command]` и `[StyledProperty]`/`[DirectProperty]`/`[AttachedProperty]`, `ConfigurableApplication`, привязка модели к вьюхе, контролы, поведения, триггеры, конвертеры |
 | `Keel.Avalonia.Android` | `net10.0-android` | системный picture-in-picture и уведомления Android; зависимость на `Keel.Avalonia` |
 | `Keel.Avalonia.iOS` | `net10.0-ios` | системный picture-in-picture и уведомления iOS; зависимость на `Keel.Avalonia` |
 
@@ -62,67 +59,15 @@ Keel — MVVM-фреймворк для WPF и Avalonia. Вы пишете мо�
 # источник пакетов — реестр Forgejo владельца репозитория
 dotnet nuget add source http://192.168.31.136:3000/api/packages/rustam/nuget/index.json --name forgejo
 
-dotnet add package Keel.Wpf
 dotnet add package Keel.Avalonia
 dotnet add package Keel.Avalonia.Android   # мобильные порты: только для головы на Android
 dotnet add package Keel.Avalonia.iOS       # или для головы на iOS
 ```
 
-Нужен .NET 10 и, для WPF, `Microsoft.WindowsDesktop.App.WPF`. Мобильные пакеты требуют рабочих нагрузок
-`android`/`ios`. Остальные зависимости подтягиваются сами: у `Keel.Avalonia` — `Avalonia`, у всех —
-`Microsoft.Extensions.DependencyInjection`.
+Нужен .NET 10. Мобильные пакеты требуют рабочих нагрузок `android`/`ios`. Остальные зависимости
+подтягиваются сами: `Avalonia` и `Microsoft.Extensions.DependencyInjection`.
 
-## Первый экран: WPF
-
-```xml
-<!-- App.xaml: корень приложения — не Application, а ConfigurableApplication -->
-<keel:ConfigurableApplication x:Class="MyApp.App"
-    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:keel="clr-namespace:Keel;assembly=Keel.Wpf" />
-```
-
-```csharp
-// App.xaml.cs: контейнер уже собран, остаётся показать окно
-public partial class App
-{
-    protected override void OnStartup(StartupEventArgs e)
-    {
-        base.OnStartup(e);
-
-        this.UseKeelDataTemplates();
-
-        MainWindow = AppContainer!.GetRequiredService<MainWindow>();
-        MainWindow.DataContext = AppContainer.GetRequiredService<MainWindowViewModel>();
-        MainWindow.Show();
-    }
-
-    protected override void ConfigureServices(IServiceCollection services) =>
-      services.AddSingleton(_ => new MainWindow());
-}
-```
-
-```xml
-<!-- MainWindow.xaml: окно показывает экран, на который указывает стек -->
-<Window x:Class="MyApp.MainWindow" ...>
-    <ContentControl Content="{Binding Current}" />
-</Window>
-```
-
-```csharp
-// MainWindowViewModel.cs: корневая модель окна открывает первый экран
-public sealed class MainWindowViewModel : WindowViewModel
-{
-    public MainWindowViewModel(INavigationService navigation)
-        : base(navigation)
-    {
-    }
-
-    public override void OnCreated() => NavigationService.NavigateTo<HomeViewModel>();
-}
-```
-
-## Первый экран: Avalonia
+## Первый экран
 
 ```xml
 <!-- App.axaml: тот же корень, только из сборки Keel.Avalonia -->
@@ -161,8 +106,7 @@ public partial class App : Keel.ConfigurableApplication
 }
 ```
 
-Модель окна такая же, как в WPF, а корень окна — один контрол: экран, оверлеи поверх него, системный
-«назад» и safe area.
+Корень окна — один контрол: экран, оверлеи поверх него, системный «назад» и safe area.
 
 ```xml
 <Window xmlns:views="clr-namespace:Keel.Views;assembly=Keel.Avalonia">
@@ -460,7 +404,7 @@ public partial class OrderViewModel : ValidatableBase
 ```
 
 ```xml
-<!-- Вьюха ничего не знает про валидацию: WPF и Avalonia показывают ошибки сами -->
+<!-- Вьюха ничего не знает про валидацию: Avalonia показывает ошибки сама -->
 <TextBox Text="{Binding Number, UpdateSourceTrigger=PropertyChanged}" />
 ```
 
@@ -1284,10 +1228,10 @@ public partial class InboxViewModel : ViewModel
 
 | Группа | Что есть |
 |---|---|
-| Поведения | `EventToCommand`, `DoubleClickCommand`, `LongPressCommand`, `EnterKeyCommand`, `DropFilesCommand`, `PasteFiles`, `HoldCommand`, `DismissOnClick`, `ScrollToItem`, `HorizontalScroll`, `FocusTrigger`, `KeyBinding`, `KeyGesture`, `Focus`, `FocusWhen` (+ `SelectAll`), `SelectAllOnFocus`, `ScrollToEnd`, `VisibleWhen`, `CollapsedWhen`, `PasswordBoxBinding` (WPF) |
+| Поведения | `EventToCommand`, `DoubleClickCommand`, `LongPressCommand`, `EnterKeyCommand`, `DropFilesCommand`, `PasteFiles`, `HoldCommand`, `DismissOnClick`, `ScrollToItem`, `HorizontalScroll`, `FocusTrigger`, `KeyBinding`, `KeyGesture`, `Focus`, `FocusWhen` (+ `SelectAll`), `SelectAllOnFocus`, `ScrollToEnd`, `VisibleWhen`, `CollapsedWhen` |
 | Триггеры | `When`, `DataTrigger`, `MultiDataTrigger`, `PropertyTrigger`, `EventTrigger`, `ConditionalStyle` |
 | Конвертеры | `InverseBool`, `BoolToVisibility`, `NullToBool`, `NullToVisibility`, `StringEmptyToBool`, `EnumToBool`, `Compare`, `ByteSize`; в XAML — разметкой `{conv:InverseBool}` |
-| Свойства контрола | `[StyledProperty]`, `[DirectProperty]`, `[AttachedProperty]` в Avalonia; `[DependencyProperty]`, `[AttachedProperty]` в WPF — по `partial`-члену |
+| Свойства контрола | `[StyledProperty]`, `[DirectProperty]`, `[AttachedProperty]` — по `partial`-члену |
 
 Все поведения снимают подписки, когда элемент уходит из дерева, и собирают заново, когда он возвращается (смена
 вкладки, пересборка шаблона, виртуализированная строка), и не запускают таймеров. Триггеры построены на
@@ -1310,14 +1254,14 @@ normal от 600 до 1024, wide от 1024.
 ```
 
 Класс без своего тела берёт следующее более узкое, поэтому два тела закрывают три класса. Пороги лежат в
-одном месте, поэтому WPF и Avalonia переключаются на одной ширине; текущий класс доступен как `SizeClass`
+одном месте, поэтому все экраны переключаются на одной ширине; текущий класс доступен как `SizeClass`
 для стиля или триггера. Тела меняются при изменении размера и повороте телефона без всякой обвязки.
 
 ## Потоки
 
 Фреймворк ничего не опрашивает и не блокирует. `SetProperty` поднимает событие в вызывающем потоке, и
-уведомления `[DependsOn]` — тоже. WPF маршалит скалярные обновления привязок в свой диспетчер, Avalonia
-этого не гарантирует, а коллекции нужно менять в UI-потоке.
+уведомления `[DependsOn]` — тоже. Avalonia не гарантирует, что скалярное обновление привязки придёт в
+UI-поток, а коллекции нужно менять там.
 
 * `Debouncer` возвращается в поток, где его вызвали, поэтому его действие может трогать привязки.
 * `Throttler` выполняет действие сразу, в вызывающем потоке.
@@ -1378,9 +1322,8 @@ protected override void ConfigureServices(IServiceCollection services)
 }
 ```
 
-`AddKeel(options => ...)` и `AddKeelWpf(options => ...)`/`AddKeelAvalonia(options => ...)` принимают тот же
-делегат, если контейнер собирается вручную. Настройки читаются без блокировок, поэтому задавайте их до
-первого окна.
+`AddKeel(options => ...)` и `AddKeelAvalonia(options => ...)` принимают тот же делегат, если контейнер
+собирается вручную. Настройки читаются без блокировок, поэтому задавайте их до первого окна.
 
 ## Данные для дизайнера
 
@@ -1427,25 +1370,6 @@ dispatcher.RunPending();   // выполняет то, что модель от�
 `MethodInfo.CreateDelegate`, когда динамический код недоступен. Единственное место, где фреймворк
 рефлексит по чужим типам, — сканирование сборок в `AddKeel`; приложение с триммингом использует
 регистрацию генератора и держит модели укоренёнными.
-
-## Различия платформ
-
-| Область | WPF | Avalonia |
-|---|---|---|
-| Корень приложения | `keel:ConfigurableApplication` в `App.xaml` | `keel:ConfigurableApplication` в `App.axaml` |
-| Корень вьюхи | нет отдельного контрола | `views:ApplicationRoot` |
-| Пространство имён контролов | `clr-namespace:Keel;assembly=Keel.Wpf` | `clr-namespace:Keel;assembly=Keel.Avalonia` |
-| Свойства контролов | `[DependencyProperty]`, `[AttachedProperty]` | `[StyledProperty]`, `[DirectProperty]`, `[AttachedProperty]` |
-| Пароль | `PasswordBoxBinding` | нет отдельного поведения |
-| Диалоги | окно через `DialogHost` | окно через `DialogHost` или оверлей `OverlayDialogHost` |
-| Нативная поверхность | платформенный `HwndHost` своими руками | `views:NativeSurface` |
-| Системные уведомления и PiP | заглушки (`IsSupported` = `false`) | заглушки, мобильные пакеты подменяют |
-
-`ApplicationRoot` и `NativeSurface` есть только в `Keel.Avalonia`: в WPF нет ни единственной вьюхи, ни
-системного «назад», а нативная поверхность там забота приложения.
-
-Всё остальное — модели, навигация, части, шина, команды, диалоги, окна, оверлеи, поведения, триггеры,
-конвертеры — совпадает: один и тот же код модели компилируется и работает в обоих пакетах.
 
 ## Android и iOS
 
@@ -1569,10 +1493,9 @@ Android 9 и новее запрещает незашифрованный HTTP: 
 
 ## Примеры и сборка
 
-* `src/Example/WpfApp` — галерея возможностей: команды, валидация, `BusyState`, `[DependsOn]`,
+* `src/Example/AvaloniaApp` — галерея возможностей: команды, валидация, `BusyState`, `[DependsOn]`,
   `FireAndForget`, `Debouncer`, `Throttler`, шина, конвертеры, поведения, триггеры, части, диалоги, окна,
-  оверлеи и навигация с параметром и результатом. `WpfApp.exe --smoke` открывает её сразу.
-* `src/Example/AvaloniaApp` — та же галерея на Avalonia, `AvaloniaApp --smoke`.
+  оверлеи и навигация с параметром и результатом. `AvaloniaApp --smoke` открывает её сразу.
 * `src/Example/AvaloniaMobile` — голова Android на тех же контролах: `ApplicationRoot`, диалог оверлеем,
   уведомление и PiP. В решение не входит, чтобы сборка десктопа не требовала Android SDK.
 
@@ -1580,7 +1503,6 @@ Android 9 и новее запрещает незашифрованный HTTP: 
 dotnet build
 dotnet test tests/Keel.Tests/Keel.Tests.csproj            # ядро, любая ОС
 dotnet test tests/Keel.Avalonia.Tests/Keel.Avalonia.Tests.csproj   # Avalonia без окна, любая ОС
-dotnet test tests/Keel.Wpf.Tests/Keel.Wpf.Tests.csproj    # WPF-слой, только Windows
 ```
 
 Мобильная голова собирается отдельно — ей нужны рабочая нагрузка `android` и Android SDK с платформой,
@@ -1590,9 +1512,6 @@ dotnet test tests/Keel.Wpf.Tests/Keel.Wpf.Tests.csproj    # WPF-слой, тол
 dotnet build src/Example/AvaloniaMobile/AvaloniaMobile.csproj -c Release
 # готовый пакет: bin/Release/net10.0-android/com.example.keelmobile-Signed.apk
 ```
-
-Ядро и Avalonia-тесты идут на любой ОС; WPF-слой требует Windows, но собирается и на Linux, и на macOS
-через `EnableWindowsTargeting` из `Directory.Build.props`.
 
 ## Лицензия
 

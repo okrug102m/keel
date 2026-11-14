@@ -28,8 +28,8 @@ public interface IDialogService
 }
 
 /// <summary>
-/// Draws one dialog and completes when it is closed. The platform layer implements it: WPF and Avalonia
-/// create a window around the view model, a test creates nothing and answers directly.
+/// Draws one dialog and completes when it is closed. The platform layer implements it: Avalonia creates a
+/// window around the view model, a test creates nothing and answers directly.
 /// </summary>
 public interface IDialogHost
 {

@@ -4,7 +4,7 @@ namespace Keel.Services;
 
 /// <summary>
 /// Default <see cref="IDialogHost"/> of the core package: it has no window to show, so it fails loudly
-/// instead of silently returning an empty result. <c>Keel.Wpf</c> and <c>Keel.Avalonia</c> replace it.
+/// instead of silently returning an empty result. <c>Keel.Avalonia</c> replaces it.
 /// </summary>
 public sealed class UnsupportedDialogHost : IDialogHost
 {
@@ -12,7 +12,7 @@ public sealed class UnsupportedDialogHost : IDialogHost
     public Task ShowAsync(object dialog, CancellationToken cancellationToken)
     {
         throw new NotSupportedException(
-          "No dialog host is registered. Reference Keel.Wpf or Keel.Avalonia, or register your own " +
+          "No dialog host is registered. Reference Keel.Avalonia, or register your own " +
           "IDialogHost before calling IDialogService.ShowAsync.");
     }
 }

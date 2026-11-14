@@ -2,7 +2,7 @@
 # Builds the NuGet packages into artifacts/ and verifies the important entries.
 # Usage: ./scripts/pack.sh [Configuration] (default Release)
 #
-# The two mobile packages need the android and ios workloads; the Android one also needs an SDK with the
+# The mobile packages need the android and ios workloads; the Android one also needs an SDK with the
 # platform the workload targets, named by ANDROID_HOME.
 set -euo pipefail
 
@@ -14,7 +14,6 @@ rm -rf "$output"
 mkdir -p "$output"
 
 projects=(
-  "src/Keel.Wpf/Keel.Wpf.csproj"
   "src/Keel.Avalonia/Keel.Avalonia.csproj"
   "src/Keel.Avalonia.Android/Keel.Avalonia.Android.csproj"
   "src/Keel.Avalonia.iOS/Keel.Avalonia.iOS.csproj"
@@ -78,16 +77,6 @@ verify_pattern() {
 
   echo "verified $(basename "$package")"
 }
-
-verify "Keel.Wpf" \
-  "lib/net10.0-windows7.0/Keel.dll" \
-  "lib/net10.0-windows7.0/Keel.xml" \
-  "lib/net10.0-windows7.0/Keel.Wpf.dll" \
-  "lib/net10.0-windows7.0/Keel.Wpf.xml" \
-  "analyzers/dotnet/cs/Keel.Generators.dll" \
-  "analyzers/dotnet/cs/Keel.Wpf.Generators.dll" \
-  "README.md" \
-  "icon.png"
 
 verify "Keel.Avalonia" \
   "lib/net10.0/Keel.dll" \

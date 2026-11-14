@@ -33,11 +33,6 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
 
-    <!-- InvariantGlobalization здесь НЕ включается: WPF разрешает XmlLanguage через реальную
-         культуру, и при инвариантном режиме любое окно с биндингом падает на старте
-         (Cannot find non-neutral culture related to 'en-us'). Проекты, которым нужна
-         независимость от локали машины, включают его у себя. -->
-
     <!-- Детерминированная сборка: одинаковый вход — одинаковый бинарник. -->
     <Deterministic>true</Deterministic>
     <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>

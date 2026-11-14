@@ -4,7 +4,7 @@
     <RootNamespace>Keel.Testing</RootNamespace>
     <AssemblyName>Keel.Testing</AssemblyName>
     <Description>Test doubles for Keel: the composition a view model test needs, a recording UI dispatcher, a dialog host that answers without a window, a navigation recorder and an overlay service without a host.</Description>
-    <PackageTags>mvvm;testing;wpf;avalonia</PackageTags>
+    <PackageTags>mvvm;testing;avalonia</PackageTags>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>

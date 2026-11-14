@@ -50,7 +50,7 @@ public partial class TestViewModel : Fragment
                 }
 
                 // The loop starts on the UI thread (OnCreated); keeping the context means the bound
-                // properties are raised on the dispatcher, as both WPF and Avalonia expect.
+                // properties are raised on the dispatcher, as Avalonia expects.
                 await Task.Delay(100, token).ConfigureAwait(true);
             }
         }

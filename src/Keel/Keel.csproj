@@ -5,12 +5,12 @@
     <AssemblyName>Keel</AssemblyName>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
-    <Description>MVVM primitives for WPF and Avalonia. The assembly and its [Observable]/[RelayCommand] generator are embedded into the Keel.Wpf and Keel.Avalonia packages; this project is not published on its own.</Description>
+    <Description>MVVM primitives for Avalonia. The assembly and its [Observable]/[RelayCommand] generator are embedded into the Keel.Avalonia package; this project is not published on its own.</Description>
     <IsAotCompatible>true</IsAotCompatible>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <!-- The generator is built here and embedded into both platform packages. -->
+    <!-- The generator is built here and embedded into the platform package. -->
     <ProjectReference Include="../Keel.Generators/Keel.Generators.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false" />
@@ -18,9 +18,8 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.14" />
   </ItemGroup>
-  <!-- The platform packages attach the scope to a managed object before running its lifecycle hooks. -->
+  <!-- The platform package attaches the scope to a managed object before running its lifecycle hooks. -->
   <ItemGroup>
-    <InternalsVisibleTo Include="Keel.Wpf" />
     <InternalsVisibleTo Include="Keel.Avalonia" />
     <!-- The mobile stub and the lifetime helper are internal: the tests check them directly. -->
     <InternalsVisibleTo Include="Keel.Avalonia.Tests" />

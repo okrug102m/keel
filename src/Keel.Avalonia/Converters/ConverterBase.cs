@@ -10,8 +10,8 @@ namespace Keel.Converters;
 /// <see cref="AvaloniaProperty.UnsetValue"/> instead of an exception in the binding.
 /// </summary>
 /// <remarks>
-/// The reverse conversion goes through <see cref="ConvertBackCore"/>: the converters shared with WPF override
-/// it, and Avalonia calls it only for a two-way binding.
+/// The reverse conversion goes through <see cref="ConvertBackCore"/>: a converter that supports it overrides
+/// the method, and Avalonia calls it only for a two-way binding.
 /// </remarks>
 public abstract class ConverterBase<TIn, TOut> : IValueConverter
 {

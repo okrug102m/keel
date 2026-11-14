@@ -1,8 +1,8 @@
 namespace Keel.Abstractions;
 
 /// <summary>
-/// Marshals work onto the UI thread. The core never touches a framework dispatcher directly: WPF and
-/// Avalonia register their own implementation, tests register <see cref="Services.ImmediateUiDispatcher"/>.
+/// Marshals work onto the UI thread. The core never touches a framework dispatcher directly: the platform
+/// package registers its own implementation, tests register <see cref="Services.ImmediateUiDispatcher"/>.
 /// </summary>
 public interface IUiDispatcher
 {

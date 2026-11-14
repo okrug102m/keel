@@ -4,7 +4,7 @@ namespace Keel.Converters;
 
 /// <summary>
 /// <c>bool</c> → <c>IsVisible</c>. Avalonia's visibility is a bool, so the converter is a rename with an
-/// <c>Invert</c> parameter; the WPF twin returns <c>Visibility</c>.
+/// <c>Invert</c> parameter.
 /// </summary>
 public sealed class BoolToVisibilityConverter : ConverterBase<bool, bool>
 {

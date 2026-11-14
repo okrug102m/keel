@@ -41,11 +41,4 @@
     <!-- The overlay layout is internal: the tests exercise it directly instead of through pointer input. -->
     <InternalsVisibleTo Include="Keel.Avalonia.Tests" />
   </ItemGroup>
-  <!-- Converters that carry no platform types: one source, compiled into both platform packages. -->
-  <ItemGroup>
-    <Compile Include="../Keel.Platform.Shared/Converters/*.cs" LinkBase="Converters/Shared" />
-    <Compile Include="../Keel.Platform.Shared/Behaviors/*.cs" LinkBase="Behaviors/Shared" />
-    <Compile Include="../Keel.Platform.Shared/Overlays/*.cs" LinkBase="Services/Shared" />
-    <Compile Include="../Keel.Platform.Shared/Views/*.cs" LinkBase="Views/Shared" />
-  </ItemGroup>
 </Project>

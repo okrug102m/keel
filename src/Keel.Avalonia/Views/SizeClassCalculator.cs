@@ -4,9 +4,8 @@ namespace Keel.Views;
 /// Turns a width into a <see cref="SizeClass"/>.
 /// </summary>
 /// <remarks>
-/// Both packages compile this file, so a screen behaves the same in a WPF window and in an Avalonia window of
-/// the same width. The thresholds are the ones the design guidelines of both platforms use; a screen that
-/// needs another one should not encode a pixel width of its own.
+/// The thresholds are the ones the design guidelines use; a screen that needs another one should not encode
+/// a pixel width of its own.
 /// </remarks>
 internal static class SizeClassCalculator
 {

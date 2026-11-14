@@ -4,14 +4,14 @@
 
 📚 [Documentation](http://192.168.31.136:3000/rustam/Keel/wiki/Home) · [Feature matrix](http://192.168.31.136:3000/rustam/Keel/wiki/EN-feature-matrix)
 
-Keel is an MVVM framework for WPF and Avalonia. You write the view model of a screen and its markup; the
-framework takes the plumbing: change notification, commands, a navigation stack, reusable parts of a screen,
-a message channel, dialogs, windows and overlays.
+Keel is an MVVM framework for Avalonia. You write the view model of a screen and its markup; the framework
+takes the plumbing: change notification, commands, a navigation stack, reusable parts of a screen, a message
+channel, dialogs, windows and overlays.
 
 Everything that can be computed at compile time is computed by a source generator: `[Observable]`, `[Command]`,
 `[DependsOn]`, `[View]` and `[DesignData]` use no reflection at run time. The framework polls nothing on a
 timer, looks up no property by name and starts no background thread. The core knows no operating system, so
-the same screen code works in both packages.
+the screen code is the same on the desktop and on a phone.
 
 The only dependency is `Microsoft.Extensions.DependencyInjection`. Each package is self-contained: the core
 and the generators travel inside it, there is no separate core package.
@@ -19,42 +19,39 @@ and the generators travel inside it, there is no separate core package.
 ## Contents
 
 1. Install
-2. First screen: WPF
-3. First screen: Avalonia
-4. View model and view
-5. Everyday tasks: without Keel and with Keel
-6. Change notification
-7. Commands
-8. Validation
-9. Collections
-10. Busy state, errors and background work
-11. Navigation
-12. Fragments
-13. Message channel
-14. Dialogs
-15. Windows
-16. Overlays
-17. Notifications
-18. Controls
-19. Behaviors, triggers, converters
-20. Adaptive layout
-21. Threading
-22. Dependency injection
-23. Startup settings
-24. Design-time data
-25. Testing
-26. Trimming and NativeAOT
-27. Platform differences
-28. Android and iOS
-29. Samples and building
-30. License
+2. First screen
+3. View model and view
+4. Everyday tasks: without Keel and with Keel
+5. Change notification
+6. Commands
+7. Validation
+8. Collections
+9. Busy state, errors and background work
+10. Navigation
+11. Fragments
+12. Message channel
+13. Dialogs
+14. Windows
+15. Overlays
+16. Notifications
+17. Controls
+18. Behaviors, triggers, converters
+19. Adaptive layout
+20. Threading
+21. Dependency injection
+22. Startup settings
+23. Design-time data
+24. Testing
+25. Trimming and NativeAOT
+26. Android and iOS
+27. Samples and building
+28. License
 
 ## Install
 
 | Package | Target | Contents |
 |---|---|---|
-| `Keel.Wpf` | `net10.0-windows` | the core, the `[Observable]`/`[Command]` and `[DependencyProperty]`/`[AttachedProperty]` generators, `ConfigurableApplication`, view model ↔ view binding, controls, behaviors, triggers, converters |
-| `Keel.Avalonia` | `net10.0` | the same core and `[Observable]`/`[Command]` plus `[StyledProperty]`/`[DirectProperty]`/`[AttachedProperty]`, the Avalonia layer |
+| `Keel.Avalonia` | `net10.0` | the core, the `[Observable]`/`[Command]` and `[StyledProperty]`/`[DirectProperty]`/`[AttachedProperty]` generators, `ConfigurableApplication`, view model ↔ view binding, controls, behaviors, triggers, converters |
 | `Keel.Avalonia.Android` | `net10.0-android` | system picture-in-picture and notifications on Android; depends on `Keel.Avalonia` |
 | `Keel.Avalonia.iOS` | `net10.0-ios` | system picture-in-picture and notifications on iOS; depends on `Keel.Avalonia` |
 
@@ -62,70 +59,18 @@ and the generators travel inside it, there is no separate core package.
 # package source: the Forgejo registry of the repository owner
 dotnet nuget add source http://192.168.31.136:3000/api/packages/rustam/nuget/index.json --name forgejo
 
-dotnet add package Keel.Wpf
 dotnet add package Keel.Avalonia
 dotnet add package Keel.Avalonia.Android   # mobile ports: only for an Android head
 dotnet add package Keel.Avalonia.iOS       # or for an iOS head
 ```
 
-The requirement is .NET 10 and, for WPF, `Microsoft.WindowsDesktop.App.WPF`. The mobile packages need the
-`android`/`ios` workloads. The rest comes along: `Avalonia` for the Avalonia package,
-`Microsoft.Extensions.DependencyInjection` for all of them.
+The requirement is .NET 10. The mobile packages need the `android`/`ios` workloads. The rest comes along:
+`Avalonia` and `Microsoft.Extensions.DependencyInjection`.
 
-## First screen: WPF
-
-```xml
-<!-- App.xaml: the application root is ConfigurableApplication, not Application -->
-<keel:ConfigurableApplication x:Class="MyApp.App"
-    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:keel="clr-namespace:Keel;assembly=Keel.Wpf" />
-```
-
-```csharp
-// App.xaml.cs: the container is already built, show the window
-public partial class App
-{
-    protected override void OnStartup(StartupEventArgs e)
-    {
-        base.OnStartup(e);
-
-        this.UseKeelDataTemplates();
-
-        MainWindow = AppContainer!.GetRequiredService<MainWindow>();
-        MainWindow.DataContext = AppContainer.GetRequiredService<MainWindowViewModel>();
-        MainWindow.Show();
-    }
-
-    protected override void ConfigureServices(IServiceCollection services) =>
-      services.AddSingleton(_ => new MainWindow());
-}
-```
+## First screen
 
 ```xml
-<!-- MainWindow.xaml: the window shows whatever screen the stack points at -->
-<Window x:Class="MyApp.MainWindow" ...>
-    <ContentControl Content="{Binding Current}" />
-</Window>
-```
-
-```csharp
-// MainWindowViewModel.cs: the root model of the window opens the first screen
-public sealed class MainWindowViewModel : WindowViewModel
-{
-    public MainWindowViewModel(INavigationService navigation)
-        : base(navigation)
-    {
-    }
-
-    public override void OnCreated() => NavigationService.NavigateTo<HomeViewModel>();
-}
-```
-
-## First screen: Avalonia
-
-```xml
-<!-- App.axaml: the same root, from the Keel.Avalonia assembly -->
+<!-- App.axaml: the application root, from the Keel.Avalonia assembly -->
 <keel:ConfigurableApplication xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:keel="clr-namespace:Keel;assembly=Keel.Avalonia"
@@ -161,8 +106,8 @@ public partial class App : Keel.ConfigurableApplication
 }
 ```
 
-The window model is the same as in WPF, and the root of the window is one control: the screen, the overlays
-over it, the system back request and the safe area.
+The root of the window is one control: the screen, the overlays over it, the system back request and the
+safe area.
 
 ```xml
 <Window xmlns:views="clr-namespace:Keel.Views;assembly=Keel.Avalonia">
@@ -459,7 +404,7 @@ public partial class OrderViewModel : ValidatableBase
 ```
 
 ```xml
-<!-- The view knows nothing about validation: WPF and Avalonia show the errors themselves -->
+<!-- The view knows nothing about validation: Avalonia shows the errors itself -->
 <TextBox Text="{Binding Number, UpdateSourceTrigger=PropertyChanged}" />
 ```
 
@@ -1282,10 +1227,10 @@ built-in texts or icons: everything comes from properties and a template.
 
 | Group | What is there |
 |---|---|
-| Behaviors | `EventToCommand`, `DoubleClickCommand`, `LongPressCommand`, `EnterKeyCommand`, `DropFilesCommand`, `PasteFiles`, `HoldCommand`, `DismissOnClick`, `ScrollToItem`, `HorizontalScroll`, `FocusTrigger`, `KeyBinding`, `KeyGesture`, `Focus`, `FocusWhen` (+ `SelectAll`), `SelectAllOnFocus`, `ScrollToEnd`, `VisibleWhen`, `CollapsedWhen`, `PasswordBoxBinding` (WPF) |
+| Behaviors | `EventToCommand`, `DoubleClickCommand`, `LongPressCommand`, `EnterKeyCommand`, `DropFilesCommand`, `PasteFiles`, `HoldCommand`, `DismissOnClick`, `ScrollToItem`, `HorizontalScroll`, `FocusTrigger`, `KeyBinding`, `KeyGesture`, `Focus`, `FocusWhen` (+ `SelectAll`), `SelectAllOnFocus`, `ScrollToEnd`, `VisibleWhen`, `CollapsedWhen` |
 | Triggers | `When`, `DataTrigger`, `MultiDataTrigger`, `PropertyTrigger`, `EventTrigger`, `ConditionalStyle` |
 | Converters | `InverseBool`, `BoolToVisibility`, `NullToBool`, `NullToVisibility`, `StringEmptyToBool`, `EnumToBool`, `Compare`, `ByteSize`; in XAML as markup, `{conv:InverseBool}` |
-| Control properties | `[StyledProperty]`, `[DirectProperty]`, `[AttachedProperty]` in Avalonia; `[DependencyProperty]`, `[AttachedProperty]` in WPF — all over a `partial` member |
+| Control properties | `[StyledProperty]`, `[DirectProperty]`, `[AttachedProperty]` — all over a `partial` member |
 
 Every behavior releases its subscriptions when the element leaves the tree, builds them again when it returns
 — a tab switch, a rebuilt template or a virtualized row — and starts no timers. Triggers are built on
@@ -1308,14 +1253,14 @@ normal from 600 to 1024, wide from 1024.
 ```
 
 A class without its own body falls back to the next narrower one, so two bodies cover three classes. The
-thresholds live in one place, so WPF and Avalonia switch at the same width; the current class is exposed as
+thresholds live in one place, so every screen switches at the same width; the current class is exposed as
 `SizeClass` for a style or a trigger. Bodies swap on a resize and on a phone rotation without any wiring.
 
 ## Threading
 
 The framework polls nothing and blocks nothing. `SetProperty` raises on the calling thread, and so do the
-`[DependsOn]` notifications. WPF marshals scalar binding updates to its dispatcher, Avalonia does not guarantee
-that, and collections must be changed on the UI thread.
+`[DependsOn]` notifications. Avalonia does not guarantee that a scalar binding update reaches the dispatcher
+on the UI thread, and collections must be changed there.
 
 * `Debouncer` returns to the thread that scheduled it, so its action may touch bindings.
 * `Throttler` runs its action immediately, on the calling thread.
@@ -1375,9 +1320,8 @@ protected override void ConfigureServices(IServiceCollection services)
 }
 ```
 
-`AddKeel(options => ...)`, `AddKeelWpf(options => ...)` and `AddKeelAvalonia(options => ...)` take the same
-delegate when the container is built by hand. The settings are read without locks, so assign them before the
-first window.
+`AddKeel(options => ...)` and `AddKeelAvalonia(options => ...)` take the same delegate when the container is
+built by hand. The settings are read without locks, so assign them before the first window.
 
 ## Design-time data
 
@@ -1424,25 +1368,6 @@ work at compile time, weak channel subscriptions fall back from `Expression.Comp
 `MethodInfo.CreateDelegate` when dynamic code is unavailable. The only place where the framework reflects over
 types it did not create is the assembly scan in `AddKeel`; a trimmed application uses the generated
 registration and keeps its models rooted.
-
-## Platform differences
-
-| Area | WPF | Avalonia |
-|---|---|---|
-| Application root | `keel:ConfigurableApplication` in `App.xaml` | `keel:ConfigurableApplication` in `App.axaml` |
-| Root of the view | no separate control | `views:ApplicationRoot` |
-| Control namespace | `clr-namespace:Keel;assembly=Keel.Wpf` | `clr-namespace:Keel;assembly=Keel.Avalonia` |
-| Control properties | `[DependencyProperty]`, `[AttachedProperty]` | `[StyledProperty]`, `[DirectProperty]`, `[AttachedProperty]` |
-| Password | `PasswordBoxBinding` | no separate behavior |
-| Dialogs | a window through `DialogHost` | a window through `DialogHost` or the `OverlayDialogHost` overlay |
-| Native surface | `HwndHost` of your own | `views:NativeSurface` |
-| System notifications and PiP | stubs (`IsSupported` = `false`) | stubs, replaced by the mobile packages |
-
-`ApplicationRoot` and `NativeSurface` exist only in `Keel.Avalonia`: WPF has neither a single view nor a
-system back gesture, and a native surface is the business of the application there.
-
-Everything else — view models, navigation, parts, the channel, commands, dialogs, windows, overlays, behaviors,
-triggers, converters — matches: the same model code compiles and runs in both packages.
 
 ## Android and iOS
 
@@ -1566,10 +1491,9 @@ manifest or a `network_security_config`. The same applies to gRPC over h2c.
 
 ## Samples and building
 
-* `src/Example/WpfApp` — the feature gallery: commands, validation, `BusyState`, `[DependsOn]`,
+* `src/Example/AvaloniaApp` — the feature gallery: commands, validation, `BusyState`, `[DependsOn]`,
   `FireAndForget`, `Debouncer`, `Throttler`, the channel, converters, behaviors, triggers, parts, dialogs,
-  windows, overlays and navigation with a parameter and a result. `WpfApp.exe --smoke` opens it directly.
-* `src/Example/AvaloniaApp` — the same gallery on Avalonia, `AvaloniaApp --smoke`.
+  windows, overlays and navigation with a parameter and a result. `AvaloniaApp --smoke` opens it directly.
 * `src/Example/AvaloniaMobile` — an Android head on the same controls: `ApplicationRoot`, a dialog as an
   overlay, a notification and PiP. It is not part of the solution, so the desktop build needs no Android SDK.
 
@@ -1577,7 +1501,6 @@ manifest or a `network_security_config`. The same applies to gRPC over h2c.
 dotnet build
 dotnet test tests/Keel.Tests/Keel.Tests.csproj                      # core, any OS
 dotnet test tests/Keel.Avalonia.Tests/Keel.Avalonia.Tests.csproj    # headless Avalonia, any OS
-dotnet test tests/Keel.Wpf.Tests/Keel.Wpf.Tests.csproj              # WPF layer, Windows only
 ```
 
 The mobile head is built on its own — it needs the `android` workload and an Android SDK with the platform the
@@ -1587,9 +1510,6 @@ workload expects (`ANDROID_HOME`):
 dotnet build src/Example/AvaloniaMobile/AvaloniaMobile.csproj -c Release
 # the package lands in bin/Release/net10.0-android/com.example.keelmobile-Signed.apk
 ```
-
-Core and Avalonia tests run on any OS; the WPF layer needs Windows, but builds on Linux and macOS through
-`EnableWindowsTargeting` from `Directory.Build.props`.
 
 ## License
 

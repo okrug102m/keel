@@ -21,8 +21,7 @@ internal readonly record struct SafeArea(double Left, double Top, double Right, 
 /// Places an overlay inside its host.
 /// </summary>
 /// <remarks>
-/// Both packages compile this file, so the WPF host and the Avalonia host cannot disagree about where an
-/// overlay goes. Nothing here knows a UI type: the hosts translate the result into their own rectangle.
+/// Nothing here knows a UI type: the host translates the result into its own rectangle.
 /// </remarks>
 internal static class OverlayLayout
 {
