@@ -165,8 +165,10 @@ public abstract class BindableBase : INotifyPropertyChanged, INotifyPropertyChan
     /// <remarks>
     /// Коллекция наблюдается по <c>INotifyCollectionChanged</c>, а не по
     /// <see cref="INotifyPropertyChanged"/>: одна операция — одно уведомление зависимого члена, а не два
-    /// (коллекция поднимает и <c>Count</c>, и <c>Item[]</c>). Ссылка на владельца слабая: подписка не
-    /// удерживает экран живым, даже если объект уничтожен без <see cref="ReleaseDependentSources"/>.
+    /// (коллекция поднимает и <c>Count</c>, и <c>Item[]</c>). Если коллекция реализует
+    /// <see cref="Abstractions.IItemChangeSource"/>, зависимый член следует и за свойствами её элементов.
+    /// Ссылка на владельца слабая: подписка не удерживает экран живым, даже если объект уничтожен без
+    /// <see cref="ReleaseDependentSources"/>.
     /// </remarks>
     protected void SubscribeToSource(string sourceName, object? source)
     {

@@ -17,6 +17,7 @@ public sealed class CommandGenerator : IIncrementalGenerator
     private const string AttributeMetadataName = "Keel.Attributes.CommandAttribute";
     private const string PublishesMetadataName = "Keel.Attributes.PublishesAttribute";
     private const string ManagedObjectMetadataName = "Keel.Models.ManagedObject";
+    private const string BindableBaseMetadataName = "Keel.Models.BindableBase";
     private const string RelayCommandType = "global::Keel.Commands.RelayCommand";
     private const string AsyncRelayCommandType = "global::Keel.Commands.AsyncRelayCommand";
 
@@ -115,6 +116,7 @@ public sealed class CommandGenerator : IIncrementalGenerator
             CanExecute: canExecute,
             CanExecuteIsMethod: canExecuteIsMethod,
             RequiresValid: requiresValid,
+            ActivatesSources: DerivesFromBindableBase(containingType),
             PublishesType: publishesType,
             AllowConcurrent: NamedBool(attribute, "AllowConcurrent"),
             RethrowOnTask: NamedBool(attribute, "RethrowOnTask"),
@@ -148,6 +150,23 @@ public sealed class CommandGenerator : IIncrementalGenerator
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Whether the type can call <c>EnsureDependentSources</c>, that is, whether the command property has to
+    /// activate the <c>[DependsOn]</c> subscriptions it may carry.
+    /// </summary>
+    private static bool DerivesFromBindableBase(INamedTypeSymbol type)
+    {
+        for (var current = type.BaseType; current != null; current = current.BaseType)
+        {
+            if (current.ToDisplayString() == BindableBaseMetadataName)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static bool DerivesFromManagedObject(INamedTypeSymbol type)
@@ -285,8 +304,7 @@ public sealed class CommandGenerator : IIncrementalGenerator
                 // обращения UI, и кнопка выглядела бы активной при ошибке.
                 var createName = "Create" + model.CommandName;
 
-                source.Append("    public ").Append(commandType).Append(' ').Append(model.CommandName).Append(" => ")
-                  .Append(fieldName).Append(" ??= ").Append(createName).AppendLine("();");
+                WriteCommandProperty(source, model, commandType, fieldName, createName);
                 source.AppendLine();
                 source.Append("    private ").Append(commandType).Append(' ').Append(createName).AppendLine("()");
                 source.AppendLine("    {");
@@ -298,9 +316,7 @@ public sealed class CommandGenerator : IIncrementalGenerator
             }
             else
             {
-                source.Append("    public ").Append(commandType).Append(' ').Append(model.CommandName).Append(" => ")
-                  .Append(fieldName).Append(" ??= new ").Append(commandType).Append('(')
-                  .Append(Arguments(model)).Append(')').Append(Initializer(model)).AppendLine(";");
+                WriteCommandProperty(source, model, commandType, fieldName, factoryName: null);
             }
 
             if (model.WithCancelCommand)
@@ -325,6 +341,43 @@ public sealed class CommandGenerator : IIncrementalGenerator
             var hintName = model.TypeName.Replace('<', '_').Replace('>', '_') + "." + model.MethodName + ".g.cs";
             context.AddSource(hintName, SourceText.From(source.ToString(), Encoding.UTF8));
         }
+    }
+
+    /// <summary>
+    /// Emits the lazy property that creates the command on first access. When the type derives from
+    /// <c>BindableBase</c>, the getter also activates the <c>[DependsOn]</c> subscriptions, so a view that
+    /// binds only the command still follows its sources. A non-empty factory name builds the command through
+    /// that method instead of inline.
+    /// </summary>
+    private static void WriteCommandProperty(
+      StringBuilder source,
+      CommandModel model,
+      string commandType,
+      string fieldName,
+      string? factoryName)
+    {
+        var create = factoryName == null
+          ? "new " + commandType + "(" + Arguments(model) + ")" + Initializer(model)
+          : factoryName + "()";
+
+        if (!model.ActivatesSources)
+        {
+            source.Append("    public ").Append(commandType).Append(' ').Append(model.CommandName).Append(" => ")
+              .Append(fieldName).Append(" ??= ").Append(create).AppendLine(";");
+            return;
+        }
+
+        // Команда часто единственный член, который читает вьюха: если привязана только она, подписки на
+        // PropertyChanged не происходит, и источники [DependsOn] остались бы неподключёнными — CanExecute
+        // не менялся бы до пересоздания экрана.
+        source.Append("    public ").Append(commandType).Append(' ').Append(model.CommandName).AppendLine();
+        source.AppendLine("    {");
+        source.AppendLine("        get");
+        source.AppendLine("        {");
+        source.AppendLine("            EnsureDependentSources();");
+        source.Append("            return ").Append(fieldName).Append(" ??= ").Append(create).AppendLine(";");
+        source.AppendLine("        }");
+        source.AppendLine("    }");
     }
 
     /// <summary>
@@ -546,6 +599,7 @@ public sealed class CommandGenerator : IIncrementalGenerator
         string? CanExecute,
         bool CanExecuteIsMethod,
         bool RequiresValid,
+        bool ActivatesSources,
         string? PublishesType,
         bool GuardsParameter,
         bool AllowConcurrent,
@@ -558,27 +612,28 @@ public sealed class CommandGenerator : IIncrementalGenerator
         public static CommandModel Failed(DiagnosticDescriptor error, Location? location, params string[] arguments)
         {
             return new CommandModel(
-                null,
-                ImmutableArray<string>.Empty,
-                string.Empty,
-                string.Empty,
-                string.Empty,
-                null,
-                false,
-                false,
-                false,
-                false,
-                null,
-                false,
-                false,
-                null,
-                false,
-                false,
-                false,
-                false,
-                location,
-                error,
-                arguments.ToImmutableArray());
+                Namespace: null,
+                Headers: ImmutableArray<string>.Empty,
+                TypeName: string.Empty,
+                MethodName: string.Empty,
+                CommandName: string.Empty,
+                ParameterType: null,
+                IsAsync: false,
+                ReturnsValue: false,
+                IsValueTask: false,
+                HasCancellationToken: false,
+                CanExecute: null,
+                CanExecuteIsMethod: false,
+                RequiresValid: false,
+                ActivatesSources: false,
+                PublishesType: null,
+                GuardsParameter: false,
+                AllowConcurrent: false,
+                RethrowOnTask: false,
+                WithCancelCommand: false,
+                Location: location,
+                Error: error,
+                ErrorArguments: arguments.ToImmutableArray());
         }
     }
 }

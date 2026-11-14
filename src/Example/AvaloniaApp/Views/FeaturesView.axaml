@@ -167,6 +167,19 @@
             <Button Content="Clear files (CanExecute by [DependsOn])"
                     Command="{Binding ClearFilesCommand}"
                     HorizontalAlignment="Left" />
+            <!-- Элементы коллекции: счётчик и команда обновляются без ручных подписок -->
+            <ItemsControl ItemsSource="{Binding Rows}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected, Mode=TwoWay}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="{Binding SelectedRows, StringFormat='selected: {0}'}" VerticalAlignment="Center" />
+                <Button Content="Select all" Command="{Binding SelectAllRowsCommand}" />
+                <Button Content="Clear selection" Command="{Binding ClearSelectionCommand}" />
+            </StackPanel>
             <StackPanel Orientation="Horizontal" Spacing="8">
                 <TextBox Width="180" PasswordChar="●" Text="{Binding Secret, Mode=TwoWay}" />
                 <TextBlock Text="{Binding Secret}" VerticalAlignment="Center" />

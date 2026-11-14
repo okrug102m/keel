@@ -518,6 +518,47 @@ A collection is a source too: `[DependsOn(nameof(Items))]` subscribes to `Collec
 `INotifyPropertyChanged` for a collection that only raises that), so `Items.Add` refreshes `IsEmpty`, and
 `ReplaceAll` refreshes it once instead of twice.
 
+Subscriptions start at the first binding: the sources are connected when the object gets its first
+`PropertyChanged` subscriber, and reading a command property does the same. A view that binds only a command
+still follows the `[DependsOn]` sources of that command, so `CanExecute` stays current without any manual call.
+
+An `ObservableRangeCollection<T>` is followed one level deeper: while a dependent member exists, the collection
+watches the state of its items too, so a counter, a summary or a command computed over the rows follows a row
+without a subscription of its own:
+
+```csharp
+public ObservableRangeCollection<ContactRow> Rows { get; } = [];
+
+[DependsOn(nameof(Rows))]
+public int SelectedCount => Rows.Count(row => row.IsSelected);
+
+[DependsOn(nameof(Rows))]
+private bool HasSelection => Rows.Any(row => row.IsSelected);
+
+[Command(CanExecute = nameof(HasSelection))]
+[DependsOn(nameof(Rows))]
+private void ClearSelection() { /* ... */ }
+```
+
+Watching starts with the first dependent member and stops with the last, so a collection used only as an item
+source pays nothing. The dependencies are one level deep: an item that holds another collection is not
+followed. The computed member itself is still recomputed in full, and a change made on a background thread
+arrives on that thread, like every other notification.
+
+A bulk update of the rows raises one change per row, so a loop over the list makes that member recompute once
+per row — a quadratic cost. `Batch()` collects the item changes and raises one at the end; the structure is not
+deferred, so the view sees added and removed rows immediately:
+
+```csharp
+using (Rows.Batch())
+{
+    foreach (var row in Rows)
+    {
+        row.IsSelected = true;   // one notification for the whole loop
+    }
+}
+```
+
 ## Commands
 
 ```csharp

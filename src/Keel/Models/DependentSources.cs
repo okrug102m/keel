@@ -1,5 +1,6 @@
 using System.Collections.Specialized;
 using System.ComponentModel;
+using Keel.Abstractions;
 
 namespace Keel.Models;
 
@@ -8,29 +9,32 @@ namespace Keel.Models;
 /// declared with <c>[DependsOn]</c>, and the guard turns a cycle into one notification per member.
 /// </summary>
 /// <remarks>
-/// The helper is created lazily by <see cref="BindableBase"/> and lives as long as the object; subscriptions
-/// hold it weakly, so a source that outlives the screen does not keep the screen alive.
+/// A source is observed through every channel it offers: <see cref="INotifyPropertyChanged"/> for a plain
+/// object, <see cref="INotifyCollectionChanged"/> for the content of a collection and
+/// <see cref="IItemChangeSource"/> for the state of the items that collection holds. One subscription per
+/// source name, so two members depending on the same source are both raised once, not twice.
 /// </remarks>
 internal sealed class DependentSources
 {
     private readonly BindableBase _owner;
-    private readonly List<SourceSubscription> _subscriptions = [];
+    private readonly Dictionary<string, SourceSubscription> _subscriptions = new(StringComparer.Ordinal);
     private readonly HashSet<string> _notified = new(StringComparer.Ordinal);
     private int _depth;
 
     public DependentSources(BindableBase owner) => _owner = owner;
 
     /// <summary>
-    /// Subscribes to <paramref name="source"/>; a source that raises nothing is skipped.
+    /// Subscribes to <paramref name="source"/>; a source that raises nothing is skipped, and a name that is
+    /// already observed is left as it is.
     /// </summary>
     public void Add(string sourceName, object? source)
     {
-        if (source is not INotifyCollectionChanged && source is not INotifyPropertyChanged)
+        if (source is not INotifyCollectionChanged and not INotifyPropertyChanged and not IItemChangeSource)
         {
             return;
         }
 
-        _subscriptions.Add(new SourceSubscription(this, sourceName, source));
+        _ = _subscriptions.TryAdd(sourceName, new SourceSubscription(this, sourceName, source));
     }
 
     /// <summary>
@@ -38,7 +42,7 @@ internal sealed class DependentSources
     /// </summary>
     public void Release()
     {
-        foreach (var subscription in _subscriptions)
+        foreach (var subscription in _subscriptions.Values)
         {
             subscription.Detach();
         }
@@ -96,25 +100,37 @@ internal sealed class DependentSources
             _sourceName = sourceName;
             _source = source;
 
+            // Коллекция отдаёт состав через CollectionChanged, а его Count/Item[] — следствие: подписка на
+            // оба канала дала бы по два-три уведомления на одну операцию.
             if (source is INotifyCollectionChanged collection)
             {
-                collection.CollectionChanged += OnCollectionChanged;
-                return;
+                collection.CollectionChanged += OnSourceChanged;
+            }
+            else if (source is INotifyPropertyChanged notifier)
+            {
+                notifier.PropertyChanged += OnSourcePropertyChanged;
             }
 
-            ((INotifyPropertyChanged)source).PropertyChanged += OnSourcePropertyChanged;
+            if (source is IItemChangeSource items)
+            {
+                items.ItemChanged += OnItemsChanged;
+            }
         }
 
         public void Detach()
         {
             if (_source is INotifyCollectionChanged collection)
             {
-                collection.CollectionChanged -= OnCollectionChanged;
+                collection.CollectionChanged -= OnSourceChanged;
             }
-
-            if (_source is INotifyPropertyChanged notifier)
+            else if (_source is INotifyPropertyChanged notifier)
             {
                 notifier.PropertyChanged -= OnSourcePropertyChanged;
+            }
+
+            if (_source is IItemChangeSource items)
+            {
+                items.ItemChanged -= OnItemsChanged;
             }
         }
 
@@ -126,7 +142,15 @@ internal sealed class DependentSources
             Forward();
         }
 
-        private void OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs args)
+        private void OnItemsChanged(object? sender, EventArgs args)
+        {
+            _ = sender;
+            _ = args;
+
+            Forward();
+        }
+
+        private void OnSourceChanged(object? sender, NotifyCollectionChangedEventArgs args)
         {
             _ = sender;
             _ = args;

@@ -89,6 +89,84 @@ public class CommandGeneratorTests
     }
 
     [Fact]
+    public void CommandGetter_ActivatesDependentSources()
+    {
+        var text = GeneratorHarness.Generate(Source, new CommandGenerator());
+
+        Assert.Contains("EnsureDependentSources();", text);
+    }
+
+    [Fact]
+    public void CommandGetter_ActivatesSourcesBeforeTheCommandIsCreated()
+    {
+        const string source = """
+            using Keel.Attributes;
+
+            namespace Sample;
+
+            public partial class Screen : Keel.Models.BindableBase
+            {
+                [Command]
+                private void Run() { }
+            }
+            """;
+
+        var text = GeneratorHarness.Generate(source, new CommandGenerator());
+        var activation = text.IndexOf("EnsureDependentSources();", StringComparison.Ordinal);
+        var creation = text.IndexOf("return _runCommand ??=", StringComparison.Ordinal);
+
+        Assert.True(activation >= 0 && creation > activation, text);
+    }
+
+    [Fact]
+    public void CommandWithRequiresValid_StillActivatesSources()
+    {
+        const string source = """
+            using Keel.Attributes;
+
+            namespace Sample;
+
+            public partial class Screen : Keel.Models.BindableBase, System.ComponentModel.INotifyDataErrorInfo
+            {
+                [Command(RequiresValid = true)]
+                private void Save() { }
+
+                public bool HasErrors => false;
+
+                public event System.EventHandler<System.ComponentModel.DataErrorsChangedEventArgs>? ErrorsChanged;
+
+                public System.Collections.IEnumerable GetErrors(string? propertyName) => [];
+            }
+            """;
+
+        var text = GeneratorHarness.Generate(source, new CommandGenerator());
+
+        Assert.Contains("EnsureDependentSources();", text);
+        Assert.Contains("return _saveCommand ??= CreateSaveCommand();", text);
+    }
+
+    [Fact]
+    public void CommandOnATypeWithoutNotifications_DoesNotActivateSources()
+    {
+        const string source = """
+            using Keel.Attributes;
+
+            namespace Sample;
+
+            public partial class Plain
+            {
+                [Command]
+                private void Run() { }
+            }
+            """;
+
+        var text = GeneratorHarness.Generate(source, new CommandGenerator());
+
+        Assert.DoesNotContain("EnsureDependentSources", text);
+        Assert.Empty(GeneratorHarness.Compile(source, new CommandGenerator()));
+    }
+
+    [Fact]
     public void Options_AreEmittedWithTheirKeelNames()
     {
         const string source = """

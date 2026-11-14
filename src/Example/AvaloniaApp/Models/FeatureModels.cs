@@ -1,3 +1,6 @@
+using Keel.Attributes;
+using Keel.Models;
+
 namespace AvaloniaApp.Models;
 
 /// <summary>
@@ -17,4 +20,18 @@ public enum FeatureMode
 {
     Basic,
     Advanced,
+}
+
+/// <summary>
+/// Row with its own state: the screen counter follows it while the row is in the collection.
+/// </summary>
+public partial class SelectableRow : BindableBase
+{
+    /// <summary>Text of the row.</summary>
+    [Observable]
+    public partial string? Name { get; set; }
+
+    /// <summary>Whether the row is picked.</summary>
+    [Observable]
+    public partial bool IsSelected { get; set; }
 }

@@ -1,7 +1,9 @@
+using System.Collections;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using Keel.Abstractions;
 
 namespace Keel.Collections;
 
@@ -10,8 +12,78 @@ namespace Keel.Collections;
 /// <see cref="NotifyCollectionChangedAction.Reset"/> instead of one event per item, so a bound
 /// <c>ItemsControl</c> rebuilds once.
 /// </summary>
-public class ObservableRangeCollection<T> : ObservableCollection<T>
+/// <remarks>
+/// While someone listens to <see cref="ItemChanged"/>, the collection also follows the properties of its
+/// items and reports them through it, which is what <c>[DependsOn]</c> on the collection needs: a selected
+/// count or an enabled command then follows a change inside a row. Watching starts with the first listener and
+/// stops with the last, so a collection used only as an item source pays nothing.
+/// </remarks>
+public class ObservableRangeCollection<T> : ObservableCollection<T>, IItemChangeSource
 {
+    private readonly Dictionary<INotifyPropertyChanged, int> _tracked = new(ReferenceEqualityComparer.Instance);
+    private EventHandler? _itemChanged;
+    private int _listeners;
+    private int _batchDepth;
+    private bool _itemChangePending;
+
+    /// <summary>
+    /// Raised after a property of one of the items changed. The subscription is what starts watching the items,
+    /// so the collection follows them only while somebody depends on their state.
+    /// </summary>
+    public event EventHandler? ItemChanged
+    {
+        add
+        {
+            _ = value ?? throw new ArgumentNullException(nameof(value));
+
+            if (_listeners++ == 0)
+            {
+                TrackAll();
+            }
+
+            _itemChanged += value;
+        }
+
+        remove
+        {
+            _itemChanged -= value;
+
+            if (_listeners > 0 && --_listeners == 0)
+            {
+                UntrackAll();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Defers <see cref="ItemChanged"/> until the scope is disposed, so a bulk update of the rows raises one
+    /// notification instead of one per item. A dependent member then recomputes once, which turns a loop over
+    /// the whole list from a quadratic cost into a single pass.
+    /// </summary>
+    /// <returns>Scope that ends the batch; nested scopes are counted.</returns>
+    /// <remarks>
+    /// <see cref="ObservableCollection{T}.CollectionChanged"/> is not deferred: the view has to see the
+    /// structure at once, and only the state of the items is coalesced. A scope disposed in a <c>finally</c>
+    /// by <c>using</c> releases what was collected even when the body throws.
+    /// </remarks>
+    /// <example>
+    /// <code>
+    /// using (Rows.Batch())
+    /// {
+    ///     foreach (var row in Rows)
+    ///     {
+    ///         row.IsSelected = true;   // one ItemChanged for the whole list
+    ///     }
+    /// }
+    /// </code>
+    /// </example>
+    public IDisposable Batch()
+    {
+        _batchDepth++;
+
+        return new BatchScope(this);
+    }
+
     /// <summary>
     /// Appends <paramref name="items"/> and raises one <see cref="NotifyCollectionChangedAction.Reset"/>.
     /// </summary>
@@ -213,6 +285,177 @@ public class ObservableRangeCollection<T> : ObservableCollection<T>
         }
 
         return -1;
+    }
+
+    /// <inheritdoc />
+    protected override void OnCollectionChanged(NotifyCollectionChangedEventArgs e)
+    {
+        if (_listeners > 0)
+        {
+            Follow(e);
+        }
+
+        base.OnCollectionChanged(e);
+    }
+
+    /// <summary>
+    /// Держит подписки на элементы в согласии с составом: без разбора события на каждом <c>Add</c>.
+    /// </summary>
+    private void Follow(NotifyCollectionChangedEventArgs e)
+    {
+        switch (e.Action)
+        {
+            case NotifyCollectionChangedAction.Add:
+                Attach(e.NewItems);
+                break;
+
+            case NotifyCollectionChangedAction.Remove:
+                Detach(e.OldItems);
+                break;
+
+            case NotifyCollectionChangedAction.Replace:
+                Detach(e.OldItems);
+                Attach(e.NewItems);
+                break;
+
+            case NotifyCollectionChangedAction.Reset:
+                // Содержимое заменили целиком (AddRange, ReplaceAll, синхронизация): один проход.
+                TrackAll();
+                break;
+        }
+    }
+
+    private void Attach(IList? items)
+    {
+        if (items == null)
+        {
+            return;
+        }
+
+        foreach (var item in items)
+        {
+            Attach(item);
+        }
+    }
+
+    private void Detach(IList? items)
+    {
+        if (items == null)
+        {
+            return;
+        }
+
+        foreach (var item in items)
+        {
+            Detach(item);
+        }
+    }
+
+    private void Attach(object? item)
+    {
+        if (item is not INotifyPropertyChanged notifier)
+        {
+            return;
+        }
+
+        if (_tracked.TryGetValue(notifier, out var count))
+        {
+            // Один и тот же экземпляр может лежать в коллекции дважды.
+            _tracked[notifier] = count + 1;
+            return;
+        }
+
+        _tracked.Add(notifier, 1);
+        notifier.PropertyChanged += OnItemPropertyChanged;
+    }
+
+    private void Detach(object? item)
+    {
+        if (item is not INotifyPropertyChanged notifier || !_tracked.TryGetValue(notifier, out var count))
+        {
+            return;
+        }
+
+        if (count > 1)
+        {
+            _tracked[notifier] = count - 1;
+            return;
+        }
+
+        _tracked.Remove(notifier);
+        notifier.PropertyChanged -= OnItemPropertyChanged;
+    }
+
+    private void TrackAll()
+    {
+        UntrackAll();
+
+        foreach (var item in Items)
+        {
+            Attach(item);
+        }
+    }
+
+    private void UntrackAll()
+    {
+        foreach (var notifier in _tracked.Keys)
+        {
+            notifier.PropertyChanged -= OnItemPropertyChanged;
+        }
+
+        _tracked.Clear();
+    }
+
+    private void OnItemPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        _ = sender;
+        _ = e;
+
+        if (_batchDepth > 0)
+        {
+            // Внутри батча собираем изменения и поднимаем одно на выходе.
+            _itemChangePending = true;
+            return;
+        }
+
+        RaiseItemChanged();
+    }
+
+    private void RaiseItemChanged()
+    {
+        _itemChangePending = false;
+        _itemChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void EndBatch()
+    {
+        if (_batchDepth == 0)
+        {
+            return;
+        }
+
+        if (--_batchDepth > 0 || !_itemChangePending)
+        {
+            return;
+        }
+
+        RaiseItemChanged();
+    }
+
+    /// <summary>
+    /// Ends one batch when it is disposed; a second dispose does nothing.
+    /// </summary>
+    private sealed class BatchScope : IDisposable
+    {
+        private ObservableRangeCollection<T>? _owner;
+
+        public BatchScope(ObservableRangeCollection<T> owner) => _owner = owner;
+
+        public void Dispose()
+        {
+            var owner = Interlocked.Exchange(ref _owner, null);
+            owner?.EndBatch();
+        }
     }
 
     private void NotifyReset()

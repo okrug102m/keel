@@ -88,6 +88,43 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
 
     public ObservableRangeCollection<string> Items { get; } = [];
 
+    /// <summary>
+    /// Строки со своим состоянием: счётчик и команда ниже следуют и за составом, и за элементами.
+    /// </summary>
+    public ObservableRangeCollection<SelectableRow> Rows { get; } = [];
+
+    [DependsOn(nameof(Rows))]
+    public int SelectedRows => Rows.Count(row => row.IsSelected);
+
+    [DependsOn(nameof(Rows))]
+    private bool HasSelectedRows => Rows.Any(row => row.IsSelected);
+
+    [Command(CanExecute = nameof(HasSelectedRows))]
+    [DependsOn(nameof(Rows))]
+    private void ClearSelection()
+    {
+        // Батч: на весь цикл одно уведомление, а не по одному на строку.
+        using (Rows.Batch())
+        {
+            foreach (var row in Rows)
+            {
+                row.IsSelected = false;
+            }
+        }
+    }
+
+    [Command]
+    private void SelectAllRows()
+    {
+        using (Rows.Batch())
+        {
+            foreach (var row in Rows)
+            {
+                row.IsSelected = true;
+            }
+        }
+    }
+
     [Observable]
     [Notifies(nameof(IsPositive))]
     [Notifies(nameof(SaveCommand))]
@@ -349,6 +386,13 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
         // Оболочка уже на стеке: только теперь вложенный стек привязывается к ней.
         Workspace = _navigation.CreateScope();
         Workspace.NavigateToCached<ChatsSectionViewModel>();
+
+        Rows.ReplaceAll(
+        [
+            new SelectableRow { Name = "Ada" },
+            new SelectableRow { Name = "Grace" },
+            new SelectableRow { Name = "Linus" },
+        ]);
 
         base.OnCreated();
     }
