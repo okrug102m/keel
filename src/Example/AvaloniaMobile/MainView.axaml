@@ -1,0 +1,19 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:Keel.Views;assembly=Keel.Avalonia"
+             x:Class="AvaloniaMobile.MainView">
+    <!-- Тот же корень, что в окне десктопа: экран, оверлеи, системный back и safe area. -->
+    <views:ApplicationRoot>
+        <views:ApplicationRoot.Content>
+            <ScrollViewer>
+                <StackPanel Margin="16" Spacing="12">
+                    <TextBlock Text="Keel on Android" FontSize="22" FontWeight="Bold" />
+                    <TextBlock Text="{Binding Status}" TextWrapping="Wrap" />
+                    <Button Content="Show a dialog" Command="{Binding ShowDialogCommand}" />
+                    <Button Content="Send a notification" Command="{Binding NotifyCommand}" />
+                    <Button Content="Enter picture-in-picture" Command="{Binding EnterPictureInPictureCommand}" />
+                </StackPanel>
+            </ScrollViewer>
+        </views:ApplicationRoot.Content>
+    </views:ApplicationRoot>
+</UserControl>

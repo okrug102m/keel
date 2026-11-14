@@ -34,18 +34,20 @@ and the generators travel inside it, there is no separate core package.
 14. Dialogs
 15. Windows
 16. Overlays
-17. Controls
-18. Behaviors, triggers, converters
-19. Adaptive layout
-20. Threading
-21. Dependency injection
-22. Startup settings
-23. Design-time data
-24. Testing
-25. Trimming and NativeAOT
-26. Platform differences
-27. Samples and building
-28. License
+17. Notifications
+18. Controls
+19. Behaviors, triggers, converters
+20. Adaptive layout
+21. Threading
+22. Dependency injection
+23. Startup settings
+24. Design-time data
+25. Testing
+26. Trimming and NativeAOT
+27. Platform differences
+28. Android and iOS
+29. Samples and building
+30. License
 
 ## Install
 
@@ -53,6 +55,8 @@ and the generators travel inside it, there is no separate core package.
 |---|---|---|
 | `Keel.Wpf` | `net10.0-windows` | the core, the `[Observable]`/`[Command]` and `[DependencyProperty]`/`[AttachedProperty]` generators, `ConfigurableApplication`, view model ↔ view binding, controls, behaviors, triggers, converters |
 | `Keel.Avalonia` | `net10.0` | the same core and `[Observable]`/`[Command]` plus `[StyledProperty]`/`[DirectProperty]`/`[AttachedProperty]`, the Avalonia layer |
+| `Keel.Avalonia.Android` | `net10.0-android` | system picture-in-picture and notifications on Android; depends on `Keel.Avalonia` |
+| `Keel.Avalonia.iOS` | `net10.0-ios` | system picture-in-picture and notifications on iOS; depends on `Keel.Avalonia` |
 
 ```bash
 # package source: the Forgejo registry of the repository owner
@@ -60,10 +64,13 @@ dotnet nuget add source http://192.168.31.136:3000/api/packages/rustam/nuget/ind
 
 dotnet add package Keel.Wpf
 dotnet add package Keel.Avalonia
+dotnet add package Keel.Avalonia.Android   # mobile ports: only for an Android head
+dotnet add package Keel.Avalonia.iOS       # or for an iOS head
 ```
 
-The requirement is .NET 10 and, for WPF, `Microsoft.WindowsDesktop.App.WPF`. The rest comes along:
-`Avalonia` for the Avalonia package, `Microsoft.Extensions.DependencyInjection` for both.
+The requirement is .NET 10 and, for WPF, `Microsoft.WindowsDesktop.App.WPF`. The mobile packages need the
+`android`/`ios` workloads. The rest comes along: `Avalonia` for the Avalonia package,
+`Microsoft.Extensions.DependencyInjection` for all of them.
 
 ## First screen: WPF
 
@@ -154,7 +161,17 @@ public partial class App : Keel.ConfigurableApplication
 }
 ```
 
-The window model and `MainWindow.axaml` are the same as in WPF: `<ContentControl Content="{Binding Current}" />`.
+The window model is the same as in WPF, and the root of the window is one control: the screen, the overlays
+over it, the system back request and the safe area.
+
+```xml
+<Window xmlns:views="clr-namespace:Keel.Views;assembly=Keel.Avalonia">
+    <views:ApplicationRoot Content="{Binding Current}" />
+</Window>
+```
+
+The same markup works for the single view of a phone (see "Android and iOS"): `ApplicationRoot` does not know
+what it is placed in.
 
 From here the two applications do not differ: the same view models, the same markup with the `keel`
 namespace pointing at its own package.
@@ -864,8 +881,8 @@ cached screen.
 ### The system back gesture
 
 The back button of a phone, the back button of a mouse and `BrowserBack` walk one chain through `IBackRouter`:
-the top overlay, then the nested stack of the current screen, then the root one. Put one handler into the root
-of the window:
+the top overlay, then the nested stack of the current screen, then the root one. `ApplicationRoot` already
+contains the handler; an application without it puts one line into the root of the window:
 
 ```xml
 <views:BackRequestHandler />
@@ -1053,6 +1070,21 @@ Window positions are kept by `IWindowPlacementStore`; by default it is JSON in t
 falling back to the temporary folder. Saving never throws: on failure the window opens where it would have
 opened without the store.
 
+On a platform without windows — a phone — `IsSupported` reports `false` and `ShowAsync`/`ShowDialogAsync`
+throw `NotSupportedException` with a hint about what to use instead. Nothing fails inside Avalonia, and one
+view model works both on the desktop and on a phone:
+
+```csharp
+if (windows.IsSupported)
+{
+    await windows.ShowAsync<AboutViewModel>();
+}
+else
+{
+    await overlays.ShowAsync<AboutViewModel, object>(new OverlayOptions { Modal = true });
+}
+```
+
 ## Overlays
 
 An overlay is a model on top of the content of `OverlayHost`, a panel in the root of a window or of the single
@@ -1104,15 +1136,69 @@ await overlays.ShowAsync<CallViewModel, object>();
 | `Update` | new options for an open overlay, keeping its view |
 | `CloseTop` | closes the top of the stack |
 
+The application decides how a modal overlay dims what is behind it: `Backdrop` of the root is the brush of that
+layer, transparent by default, so the library never imposes a colour:
+
+```xml
+<views:ApplicationRoot Content="{Binding Current}" Backdrop="#66000000" />
+```
+
+There can be more than one host: a screen with its own `OverlayHost` draws the overlays while it is in the
+tree, and when it leaves, the service returns to the root host and the next overlay goes there.
+
 System picture-in-picture is the addition on top: `IPictureInPictureHost` with `IsSupported`, `TryEnter`,
 `Exit`. The desktop registers a stub that reports `false`; `Keel.Avalonia.Android` and `Keel.Avalonia.iOS`
 replace it with the real thing. The corner overlay works everywhere, so the application keeps one code path
 and asks the system only when `IsSupported` is true.
 
+## Notifications
+
+A system notification is the message the user sees while the application is in the background; opening it
+brings them back with whatever the application put into it:
+
+```csharp
+public partial class InboxViewModel : ViewModel
+{
+    private readonly INotificationService _notifications;
+
+    public InboxViewModel(INotificationService notifications) => _notifications = notifications;
+
+    [Command]
+    private async Task NotifyAsync(CancellationToken token)
+    {
+        if (!await _notifications.RequestPermissionAsync(token))
+        {
+            return;   // a refusal is not an error: the application keeps working
+        }
+
+        await _notifications.ShowAsync(
+            new NotificationMessage("chat.42", "Ann", "Are you there?", Payload: "chat/42"),
+            token);
+    }
+}
+```
+
+| Member | Meaning |
+|---|---|
+| `IsSupported` | whether the platform has system notifications |
+| `RequestPermissionAsync` | asks once; a refusal reports `false` |
+| `ShowAsync` | shows a notification or replaces the one with the same `Id` |
+| `CancelAsync`, `CancelAllAsync` | removes one or all of them |
+| `TakeActivation` | the tap that started the application (cold start), once |
+| `Activated` | a tap while the application is running |
+
+The core and the desktop packages register `NoopNotificationService`: `IsSupported` is `false` and every call
+does nothing. The mobile packages replace it with the real implementation; your own goes in through
+`services.Replace(...)`, because the framework never raises a notification by itself.
+
+The payload is your string and the framework does not parse it. The usual link is a route in `Payload` plus a
+navigation on `TakeActivation` from the screen or from the application start.
+
 ## Controls
 
 | Control | What it does |
 |---|---|
+| `ApplicationRoot` | the root of an application: screen, overlays, system back, safe area |
 | `BusyHost` | a progress indicator and an error panel above the content, driven by `BusyState` |
 | `EmptyState` | an empty state with a title, a description and a command |
 | `ResponsiveContent` | one of three bodies, chosen by width |
@@ -1121,6 +1207,18 @@ and asks the system only when `IsSupported` is true.
 | `NavigationHost` | a nested stack, connected through the `Service` property |
 | `BackRequestHandler` | the system back gesture through one chain |
 | `OverlayHost` | the root above which overlays are shown |
+| `NativeSurface` | a native view of the platform — video, a map — or ordinary content instead of it |
+
+```xml
+<views:ApplicationRoot Content="{Binding Current}" Backdrop="#66000000" />
+```
+
+`ApplicationRoot` is the only place where an application writes the markup of its root: an application on
+`ConfigurableApplication` writes nothing else, and an application with a container of its own calls
+`root.Attach(provider)` once and repeats it after the container changes — the control reconnects instead of
+being recreated. `NativeSurface` shows `Surface` (usually the application's own `NativeControlHost`) and
+`Content` when there is none: a phone plays video on a native surface, the desktop draws frames, and the markup
+is the same.
 
 ```xml
 <keel:BusyHost State="{Binding Loading}" RetryCommand="{Binding RefreshCommand}">
@@ -1332,13 +1430,139 @@ registration and keeps its models rooted.
 | Area | WPF | Avalonia |
 |---|---|---|
 | Application root | `keel:ConfigurableApplication` in `App.xaml` | `keel:ConfigurableApplication` in `App.axaml` |
+| Root of the view | no separate control | `views:ApplicationRoot` |
 | Control namespace | `clr-namespace:Keel;assembly=Keel.Wpf` | `clr-namespace:Keel;assembly=Keel.Avalonia` |
 | Control properties | `[DependencyProperty]`, `[AttachedProperty]` | `[StyledProperty]`, `[DirectProperty]`, `[AttachedProperty]` |
 | Password | `PasswordBoxBinding` | no separate behavior |
 | Dialogs | a window through `DialogHost` | a window through `DialogHost` or the `OverlayDialogHost` overlay |
+| Native surface | `HwndHost` of your own | `views:NativeSurface` |
+| System notifications and PiP | stubs (`IsSupported` = `false`) | stubs, replaced by the mobile packages |
+
+`ApplicationRoot` and `NativeSurface` exist only in `Keel.Avalonia`: WPF has neither a single view nor a
+system back gesture, and a native surface is the business of the application there.
 
 Everything else — view models, navigation, parts, the channel, commands, dialogs, windows, overlays, behaviors,
 triggers, converters — matches: the same model code compiles and runs in both packages.
+
+## Android and iOS
+
+A mobile application is the same Keel application on another lifetime: view models, navigation, parts, overlays
+and validation do not change, only the entry point and what a phone does not have.
+
+### Entry
+
+The phone starts `AndroidApp`/`iOSApp`, which starts Avalonia with the ordinary `ConfigurableApplication`:
+
+```csharp
+// AndroidApp.cs
+[Application(Label = "Keel")]
+public class AndroidApp : AvaloniaAndroidApplication<App>
+{
+    public AndroidApp(nint javaReference, JniHandleOwnership transfer)
+        : base(javaReference, transfer) { }
+}
+
+// MainActivity.cs
+[Activity(Label = "Keel", MainLauncher = true,
+          Theme = "@android:style/Theme.Material.Light.NoActionBar",
+          ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.UiMode)]
+public class MainActivity : AvaloniaMainActivity
+{
+    public static MainActivity? Current { get; private set; }
+
+    protected override void OnCreate(Bundle? savedInstanceState)
+    {
+        Current = this;                 // the container is built inside base.OnCreate
+        base.OnCreate(savedInstanceState);
+
+        if (Avalonia.Application.Current is App { AppContainer: { } services })
+        {
+            _notifications = services.GetService(typeof(INotificationService)) as AndroidNotificationService;
+            _notifications?.HandleIntent(Intent);   // launched by a tap on a notification
+        }
+    }
+
+    protected override void OnNewIntent(Intent? intent)
+    {
+        base.OnNewIntent(intent);
+        _notifications?.HandleIntent(intent);
+    }
+
+    public override void OnRequestPermissionsResult(int code, string[] permissions, Permission[] results)
+    {
+        base.OnRequestPermissionsResult(code, permissions, results);
+        _notifications?.OnPermissionResult(results.Length > 0 && results[0] == Permission.Granted);
+    }
+}
+```
+
+`App` differs from the desktop one only in the lifetime and the registration of the ports:
+
+```csharp
+public partial class App : Keel.ConfigurableApplication
+{
+    public override void OnFrameworkInitializationCompleted()
+    {
+        base.OnFrameworkInitializationCompleted();
+        this.UseKeelDataTemplates();
+
+        if (ApplicationLifetime is ISingleViewApplicationLifetime single)
+        {
+            single.MainView = new MainView
+            {
+                DataContext = AppContainer!.GetRequiredService<MainViewModel>(),
+            };
+        }
+    }
+
+    protected override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddKeelAndroid(MainActivity.Current!);          // on iOS: services.AddKeelIos()
+        services.Replace(ServiceDescriptor.Singleton<IDialogHost, OverlayDialogHost>());
+    }
+}
+```
+
+`AddKeelAndroid` replaces two ports — `IPictureInPictureHost` and `INotificationService`; `AddKeelIos(layer)`
+does the same and takes the player layer for PiP. Everything else comes from `AddKeelAvalonia`.
+
+### Root
+
+```xml
+<UserControl xmlns:views="clr-namespace:Keel.Views;assembly=Keel.Avalonia">
+    <views:ApplicationRoot Content="{Binding Current}" />
+</UserControl>
+```
+
+The same control as in the desktop window. It takes the container through `IKeelApplication`, draws the
+overlays, keeps the safe area and sends the system back gesture into `IBackRouter` — no code of your own.
+
+### Dialogs, overlays, back
+
+* dialogs — `OverlayDialogHost` (one registration, see above): `IDialogService` draws them as overlays;
+* overlays — `IOverlayService` and `OverlayOptions` unchanged; the safe area is respected by default;
+* back — the gesture and the system button go to `BackRequestHandler`: the top overlay closes first, then the
+  nested stack, then the root one;
+* PiP — `IPictureInPictureHost.TryEnter(viewModel)` when `IsSupported`;
+* notifications — `INotificationService`, see the "Notifications" section.
+
+### What a phone does not have
+
+| On the desktop | On a phone |
+|---|---|
+| `IWindowService` | `IsSupported` = `false`, the call throws `NotSupportedException`; an overlay replaces the window |
+| `TrayIcon`, `WindowState`, window titles | none |
+| `EnterKeyCommand`, `KeyGesture`, `PasteFiles` | meaningless without a keyboard; for touch there are `LongPressCommand` and `HoldCommand` |
+| `NativeSurface` with `Surface` | on the contrary, it is needed here: video uses a native surface |
+
+### Settings and network
+
+`JsonWindowPlacementStore` and file settings in general work: on Android and iOS they land in the folder of the
+application. For system settings (`NSUserDefaults`, `Preferences`) register a service of your own — the
+framework does not replace them.
+
+Android 9 and newer forbid plain HTTP: for a local server add `android:usesCleartextTraffic="true"` to the
+manifest or a `network_security_config`. The same applies to gRPC over h2c.
 
 ## Samples and building
 
@@ -1346,12 +1570,22 @@ triggers, converters — matches: the same model code compiles and runs in both 
   `FireAndForget`, `Debouncer`, `Throttler`, the channel, converters, behaviors, triggers, parts, dialogs,
   windows, overlays and navigation with a parameter and a result. `WpfApp.exe --smoke` opens it directly.
 * `src/Example/AvaloniaApp` — the same gallery on Avalonia, `AvaloniaApp --smoke`.
+* `src/Example/AvaloniaMobile` — an Android head on the same controls: `ApplicationRoot`, a dialog as an
+  overlay, a notification and PiP. It is not part of the solution, so the desktop build needs no Android SDK.
 
 ```bash
 dotnet build
 dotnet test tests/Keel.Tests/Keel.Tests.csproj                      # core, any OS
 dotnet test tests/Keel.Avalonia.Tests/Keel.Avalonia.Tests.csproj    # headless Avalonia, any OS
 dotnet test tests/Keel.Wpf.Tests/Keel.Wpf.Tests.csproj              # WPF layer, Windows only
+```
+
+The mobile head is built on its own — it needs the `android` workload and an Android SDK with the platform the
+workload expects (`ANDROID_HOME`):
+
+```bash
+dotnet build src/Example/AvaloniaMobile/AvaloniaMobile.csproj -c Release
+# the package lands in bin/Release/net10.0-android/com.example.keelmobile-Signed.apk
 ```
 
 Core and Avalonia tests run on any OS; the WPF layer needs Windows, but builds on Linux and macOS through

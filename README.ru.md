@@ -34,18 +34,20 @@ Keel — MVVM-фреймворк для WPF и Avalonia. Вы пишете мо�
 14. Диалоги
 15. Окна
 16. Оверлеи
-17. Контролы
-18. Поведения, триггеры, конвертеры
-19. Адаптивная раскладка
-20. Потоки
-21. Внедрение зависимостей
-22. Настройки на старте
-23. Данные для дизайнера
-24. Тестирование
-25. Trimming и NativeAOT
-26. Различия платформ
-27. Примеры и сборка
-28. Лицензия
+17. Уведомления
+18. Контролы
+19. Поведения, триггеры, конвертеры
+20. Адаптивная раскладка
+21. Потоки
+22. Внедрение зависимостей
+23. Настройки на старте
+24. Данные для дизайнера
+25. Тестирование
+26. Trimming и NativeAOT
+27. Различия платформ
+28. Android и iOS
+29. Примеры и сборка
+30. Лицензия
 
 ## Установка
 
@@ -53,6 +55,8 @@ Keel — MVVM-фреймворк для WPF и Avalonia. Вы пишете мо�
 |---|---|---|
 | `Keel.Wpf` | `net10.0-windows` | ядро, генераторы `[Observable]`/`[Command]` и `[DependencyProperty]`/`[AttachedProperty]`, `ConfigurableApplication`, привязка модели к вьюхе, контролы, поведения, триггеры, конвертеры |
 | `Keel.Avalonia` | `net10.0` | то же ядро и генераторы `[Observable]`/`[Command]` и `[StyledProperty]`/`[DirectProperty]`/`[AttachedProperty]`, Avalonia-слой |
+| `Keel.Avalonia.Android` | `net10.0-android` | системный picture-in-picture и уведомления Android; зависимость на `Keel.Avalonia` |
+| `Keel.Avalonia.iOS` | `net10.0-ios` | системный picture-in-picture и уведомления iOS; зависимость на `Keel.Avalonia` |
 
 ```bash
 # источник пакетов — реестр Forgejo владельца репозитория
@@ -60,10 +64,13 @@ dotnet nuget add source http://192.168.31.136:3000/api/packages/rustam/nuget/ind
 
 dotnet add package Keel.Wpf
 dotnet add package Keel.Avalonia
+dotnet add package Keel.Avalonia.Android   # мобильные порты: только для головы на Android
+dotnet add package Keel.Avalonia.iOS       # или для головы на iOS
 ```
 
-Нужен .NET 10 и, для WPF, `Microsoft.WindowsDesktop.App.WPF`. Остальные зависимости подтягиваются сами:
-у `Keel.Avalonia` — `Avalonia`, у обоих — `Microsoft.Extensions.DependencyInjection`.
+Нужен .NET 10 и, для WPF, `Microsoft.WindowsDesktop.App.WPF`. Мобильные пакеты требуют рабочих нагрузок
+`android`/`ios`. Остальные зависимости подтягиваются сами: у `Keel.Avalonia` — `Avalonia`, у всех —
+`Microsoft.Extensions.DependencyInjection`.
 
 ## Первый экран: WPF
 
@@ -154,7 +161,17 @@ public partial class App : Keel.ConfigurableApplication
 }
 ```
 
-Модель окна и `MainWindow.axaml` такие же, как в WPF: `<ContentControl Content="{Binding Current}" />`.
+Модель окна такая же, как в WPF, а корень окна — один контрол: экран, оверлеи поверх него, системный
+«назад» и safe area.
+
+```xml
+<Window xmlns:views="clr-namespace:Keel.Views;assembly=Keel.Avalonia">
+    <views:ApplicationRoot Content="{Binding Current}" />
+</Window>
+```
+
+Та же разметка годится для единственной вьюхи на телефоне (см. «Android и iOS»): `ApplicationRoot` не знает,
+в чём он лежит.
 
 Дальше оба приложения не различаются: одни и те же модели, разметка отличается только пространством имён
 `keel`.
@@ -869,7 +886,8 @@ workspace.ClearCache();
 ### Системный «назад»
 
 Кнопка «назад» на телефоне, кнопка мыши и `BrowserBack` идут одной цепочкой `IBackRouter`: верхний оверлей,
-затем вложенный стек текущего экрана, затем корневой. Достаточно положить в корень окна обработчик:
+затем вложенный стек текущего экрана, затем корневой. Обработчик уже есть внутри `ApplicationRoot`; в
+приложении без него достаточно положить в корень окна одну строку:
 
 ```xml
 <views:BackRequestHandler />
@@ -1056,6 +1074,21 @@ windows.OpenWindows;
 откатом во временный каталог. Сохранение не бросает исключений: при неудаче окно просто откроется там,
 где открылось бы без него.
 
+На платформе без окон (телефон) `IsSupported` сообщает `false`, а `ShowAsync`/`ShowDialogAsync` бросают
+`NotSupportedException` с подсказкой, чем заменить окно. Ничего не падает внутри Avalonia, и одна и та же
+модель работает на десктопе и на телефоне:
+
+```csharp
+if (windows.IsSupported)
+{
+    await windows.ShowAsync<AboutViewModel>();
+}
+else
+{
+    await overlays.ShowAsync<AboutViewModel, object>(new OverlayOptions { Modal = true });
+}
+```
+
 ## Оверлеи
 
 Оверлей — модель поверх содержимого `OverlayHost`, панели в корне окна или единственной вьюхи. Тот же
@@ -1095,6 +1128,16 @@ public sealed partial class CallViewModel : ViewModel;
 await overlays.ShowAsync<CallViewModel, object>();
 ```
 
+Затемнение под модальным оверлеем задаёт приложение: `Backdrop` у корня — кисть слоя, по умолчанию
+прозрачная, чтобы библиотека не навязывала цвет:
+
+```xml
+<views:ApplicationRoot Content="{Binding Current}" Backdrop="#66000000" />
+```
+
+Хозяев может быть несколько: экран со своим `OverlayHost` рисует оверлеи, пока он в дереве, а когда он
+уходит, сервис возвращается к корневому хосту, и оверлей, открытый позже, попадает туда.
+
 | Параметр | Смысл |
 |---|---|
 | `Placement` | `Fill`, `Center`, `Bottom`, `Left`, `Right` и четыре угла |
@@ -1111,10 +1154,54 @@ await overlays.ShowAsync<CallViewModel, object>();
 `Keel.Avalonia.iOS` подменяют её настоящей реализацией. Оверлей в углу работает везде, поэтому код
 приложения один, а систему оно спрашивает только при `IsSupported`.
 
+## Уведомления
+
+Системное уведомление — сообщение, которое пользователь видит, когда приложение свёрнуто; открытие
+возвращается в приложение вместе с тем, что в него положили:
+
+```csharp
+public partial class InboxViewModel : ViewModel
+{
+    private readonly INotificationService _notifications;
+
+    public InboxViewModel(INotificationService notifications) => _notifications = notifications;
+
+    [Command]
+    private async Task NotifyAsync(CancellationToken token)
+    {
+        if (!await _notifications.RequestPermissionAsync(token))
+        {
+            return;   // отказ — не ошибка: приложение работает дальше
+        }
+
+        await _notifications.ShowAsync(
+            new NotificationMessage("chat.42", "Аня", "Ты тут?", Payload: "chat/42"),
+            token);
+    }
+}
+```
+
+| Член | Смысл |
+|---|---|
+| `IsSupported` | есть ли на платформе системные уведомления |
+| `RequestPermissionAsync` | спросить разрешение один раз; отказ возвращает `false` |
+| `ShowAsync` | показать или заменить уведомление с тем же `Id` |
+| `CancelAsync`, `CancelAllAsync` | убрать одно или все |
+| `TakeActivation` | нажатие, которое запустило приложение (холодный старт), — один раз |
+| `Activated` | нажатие, пока приложение живо |
+
+В ядре и в десктопных пакетах зарегистрирован `NoopNotificationService`: `IsSupported` равно `false`, все
+вызовы ничего не делают. Мобильные пакеты подменяют его настоящей реализацией; свою можно зарегистрировать
+через `services.Replace(...)` — фреймворк не создаёт уведомлений сам.
+
+Полезная нагрузка — ваша строка, фреймворк её не разбирает. Обычная связка: положить в `Payload` маршрут и
+перейти по нему при `TakeActivation` из `OnCreated` экрана или из старта приложения.
+
 ## Контролы
 
 | Контрол | Что делает |
 |---|---|
+| `ApplicationRoot` | корень приложения: экран, оверлеи, системный «назад», safe area |
 | `BusyHost` | индикатор и панель ошибки поверх содержимого по `BusyState` |
 | `EmptyState` | заглушка «пусто» с заголовком, описанием и командой |
 | `ResponsiveContent` | одно из трёх тел по ширине |
@@ -1123,6 +1210,17 @@ await overlays.ShowAsync<CallViewModel, object>();
 | `NavigationHost` | вложенный стек, подключённый свойством `Service` |
 | `BackRequestHandler` | системный «назад» одной цепочкой |
 | `OverlayHost` | корень, поверх которого показываются оверлеи |
+| `NativeSurface` | нативный вид платформы (видео, карта) или обычное содержимое вместо него |
+
+```xml
+<views:ApplicationRoot Content="{Binding Current}" Backdrop="#66000000" />
+```
+
+`ApplicationRoot` — единственное место, куда приложение пишет разметку корня; приложение на
+`ConfigurableApplication` не пишет больше ничего, а приложение со своим контейнером один раз вызывает
+`root.Attach(provider)` и повторяет это после смены контейнера — контрол переподключается, а не пересоздаётся.
+`NativeSurface` показывает `Surface` (обычно собственный `NativeControlHost` приложения), а когда его нет —
+`Content`: на телефоне видео идёт нативной поверхностью, на десктопе кадрами, и разметка одна.
 
 ```xml
 <keel:BusyHost State="{Binding Loading}" RetryCommand="{Binding RefreshCommand}">
@@ -1335,13 +1433,139 @@ dispatcher.RunPending();   // выполняет то, что модель от�
 | Область | WPF | Avalonia |
 |---|---|---|
 | Корень приложения | `keel:ConfigurableApplication` в `App.xaml` | `keel:ConfigurableApplication` в `App.axaml` |
+| Корень вьюхи | нет отдельного контрола | `views:ApplicationRoot` |
 | Пространство имён контролов | `clr-namespace:Keel;assembly=Keel.Wpf` | `clr-namespace:Keel;assembly=Keel.Avalonia` |
 | Свойства контролов | `[DependencyProperty]`, `[AttachedProperty]` | `[StyledProperty]`, `[DirectProperty]`, `[AttachedProperty]` |
 | Пароль | `PasswordBoxBinding` | нет отдельного поведения |
 | Диалоги | окно через `DialogHost` | окно через `DialogHost` или оверлей `OverlayDialogHost` |
+| Нативная поверхность | платформенный `HwndHost` своими руками | `views:NativeSurface` |
+| Системные уведомления и PiP | заглушки (`IsSupported` = `false`) | заглушки, мобильные пакеты подменяют |
+
+`ApplicationRoot` и `NativeSurface` есть только в `Keel.Avalonia`: в WPF нет ни единственной вьюхи, ни
+системного «назад», а нативная поверхность там забота приложения.
 
 Всё остальное — модели, навигация, части, шина, команды, диалоги, окна, оверлеи, поведения, триггеры,
 конвертеры — совпадает: один и тот же код модели компилируется и работает в обоих пакетах.
+
+## Android и iOS
+
+Мобильное приложение — то же приложение Keel на другом лайфтайме: модели, навигация, части, оверлеи и
+валидация не меняются, меняются вход и то, чего на телефоне нет.
+
+### Вход
+
+Телефон поднимает `AndroidApp`/`iOSApp`, которое стартует Avalonia с обычным `ConfigurableApplication`:
+
+```csharp
+// AndroidApp.cs
+[Application(Label = "Keel")]
+public class AndroidApp : AvaloniaAndroidApplication<App>
+{
+    public AndroidApp(nint javaReference, JniHandleOwnership transfer)
+        : base(javaReference, transfer) { }
+}
+
+// MainActivity.cs
+[Activity(Label = "Keel", MainLauncher = true,
+          Theme = "@android:style/Theme.Material.Light.NoActionBar",
+          ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.UiMode)]
+public class MainActivity : AvaloniaMainActivity
+{
+    public static MainActivity? Current { get; private set; }
+
+    protected override void OnCreate(Bundle? savedInstanceState)
+    {
+        Current = this;                 // контейнер собирается внутри base.OnCreate
+        base.OnCreate(savedInstanceState);
+
+        if (Avalonia.Application.Current is App { AppContainer: { } services })
+        {
+            _notifications = services.GetService(typeof(INotificationService)) as AndroidNotificationService;
+            _notifications?.HandleIntent(Intent);   // запуск по нажатию на уведомление
+        }
+    }
+
+    protected override void OnNewIntent(Intent? intent)
+    {
+        base.OnNewIntent(intent);
+        _notifications?.HandleIntent(intent);
+    }
+
+    public override void OnRequestPermissionsResult(int code, string[] permissions, Permission[] results)
+    {
+        base.OnRequestPermissionsResult(code, permissions, results);
+        _notifications?.OnPermissionResult(results.Length > 0 && results[0] == Permission.Granted);
+    }
+}
+```
+
+`App` отличается от десктопного только лайфтаймом и регистрацией портов:
+
+```csharp
+public partial class App : Keel.ConfigurableApplication
+{
+    public override void OnFrameworkInitializationCompleted()
+    {
+        base.OnFrameworkInitializationCompleted();
+        this.UseKeelDataTemplates();
+
+        if (ApplicationLifetime is ISingleViewApplicationLifetime single)
+        {
+            single.MainView = new MainView
+            {
+                DataContext = AppContainer!.GetRequiredService<MainViewModel>(),
+            };
+        }
+    }
+
+    protected override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddKeelAndroid(MainActivity.Current!);          // на iOS: services.AddKeelIos()
+        services.Replace(ServiceDescriptor.Singleton<IDialogHost, OverlayDialogHost>());
+    }
+}
+```
+
+`AddKeelAndroid` подменяет два порта — `IPictureInPictureHost` и `INotificationService`; `AddKeelIos(layer)`
+делает то же и принимает слой плеера для PiP. Остальное регистрирует `AddKeelAvalonia`.
+
+### Корень
+
+```xml
+<UserControl xmlns:views="clr-namespace:Keel.Views;assembly=Keel.Avalonia">
+    <views:ApplicationRoot Content="{Binding Current}" />
+</UserControl>
+```
+
+Тот же контрол, что в окне десктопа. Он сам берёт контейнер через `IKeelApplication`, рисует оверлеи,
+держит safe area и отправляет системный «назад» в `IBackRouter` — отдельного кода не нужно.
+
+### Диалоги, оверлеи, back
+
+* диалоги — `OverlayDialogHost` (одна регистрация, см. выше): `IDialogService` рисует их оверлеями;
+* оверлеи — `IOverlayService` и `OverlayOptions` без изменений; safe area учитывается по умолчанию;
+* back — жест и системная кнопка идут в `BackRequestHandler`: сначала закрывается верхний оверлей, затем
+  вложенный стек, затем корневой;
+* PiP — `IPictureInPictureHost.TryEnter(viewModel)`, при `IsSupported`;
+* уведомления — `INotificationService`, см. раздел «Уведомления».
+
+### Чего на телефоне нет
+
+| Есть на десктопе | На телефоне |
+|---|---|
+| `IWindowService` | `IsSupported` = `false`, вызов бросает `NotSupportedException`; окно заменяет оверлей |
+| `TrayIcon`, `WindowState`, заголовки окон | нет |
+| `EnterKeyCommand`, `KeyGesture`, `PasteFiles` | бессмысленны без клавиатуры; для касания есть `LongPressCommand` и `HoldCommand` |
+| `NativeSurface` с `Surface` | наоборот, здесь он особенно нужен: видео идёт нативной поверхностью |
+
+### Настройки и сеть
+
+`JsonWindowPlacementStore` и вообще файловые настройки работают: на Android и iOS это каталог самого
+приложения. Для системных настроек (например, `NSUserDefaults` или `Preferences`) зарегистрируйте свой сервис
+— фреймворк их не подменяет.
+
+Android 9 и новее запрещает незашифрованный HTTP: для локального сервера добавьте
+`android:usesCleartextTraffic="true"` в манифест или `network_security_config`. Это касается и gRPC по h2c.
 
 ## Примеры и сборка
 
@@ -1349,12 +1573,22 @@ dispatcher.RunPending();   // выполняет то, что модель от�
   `FireAndForget`, `Debouncer`, `Throttler`, шина, конвертеры, поведения, триггеры, части, диалоги, окна,
   оверлеи и навигация с параметром и результатом. `WpfApp.exe --smoke` открывает её сразу.
 * `src/Example/AvaloniaApp` — та же галерея на Avalonia, `AvaloniaApp --smoke`.
+* `src/Example/AvaloniaMobile` — голова Android на тех же контролах: `ApplicationRoot`, диалог оверлеем,
+  уведомление и PiP. В решение не входит, чтобы сборка десктопа не требовала Android SDK.
 
 ```bash
 dotnet build
 dotnet test tests/Keel.Tests/Keel.Tests.csproj            # ядро, любая ОС
 dotnet test tests/Keel.Avalonia.Tests/Keel.Avalonia.Tests.csproj   # Avalonia без окна, любая ОС
 dotnet test tests/Keel.Wpf.Tests/Keel.Wpf.Tests.csproj    # WPF-слой, только Windows
+```
+
+Мобильная голова собирается отдельно — ей нужны рабочая нагрузка `android` и Android SDK с платформой,
+которую ждёт workload (`ANDROID_HOME`):
+
+```bash
+dotnet build src/Example/AvaloniaMobile/AvaloniaMobile.csproj -c Release
+# готовый пакет: bin/Release/net10.0-android/com.example.keelmobile-Signed.apk
 ```
 
 Ядро и Avalonia-тесты идут на любой ОС; WPF-слой требует Windows, но собирается и на Linux, и на macOS

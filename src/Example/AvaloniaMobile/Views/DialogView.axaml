@@ -1,0 +1,16 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="AvaloniaMobile.Views.DialogView"
+             Width="260">
+    <Border Background="White" BorderBrush="Gray" BorderThickness="1" CornerRadius="8" Padding="16">
+        <StackPanel Spacing="12">
+            <TextBlock Text="A dialog drawn as an overlay" FontWeight="Bold" TextWrapping="Wrap" />
+            <TextBlock Text="The system back button closes it first, then the nested stack, then the screen."
+                       TextWrapping="Wrap" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Content="Accept" Command="{Binding AcceptCommand}" />
+                <Button Content="Decline" Command="{Binding DeclineCommand}" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

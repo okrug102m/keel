@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>26.0</SupportedOSPlatformVersion>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>AvaloniaMobile</RootNamespace>
+    <AssemblyName>AvaloniaMobile</AssemblyName>
+    <ApplicationId>com.example.keelmobile</ApplicationId>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Android" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.6" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Keel.Generators/Keel.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../../Keel.Avalonia/Keel.Avalonia.csproj" />
+    <!-- Keel.Avalonia embeds the core in its package, so the core is not a transitive reference. -->
+    <ProjectReference Include="../../Keel/Keel.csproj" />
+    <ProjectReference Include="../../Keel.Avalonia.Generators/Keel.Avalonia.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../../Keel.Avalonia.Android/Keel.Avalonia.Android.csproj" />
+  </ItemGroup>
+</Project>
