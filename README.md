@@ -1499,8 +1499,10 @@ manifest or a `network_security_config`. The same applies to gRPC over h2c.
 
 ```bash
 dotnet build
-dotnet test tests/Keel.Tests/Keel.Tests.csproj                      # core, any OS
-dotnet test tests/Keel.Avalonia.Tests/Keel.Avalonia.Tests.csproj    # headless Avalonia, any OS
+dotnet test tests/Keel.Tests/Keel.Tests.csproj                        # core, any OS
+dotnet test tests/Keel.Avalonia.Tests/Keel.Avalonia.Tests.csproj      # headless Avalonia, any OS
+dotnet test tests/Keel.Generators.Tests/Keel.Generators.Tests.csproj  # core generators
+dotnet test tests/Keel.Avalonia.Generators.Tests/Keel.Avalonia.Generators.Tests.csproj
 ```
 
 The mobile head is built on its own — it needs the `android` workload and an Android SDK with the platform the

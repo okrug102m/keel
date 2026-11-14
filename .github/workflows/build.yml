@@ -70,7 +70,7 @@ jobs:
           name: nupkg
           path: artifacts/*.nupkg
 
-      # Публикация — тоже по кнопке: те же два пакета, что только что проверены, уходят в реестр.
+      # Публикация — тоже по кнопке: те же пакеты, что только что проверены, уходят в реестр.
       - name: Publish to the Forgejo NuGet registry
         if: ${{ github.server_url != 'https://github.com' && inputs.publish == 'true' }}
         env:

@@ -1501,8 +1501,10 @@ Android 9 и новее запрещает незашифрованный HTTP: 
 
 ```bash
 dotnet build
-dotnet test tests/Keel.Tests/Keel.Tests.csproj            # ядро, любая ОС
-dotnet test tests/Keel.Avalonia.Tests/Keel.Avalonia.Tests.csproj   # Avalonia без окна, любая ОС
+dotnet test tests/Keel.Tests/Keel.Tests.csproj                        # ядро, любая ОС
+dotnet test tests/Keel.Avalonia.Tests/Keel.Avalonia.Tests.csproj      # Avalonia без окна, любая ОС
+dotnet test tests/Keel.Generators.Tests/Keel.Generators.Tests.csproj  # генераторы ядра
+dotnet test tests/Keel.Avalonia.Generators.Tests/Keel.Avalonia.Generators.Tests.csproj
 ```
 
 Мобильная голова собирается отдельно — ей нужны рабочая нагрузка `android` и Android SDK с платформой,
