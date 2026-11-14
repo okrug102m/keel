@@ -13,7 +13,9 @@ output="$root/artifacts"
 server="${FORGEJO_URL:-}"
 token="${NUGET_TOKEN:-}"
 owner="${1:-${GITHUB_REPOSITORY_OWNER:-${FORGEJO_REPOSITORY_OWNER:-}}}"
-repository="${FORGEJO_REPOSITORY:-${GITHUB_REPOSITORY#*/}}"
+# Локальный запуск не задаёт переменные CI, а `set -u` на пустой ссылке падает.
+repository="${FORGEJO_REPOSITORY:-${GITHUB_REPOSITORY:-}}"
+repository="${repository#*/}"
 
 if [[ -z "$server" || -z "$token" ]]; then
   echo "FORGEJO_URL and NUGET_TOKEN are not set, nothing to publish"
