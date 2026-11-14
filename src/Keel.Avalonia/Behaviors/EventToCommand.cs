@@ -94,7 +94,7 @@ public static class EventToCommand
 /// Adapter that turns an event with any <typeparamref name="TArgs"/> into a command execution with the
 /// event arguments as parameter.
 /// </summary>
-internal sealed class EventForwarder<TArgs>
+file sealed class EventForwarder<TArgs>
 {
     private readonly Control _control;
 

@@ -7,7 +7,7 @@ namespace Keel.Models;
 /// <summary>
 /// Dictionary that raises collection and property change notifications.
 /// </summary>
-public class ObservableDictionary<TKey, TValue> :
+public sealed class ObservableDictionary<TKey, TValue> :
   IDictionary<TKey, TValue>,
   IReadOnlyDictionary<TKey, TValue>,
   INotifyCollectionChanged,

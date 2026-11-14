@@ -18,7 +18,7 @@ namespace Keel.Collections;
 /// count or an enabled command then follows a change inside a row. Watching starts with the first listener and
 /// stops with the last, so a collection used only as an item source pays nothing.
 /// </remarks>
-public class ObservableRangeCollection<T> : ObservableCollection<T>, IItemChangeSource
+public sealed class ObservableRangeCollection<T> : ObservableCollection<T>, IItemChangeSource
 {
     private readonly Dictionary<INotifyPropertyChanged, int> _tracked = new(ReferenceEqualityComparer.Instance);
     private EventHandler? _itemChanged;

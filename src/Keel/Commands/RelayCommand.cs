@@ -6,7 +6,7 @@ namespace Keel.Commands;
 /// Synchronous command over a delegate. <see cref="CanExecuteChanged"/> is raised only when
 /// <see cref="NotifyCanExecuteChanged"/> is called, never on a timer.
 /// </summary>
-public class RelayCommand : IRelayCommand
+public sealed class RelayCommand : IRelayCommand
 {
     private readonly Action _execute;
     private readonly Func<bool>? _canExecute;

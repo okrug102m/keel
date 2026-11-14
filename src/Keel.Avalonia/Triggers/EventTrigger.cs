@@ -100,7 +100,7 @@ public static class EventTrigger
 /// <summary>
 /// Non-generic handle used to stop a style forwarder when the trigger is detached.
 /// </summary>
-internal abstract class StyleForwarderBase
+file abstract class StyleForwarderBase
 {
     public abstract void Stop();
 }
@@ -108,7 +108,7 @@ internal abstract class StyleForwarderBase
 /// <summary>
 /// Applies the style on every event and takes it away after the duration, restarting the timer each time.
 /// </summary>
-internal sealed class StyleForwarder<TArgs> : StyleForwarderBase
+file sealed class StyleForwarder<TArgs> : StyleForwarderBase
 {
     private readonly Control _control;
     private readonly Style _style;

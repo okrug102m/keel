@@ -6,7 +6,7 @@ namespace Keel.Commands;
 /// Synchronous command with a typed parameter.
 /// </summary>
 /// <typeparam name="T">Type of the parameter; <c>null</c> is passed as <c>default</c>.</typeparam>
-public class RelayCommand<T> : IRelayCommand<T>
+public sealed class RelayCommand<T> : IRelayCommand<T>
 {
     private readonly Action<T?> _execute;
     private readonly Predicate<T?>? _canExecute;

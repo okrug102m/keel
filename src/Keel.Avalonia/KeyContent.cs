@@ -10,7 +10,7 @@ namespace Keel;
 /// of the same view model type with different data. Same as binding <c>Content</c> to
 /// <c>Fragments[key]</c>, but the key lives in the view instead of the view model.
 /// </summary>
-public class KeyContent : FragmentContent
+public sealed class KeyContent : FragmentContent
 {
     public static readonly StyledProperty<string?> KeyProperty =
       AvaloniaProperty.Register<KeyContent, string?>(nameof(Key));
