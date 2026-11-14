@@ -93,7 +93,7 @@ public static class DropFilesCommand
     {
         var files = args.DataTransfer?.TryGetFiles();
 
-        return files == null
+        return files is null
           ? []
           : files
             .Select(item => item.Path.LocalPath)

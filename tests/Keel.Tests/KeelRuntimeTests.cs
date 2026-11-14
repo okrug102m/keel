@@ -69,7 +69,7 @@ public class KeelRuntimeTests
     public async Task BusyState_OnErrorReceivesTheFailureBeforeTheText()
     {
         using var scope = RuntimeScope.With();
-        var reported = new List<Exception>();
+        List<Exception> reported = [];
         var busy = new BusyState(_ => "shown", reported.Add);
 
         Assert.False(await busy.RunAsync(() => throw new InvalidOperationException("boom")));

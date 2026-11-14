@@ -121,7 +121,7 @@ public sealed class MessageService : IMessengerService, IApplicationMessenger
     {
         var (channel, snapshot, needsAsync) = Acquire<T>();
 
-        if (channel == null)
+        if (channel is null)
         {
             return;
         }
@@ -140,7 +140,7 @@ public sealed class MessageService : IMessengerService, IApplicationMessenger
     {
         var (channel, snapshot, needsAsync) = Acquire<T>();
 
-        if (channel == null)
+        if (channel is null)
         {
             return Task.CompletedTask;
         }
@@ -209,7 +209,7 @@ public sealed class MessageService : IMessengerService, IApplicationMessenger
               : null;
         }
 
-        if (responder == null)
+        if (responder is null)
         {
             throw new InvalidOperationException(
               $"No responder is registered for {typeof(TRequest).Name} -> {typeof(TResponse).Name}.");
@@ -311,12 +311,12 @@ public sealed class MessageService : IMessengerService, IApplicationMessenger
             }
         }
 
-        if (dead != null)
+        if (dead is not null)
         {
             Collect(channel, dead);
         }
 
-        if (errors != null)
+        if (errors is not null)
         {
             throw new AggregateException("One or more message handlers failed.", errors);
         }
@@ -359,12 +359,12 @@ public sealed class MessageService : IMessengerService, IApplicationMessenger
             }
         }
 
-        if (dead != null)
+        if (dead is not null)
         {
             Collect(channel, dead);
         }
 
-        if (errors != null)
+        if (errors is not null)
         {
             throw new AggregateException("One or more message handlers failed.", errors);
         }
@@ -663,7 +663,7 @@ public sealed class MessageService : IMessengerService, IApplicationMessenger
             var method = handler.Method;
             var target = handler.Target;
 
-            if (target == null)
+            if (target is null)
             {
                 return new WeakActionSubscription<T>(
                   null, method, CreateInvoker(method, isStatic: true), filter, dispatchToUi, errors);
@@ -689,8 +689,8 @@ public sealed class MessageService : IMessengerService, IApplicationMessenger
                 return false;
             }
 
-            return _target == null
-              ? handler.Target == null
+            return _target is null
+              ? handler.Target is null
               : ReferenceEquals(_target.Target, handler.Target);
         }
 
@@ -698,20 +698,20 @@ public sealed class MessageService : IMessengerService, IApplicationMessenger
         {
             var instance = _target?.Target;
 
-            if (_target != null && instance == null)
+            if (_target is not null && instance is null)
             {
                 return false;
             }
 
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (_invoker != null)
+            if (_invoker is not null)
             {
                 _invoker(instance, message);
                 return true;
             }
 
-            _method.CreateDelegate<Action<T>>(_target == null ? null : instance)(message);
+            _method.CreateDelegate<Action<T>>(_target is null ? null : instance)(message);
             return true;
         }
 

@@ -147,7 +147,7 @@ public class NavigationScopeTests
         var chats = Assert.IsType<ChatsScreen>(workspace.Current);
         workspace.NavigateToCached<ContactsScreen>();
         var contacts = Assert.IsType<ContactsScreen>(workspace.Current);
-        var visited = new List<IViewModel>();
+        List<IViewModel> visited = [];
         workspace.Navigated += visited.Add;
 
         workspace.ClearCache();
@@ -168,7 +168,7 @@ public class NavigationScopeTests
         var chats = Assert.IsType<ChatsScreen>(workspace.Current);
         workspace.NavigateToCached<ContactsScreen>();
         var contacts = Assert.IsType<ContactsScreen>(workspace.Current);
-        var visited = new List<IViewModel>();
+        List<IViewModel> visited = [];
         workspace.Navigated += visited.Add;
 
         Assert.True(workspace.RemoveCached<ContactsScreen>());

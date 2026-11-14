@@ -48,7 +48,7 @@ public partial class MainViewModel : ViewModel
           .ShowAsync<DialogViewModel, string>(new OverlayOptions { Modal = true }, cancellationToken)
           .ConfigureAwait(true);
 
-        Status = result == null ? "The dialog was dismissed." : $"The dialog returned \"{result}\".";
+        Status = result is null ? "The dialog was dismissed." : $"The dialog returned \"{result}\".";
     }
 
     [Command]

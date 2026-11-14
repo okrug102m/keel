@@ -12,7 +12,7 @@ public class NestedSourceDependsOnTests
     public void NestedSourceChangedFromOutside_NotifiesTheDependent()
     {
         var viewModel = new NestedDependentViewModel();
-        var raised = new List<string?>();
+        List<string?> raised = [];
         viewModel.PropertyChanged += (_, args) => raised.Add(args.PropertyName);
 
         viewModel.State.Value = 1;
@@ -24,7 +24,7 @@ public class NestedSourceDependsOnTests
     public void NestedSourceWithAnEmptyName_NotifiesTheDependent()
     {
         var viewModel = new NestedDependentViewModel();
-        var raised = new List<string?>();
+        List<string?> raised = [];
         viewModel.PropertyChanged += (_, args) => raised.Add(args.PropertyName);
 
         viewModel.State.RaiseEverything();
@@ -54,7 +54,7 @@ public class NestedSourceDependsOnTests
     public async Task BusyStateSource_NotifiesTheDependent()
     {
         var viewModel = new BusyDependentViewModel();
-        var raised = new List<string?>();
+        List<string?> raised = [];
         var gate = new TaskCompletionSource();
         viewModel.PropertyChanged += (_, args) => raised.Add(args.PropertyName);
 
@@ -119,7 +119,7 @@ public class NestedSourceDependsOnTests
     public void CollectionSource_NotifiesTheDependentOnAddAndRemove()
     {
         var viewModel = new CollectionDependentViewModel();
-        var raised = new List<string?>();
+        List<string?> raised = [];
         viewModel.PropertyChanged += (_, args) => raised.Add(args.PropertyName);
 
         viewModel.Items.Add("first");
@@ -154,7 +154,7 @@ public class NestedSourceDependsOnTests
     public void CollectionThatRaisesOnlyCollectionChanged_NotifiesTheDependent()
     {
         var viewModel = new NotifyOnlyDependentViewModel();
-        var raised = new List<string?>();
+        List<string?> raised = [];
         viewModel.PropertyChanged += (_, args) => raised.Add(args.PropertyName);
 
         viewModel.Items.Add("first");

@@ -27,5 +27,5 @@ public sealed class ViewModelTemplateSelector : IDataTemplate
     public bool Match(object? data) => data is IViewModel or IFragment or IWindowViewModel;
 
     /// <inheritdoc />
-    public Control? Build(object? param) => param == null ? null : _views.Create(param) as Control;
+    public Control? Build(object? param) => param is null ? null : _views.Create(param) as Control;
 }

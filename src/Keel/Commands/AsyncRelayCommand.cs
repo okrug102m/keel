@@ -107,7 +107,7 @@ public sealed class AsyncRelayCommand : IAsyncRelayCommand
     public bool CanBeCanceled => IsRunning && _cancellation is { IsCancellationRequested: false };
 
     /// <inheritdoc />
-    public bool CanExecute(object? parameter) => (AllowConcurrent || !IsRunning) && (_canExecute == null || _canExecute());
+    public bool CanExecute(object? parameter) => (AllowConcurrent || !IsRunning) && (_canExecute is null || _canExecute());
 
     /// <inheritdoc />
     public void Execute(object? parameter) => _ = ExecuteAsync(parameter);

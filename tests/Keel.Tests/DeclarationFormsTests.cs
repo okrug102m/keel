@@ -33,7 +33,7 @@ public class DeclarationFormsTests
     public void Notifies_RaisesTheDependentProperty()
     {
         var viewModel = new DeclarationFormsViewModel();
-        var raised = new List<string?>();
+        List<string?> raised = [];
         viewModel.PropertyChanged += (_, args) => raised.Add(args.PropertyName);
 
         viewModel.Count = 7;
@@ -144,8 +144,8 @@ public class DeclarationFormsTests
     public void BindableBase_UsesTheComparerAndBothCallbacks()
     {
         var model = new CountingModel();
-        var changing = new List<string>();
-        var changed = new List<string>();
+        List<string> changing = [];
+        List<string> changed = [];
 
         model.PropertyChanging += (_, args) => changing.Add(args.PropertyName!);
         model.PropertyChanged += (_, args) => changed.Add(args.PropertyName!);

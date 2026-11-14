@@ -56,11 +56,11 @@ public sealed class FakeNavigationService : INavigationService
 
     public bool CanGoBack { get; set; }
 
-    public List<Type> NavigatedTo { get; } = new List<Type>();
+    public List<Type> NavigatedTo { get; } = [];
 
     public int BackCalls { get; private set; }
 
-    public bool HasSubscribers => Navigated != null;
+    public bool HasSubscribers => Navigated is not null;
 
     public void NavigateTo<T>(bool saveHistory = false) where T : IViewModel => NavigatedTo.Add(typeof(T));
 

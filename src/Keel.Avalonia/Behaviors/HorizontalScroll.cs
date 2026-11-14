@@ -85,7 +85,7 @@ public static class HorizontalScroll
         var viewer = GetTarget(control)
           ?? control.GetVisualAncestors().OfType<ScrollViewer>().FirstOrDefault();
 
-        if (viewer == null)
+        if (viewer is null)
         {
             return;
         }

@@ -82,12 +82,12 @@ public sealed class DesignDataGenerator : IIncrementalGenerator
     {
         foreach (var model in models)
         {
-            if (model == null)
+            if (model is null)
             {
                 continue;
             }
 
-            if (model.Error != null)
+            if (model.Error is not null)
             {
                 context.ReportDiagnostic(Diagnostic.Create(model.Error, model.Location, model.ErrorArguments.ToArray()));
                 continue;
@@ -98,7 +98,7 @@ public sealed class DesignDataGenerator : IIncrementalGenerator
             source.AppendLine("#nullable enable");
             source.AppendLine();
 
-            if (model.Namespace != null)
+            if (model.Namespace is not null)
             {
                 source.Append("namespace ").Append(model.Namespace).AppendLine(";");
                 source.AppendLine();

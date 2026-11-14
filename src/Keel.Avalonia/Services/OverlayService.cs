@@ -138,7 +138,7 @@ public sealed class OverlayService : IOverlayService
 
         var entry = _entries.Find(candidate => ReferenceEquals(candidate.ViewModel, viewModel));
 
-        if (entry == null || Host is not { } host)
+        if (entry is null || Host is not { } host)
         {
             return false;
         }

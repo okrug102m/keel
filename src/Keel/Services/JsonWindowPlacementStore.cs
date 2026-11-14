@@ -88,7 +88,7 @@ public sealed class JsonWindowPlacementStore : IWindowPlacementStore
 
     private Dictionary<string, WindowPlacementState> Read()
     {
-        if (_states != null)
+        if (_states is not null)
         {
             return _states;
         }
@@ -102,7 +102,7 @@ public sealed class JsonWindowPlacementStore : IWindowPlacementStore
                 using var stream = File.OpenRead(_path);
                 var file = JsonSerializer.Deserialize(stream, WindowPlacementJsonContext.Default.WindowPlacementFile);
 
-                if (file?.Windows != null)
+                if (file?.Windows is not null)
                 {
                     foreach (var pair in file.Windows)
                     {

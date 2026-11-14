@@ -73,7 +73,7 @@ public static class ScrollToEnd
 
             void follow(object? source)
             {
-                if (followed != null)
+                if (followed is not null)
                 {
                     followed.CollectionChanged -= itemsChanged;
                     followed = null;
@@ -103,7 +103,7 @@ public static class ScrollToEnd
 
             return new ActionSubscription(() =>
             {
-                if (followed != null)
+                if (followed is not null)
                 {
                     followed.CollectionChanged -= itemsChanged;
                     followed = null;
@@ -118,7 +118,7 @@ public static class ScrollToEnd
     {
         var scrollViewer = control.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
 
-        if (scrollViewer == null)
+        if (scrollViewer is null)
         {
             return;
         }

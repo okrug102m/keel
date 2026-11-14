@@ -10,7 +10,7 @@ public class P1PrimitivesTests
     [Fact]
     public void DisposableBag_DisposesInReverseOrder()
     {
-        var order = new List<int>();
+        List<int> order = [];
         var bag = new DisposableBag();
 
         bag.Add(new ActionDisposable(() => order.Add(1)));
@@ -156,7 +156,7 @@ public class P1PrimitivesTests
 
     private static List<NotifyCollectionChangedAction> Record<T>(ObservableRangeCollection<T> collection)
     {
-        var actions = new List<NotifyCollectionChangedAction>();
+        List<NotifyCollectionChangedAction> actions = [];
         collection.CollectionChanged += (_, args) =>
         {
             if (args.Action != NotifyCollectionChangedAction.Reset)

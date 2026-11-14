@@ -34,7 +34,7 @@ public class RelayCommand : IRelayCommand
     public event EventHandler? CanExecuteChanged;
 
     /// <inheritdoc />
-    public bool CanExecute(object? parameter) => _canExecute == null || _canExecute();
+    public bool CanExecute(object? parameter) => _canExecute is null || _canExecute();
 
     /// <inheritdoc />
     public void Execute(object? parameter)

@@ -43,7 +43,7 @@ public sealed class ViewFactory : IViewFactory
 
         var viewType = ResolveViewType(viewModel.GetType());
 
-        var view = viewType != null && ActivatorUtilities.CreateInstance(_services, viewType) is Control created
+        var view = viewType is not null && ActivatorUtilities.CreateInstance(_services, viewType) is Control created
           ? created
           : new FallbackView(viewModel.GetType());
 

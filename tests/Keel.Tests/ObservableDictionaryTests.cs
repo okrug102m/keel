@@ -9,7 +9,7 @@ public class ObservableDictionaryTests
     public void Indexer_AddsItem_AndRaisesAdd()
     {
         var dictionary = new ObservableDictionary<string, int>();
-        var actions = new List<NotifyCollectionChangedAction>();
+        List<NotifyCollectionChangedAction> actions = [];
         dictionary.CollectionChanged += (_, args) => actions.Add(args.Action);
 
         dictionary["a"] = 1;
@@ -23,7 +23,7 @@ public class ObservableDictionaryTests
     public void Indexer_ReplacesItem_AndRaisesReplace()
     {
         var dictionary = new ObservableDictionary<string, int>();
-        var actions = new List<NotifyCollectionChangedAction>();
+        List<NotifyCollectionChangedAction> actions = [];
         dictionary["a"] = 1;
         dictionary.CollectionChanged += (_, args) => actions.Add(args.Action);
 
@@ -80,7 +80,7 @@ public class ObservableDictionaryTests
     public void Remove_ExistingKey_ReturnsTrue_AndRaisesReset()
     {
         var dictionary = new ObservableDictionary<string, int> { ["a"] = 1 };
-        var actions = new List<NotifyCollectionChangedAction>();
+        List<NotifyCollectionChangedAction> actions = [];
         dictionary.CollectionChanged += (_, args) => actions.Add(args.Action);
 
         Assert.True(dictionary.Remove("a"));
@@ -104,7 +104,7 @@ public class ObservableDictionaryTests
     public void Changes_RaisePropertyChangedForEveryAffectedProperty()
     {
         var dictionary = new ObservableDictionary<string, int>();
-        var properties = new List<string?>();
+        List<string?> properties = [];
         dictionary.PropertyChanged += (_, args) => properties.Add(args.PropertyName);
 
         dictionary["a"] = 1;
@@ -119,7 +119,7 @@ public class ObservableDictionaryTests
     public void Replace_NotifiesTheIndexer_ButNotCount()
     {
         var dictionary = new ObservableDictionary<string, int> { ["a"] = 1 };
-        var properties = new List<string?>();
+        List<string?> properties = [];
         dictionary.PropertyChanged += (_, args) => properties.Add(args.PropertyName);
 
         dictionary["a"] = 2;

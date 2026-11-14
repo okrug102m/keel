@@ -50,7 +50,7 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
             return null;
         }
 
-        var types = new List<RegisteredType>();
+        List<RegisteredType> types = [];
         CollectNamespace(compilation.Assembly.GlobalNamespace, viewModel, fragment, windowViewModel, types);
 
         return new RegistrationModel(types
@@ -128,7 +128,7 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
     /// </summary>
     private static bool IsAccessible(INamedTypeSymbol type)
     {
-        for (var current = type; current != null; current = current.ContainingType)
+        for (var current = type; current is not null; current = current.ContainingType)
         {
             if (current.DeclaredAccessibility is not (Accessibility.Public or Accessibility.Internal))
             {

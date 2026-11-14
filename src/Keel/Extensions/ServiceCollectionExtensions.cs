@@ -64,7 +64,7 @@ public static class ServiceCollectionExtensions
 
         RegisterFrameworkServices(services);
 
-        var types = new List<Type>();
+        List<Type> types = [];
         RegisterScannedTypes(services, ScanTypes(assemblies, fallbackToDefault: true), types);
 
         return Renderable(types);
@@ -197,7 +197,7 @@ public static class ServiceCollectionExtensions
           AppDomain.CurrentDomain.GetAssemblies().Where(assembly => IsScannable(assembly) && ReferencesKeel(assembly, keel)));
 
         var entryAssembly = Assembly.GetEntryAssembly();
-        if (entryAssembly != null)
+        if (entryAssembly is not null)
         {
             assemblies.Add(entryAssembly);
         }
@@ -211,7 +211,7 @@ public static class ServiceCollectionExtensions
       Justification = "The reference list is used only to narrow the assembly scan; a trimmed app roots its view models explicitly.")]
     private static bool ReferencesKeel(Assembly assembly, string? keel)
     {
-        if (keel == null)
+        if (keel is null)
         {
             return false;
         }
@@ -246,7 +246,7 @@ public static class ServiceCollectionExtensions
       Justification = "Assembly scanning is the contract of AddKeel; a trimmed app roots its view models explicitly.")]
     private static Type[] ScanTypes(Assembly[] assemblies, bool fallbackToDefault)
     {
-        var candidates = new List<Type>();
+        List<Type> candidates = [];
 
         foreach (var assembly in CandidateAssemblies(assemblies, fallbackToDefault))
         {
@@ -256,7 +256,7 @@ public static class ServiceCollectionExtensions
             }
             catch (ReflectionTypeLoadException exception)
             {
-                candidates.AddRange(exception.Types.Where(type => type != null)!);
+                candidates.AddRange(exception.Types.Where(type => type is not null)!);
             }
         }
 

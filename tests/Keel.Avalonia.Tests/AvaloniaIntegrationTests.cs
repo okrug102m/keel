@@ -26,7 +26,7 @@ public class AvaloniaIntegrationTests
             () =>
             {
                 var app = (TestApp)Application.Current!;
-                if (app.AppContainer == null)
+                if (app.AppContainer is null)
                 {
                     app.OnFrameworkInitializationCompleted();
                 }

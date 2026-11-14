@@ -37,7 +37,7 @@ public class RelayCommand<T> : IRelayCommand<T>
     public bool CanExecute(object? parameter) => CanExecute(CommandParameter.Cast<T>(parameter));
 
     /// <inheritdoc />
-    public bool CanExecute(T? parameter) => _canExecute == null || _canExecute(parameter);
+    public bool CanExecute(T? parameter) => _canExecute is null || _canExecute(parameter);
 
     /// <inheritdoc />
     public void Execute(object? parameter) => Execute(CommandParameter.Cast<T>(parameter));

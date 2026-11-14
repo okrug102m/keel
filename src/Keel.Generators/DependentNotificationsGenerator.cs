@@ -51,7 +51,7 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
 
         var (memberName, isCommand, error) = Target(context);
 
-        if (error != null)
+        if (error is not null)
         {
             return DependentMember.Failed(key, error, location, context.TargetSymbol.Name);
         }
@@ -63,7 +63,7 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
             return DependentMember.Failed(key, Diagnostics.DependencyListIsEmpty, location, memberName);
         }
 
-        var notifiable = new List<string>();
+        List<string> notifiable = [];
 
         foreach (var source in sources)
         {
@@ -134,7 +134,7 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
 
     private static ImmutableArray<string> Sources(ImmutableArray<AttributeData> attributes)
     {
-        var sources = new List<string>();
+        List<string> sources = [];
 
         foreach (var attribute in attributes)
         {
@@ -162,7 +162,7 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
     /// </summary>
     private static bool IsPlainField(INamedTypeSymbol type, string name)
     {
-        for (var current = type; current != null; current = current.BaseType)
+        for (var current = type; current is not null; current = current.BaseType)
         {
             foreach (var field in current.GetMembers(name).OfType<IFieldSymbol>())
             {
@@ -184,7 +184,7 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
     /// </summary>
     private static bool ImplementsNotifyPropertyChanged(INamedTypeSymbol type, string name)
     {
-        for (var current = type; current != null; current = current.BaseType)
+        for (var current = type; current is not null; current = current.BaseType)
         {
             var isDeclaringType = SymbolEqualityComparer.Default.Equals(current, type);
 
@@ -250,7 +250,7 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
 
     private static bool HasMember(INamedTypeSymbol type, string name)
     {
-        for (var current = type; current != null; current = current.BaseType)
+        for (var current = type; current is not null; current = current.BaseType)
         {
             foreach (var member in current.GetMembers(name))
             {
@@ -288,16 +288,16 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
     private static void Emit(SourceProductionContext context, ImmutableArray<DependentMember?> models)
     {
         foreach (var group in models
-          .Where(model => model != null)
+          .Where(model => model is not null)
           .Select(model => model!)
           .GroupBy(model => model.TypeKey, StringComparer.Ordinal)
           .OrderBy(group => group.Key, StringComparer.Ordinal))
         {
-            var members = new List<DependentMember>();
+            List<DependentMember> members = [];
 
             foreach (var model in group)
             {
-                if (model.Error != null)
+                if (model.Error is not null)
                 {
                     context.ReportDiagnostic(Diagnostic.Create(model.Error, model.Location, model.ErrorArguments.ToArray()));
                     continue;
@@ -418,7 +418,7 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
 
     private static void WriteTypeOpening(StringBuilder source, string? @namespace, ImmutableArray<string> headers)
     {
-        if (@namespace != null)
+        if (@namespace is not null)
         {
             source.Append("namespace ").Append(@namespace).AppendLine(";");
             source.AppendLine();

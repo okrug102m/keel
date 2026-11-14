@@ -9,7 +9,7 @@ namespace Keel.Services;
 /// </summary>
 public sealed class WindowViewModelLifetime : IDisposable
 {
-    private readonly List<IWindowViewModel> _viewModels = new List<IWindowViewModel>();
+    private readonly List<IWindowViewModel> _viewModels = [];
     private bool _disposed;
 
     internal void Track(IWindowViewModel viewModel)

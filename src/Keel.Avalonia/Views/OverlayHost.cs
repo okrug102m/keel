@@ -130,7 +130,7 @@ public class OverlayHost : Panel
         {
             foreach (var entry in _entries)
             {
-                if (entry.Backdrop != null)
+                if (entry.Backdrop is not null)
                 {
                     entry.Backdrop.Background = BackdropBrush;
                 }
@@ -187,7 +187,7 @@ public class OverlayHost : Panel
 
         var entry = Find(overlay);
 
-        if (entry == null)
+        if (entry is null)
         {
             return;
         }
@@ -199,7 +199,7 @@ public class OverlayHost : Panel
             _dragEntry = null;
         }
 
-        if (entry.Backdrop != null)
+        if (entry.Backdrop is not null)
         {
             Children.Remove(entry.Backdrop);
         }
@@ -221,7 +221,7 @@ public class OverlayHost : Panel
 
         var entry = Find(overlay);
 
-        if (entry == null)
+        if (entry is null)
         {
             return false;
         }
@@ -305,7 +305,7 @@ public class OverlayHost : Panel
 
         _entries.Add(entry);
 
-        if (entry.Backdrop != null)
+        if (entry.Backdrop is not null)
         {
             Children.Add(entry.Backdrop);
         }
@@ -339,7 +339,7 @@ public class OverlayHost : Panel
 
     private static void ApplyBackdrop(Entry entry)
     {
-        if (entry.Backdrop != null)
+        if (entry.Backdrop is not null)
         {
             ApplyBackdrop(entry.Backdrop, entry.Options);
         }
@@ -386,7 +386,7 @@ public class OverlayHost : Panel
 
     private void MoveToEnd(Control? child)
     {
-        if (child == null)
+        if (child is null)
         {
             return;
         }
@@ -430,7 +430,7 @@ public class OverlayHost : Panel
 
     private static bool IsInside(Visual root, Visual? node)
     {
-        for (var current = node; current != null; current = current.GetVisualParent())
+        for (var current = node; current is not null; current = current.GetVisualParent())
         {
             if (ReferenceEquals(current, root))
             {
@@ -536,7 +536,7 @@ public class OverlayHost : Panel
 
     private void AttachService()
     {
-        if (_service != null)
+        if (_service is not null)
         {
             return;
         }
@@ -560,7 +560,7 @@ public class OverlayHost : Panel
 
         var target = _entries.LastOrDefault(entry => entry.Options.CloseOnEscape);
 
-        if (target == null)
+        if (target is null)
         {
             return;
         }

@@ -61,7 +61,7 @@ public abstract class ManagedObject : BindableBase, IInternalManagedObject, ISer
     /// </summary>
     private void AttachMessages(IServiceProvider provider)
     {
-        if (_messages != null || this is not IMessageHandlerHost host)
+        if (_messages is not null || this is not IMessageHandlerHost host)
         {
             return;
         }
@@ -69,7 +69,7 @@ public abstract class ManagedObject : BindableBase, IInternalManagedObject, ISer
         var screen = provider.GetService(typeof(IMessengerService)) as IMessengerService;
         var application = provider.GetService(typeof(IApplicationMessenger)) as IApplicationMessenger;
 
-        if (screen != null || application != null)
+        if (screen is not null || application is not null)
         {
             _messages = host.AttachMessages(screen, application);
         }

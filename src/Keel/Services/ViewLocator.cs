@@ -42,7 +42,7 @@ public static class ViewLocator
     private static Type? ResolveCore(Type viewModelType)
     {
         var attribute = viewModelType.GetCustomAttribute<ViewAttribute>();
-        if (attribute != null)
+        if (attribute is not null)
         {
             return attribute.ViewType;
         }
@@ -55,17 +55,17 @@ public static class ViewLocator
         var assembly = viewModelType.Assembly;
         var @namespace = viewModelType.Namespace;
 
-        if (@namespace != null && @namespace.Contains(ViewsSegment, StringComparison.Ordinal))
+        if (@namespace is not null && @namespace.Contains(ViewsSegment, StringComparison.Ordinal))
         {
             var viewsNamespace = @namespace.Replace(ViewsSegment, ".Views", StringComparison.Ordinal);
             var conventional = assembly.GetType(viewsNamespace + "." + viewName, throwOnError: false);
 
-            if (conventional != null)
+            if (conventional is not null)
             {
                 return conventional;
             }
         }
 
-        return assembly.GetType((@namespace == null ? string.Empty : @namespace + ".") + viewName, throwOnError: false);
+        return assembly.GetType((@namespace is null ? string.Empty : @namespace + ".") + viewName, throwOnError: false);
     }
 }

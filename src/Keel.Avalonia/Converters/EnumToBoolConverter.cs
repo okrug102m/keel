@@ -12,7 +12,7 @@ public sealed class EnumToBoolConverter : ConverterBase<object?, bool>
     protected override bool Convert(object? value, object? parameter, CultureInfo culture)
     {
         return Enum.Equals(value, parameter)
-          || (value != null && parameter != null
+          || (value is not null && parameter is not null
             && string.Equals(value.ToString(), parameter.ToString(), StringComparison.OrdinalIgnoreCase));
     }
 

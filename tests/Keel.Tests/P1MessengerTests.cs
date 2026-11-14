@@ -24,7 +24,7 @@ public class P1MessengerTests
     public void FilteredSubscription_ReceivesOnlyMatchingMessages()
     {
         using var messenger = new MessageService();
-        var received = new List<int>();
+        List<int> received = [];
 
         using var subscription = messenger.Subscribe<int>(
           value => received.Add(value),
@@ -40,7 +40,7 @@ public class P1MessengerTests
     public async Task AsyncHandler_IsAwaited()
     {
         using var messenger = new MessageService();
-        var received = new List<int>();
+        List<int> received = [];
 
         using var subscription = messenger.Subscribe<int>(async (value, token) =>
         {

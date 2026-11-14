@@ -27,7 +27,7 @@ public class NavigationServiceTests
     {
         using var container = BuildContainer();
         var navigation = CreateNavigation(container);
-        var visited = new List<IViewModel>();
+        List<IViewModel> visited = [];
         navigation.Navigated += visited.Add;
 
         navigation.NavigateTo<TestScreen>();
@@ -42,7 +42,7 @@ public class NavigationServiceTests
     {
         using var container = BuildContainer();
         var navigation = CreateNavigation(container);
-        var visited = new List<IViewModel>();
+        List<IViewModel> visited = [];
         navigation.Navigated += visited.Add;
 
         navigation.NavigateTo<TestScreen>();
@@ -59,7 +59,7 @@ public class NavigationServiceTests
     {
         using var container = BuildContainer();
         var navigation = CreateNavigation(container);
-        var visited = new List<IViewModel>();
+        List<IViewModel> visited = [];
         navigation.Navigated += visited.Add;
 
         navigation.NavigateTo<TestScreen>(saveHistory: true);
@@ -76,7 +76,7 @@ public class NavigationServiceTests
     {
         using var container = BuildContainer();
         var navigation = CreateNavigation(container);
-        var visited = new List<IViewModel>();
+        List<IViewModel> visited = [];
         navigation.Navigated += visited.Add;
         navigation.NavigateTo<TestScreen>(saveHistory: true);
         var first = (TestScreen)visited[0];
@@ -101,7 +101,7 @@ public class NavigationServiceTests
     {
         using var container = BuildContainer();
         var navigation = CreateNavigation(container);
-        var visited = new List<IViewModel>();
+        List<IViewModel> visited = [];
         navigation.Navigated += visited.Add;
         navigation.NavigateTo<TestScreen>(saveHistory: true);
         navigation.NavigateTo<OtherScreen>(saveHistory: true);
@@ -141,7 +141,7 @@ public class NavigationServiceTests
     {
         using var container = BuildContainer();
         var navigation = CreateNavigation(container);
-        var visited = new List<IViewModel>();
+        List<IViewModel> visited = [];
         navigation.Navigated += visited.Add;
         navigation.NavigateTo<TestScreen>(saveHistory: true);
         navigation.NavigateTo<OtherScreen>(saveHistory: true);

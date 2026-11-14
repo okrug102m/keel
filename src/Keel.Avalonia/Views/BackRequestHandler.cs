@@ -57,7 +57,7 @@ public class BackRequestHandler : Control
         _router ??= ResolveRouter();
         _topLevel = TopLevel.GetTopLevel(this);
 
-        if (_topLevel != null)
+        if (_topLevel is not null)
         {
             _topLevel.BackRequested += OnBackRequested;
         }
@@ -68,7 +68,7 @@ public class BackRequestHandler : Control
     {
         base.OnDetachedFromVisualTree(e);
 
-        if (_topLevel != null)
+        if (_topLevel is not null)
         {
             _topLevel.BackRequested -= OnBackRequested;
             _topLevel = null;
@@ -91,7 +91,7 @@ public class BackRequestHandler : Control
     /// <summary>
     /// True while the handler listens to the top level; the tests use it to see attach and detach.
     /// </summary>
-    internal bool IsListening => _topLevel != null;
+    internal bool IsListening => _topLevel is not null;
 
     private void OnBackRequested(object? sender, RoutedEventArgs args)
     {

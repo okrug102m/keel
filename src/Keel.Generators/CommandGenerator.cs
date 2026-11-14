@@ -85,7 +85,7 @@ public sealed class CommandGenerator : IIncrementalGenerator
 
         var publishesType = PublishesTypeOf(method);
 
-        if (publishesType != null && !DerivesFromManagedObject(containingType))
+        if (publishesType is not null && !DerivesFromManagedObject(containingType))
         {
             return CommandModel.Failed(
               Diagnostics.PublishesNeedsManagedObject,
@@ -94,7 +94,7 @@ public sealed class CommandGenerator : IIncrementalGenerator
               TypeWriter.DisplayName(containingType));
         }
 
-        if (canExecute != null && !ValidateCanExecute(containingType, canExecute, argumentCount, parameters, out canExecuteIsMethod, out var error))
+        if (canExecute is not null && !ValidateCanExecute(containingType, canExecute, argumentCount, parameters, out canExecuteIsMethod, out var error))
         {
             return CommandModel.Failed(Diagnostics.CanExecuteMember, location, canExecute);
         }
@@ -158,7 +158,7 @@ public sealed class CommandGenerator : IIncrementalGenerator
     /// </summary>
     private static bool DerivesFromBindableBase(INamedTypeSymbol type)
     {
-        for (var current = type.BaseType; current != null; current = current.BaseType)
+        for (var current = type.BaseType; current is not null; current = current.BaseType)
         {
             if (current.ToDisplayString() == BindableBaseMetadataName)
             {
@@ -171,7 +171,7 @@ public sealed class CommandGenerator : IIncrementalGenerator
 
     private static bool DerivesFromManagedObject(INamedTypeSymbol type)
     {
-        for (var current = type.BaseType; current != null; current = current.BaseType)
+        for (var current = type.BaseType; current is not null; current = current.BaseType)
         {
             if (current.ToDisplayString() == ManagedObjectMetadataName)
             {
@@ -218,10 +218,10 @@ public sealed class CommandGenerator : IIncrementalGenerator
 
     private static ISymbol? FindMember(INamedTypeSymbol type, string name)
     {
-        for (var current = type; current != null; current = current.BaseType)
+        for (var current = type; current is not null; current = current.BaseType)
         {
             var member = current.GetMembers(name).FirstOrDefault();
-            if (member != null)
+            if (member is not null)
             {
                 return member;
             }
@@ -262,7 +262,7 @@ public sealed class CommandGenerator : IIncrementalGenerator
         return attribute.NamedArguments
           .Where(argument => argument.Key == name)
           .Select(argument => argument.Value.Value as string)
-          .FirstOrDefault(value => value != null);
+          .FirstOrDefault(value => value is not null);
     }
 
     private static bool NamedBool(AttributeData attribute, string name)
@@ -277,7 +277,7 @@ public sealed class CommandGenerator : IIncrementalGenerator
     {
         foreach (var model in models)
         {
-            if (model.Error != null)
+            if (model.Error is not null)
             {
                 context.ReportDiagnostic(Diagnostic.Create(model.Error, model.Location, model.ErrorArguments.ToArray()));
                 continue;
@@ -290,8 +290,8 @@ public sealed class CommandGenerator : IIncrementalGenerator
             WriteTypeOpening(source, model.Namespace, model.Headers);
 
             var commandType = model.IsAsync
-              ? model.ParameterType == null ? AsyncRelayCommandType : AsyncRelayCommandType + "<" + model.ParameterType + ">"
-              : model.ParameterType == null ? RelayCommandType : RelayCommandType + "<" + model.ParameterType + ">";
+              ? model.ParameterType is null ? AsyncRelayCommandType : AsyncRelayCommandType + "<" + model.ParameterType + ">"
+              : model.ParameterType is null ? RelayCommandType : RelayCommandType + "<" + model.ParameterType + ">";
 
             var fieldName = "_" + char.ToLowerInvariant(model.CommandName[0]) + model.CommandName.Substring(1);
 
@@ -356,7 +356,7 @@ public sealed class CommandGenerator : IIncrementalGenerator
       string fieldName,
       string? factoryName)
     {
-        var create = factoryName == null
+        var create = factoryName is null
           ? "new " + commandType + "(" + Arguments(model) + ")" + Initializer(model)
           : factoryName + "()";
 
@@ -386,7 +386,7 @@ public sealed class CommandGenerator : IIncrementalGenerator
     /// </summary>
     private static void WritePublish(StringBuilder source, CommandModel model)
     {
-        if (model.PublishesType == null)
+        if (model.PublishesType is null)
         {
             return;
         }
@@ -403,7 +403,7 @@ public sealed class CommandGenerator : IIncrementalGenerator
 
     private static string Arguments(CommandModel model)
     {
-        var execute = model.PublishesType == null ? ExecuteArgument(model) : ExecuteWithPublish(model);
+        var execute = model.PublishesType is null ? ExecuteArgument(model) : ExecuteWithPublish(model);
 
         return CanExecuteArgument(model, execute);
     }
@@ -418,7 +418,7 @@ public sealed class CommandGenerator : IIncrementalGenerator
 
         if (!model.IsAsync)
         {
-            if (model.ParameterType == null)
+            if (model.ParameterType is null)
             {
                 return "() => { " + model.MethodName + "(); " + publish + " }";
             }
@@ -428,7 +428,7 @@ public sealed class CommandGenerator : IIncrementalGenerator
             return "parameter => { " + guard + model.MethodName + "(parameter); " + publish + " }";
         }
 
-        if (model.ParameterType == null)
+        if (model.ParameterType is null)
         {
             var parameter = model.HasCancellationToken ? "cancellationToken" : "()";
             var argument = model.HasCancellationToken ? "cancellationToken" : string.Empty;
@@ -445,7 +445,7 @@ public sealed class CommandGenerator : IIncrementalGenerator
 
     private static string ExecuteArgument(CommandModel model)
     {
-        if (model.ParameterType == null)
+        if (model.ParameterType is null)
         {
             if (!model.IsAsync)
             {
@@ -486,26 +486,26 @@ public sealed class CommandGenerator : IIncrementalGenerator
 
     private static string CanExecuteArgument(CommandModel model, string execute)
     {
-        if (model.ParameterType == null)
+        if (model.ParameterType is null)
         {
             var predicate = ParameterlessCanExecute(model);
 
-            return predicate == null ? execute : execute + ", " + predicate;
+            return predicate is null ? execute : execute + ", " + predicate;
         }
 
         var body = ParameterizedCanExecute(model);
 
-        return body == null ? execute : execute + ", parameter => " + body;
+        return body is null ? execute : execute + ", parameter => " + body;
     }
 
     private static string? ParameterlessCanExecute(CommandModel model)
     {
-        if (!model.RequiresValid && model.CanExecute == null)
+        if (!model.RequiresValid && model.CanExecute is null)
         {
             return null;
         }
 
-        var own = model.CanExecute == null
+        var own = model.CanExecute is null
           ? null
           : model.CanExecuteIsMethod ? model.CanExecute + "()" : model.CanExecute;
 
@@ -514,20 +514,20 @@ public sealed class CommandGenerator : IIncrementalGenerator
             return model.CanExecuteIsMethod ? model.CanExecute : "() => " + model.CanExecute;
         }
 
-        return own == null ? "() => !HasErrors" : "() => !HasErrors && " + own;
+        return own is null ? "() => !HasErrors" : "() => !HasErrors && " + own;
     }
 
     private static string? ParameterizedCanExecute(CommandModel model)
     {
         string? body = model.RequiresValid ? "!HasErrors" : null;
 
-        if (model.CanExecute != null)
+        if (model.CanExecute is not null)
         {
             var own = model.GuardsParameter
               ? "parameter is not null && " + model.CanExecute + "(parameter)"
               : model.CanExecute + "(parameter!)";
 
-            body = body == null ? own : body + " && " + own;
+            body = body is null ? own : body + " && " + own;
         }
 
         return body;
@@ -535,7 +535,7 @@ public sealed class CommandGenerator : IIncrementalGenerator
 
     private static string Initializer(CommandModel model)
     {
-        var settings = new List<string>();
+        List<string> settings = [];
 
         if (model.IsAsync && model.AllowConcurrent)
         {
@@ -552,7 +552,7 @@ public sealed class CommandGenerator : IIncrementalGenerator
 
     private static void WriteTypeOpening(StringBuilder source, string? @namespace, ImmutableArray<string> headers)
     {
-        if (@namespace != null)
+        if (@namespace is not null)
         {
             source.Append("namespace ").Append(@namespace).AppendLine(";");
             source.AppendLine();

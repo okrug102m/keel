@@ -40,8 +40,8 @@ internal static class TriggerSupport
             return true;
         }
 
-        return value != null
-          && expected != null
+        return value is not null
+          && expected is not null
           && string.Equals(
             Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture),
             Convert.ToString(expected, System.Globalization.CultureInfo.InvariantCulture),

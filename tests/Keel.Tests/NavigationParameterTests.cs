@@ -186,7 +186,7 @@ public class NavigationParameterTests
 
         public override async Task OnCreatedAsync(CancellationToken cancellationToken)
         {
-            if (CreatedGate != null)
+            if (CreatedGate is not null)
             {
                 await CreatedGate.Task.WaitAsync(cancellationToken);
             }

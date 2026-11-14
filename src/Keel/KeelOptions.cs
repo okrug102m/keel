@@ -18,12 +18,12 @@ public sealed class KeelOptions
     /// </summary>
     internal void Apply()
     {
-        if (ErrorText != null)
+        if (ErrorText is not null)
         {
             KeelRuntime.ErrorText = ErrorText;
         }
 
-        if (UnhandledError != null)
+        if (UnhandledError is not null)
         {
             KeelRuntime.UnhandledError = UnhandledError;
         }

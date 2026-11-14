@@ -115,12 +115,12 @@ public sealed class Debouncer : IDisposable
             _context = null;
         }
 
-        if (action == null)
+        if (action is null)
         {
             return;
         }
 
-        if (context == null || context == SynchronizationContext.Current)
+        if (context is null || context == SynchronizationContext.Current)
         {
             action();
             return;

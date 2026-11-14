@@ -23,9 +23,9 @@ internal static class TypeWriter
     /// </summary>
     public static ImmutableArray<string> Headers(INamedTypeSymbol type)
     {
-        var headers = new List<string>();
+        List<string> headers = [];
 
-        for (var current = type; current != null; current = current.ContainingType)
+        for (var current = type; current is not null; current = current.ContainingType)
         {
             headers.Insert(0, Header(current));
         }
@@ -35,7 +35,7 @@ internal static class TypeWriter
 
     public static bool HasSetProperty(INamedTypeSymbol type)
     {
-        for (var current = type; current != null; current = current.BaseType)
+        for (var current = type; current is not null; current = current.BaseType)
         {
             if (current.GetMembers("SetProperty").OfType<IMethodSymbol>().Any(method => method.Parameters.Length >= 2))
             {

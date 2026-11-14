@@ -85,7 +85,7 @@ public abstract class ConfigurableApplication : Application, IKeelApplication
     /// </summary>
     protected void BuildContainer()
     {
-        if (AppContainer != null)
+        if (AppContainer is not null)
         {
             return;
         }

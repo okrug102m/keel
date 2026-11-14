@@ -12,7 +12,7 @@ public class ObservablePropertyGeneratorTests
     public void ObservableProperty_RaisesNotification_FromTheSetter()
     {
         var viewModel = new GeneratedViewModel();
-        var raised = new List<string?>();
+        List<string?> raised = [];
         viewModel.PropertyChanged += (_, args) => raised.Add(args.PropertyName);
 
         viewModel.Progress = 5;
@@ -70,7 +70,7 @@ public class ObservablePropertyGeneratorTests
     public void SealedType_StillRaisesNotification()
     {
         var viewModel = new SealedViewModel();
-        var raised = new List<string?>();
+        List<string?> raised = [];
         viewModel.PropertyChanged += (_, args) => raised.Add(args.PropertyName);
 
         viewModel.Count = 3;

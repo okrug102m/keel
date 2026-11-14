@@ -60,7 +60,7 @@ public class NavigationHost : ContentControl
 
     private void Subscribe()
     {
-        if (_subscribedTo != null || Service is not { } service)
+        if (_subscribedTo is not null || Service is not { } service)
         {
             return;
         }
@@ -72,7 +72,7 @@ public class NavigationHost : ContentControl
 
     private void Unsubscribe()
     {
-        if (_subscribedTo == null)
+        if (_subscribedTo is null)
         {
             return;
         }

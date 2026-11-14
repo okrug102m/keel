@@ -57,7 +57,7 @@ public class KeyContent : FragmentContent
 
     private IFragment? Read(IFragmentSlots? slots)
     {
-        return slots != null && Key is { } key && slots.Fragments.TryGetValue(key, out var fragment)
+        return slots is not null && Key is { } key && slots.Fragments.TryGetValue(key, out var fragment)
           ? fragment
           : null;
     }

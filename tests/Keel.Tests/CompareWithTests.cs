@@ -23,7 +23,7 @@ public partial class CompareWithTests
     public void ClearsTheMismatchWhenTheValuesMatch()
     {
         var form = new SignUpForm { Name = "ada", Password = "secret", Confirmation = "other" };
-        var raised = new List<string?>();
+        List<string?> raised = [];
         form.ErrorsChanged += (_, args) => raised.Add(args.PropertyName);
 
         form.Confirmation = "secret";
@@ -36,7 +36,7 @@ public partial class CompareWithTests
     public void RevalidatesThePairWhenTheSourceChanges()
     {
         var form = new SignUpForm { Name = "ada", Password = "secret", Confirmation = "secret" };
-        var raised = new List<string?>();
+        List<string?> raised = [];
         form.ErrorsChanged += (_, args) => raised.Add(args.PropertyName);
 
         // Confirmation не трогаем: ошибка обязана появиться от изменения Password.

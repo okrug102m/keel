@@ -16,7 +16,7 @@ internal static class CommandParameter
             return typed;
         }
 
-        if (parameter == null && default(T?) == null)
+        if (parameter is null && default(T?) is null)
         {
             return default;
         }

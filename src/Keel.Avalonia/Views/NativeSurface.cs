@@ -77,7 +77,7 @@ public class NativeSurface : Panel
 
         if (change.Property == SurfaceProperty)
         {
-            var hasSurface = Surface != null;
+            var hasSurface = Surface is not null;
 
             _surface.IsVisible = hasSurface;
             _content.IsVisible = !hasSurface;

@@ -41,7 +41,7 @@ public static class PasteFiles
     {
         BehaviorSupport.Replace(control, typeof(PasteFiles), () =>
         {
-            if (GetCommand(control) == null)
+            if (GetCommand(control) is null)
             {
                 return null;
             }

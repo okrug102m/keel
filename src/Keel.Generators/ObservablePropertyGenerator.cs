@@ -65,7 +65,7 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
 
         // Компилятор ответил бы на это сырым CS8050: у partial-свойства нет инициализатора, значение
         // живёт в поле, которое генератор и так создаёт.
-        if (syntax.Initializer != null)
+        if (syntax.Initializer is not null)
         {
             return PropertyModel.Failed(
               Diagnostics.PartialPropertyHasInitializer,
@@ -74,7 +74,7 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
               FieldNameFor(containingType, property.Name));
         }
 
-        if (property.GetMethod == null || property.SetMethod == null)
+        if (property.GetMethod is null || property.SetMethod is null)
         {
             return PropertyModel.Failed(Diagnostics.PropertyNeedsGetAndSet, location, property.Name);
         }
@@ -137,8 +137,8 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
       ImmutableArray<AttributeData> attributes,
       Location location)
     {
-        var changedFor = new List<string>();
-        var commands = new List<string>();
+        List<string> changedFor = [];
+        List<string> commands = [];
 
         foreach (var attribute in attributes)
         {
@@ -224,7 +224,7 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
     /// </summary>
     private static bool HasNotifiableMember(INamedTypeSymbol type, string name)
     {
-        for (var current = type; current != null; current = current.BaseType)
+        for (var current = type; current is not null; current = current.BaseType)
         {
             if (current.GetMembers(name).OfType<IPropertySymbol>().Any())
             {
@@ -249,7 +249,7 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
     /// </summary>
     private static bool HasGeneratedCommand(INamedTypeSymbol type, string name)
     {
-        for (var current = type; current != null; current = current.BaseType)
+        for (var current = type; current is not null; current = current.BaseType)
         {
             foreach (var method in current.GetMembers().OfType<IMethodSymbol>())
             {
@@ -270,7 +270,7 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
     /// </summary>
     private static ImmutableArray<string> RevalidateFor(INamedTypeSymbol type, string propertyName)
     {
-        var dependents = new List<string>();
+        List<string> dependents = [];
 
         foreach (var member in type.GetMembers())
         {
@@ -281,7 +281,7 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
                 _ => null,
             };
 
-            if (memberName == null || string.Equals(memberName, propertyName, StringComparison.Ordinal))
+            if (memberName is null || string.Equals(memberName, propertyName, StringComparison.Ordinal))
             {
                 continue;
             }
@@ -308,7 +308,7 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
     /// </summary>
     private static bool IsValidationAttribute(AttributeData attribute)
     {
-        for (var type = attribute.AttributeClass; type != null; type = type.BaseType)
+        for (var type = attribute.AttributeClass; type is not null; type = type.BaseType)
         {
             if (type.ToDisplayString() == ValidationAttributeMetadataName)
             {
@@ -340,7 +340,7 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
     {
         foreach (var model in models)
         {
-            if (model.Error != null)
+            if (model.Error is not null)
             {
                 context.ReportDiagnostic(Diagnostic.Create(model.Error, model.Location, model.ErrorArguments.ToArray()));
                 continue;
@@ -419,7 +419,7 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
 
     private static void WriteTypeOpening(StringBuilder source, string? @namespace, ImmutableArray<string> headers)
     {
-        if (@namespace != null)
+        if (@namespace is not null)
         {
             source.Append("namespace ").Append(@namespace).AppendLine(";");
             source.AppendLine();

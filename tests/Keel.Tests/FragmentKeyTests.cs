@@ -156,7 +156,7 @@ public class FragmentKeyTests
         using var container = BuildContainer();
         using var scope = container.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<FragmentService>();
-        var actions = new List<NotifyCollectionChangedAction?>();
+        List<NotifyCollectionChangedAction?> actions = [];
         var indexerChanges = 0;
         var fragments = (INotifyCollectionChanged)service.Fragments;
         ((INotifyPropertyChanged)service.Fragments).PropertyChanged += (_, args) =>

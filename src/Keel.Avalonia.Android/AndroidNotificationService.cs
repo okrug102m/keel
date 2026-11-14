@@ -49,7 +49,7 @@ public sealed class AndroidNotificationService : INotificationService
     }
 
     /// <inheritdoc />
-    public bool IsSupported => _manager != null;
+    public bool IsSupported => _manager is not null;
 
     /// <inheritdoc />
     public event EventHandler<NotificationActivation>? Activated;
@@ -57,7 +57,7 @@ public sealed class AndroidNotificationService : INotificationService
     /// <inheritdoc />
     public Task<bool> RequestPermissionAsync(CancellationToken cancellationToken = default)
     {
-        if (_manager == null)
+        if (_manager is null)
         {
             return Task.FromResult(false);
         }
@@ -109,7 +109,7 @@ public sealed class AndroidNotificationService : INotificationService
     {
         ArgumentNullException.ThrowIfNull(message);
 
-        if (_manager == null || cancellationToken.IsCancellationRequested)
+        if (_manager is null || cancellationToken.IsCancellationRequested)
         {
             return Task.CompletedTask;
         }
@@ -200,7 +200,7 @@ public sealed class AndroidNotificationService : INotificationService
 
         var launch = _activity.PackageManager?.GetLaunchIntentForPackage(package);
 
-        if (launch == null)
+        if (launch is null)
         {
             return null;
         }
@@ -208,7 +208,7 @@ public sealed class AndroidNotificationService : INotificationService
         launch.SetFlags(ActivityFlags.SingleTop | ActivityFlags.ClearTop | ActivityFlags.NewTask);
         launch.PutExtra(IdExtra, message.Id);
 
-        if (message.Payload != null)
+        if (message.Payload is not null)
         {
             launch.PutExtra(PayloadExtra, message.Payload);
         }
@@ -241,7 +241,7 @@ public sealed class AndroidNotificationService : INotificationService
     {
         var id = silent ? SilentChannelId : ChannelId;
 
-        if (_manager == null || _manager.GetNotificationChannel(id) != null)
+        if (_manager is null || _manager.GetNotificationChannel(id) is not null)
         {
             return;
         }

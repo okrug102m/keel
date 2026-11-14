@@ -52,13 +52,13 @@ public sealed class OverlayOptionsGenerator : IIncrementalGenerator
         var headers = TypeWriter.Headers(type).ToBuilder();
         headers[headers.Count - 1] = headers[headers.Count - 1] + " : " + OptionsSourceType;
 
-        var arguments = new List<string>();
+        List<string> arguments = [];
 
         foreach (var argument in context.Attributes[0].NamedArguments)
         {
             var text = Argument(argument.Key, argument.Value);
 
-            if (text != null)
+            if (text is not null)
             {
                 arguments.Add(text);
             }
@@ -131,12 +131,12 @@ public sealed class OverlayOptionsGenerator : IIncrementalGenerator
     {
         foreach (var model in models)
         {
-            if (model == null)
+            if (model is null)
             {
                 continue;
             }
 
-            if (model.Error != null)
+            if (model.Error is not null)
             {
                 context.ReportDiagnostic(Diagnostic.Create(model.Error, model.Location, model.ErrorArguments.ToArray()));
                 continue;
@@ -165,7 +165,7 @@ public sealed class OverlayOptionsGenerator : IIncrementalGenerator
 
     private static void WriteTypeOpening(StringBuilder source, string? @namespace, ImmutableArray<string> headers)
     {
-        if (@namespace != null)
+        if (@namespace is not null)
         {
             source.Append("namespace ").Append(@namespace).AppendLine(";");
             source.AppendLine();

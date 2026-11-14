@@ -69,7 +69,7 @@ public static class TaskExtensions
         var aggregate = task.Exception;
 
         // Отменённая задача исключения не несёт.
-        if (aggregate != null)
+        if (aggregate is not null)
         {
             Report(aggregate.InnerException ?? aggregate, onError);
         }
@@ -77,7 +77,7 @@ public static class TaskExtensions
 
     private static void Report(Exception exception, Action<Exception>? onError)
     {
-        if (onError != null)
+        if (onError is not null)
         {
             try
             {
@@ -92,7 +92,7 @@ public static class TaskExtensions
 
         var unhandled = KeelRuntime.UnhandledError;
 
-        if (unhandled == null)
+        if (unhandled is null)
         {
             return;
         }

@@ -50,7 +50,7 @@ public sealed class DialogHost : IDialogHost
 
         var owner = (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
 
-        if (owner != null)
+        if (owner is not null)
         {
             await window.ShowDialog(owner).ConfigureAwait(true);
         }

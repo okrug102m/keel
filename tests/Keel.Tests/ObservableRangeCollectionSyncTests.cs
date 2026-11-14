@@ -9,7 +9,7 @@ public class ObservableRangeCollectionSyncTests
 
     private static List<NotifyCollectionChangedAction> RecordActions(ObservableRangeCollection<Row> collection)
     {
-        var actions = new List<NotifyCollectionChangedAction>();
+        List<NotifyCollectionChangedAction> actions = [];
         collection.CollectionChanged += (_, args) => actions.Add(args.Action);
 
         return actions;

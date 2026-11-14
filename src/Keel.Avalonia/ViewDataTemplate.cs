@@ -19,7 +19,7 @@ public sealed class ViewDataTemplate : IDataTemplate
 
     public Type ViewType { get; }
 
-    public bool Match(object? data) => data != null && ViewModelType.IsInstanceOfType(data);
+    public bool Match(object? data) => data is not null && ViewModelType.IsInstanceOfType(data);
 
     public Control? Build(object? param)
     {

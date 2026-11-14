@@ -16,7 +16,7 @@ public class MessageServiceTests
             _messenger = messenger;
         }
 
-        public List<int> Received { get; } = new List<int>();
+        public List<int> Received { get; } = [];
 
         public int Reached;
 

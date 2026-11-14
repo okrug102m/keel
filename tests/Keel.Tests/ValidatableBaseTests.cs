@@ -21,7 +21,7 @@ public partial class ValidatableBaseTests
     public void GeneratedSetter_ClearsTheErrorWhenTheValueBecomesValid()
     {
         var model = new OrderViewModel { Number = "ab" };
-        var raised = new List<string?>();
+        List<string?> raised = [];
         model.ErrorsChanged += (_, args) => raised.Add(args.PropertyName);
 
         model.Number = "ABC-1";

@@ -141,7 +141,7 @@ public class BusyState : BindableBase
     {
         var format = _errorText ?? KeelRuntime.ErrorText;
 
-        if (format == null)
+        if (format is null)
         {
             return exception.Message;
         }
@@ -159,7 +159,7 @@ public class BusyState : BindableBase
 
     private void Report(Exception exception)
     {
-        if (_onError == null)
+        if (_onError is null)
         {
             return;
         }

@@ -22,7 +22,7 @@ public static class AssemblyLoader
         foreach (var assembly in domain.GetAssemblies())
         {
             var name = assembly.GetName().Name;
-            if (name != null)
+            if (name is not null)
             {
                 loaded.Add(name);
             }
@@ -42,7 +42,7 @@ public static class AssemblyLoader
 
             foreach (var reference in references)
             {
-                if (reference.Name == null || loaded.Contains(reference.Name))
+                if (reference.Name is null || loaded.Contains(reference.Name))
                 {
                     continue;
                 }

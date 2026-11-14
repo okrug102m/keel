@@ -269,7 +269,7 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
     [Command]
     private void CloseOverlay()
     {
-        if (_overlay != null)
+        if (_overlay is not null)
         {
             _overlays.Close(_overlay);
         }
@@ -282,7 +282,7 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
     [Command]
     private async Task ToggleCallAsync()
     {
-        if (_call != null)
+        if (_call is not null)
         {
             _callInPip = !_callInPip;
             _overlays.Update(_call, CallOptions());
@@ -306,7 +306,7 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
     [Command]
     private void CloseCall()
     {
-        if (_call != null)
+        if (_call is not null)
         {
             _overlays.Close(_call);
         }

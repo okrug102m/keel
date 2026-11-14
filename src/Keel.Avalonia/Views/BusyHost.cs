@@ -159,14 +159,14 @@ public class BusyHost : Panel
 
     private void OnStateChanged(BusyState? state)
     {
-        if (_observed != null)
+        if (_observed is not null)
         {
             _observed.PropertyChanged -= OnStatePropertyChanged;
         }
 
         _observed = state;
 
-        if (_observed != null)
+        if (_observed is not null)
         {
             _observed.PropertyChanged += OnStatePropertyChanged;
         }
@@ -194,18 +194,18 @@ public class BusyHost : Panel
     {
         var state = State;
         var busy = state?.IsBusy == true;
-        var failed = state?.Error != null;
+        var failed = state?.Error is not null;
 
         _busy.Content = BusyContent ?? _indicator;
         _busy.IsVisible = busy;
 
         _errorView.ContentTemplate = ErrorTemplate;
-        _errorView.Content = ErrorTemplate != null ? state : _errorText;
+        _errorView.Content = ErrorTemplate is not null ? state : _errorText;
         _errorText.Text = state?.Error ?? string.Empty;
 
         _retry.Content = RetryContent;
         _retry.Command = RetryCommand;
-        _retry.IsVisible = RetryCommand != null;
+        _retry.IsVisible = RetryCommand is not null;
         _error.IsVisible = failed;
 
         foreach (var child in Children)

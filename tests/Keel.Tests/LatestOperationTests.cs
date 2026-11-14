@@ -10,7 +10,7 @@ public class LatestOperationTests
     [Fact]
     public async Task StartingANewRun_CancelsThePreviousOne()
     {
-        var tokens = new List<CancellationToken>();
+        List<CancellationToken> tokens = [];
         var operation = new LatestOperation();
 
         var first = operation.RunAsync(async token =>

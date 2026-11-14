@@ -31,7 +31,7 @@ public partial class DeclarationFormsViewModel : ViewModel
 
     public int Saves { get; private set; }
 
-    private bool CanSave => Name != null;
+    private bool CanSave => Name is not null;
 
     [Command(CanExecute = nameof(CanSave))]
     public void Save() => Saves++;
@@ -46,7 +46,7 @@ public partial class DeclarationFormsViewModel : ViewModel
     {
         Loads++;
 
-        if (LoadGate != null)
+        if (LoadGate is not null)
         {
             await LoadGate.Task.WaitAsync(cancellationToken);
         }

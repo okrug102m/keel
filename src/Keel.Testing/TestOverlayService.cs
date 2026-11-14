@@ -80,7 +80,7 @@ public sealed class TestOverlayService : IOverlayService
 
         var entry = _entries.Find(candidate => ReferenceEquals(candidate.ViewModel, viewModel));
 
-        if (entry == null)
+        if (entry is null)
         {
             return;
         }
@@ -106,7 +106,7 @@ public sealed class TestOverlayService : IOverlayService
 
         var entry = _entries.Find(candidate => ReferenceEquals(candidate.ViewModel, viewModel));
 
-        if (entry == null)
+        if (entry is null)
         {
             return false;
         }

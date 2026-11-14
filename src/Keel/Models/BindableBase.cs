@@ -174,7 +174,7 @@ public abstract class BindableBase : INotifyPropertyChanged, INotifyPropertyChan
     {
         ArgumentException.ThrowIfNullOrEmpty(sourceName);
 
-        if (source == null)
+        if (source is null)
         {
             return;
         }

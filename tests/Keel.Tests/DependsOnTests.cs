@@ -9,7 +9,7 @@ public class DependsOnTests
     public void SourceChangedThroughTheGeneratedSetter_NotifiesTheDependent()
     {
         var viewModel = new ListViewModel();
-        var raised = new List<string?>();
+        List<string?> raised = [];
         viewModel.PropertyChanged += (_, args) => raised.Add(args.PropertyName);
 
         viewModel.SearchText = "abc";
@@ -21,7 +21,7 @@ public class DependsOnTests
     public void SourceChangedOutsideTheSetter_NotifiesTheDependent()
     {
         var viewModel = new ListViewModel();
-        var raised = new List<string?>();
+        List<string?> raised = [];
         viewModel.PropertyChanged += (_, args) => raised.Add(args.PropertyName);
 
         viewModel.NotifyItemsChanged();
@@ -33,7 +33,7 @@ public class DependsOnTests
     public void EmptyName_NotifiesEveryDependentOfTheType()
     {
         var viewModel = new ListViewModel();
-        var raised = new List<string?>();
+        List<string?> raised = [];
         viewModel.PropertyChanged += (_, args) => raised.Add(args.PropertyName);
 
         viewModel.NotifyEverythingChanged();
@@ -76,7 +76,7 @@ public class DependsOnTests
     public void DependentsFromTheBaseClass_WorkInTheDerivedOne()
     {
         var viewModel = new DerivedViewModel();
-        var raised = new List<string?>();
+        List<string?> raised = [];
         viewModel.PropertyChanged += (_, args) => raised.Add(args.PropertyName);
 
         viewModel.Text = "abc";

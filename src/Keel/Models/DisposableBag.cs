@@ -74,7 +74,7 @@ public sealed class DisposableBag : IDisposable
             }
         }
 
-        if (errors != null)
+        if (errors is not null)
         {
             throw new AggregateException("One or more disposables failed.", errors);
         }

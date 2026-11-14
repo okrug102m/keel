@@ -17,7 +17,7 @@ public static class DataTemplatesBuilderExt
     {
         ArgumentNullException.ThrowIfNull(app);
 
-        if (app.AppContainer == null)
+        if (app.AppContainer is null)
         {
             throw new InvalidOperationException(
               "The service provider is not built yet. Call UseKeelDataTemplates after base.OnFrameworkInitializationCompleted().");
@@ -26,7 +26,7 @@ public static class DataTemplatesBuilderExt
         foreach (var type in app.ViewModels)
         {
             var viewAttribute = type.GetCustomAttribute<ViewAttribute>();
-            if (viewAttribute == null
+            if (viewAttribute is null
               || app.DataTemplates.OfType<ViewDataTemplate>().Any(template => template.ViewModelType == type))
             {
                 continue;

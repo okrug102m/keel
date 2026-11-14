@@ -96,7 +96,7 @@ public sealed class WindowService : IWindowService
 
         var entry = _open.FirstOrDefault(candidate => ReferenceEquals(candidate.ViewModel, viewModel));
 
-        if (entry == null)
+        if (entry is null)
         {
             return false;
         }
@@ -151,7 +151,7 @@ public sealed class WindowService : IWindowService
         // A window view model is owned by the container: its hooks already run with the application.
         var managed = viewModel is IWindowViewModel ? null : viewModel as IInternalManagedObject;
 
-        if (managed is IServiceProviderHost host && provider != null)
+        if (managed is IServiceProviderHost host && provider is not null)
         {
             host.AttachServices(provider);
         }
@@ -175,7 +175,7 @@ public sealed class WindowService : IWindowService
 
         try
         {
-            if (owner != null)
+            if (owner is not null)
             {
                 await window.ShowDialog(owner).ConfigureAwait(true);
             }
@@ -225,7 +225,7 @@ public sealed class WindowService : IWindowService
 
         var found = _open.FirstOrDefault(candidate => string.Equals(candidate.Id, id, StringComparison.Ordinal));
 
-        if (found == null)
+        if (found is null)
         {
             return false;
         }
@@ -283,9 +283,9 @@ public sealed class WindowService : IWindowService
 
         var state = options.RememberPlacement ? _placements.TryGet(options.Id ?? string.Empty) : null;
 
-        if (state == null)
+        if (state is null)
         {
-            window.WindowStartupLocation = options.Placement == WindowPlacement.CenterOwner && owner != null
+            window.WindowStartupLocation = options.Placement == WindowPlacement.CenterOwner && owner is not null
               ? WindowStartupLocation.CenterOwner
               : WindowStartupLocation.CenterScreen;
 
@@ -317,12 +317,12 @@ public sealed class WindowService : IWindowService
     {
         var screens = owner?.Screens;
 
-        if (screens == null)
+        if (screens is null)
         {
             return null;
         }
 
-        return (owner != null ? screens.ScreenFromWindow(owner) : null) ?? screens.Primary;
+        return (owner is not null ? screens.ScreenFromWindow(owner) : null) ?? screens.Primary;
     }
 
     private static void SetPosition(Window window, double left, double top, double scale)
@@ -336,7 +336,7 @@ public sealed class WindowService : IWindowService
     {
         var screen = Screen(owner);
 
-        if (screen == null)
+        if (screen is null)
         {
             return;
         }

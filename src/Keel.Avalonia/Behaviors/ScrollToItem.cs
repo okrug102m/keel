@@ -55,7 +55,7 @@ public static class ScrollToItem
         var viewer = control as ScrollViewer
           ?? control.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
 
-        if (target == null || viewer == null || target.TranslatePoint(default, viewer) is not { } position)
+        if (target is null || viewer is null || target.TranslatePoint(default, viewer) is not { } position)
         {
             return false;
         }

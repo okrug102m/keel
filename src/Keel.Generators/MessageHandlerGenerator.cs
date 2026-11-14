@@ -129,16 +129,16 @@ public sealed class MessageHandlerGenerator : IIncrementalGenerator
     private static void Emit(SourceProductionContext context, ImmutableArray<HandlerMember?> members)
     {
         foreach (var group in members
-          .Where(model => model != null)
+          .Where(model => model is not null)
           .Select(model => model!)
           .GroupBy(model => model.TypeKey, StringComparer.Ordinal)
           .OrderBy(group => group.Key, StringComparer.Ordinal))
         {
-            var handlers = new List<HandlerMember>();
+            List<HandlerMember> handlers = [];
 
             foreach (var member in group)
             {
-                if (member.Error != null)
+                if (member.Error is not null)
                 {
                     context.ReportDiagnostic(Diagnostic.Create(member.Error, member.Location, member.ErrorArguments.ToArray()));
                     continue;
@@ -233,7 +233,7 @@ public sealed class MessageHandlerGenerator : IIncrementalGenerator
 
     private static void WriteTypeOpening(StringBuilder source, string? @namespace, ImmutableArray<string> headers)
     {
-        if (@namespace != null)
+        if (@namespace is not null)
         {
             source.Append("namespace ").Append(@namespace).AppendLine(";");
             source.AppendLine();

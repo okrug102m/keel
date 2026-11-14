@@ -44,6 +44,6 @@ public sealed class FallbackView : ContentControl
     {
         var type = ViewModelType ?? DataContext?.GetType();
 
-        Content = type == null ? "No view" : $"No view for {type.FullName}";
+        Content = type is null ? "No view" : $"No view for {type.FullName}";
     }
 }

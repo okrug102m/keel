@@ -15,7 +15,6 @@ public abstract class ConverterMarkupExtension<TConverter> : MarkupExtension
     public override object ProvideValue(IServiceProvider serviceProvider) => new TConverter();
 }
 
-
 /// <summary><c>{conv:InverseBool}</c>.</summary>
 public sealed class InverseBool : ConverterMarkupExtension<InverseBoolConverter>;
 

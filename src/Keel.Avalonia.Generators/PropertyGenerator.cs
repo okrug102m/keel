@@ -82,7 +82,7 @@ public sealed class PropertyGenerator : IIncrementalGenerator
         var owner = symbol.ContainingType;
         var location = symbol.Locations.FirstOrDefault();
 
-        if (owner == null || owner.ContainingType != null)
+        if (owner is null || owner.ContainingType is not null)
         {
             return [];
         }
@@ -191,13 +191,13 @@ public sealed class PropertyGenerator : IIncrementalGenerator
 
     private static void Emit(SourceProductionContext context, ImmutableArray<PropertyModel> models)
     {
-        foreach (var broken in models.Where(model => model.Error != null))
+        foreach (var broken in models.Where(model => model.Error is not null))
         {
             context.ReportDiagnostic(Diagnostic.Create(broken.Error!, broken.Location, broken.ErrorArguments.ToArray()));
         }
 
         var groups = models
-          .Where(model => model.Error == null)
+          .Where(model => model.Error is null)
           .GroupBy(model => (model.Namespace, model.OwnerName));
 
         foreach (var group in groups)
@@ -216,7 +216,7 @@ public sealed class PropertyGenerator : IIncrementalGenerator
             source.Append("partial class ").Append(group.Key.OwnerName).AppendLine();
             source.AppendLine("{");
 
-            var hooks = new List<string>();
+            List<string> hooks = [];
 
             foreach (var model in group)
             {

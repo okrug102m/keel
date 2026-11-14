@@ -327,7 +327,7 @@ public class ObservableRangeCollection<T> : ObservableCollection<T>, IItemChange
 
     private void Attach(IList? items)
     {
-        if (items == null)
+        if (items is null)
         {
             return;
         }
@@ -340,7 +340,7 @@ public class ObservableRangeCollection<T> : ObservableCollection<T>, IItemChange
 
     private void Detach(IList? items)
     {
-        if (items == null)
+        if (items is null)
         {
             return;
         }

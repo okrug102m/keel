@@ -88,14 +88,14 @@ public sealed class NavigationService : INavigationService, IDisposable
         var previous = CurrentElement;
         var wasPaused = previous?.IsPaused == true;
 
-        if (previous != null)
+        if (previous is not null)
         {
             await previous.PauseAsync().ConfigureAwait(true);
         }
 
         // Only resume the screen we paused ourselves: a screen that was already paused belongs to an
         // older navigation and must stay paused if this one fails.
-        var pausedByUs = previous != null && !wasPaused;
+        var pausedByUs = previous is not null && !wasPaused;
         NavigationElement? element = null;
 
         try
@@ -114,7 +114,7 @@ public sealed class NavigationService : INavigationService, IDisposable
         catch
         {
             // A half-created screen must not stay on the stack with a live scope.
-            if (element != null)
+            if (element is not null)
             {
                 if (_history.Count > 0 && ReferenceEquals(_history[^1], element))
                 {
@@ -124,7 +124,7 @@ public sealed class NavigationService : INavigationService, IDisposable
                 await DestroyElementAsync(element).ConfigureAwait(true);
             }
 
-            if (pausedByUs && previous != null)
+            if (pausedByUs && previous is not null)
             {
                 previous.Resume();
                 Navigated?.Invoke(previous.ViewModel);

@@ -55,7 +55,7 @@ public static class HoldCommand
     {
         BehaviorSupport.Replace(control, typeof(HoldCommand), () =>
         {
-            if (GetCommand(control) == null && GetReleaseCommand(control) == null)
+            if (GetCommand(control) is null && GetReleaseCommand(control) is null)
             {
                 return null;
             }

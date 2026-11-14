@@ -117,7 +117,7 @@ public sealed class FragmentService : IFragmentService, ITypedFragments, IFragme
     public bool TryGet<T>(string key, out T? fragment) where T : IFragment
     {
         fragment = Find(key) is T cached ? cached : default;
-        return fragment != null;
+        return fragment is not null;
     }
 
     public T CreateFragment<T>(string key, params object?[] arguments) where T : IFragment
@@ -144,7 +144,7 @@ public sealed class FragmentService : IFragmentService, ITypedFragments, IFragme
         var slot = EnsureKey(key);
         ThrowIfDisposed();
 
-        if (fragment == null)
+        if (fragment is null)
         {
             RemoveFragment(slot);
             return;
@@ -244,7 +244,7 @@ public sealed class FragmentService : IFragmentService, ITypedFragments, IFragme
         // Checked before any mutation: otherwise an owned instance would already sit in the slot.
         EnsureNotOwned(fragment);
 
-        if (previous != null)
+        if (previous is not null)
         {
             Release(previous);
         }

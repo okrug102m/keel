@@ -43,7 +43,7 @@ public static class DismissOnClick
     {
         BehaviorSupport.Replace(control, typeof(DismissOnClick), () =>
         {
-            if (GetCommand(control) == null)
+            if (GetCommand(control) is null)
             {
                 return null;
             }
@@ -64,7 +64,7 @@ public static class DismissOnClick
 
             void attach()
             {
-                if (top != null)
+                if (top is not null)
                 {
                     return;
                 }

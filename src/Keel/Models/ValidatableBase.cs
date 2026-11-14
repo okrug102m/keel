@@ -53,7 +53,7 @@ public abstract class ValidatableBase : BindableBase, INotifyDataErrorInfo, IVal
     {
         ArgumentException.ThrowIfNullOrEmpty(propertyName);
 
-        var results = new List<ValidationResult>();
+        List<ValidationResult> results = [];
         var context = new ValidationContext(this) { MemberName = propertyName };
 
         if (Validator.TryValidateProperty(value, context, results) && results.Count == 0)

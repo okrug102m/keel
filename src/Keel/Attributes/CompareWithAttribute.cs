@@ -48,7 +48,7 @@ public sealed class CompareWithAttribute : ValidationAttribute
         var type = validationContext.ObjectType;
         var property = Find(type, OtherProperty);
 
-        if (property == null)
+        if (property is null)
         {
             // Опечатку в имени отсекает генератор; сюда попадает только тип, собранный без Keel-генератора.
             return new ValidationResult(

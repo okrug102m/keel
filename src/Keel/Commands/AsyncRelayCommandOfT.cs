@@ -87,7 +87,7 @@ public sealed class AsyncRelayCommand<T> : IAsyncRelayCommand<T>
     public bool CanExecute(object? parameter) => CanExecute(CommandParameter.Cast<T>(parameter));
 
     /// <inheritdoc />
-    public bool CanExecute(T? parameter) => (AllowConcurrent || !IsRunning) && (_canExecute == null || _canExecute(parameter));
+    public bool CanExecute(T? parameter) => (AllowConcurrent || !IsRunning) && (_canExecute is null || _canExecute(parameter));
 
     /// <inheritdoc />
     public void Execute(object? parameter) => _ = ExecuteAsync(CommandParameter.Cast<T>(parameter));

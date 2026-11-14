@@ -14,7 +14,7 @@ public class BindableBaseTests
             PropertyChanged += (_, args) => ChangedProperties.Add(args.PropertyName);
         }
 
-        public List<string?> ChangedProperties { get; } = new List<string?>();
+        public List<string?> ChangedProperties { get; } = [];
 
         public string? Name
         {

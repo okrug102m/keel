@@ -79,7 +79,7 @@ public class NavigationHostTests
 
         public IViewModel? Current { get; private set; }
 
-        public bool HasSubscribers => Navigated != null;
+        public bool HasSubscribers => Navigated is not null;
 
         public void NavigateTo<T>(bool saveHistory = false) where T : IViewModel
         {

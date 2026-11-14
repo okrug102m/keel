@@ -99,7 +99,7 @@ public class AsyncStateTests
     public async Task DependsOnTheState_NotifiesEveryMember()
     {
         var viewModel = new OrdersViewModel();
-        var raised = new List<string?>();
+        List<string?> raised = [];
         viewModel.PropertyChanged += (_, args) => raised.Add(args.PropertyName);
 
         await viewModel.Orders.RunAsync(_ => Task.FromResult(2));
@@ -122,5 +122,5 @@ public partial class OrdersViewModel : BindableBase
     public bool IsEmpty => !Orders.HasValue || Orders.Value == 0;
 
     [DependsOn(nameof(Orders))]
-    public bool HasError => Orders.Error != null;
+    public bool HasError => Orders.Error is not null;
 }
