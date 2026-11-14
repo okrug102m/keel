@@ -35,7 +35,7 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
 
     private static RegistrationModel? CreateModel(Compilation compilation)
     {
-        // Без ссылки на DI регистрировать нечего: такой потребитель собирает контейнер сам.
+        // Without a reference to DI there is nothing to register: such a consumer builds the container itself.
         if (compilation.GetTypeByMetadataName(ServiceCollectionName) is null)
         {
             return null;

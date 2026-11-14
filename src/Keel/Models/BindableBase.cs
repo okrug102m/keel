@@ -21,8 +21,8 @@ public abstract class BindableBase : INotifyPropertyChanged, INotifyPropertyChan
         {
             _propertyChanged += value;
 
-            // Привязка подписывается до первого чтения значений — самое раннее место, где можно
-            // подключиться к источникам [DependsOn] без участия приложения.
+            // A binding subscribes before it reads the first value, the earliest point where the
+            // [DependsOn] sources can be hooked up without the application taking part.
             EnsureDependentSources();
         }
 
@@ -132,8 +132,8 @@ public abstract class BindableBase : INotifyPropertyChanged, INotifyPropertyChan
     }
 
     /// <summary>
-    /// Подписывается на члены, объявленные в <c>[DependsOn]</c>, которые сами реализуют
-    /// <see cref="INotifyPropertyChanged"/>; повторный вызов ничего не делает.
+    /// Subscribes to the members declared in <c>[DependsOn]</c> that implement
+    /// <see cref="INotifyPropertyChanged"/> themselves; a second call does nothing.
     /// </summary>
     protected void EnsureDependentSources()
     {
@@ -147,28 +147,28 @@ public abstract class BindableBase : INotifyPropertyChanged, INotifyPropertyChan
     }
 
     /// <summary>
-    /// Переопределяется генератором: подписывает объект на вложенные источники из <c>[DependsOn]</c>.
-    /// Базовая реализация ничего не делает.
+    /// Overridden by the generator: subscribes this object to the nested <c>[DependsOn]</c> sources.
+    /// The base implementation does nothing.
     /// </summary>
     protected virtual void SubscribeDependentSources()
     {
     }
 
     /// <summary>
-    /// Подписывает объект на изменения <paramref name="source"/> и связывает их с именем члена
-    /// <paramref name="sourceName"/> в <c>[DependsOn]</c>.
+    /// Subscribes this object to the changes of <paramref name="source"/> and ties them to the member
+    /// name <paramref name="sourceName"/> of <c>[DependsOn]</c>.
     /// </summary>
-    /// <param name="sourceName">Имя члена-источника, как оно записано в <c>[DependsOn]</c>.</param>
+    /// <param name="sourceName">Name of the source member as it is written in <c>[DependsOn]</c>.</param>
     /// <param name="source">
-    /// Вложенный объект; <c>null</c> пропускается, чтобы подписка не падала.
+    /// The nested object; <c>null</c> is skipped so the subscription does not fail.
     /// </param>
     /// <remarks>
-    /// Коллекция наблюдается по <c>INotifyCollectionChanged</c>, а не по
-    /// <see cref="INotifyPropertyChanged"/>: одна операция — одно уведомление зависимого члена, а не два
-    /// (коллекция поднимает и <c>Count</c>, и <c>Item[]</c>). Если коллекция реализует
-    /// <see cref="Abstractions.IItemChangeSource"/>, зависимый член следует и за свойствами её элементов.
-    /// Ссылка на владельца слабая: подписка не удерживает экран живым, даже если объект уничтожен без
-    /// <see cref="ReleaseDependentSources"/>.
+    /// A collection is watched through <c>INotifyCollectionChanged</c> rather than
+    /// <see cref="INotifyPropertyChanged"/>: one operation is one notification of the dependent member, not two
+    /// (the collection raises both <c>Count</c> and <c>Item[]</c>). When the collection implements
+    /// <see cref="Abstractions.IItemChangeSource"/>, the dependent member also follows the properties of its items.
+    /// The reference to the owner is weak: the subscription does not keep a screen alive even when the object
+    /// is destroyed without <see cref="ReleaseDependentSources"/>.
     /// </remarks>
     protected void SubscribeToSource(string sourceName, object? source)
     {
@@ -183,7 +183,7 @@ public abstract class BindableBase : INotifyPropertyChanged, INotifyPropertyChan
     }
 
     /// <summary>
-    /// Снимает подписки на вложенные источники; вызывается при уничтожении объекта.
+    /// Removes the subscriptions to the nested sources; called when the object is destroyed.
     /// </summary>
     protected void ReleaseDependentSources()
     {

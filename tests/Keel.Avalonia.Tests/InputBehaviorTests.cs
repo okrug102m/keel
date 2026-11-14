@@ -120,7 +120,7 @@ public class InputBehaviorTests
             window.KeyPressQwerty(PhysicalKey.V, RawInputModifiers.Control);
             AvaloniaTestHost.Relay();
 
-            // Headless-буфер не умеет хранить файлы: команда обязана молчать, а не падать.
+            // A headless clipboard cannot hold files: the command has to stay silent instead of failing.
             Assert.Equal(0, pasted);
         }
         finally
@@ -147,7 +147,7 @@ public class InputBehaviorTests
             window.MouseUp(new Point(20, 20), MouseButton.Left);
             Assert.Equal(1, pressed);
 
-            // Вкладка переключилась: элемент ушёл из дерева и вернулся без изменения свойств.
+            // The tab switched: the element left the tree and came back without a property change.
             root.Children.Remove(control);
             AvaloniaTestHost.Relay();
             root.Children.Add(control);
@@ -210,7 +210,7 @@ public class InputBehaviorTests
         {
             Assert.True(first.Focus());
 
-            // Ноль — стартовое значение привязки: фокус не отбирается.
+            // Zero is the initial value of the binding: the focus is not taken.
             FocusTrigger.SetValue(second, 0);
             Assert.True(first.IsFocused);
 

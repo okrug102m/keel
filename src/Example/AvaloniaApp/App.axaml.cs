@@ -37,15 +37,15 @@ public partial class App : Keel.ConfigurableApplication
 
     protected override void ConfigureServices(IServiceCollection services)
     {
-        // Настройки рантайма задаются один раз на старте: куда уходит ошибка фоновой операции и какой
-        // текст получает пользователь. Типы экранов берутся из регистрации генератора, поэтому
-        // сканирование сборок здесь не нужно.
+        // The runtime settings are set once at startup: where a background failure goes and what text
+        // the user sees. Screen types come from the generator registration, so scanning assemblies
+        // is not needed here.
         services.ConfigureKeel(options => options.UnhandledError = TraceBackgroundError);
     }
 
     /// <summary>
-    /// Регистрация, которую генератор написал для этой сборки: типы экранов известны на компиляции,
-    /// поэтому рефлексии в рантайме нет.
+    /// The registration the generator wrote for this assembly: screen types are known at compile
+    /// time, so there is no reflection at runtime.
     /// </summary>
     protected override Keel.Abstractions.IKeelRegistration? Registration => Keel.Generated.KeelRegistration.Instance;
 

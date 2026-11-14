@@ -61,13 +61,13 @@ public class WindowPlacementStoreTests : IDisposable
         _ = Directory.CreateDirectory(_folder);
         File.WriteAllText(file, "text");
 
-        // Файл вместо каталога: запись невозможна, но окно всё равно должно открыться.
+        // A file instead of a directory: writing is impossible, but the window still has to open.
         var path = Path.Combine(file, "placements.json");
         var store = new JsonWindowPlacementStore(path);
 
         store.Save("inbox", new WindowPlacementState { Left = 1, Top = 2, Width = 3, Height = 4 });
 
-        // Ничего не записалось — второй экземпляр это видит.
+        // Nothing was written, and the second instance sees it.
         Assert.Null(new JsonWindowPlacementStore(path).TryGet("inbox"));
     }
 

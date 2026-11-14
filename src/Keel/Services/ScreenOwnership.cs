@@ -4,12 +4,12 @@ using Keel.Abstractions;
 namespace Keel.Services;
 
 /// <summary>
-/// Владелец экземпляра экрана: один экран не может получить два жизненных цикла от двух стеков или кэшей.
+/// Owner of a screen instance: one screen cannot get two lifecycles from two stacks or caches.
 /// </summary>
 /// <remarks>
-/// Ключ слабый, поэтому таблица не держит экран живым, а значение говорит, какой стек им владеет.
-/// Таблица общая на процесс: вложенный стек — отдельный <see cref="NavigationService"/>, и проверка должна
-/// видеть владельцев обоих.
+/// The key is weak, so the table does not keep a screen alive, and the value says which stack owns it.
+/// The table is process-wide: a nested stack is a separate <see cref="NavigationService"/>, and the check
+/// has to see the owners of both.
 /// </remarks>
 internal static class ScreenOwnership
 {
@@ -17,9 +17,9 @@ internal static class ScreenOwnership
     private static readonly object Gate = new();
 
     /// <summary>
-    /// Записывает владельца экрана.
+    /// Records the owner of the screen.
     /// </summary>
-    /// <returns><c>false</c>, когда экран уже принадлежит другому владельцу.</returns>
+    /// <returns><c>false</c> when the screen already belongs to another owner.</returns>
     public static bool TryClaim(IViewModel viewModel, object owner)
     {
         lock (Gate)
@@ -35,7 +35,7 @@ internal static class ScreenOwnership
     }
 
     /// <summary>
-    /// Освобождает запись; экран снова может достаться другому стеку.
+    /// Releases the entry; the screen may go to another stack again.
     /// </summary>
     public static void Release(IViewModel viewModel)
     {

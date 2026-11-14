@@ -20,8 +20,8 @@ public sealed class TestApp : ConfigurableApplication
     {
         base.OnFrameworkInitializationCompleted();
 
-        // Тема нужна поведениям, которые работают через шаблон контрола: без неё у ScrollViewer нет ни
-        // содержимого, ни extent/viewport.
+        // Behaviors that work through a control template need a theme: without one a ScrollViewer has
+        // neither content nor extent/viewport.
         Styles.Add(new FluentTheme());
 
         this.UseDataTemplatesBuilderByAttributes();

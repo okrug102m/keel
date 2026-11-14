@@ -47,8 +47,8 @@ public sealed class OverlayOptionsGenerator : IIncrementalGenerator
             return OverlayModel.Failed(Diagnostics.OverlayTypeMustBePartial, location, TypeWriter.DisplayName(type));
         }
 
-        // Частичное объявление дописывает интерфейс к типу: базовый класс и модификаторы остаются в
-        // объявлении приложения, а генератор добавляет только контракт и его реализацию.
+        // A partial declaration adds the interface to the type: the base class and the modifiers stay in the
+        // application's declaration, and the generator adds only the contract and its implementation.
         var headers = TypeWriter.Headers(type).ToBuilder();
         headers[headers.Count - 1] = headers[headers.Count - 1] + " : " + OptionsSourceType;
 
@@ -103,7 +103,7 @@ public sealed class OverlayOptionsGenerator : IIncrementalGenerator
 
     private static string? Number(string name, TypedConstant value)
     {
-        // NaN в атрибуте значит «размер не задан»: свойство не попадает в инициализатор, остаётся null.
+        // NaN in the attribute means the size is not set: the property stays out of the initializer as null.
         return value.Value is double number && !double.IsNaN(number)
           ? name + " = " + number.ToString("R", CultureInfo.InvariantCulture)
           : null;

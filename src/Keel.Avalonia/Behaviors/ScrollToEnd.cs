@@ -123,7 +123,7 @@ public static class ScrollToEnd
             return;
         }
 
-        // Пользователь читает выше: не уводим ленту вниз, пока он сам не вернётся к концу.
+        // The user is reading above: do not pull the feed down until they return to the end themselves.
         if (GetOnlyWhenAtBottom(control)
           && scrollViewer.Offset.Y + scrollViewer.Viewport.Height < scrollViewer.Extent.Height - GetTolerance(control))
         {

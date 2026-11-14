@@ -43,8 +43,8 @@ public class ItemChangeSourceTests
     [Fact]
     public void BoundCommandAlone_ActivatesTheDependentSources()
     {
-        // Вьюха может привязать только команду: подписки на PropertyChanged тогда нет, и источники
-        // [DependsOn] подключает само чтение свойства команды.
+        // The view may bind only the command: then there is no PropertyChanged subscription, and the
+        // [DependsOn] sources are hooked up by the very read of the command property.
         var viewModel = new ContactRowsViewModel();
         var row = new ContactRow();
         var raised = 0;

@@ -77,7 +77,7 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
                   TypeWriter.DisplayName(containingType));
             }
 
-            // Голое поле ничего не поднимает: либо это [Observable], либо зависимость бессмысленна.
+            // A bare field raises nothing: either it is [Observable], or the dependency is meaningless.
             if (IsPlainField(containingType, source))
             {
                 return DependentMember.Failed(
@@ -195,7 +195,7 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
                     continue;
                 }
 
-                // Приватный член базового типа в сгенерированной части недоступен.
+                // A private member of a base type is not reachable from the generated part.
                 if (member.DeclaredAccessibility == Accessibility.Private && !isDeclaringType)
                 {
                     continue;
@@ -209,8 +209,8 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
                 }
             }
 
-            // [Observable]-поле превращается в свойство: в этой компиляции свойства ещё нет, поэтому
-            // имя сопоставляется по тому же правилу, по которому генератор его создаст.
+            // An [Observable] field becomes a property: the property does not exist in this compilation yet, so
+            // the name is matched by the same rule the generator will use to create it.
             foreach (var field in current.GetMembers().OfType<IFieldSymbol>())
             {
                 if (!string.Equals(TypeWriter.PropertyNameFor(field.Name), name, StringComparison.Ordinal))
@@ -260,8 +260,8 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
                 }
             }
 
-            // Свойство из [Observable]-поля в этой компиляции ещё не существует: генераторы не видят
-            // вывод друг друга, поэтому имя проверяется по тому же правилу, по которому оно появится.
+            // The property of an [Observable] field does not exist in this compilation yet: generators do not see
+            // each other's output, so the name is checked by the same rule that will produce it.
             foreach (var field in current.GetMembers().OfType<IFieldSymbol>())
             {
                 if (string.Equals(TypeWriter.PropertyNameFor(field.Name), name, StringComparison.Ordinal)
@@ -303,7 +303,7 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
                     continue;
                 }
 
-                // Один член может быть объявлен дважды: две строки уведомления на него не нужны.
+                // One member may be declared twice: two notification lines for it are not needed.
                 if (!members.Any(member => string.Equals(member.MemberName, model.MemberName, StringComparison.Ordinal)))
                 {
                     members.Add(model);
@@ -332,7 +332,7 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
         source.AppendLine("    {");
         source.AppendLine("        base.RaiseDependentNotifications(propertyName);");
         source.AppendLine();
-        source.AppendLine("        // Пустое имя значит «изменилось всё»: уведомляем каждый зависимый член типа.");
+        source.AppendLine("        // An empty name means everything changed: notify every dependent member of the type.");
         source.AppendLine("        if (string.IsNullOrEmpty(propertyName))");
         source.AppendLine("        {");
 
@@ -405,7 +405,7 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
 
         if (member.IsCommand)
         {
-            // Свойство команды ленивое: обращение к нему создаёт команду, и это ожидаемо.
+            // The command property is lazy: reading it creates the command, and that is expected.
             source.Append(member.MemberName).Append(".NotifyCanExecuteChanged(); }");
         }
         else

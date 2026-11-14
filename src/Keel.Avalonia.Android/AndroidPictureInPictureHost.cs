@@ -15,7 +15,7 @@ namespace Keel.Services;
 /// </remarks>
 public sealed class AndroidPictureInPictureHost : IPictureInPictureHost
 {
-    // Система разрешает соотношение сторон от 1:2.39 до 2.39:1; остальное она отклоняет.
+    // The system allows an aspect ratio from 1:2.39 to 2.39:1; anything else it rejects.
     private const double NarrowestRatio = 1d / 2.39d;
     private const double WidestRatio = 2.39d;
     private const int MinimumAndroidVersion = 26;

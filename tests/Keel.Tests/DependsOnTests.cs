@@ -88,8 +88,8 @@ public class DependsOnTests
     [Fact]
     public void DeclaredThroughNotifiesAndDependsOn_NotifiesOnce()
     {
-        // _searchText объявляет зависимость через [Notifies], а IsSearchEmpty — через [DependsOn]: это
-        // одно и то же ребро, поэтому событие должно быть одно.
+        // _searchText declares the dependency through [Notifies] and IsSearchEmpty through [DependsOn]: that is
+        // the same edge, so there has to be one event.
         var viewModel = new ListViewModel();
         var raised = 0;
         viewModel.PropertyChanged += (_, args) =>

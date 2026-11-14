@@ -93,7 +93,7 @@ public class ResponsiveContent : ContentControl
           || change.Property == NormalContentProperty
           || change.Property == WideContentProperty)
         {
-            // Класс мог не измениться, но тело для него — да.
+            // The class may not have changed, but the body for it has.
             Apply(Bounds.Width);
         }
     }

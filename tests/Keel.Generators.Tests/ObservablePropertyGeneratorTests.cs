@@ -119,8 +119,8 @@ public class ObservablePropertyGeneratorTests
 
         var text = GeneratorHarness.Generate(source, new ObservablePropertyGenerator());
 
-        // Одна проверка — в сеттере самой Confirmation, вторая — в сеттере Password: пара пересчитывается
-        // при изменении любого из двух.
+        // One check lives in the setter of Confirmation and another in the setter of Password: the pair is re-checked
+        // when either of the two changes.
         Assert.Equal(2, Count(text, "validatable.ValidateProperty(Confirmation, nameof(Confirmation));"));
         Assert.Equal(1, Count(text, "validatable.ValidateProperty(Password, nameof(Password));"));
     }

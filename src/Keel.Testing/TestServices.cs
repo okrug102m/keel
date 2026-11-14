@@ -31,7 +31,8 @@ public static class TestServices
 
         services.AddKeel(NoRegistration.Instance);
         services.Replace(ServiceDescriptor.Singleton<RecordingUiDispatcher, RecordingUiDispatcher>());
-        services.Replace(ServiceDescriptor.Singleton<IUiDispatcher>(provider => provider.GetRequiredService<RecordingUiDispatcher>()));
+        services.Replace(
+          ServiceDescriptor.Singleton<IUiDispatcher>(provider => provider.GetRequiredService<RecordingUiDispatcher>()));
 
         configure?.Invoke(services);
 

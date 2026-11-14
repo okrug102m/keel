@@ -79,8 +79,8 @@ public class OverlayHost : Panel
     {
         ArgumentNullException.ThrowIfNull(overlays);
 
-        // Повторное подключение к другому контейнеру: прежний сервис сначала отпускает этот хост, иначе он
-        // остался бы в его стеке и мог получить оверлей, которого никто не увидит.
+        // A repeated attach to another container: the previous service releases this host first, otherwise it
+        // would stay in its stack and could receive an overlay nobody sees.
         if (_service is { } previous && !ReferenceEquals(previous, overlays))
         {
             previous.DetachHost(this);
@@ -317,7 +317,7 @@ public class OverlayHost : Panel
             MoveToEnd(entry);
         }
 
-        // Фокус на содержимом: иначе нажатый Escape не пройдёт через хост.
+        // Focus on the content: otherwise a pressed Escape does not go through the host.
         content.Focusable = true;
         content.Focus();
 
@@ -347,7 +347,7 @@ public class OverlayHost : Panel
 
     private static void ApplyBackdrop(Border backdrop, OverlayOptions options)
     {
-        // Подложка ловит ввод, пока слой модальный; иначе нажатия проходят к содержимому под ним.
+        // The backdrop catches input while the layer is modal; otherwise clicks reach the content under it.
         backdrop.IsHitTestVisible = options.Modal || options.CloseOnClickOutside;
     }
 
@@ -519,7 +519,7 @@ public class OverlayHost : Panel
     {
         if (_dragMoved && entry.DraggedBox is { } box)
         {
-            // Отпущенный PiP прижимается к ближайшему углу и дальше ведёт себя как угловой оверлей.
+            // A released PiP snaps to the nearest corner and behaves as a corner overlay from then on.
             entry.Placement = OverlayLayout.NearestCorner(box, Bounds.Width, Bounds.Height);
         }
 
@@ -541,7 +541,7 @@ public class OverlayHost : Panel
             return;
         }
 
-        // Композиционный корень достаётся через контракт, а не через конкретный класс приложения.
+        // The composition root is reached through the contract, not through a concrete application class.
         if (Application.Current is IKeelApplication { Services: { } services }
           && services.GetService(typeof(IOverlayService)) is IOverlayService overlays)
         {

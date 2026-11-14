@@ -73,8 +73,8 @@ public sealed class LatestOperation : IDisposable
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
 
-            // Предыдущий прогон отменяется, но не освобождается здесь: его CTS освобождает сам прогон,
-            // когда завершится, иначе токен умер бы под работающей операцией.
+            // The previous run is cancelled but not disposed here: its own run disposes its CTS
+            // when it finishes, otherwise the token would die under a running operation.
             _cancellation?.Cancel();
 
             var cancellation = new CancellationTokenSource();
@@ -130,7 +130,7 @@ public sealed class LatestOperation : IDisposable
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
-            // Отменённый прогон — не ошибка: его место занял следующий или операцию отменили.
+            // A cancelled run is not an error: the next one took its place, or the operation was cancelled.
         }
         catch (Exception exception)
         {
@@ -140,7 +140,7 @@ public sealed class LatestOperation : IDisposable
         {
             lock (_gate)
             {
-                // Устаревшее завершение не трогает состояние нового прогона.
+                // A stale completion does not touch the state of the new run.
                 if (ReferenceEquals(_cancellation, cancellation))
                 {
                     _cancellation = null;
@@ -153,7 +153,7 @@ public sealed class LatestOperation : IDisposable
     }
 
     /// <summary>
-    /// Отдаёт ошибку подписчику, а если его нет — единому приёмнику приложения.
+    /// Hands the error to the subscriber or, without one, to the single sink of the application.
     /// </summary>
     private void Report(Exception exception)
     {
@@ -169,7 +169,7 @@ public sealed class LatestOperation : IDisposable
         }
         catch (Exception)
         {
-            // Сбой приёмника не должен подменять исходную ошибку операции.
+            // A failure of the sink must not replace the original error of the operation.
         }
     }
 }

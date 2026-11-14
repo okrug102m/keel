@@ -4,8 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Keel.Services;
 
 /// <summary>
-/// Один экран в стеке: его scope, экземпляр модели, параметр навигации и жизненный цикл — пауза,
-/// возобновление и уничтожение вместе с вложенными стеками и частями экрана.
+/// One screen in a stack: its scope, the model instance, the navigation parameter and the lifecycle — pause,
+/// resume and destroy together with the nested stacks and the fragments of the screen.
 /// </summary>
 internal sealed class NavigationElement : IDisposable
 {
@@ -207,7 +207,7 @@ internal sealed class NavigationElement : IDisposable
             }
             catch (ObjectDisposedException)
             {
-                // Контейнер собран: пауз и возобновлений для этого экрана больше не будет.
+                // The container is built: there will be no more pauses and resumes for this screen.
             }
 
             return _fragments;

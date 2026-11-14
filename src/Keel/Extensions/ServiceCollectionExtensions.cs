@@ -92,7 +92,7 @@ public static class ServiceCollectionExtensions
 
         var types = new List<Type>(registration.Register(services));
 
-        // Без явных сборок ничего не сканируем: типы пришли из регистрации, а рефлексия здесь не нужна.
+        // With no explicit assemblies nothing is scanned: the types came from the registration.
         RegisterScannedTypes(services, ScanTypes(assemblies, fallbackToDefault: false), types);
 
         return Renderable(types);
@@ -115,7 +115,8 @@ public static class ServiceCollectionExtensions
         services.TryAddScoped<IFragmentStore>(provider => provider.GetRequiredService<FragmentService>());
         services.TryAddScoped<IMessengerService, MessageService>();
         // The channel of the application itself: a message that must outlive a screen goes here.
-        services.TryAddSingleton<IApplicationMessenger>(provider => new MessageService(provider.GetRequiredService<IUiDispatcher>()));
+        services.TryAddSingleton<IApplicationMessenger>(
+          provider => new MessageService(provider.GetRequiredService<IUiDispatcher>()));
         services.TryAddSingleton<WindowViewModelLifetime>();
         services.TryAddSingleton<IDialogService, DialogService>();
         // Replaced by the platform packages: the core cannot draw a window.
@@ -139,7 +140,10 @@ public static class ServiceCollectionExtensions
 
             if (typeof(IWindowViewModel).IsAssignableFrom(type))
             {
-                services.TryAdd(ServiceDescriptor.Singleton(type, provider => RegistrationHelpers.CreateWindowViewModel(provider, type)));
+                services.TryAdd(
+                  ServiceDescriptor.Singleton(
+                    type,
+                    provider => RegistrationHelpers.CreateWindowViewModel(provider, type)));
             }
             else if (typeof(IViewModel).IsAssignableFrom(type))
             {

@@ -33,7 +33,8 @@ public static class KeyBinding
     public static Avalonia.Input.KeyGesture? GetGesture(AvaloniaObject target) => target.GetValue(GestureProperty);
 
     /// <summary>Sets the gesture.</summary>
-    public static void SetGesture(AvaloniaObject target, Avalonia.Input.KeyGesture? value) => target.SetValue(GestureProperty, value);
+    public static void SetGesture(AvaloniaObject target, Avalonia.Input.KeyGesture? value) =>
+      target.SetValue(GestureProperty, value);
 
     /// <summary>Reads the command.</summary>
     public static ICommand? GetCommand(AvaloniaObject target) => target.GetValue(CommandProperty);

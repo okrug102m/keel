@@ -119,8 +119,8 @@ public class ApplicationRoot : Panel
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        // Явное подключение сильнее автоматического: приложение со своим контейнером само решает, когда
-        // менять сервисы, и повторный вход в дерево их не перебивает.
+        // An explicit attach beats an automatic one: an application with its own container decides when
+        // to change the services, and re-entering the tree does not override them.
         _attachedManually = true;
 
         if (services.GetService(typeof(IOverlayService)) is IOverlayService overlays)
@@ -139,7 +139,7 @@ public class ApplicationRoot : Panel
     {
         base.OnAttachedToVisualTree(e);
 
-        // Композиционный корень приложения достаётся через контракт: разметке не нужен ни код, ни имя.
+        // The composition root is reached through the contract: the markup needs neither code nor a name.
         if (!_attachedManually && Application.Current is IKeelApplication { Services: { } services })
         {
             Attach(services);

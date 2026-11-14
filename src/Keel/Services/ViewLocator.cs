@@ -15,7 +15,7 @@ public static class ViewLocator
 
     private const string ViewsSegment = ".ViewModels";
 
-    // Один поиск на тип модели: атрибут, рефлексия и сборка типа читаются один раз, дальше — попадание в кэш.
+    // One lookup per model type: the attribute, the reflection and the type assembly are read once, then the cache answers.
     private static readonly ConcurrentDictionary<Type, Type?> Cache = new();
 
     /// <summary>

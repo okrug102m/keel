@@ -50,7 +50,7 @@ public partial class TitleViewModel : ViewModel, INavigationAware
 
         if (!string.IsNullOrWhiteSpace(name))
         {
-            Greeting = $"Привет, {name}!";
+            Greeting = $"Hello, {name}!";
         }
     }
 

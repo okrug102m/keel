@@ -93,7 +93,7 @@ public static class KeyGesture
             {
                 if (TopLevel.GetTopLevel(control) is not { } top)
                 {
-                    // Окно ещё не создано: пересоберём подписку, как только контрол войдёт в дерево.
+                    // The window is not created yet: rebuild the subscription once the control enters the tree.
                     void onAttached(object? sender, VisualTreeAttachmentEventArgs args)
                     {
                         _ = sender;
@@ -136,7 +136,9 @@ public static class KeyGesture
             return result;
         }
 
-        foreach (var part in modifiers.Split(['+', ',', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (var part in modifiers.Split(
+          ['+', ',', ' '],
+          StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             result |= part.ToUpperInvariant() switch
             {

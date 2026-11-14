@@ -22,7 +22,7 @@ public sealed class MessageService : IMessengerService, IApplicationMessenger
     private static readonly MessageSubscription DefaultOptions = new();
     private static readonly MessageSubscription StrongOptions = new() { Weak = false };
 
-    // Тип замыкания проверяется один раз: лямбда, захватившая состояние, всегда одного и того же типа.
+    // The closure type is checked once: a lambda that captured state always has the same type.
     private static readonly ConcurrentDictionary<Type, bool> ClosureTypes = new();
 
     private readonly object _gate = new();
@@ -266,8 +266,8 @@ public sealed class MessageService : IMessengerService, IApplicationMessenger
     }
 
     /// <summary>
-    /// Забирает канал и его снимок подписк под общим локом: снимок и признаки «нужен UI-поток» и
-    /// «есть асинхронные обработчики» читаются вместе, поэтому решение о пути доставки не устаревает.
+    /// Takes the channel and its snapshot under the shared lock: the snapshot and the "UI thread needed"
+    /// and "has async handlers" flags are read together, so the delivery decision cannot go stale.
     /// </summary>
     private (Channel<T>? Channel, Subscription<T>[] Snapshot, bool NeedsAsync) Acquire<T>()
     {
@@ -285,8 +285,8 @@ public sealed class MessageService : IMessengerService, IApplicationMessenger
     }
 
     /// <summary>
-    /// Доставляет сообщение в вызывающем потоке: ни задач, ни боксинга. Годится, когда ни один
-    /// обработчик канала не асинхронный и не требует UI-потока.
+    /// Delivers the message on the calling thread: no tasks, no boxing. Usable when no
+    /// handler of the channel is asynchronous or needs the UI thread.
     /// </summary>
     private void DeliverSynchronously<T>(
       Channel<T> channel,
@@ -448,8 +448,8 @@ public sealed class MessageService : IMessengerService, IApplicationMessenger
     }
 
     /// <summary>
-    /// Канал одного типа сообщения: сами подписки и готовый массив для публикации, который
-    /// пересобирается только при добавлении и удалении, а не на каждое сообщение.
+    /// The channel of one message type: the subscriptions themselves and a ready array for publishing,
+    /// rebuilt only when a handler is added or removed, not for every message.
     /// </summary>
     private sealed class Channel<T>
     {

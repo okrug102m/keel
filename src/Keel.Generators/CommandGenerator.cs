@@ -300,8 +300,8 @@ public sealed class CommandGenerator : IIncrementalGenerator
 
             if (model.RequiresValid)
             {
-                // Команда следит за валидностью: без подписки CanExecute остался бы старым до следующего
-                // обращения UI, и кнопка выглядела бы активной при ошибке.
+                // The command watches validity: without a subscription CanExecute would stay stale until the next
+                // UI pass, and the button would look enabled while the model has an error.
                 var createName = "Create" + model.CommandName;
 
                 WriteCommandProperty(source, model, commandType, fieldName, createName);
@@ -336,8 +336,8 @@ public sealed class CommandGenerator : IIncrementalGenerator
 
             WriteTypeClosing(source, model.Headers.Length);
 
-            // Имя файла — по методу, а не по команде: Save и SaveAsync дают одно имя команды, и повтор
-            // hint name уронил бы генератор вместо понятной ошибки компилятора.
+            // The file name comes from the method, not the command: Save and SaveAsync give the same command name,
+            // and a duplicate hint name would crash the generator instead of giving a clear compiler error.
             var hintName = model.TypeName.Replace('<', '_').Replace('>', '_') + "." + model.MethodName + ".g.cs";
             context.AddSource(hintName, SourceText.From(source.ToString(), Encoding.UTF8));
         }
@@ -367,9 +367,9 @@ public sealed class CommandGenerator : IIncrementalGenerator
             return;
         }
 
-        // Команда часто единственный член, который читает вьюха: если привязана только она, подписки на
-        // PropertyChanged не происходит, и источники [DependsOn] остались бы неподключёнными — CanExecute
-        // не менялся бы до пересоздания экрана.
+        // The command is often the only member the view reads: when only it is bound, no PropertyChanged
+        // subscription happens and the [DependsOn] sources would stay unhooked; CanExecute would not change
+        // until the screen is recreated.
         source.Append("    public ").Append(commandType).Append(' ').Append(model.CommandName).AppendLine();
         source.AppendLine("    {");
         source.AppendLine("        get");
@@ -463,8 +463,8 @@ public sealed class CommandGenerator : IIncrementalGenerator
 
         if (!model.IsAsync)
         {
-            // Значимый тип и явно nullable-параметр предупреждения не дают, поэтому проверка нужна только
-            // для non-nullable ссылки: иначе лямбда передаёт string? туда, где объявлен string (CS8604).
+            // A value type and an explicitly nullable parameter raise no warning, so the check is needed only
+            // for a non-nullable reference: otherwise the lambda passes string? where string is declared (CS8604).
             return model.GuardsParameter
               ? "parameter => { if (parameter is null) { return; } " + model.MethodName + "(parameter); }"
               : "parameter => " + model.MethodName + "(parameter)";

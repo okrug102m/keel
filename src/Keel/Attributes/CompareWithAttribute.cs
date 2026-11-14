@@ -50,7 +50,7 @@ public sealed class CompareWithAttribute : ValidationAttribute
 
         if (property is null)
         {
-            // Опечатку в имени отсекает генератор; сюда попадает только тип, собранный без Keel-генератора.
+            // A typo in the name is caught by the generator; only a type built without it gets here.
             return new ValidationResult(
               $"'{OtherProperty}' is not a public property of '{type.Name}': [CompareWith] takes the name of another property.");
         }
@@ -96,8 +96,8 @@ public sealed class CompareWithAttribute : ValidationAttribute
     /// </summary>
     private string Message(ValidationContext validationContext)
     {
-        // ErrorMessageString не годится как признак: у него есть значение по умолчанию от DataAnnotations,
-        // и без своего сообщения пользователь увидел бы «The field ... is invalid» вместо имён пары.
+        // ErrorMessageString is no clue: it has a default from DataAnnotations, and without its own message
+        // the user would see "The field ... is invalid" instead of the names of the pair.
         var configured = ErrorMessage is { Length: > 0 } || ErrorMessageResourceName is { Length: > 0 };
 
         return configured

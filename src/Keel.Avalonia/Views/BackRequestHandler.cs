@@ -74,8 +74,8 @@ public class BackRequestHandler : Control
             _topLevel = null;
         }
 
-        // Роутер, найденный в контейнере, отпускается вместе с деревом: после смены контейнера он
-        // должен быть найден заново, а не остаться от прежнего.
+        // The router found in the container is released with the tree: after a container change it has
+        // to be found again instead of remaining from the previous one.
         if (!_attachedByHand)
         {
             _router = null;
@@ -101,8 +101,8 @@ public class BackRequestHandler : Control
 
     private static IBackRouter? ResolveRouter()
     {
-        // Композиционный корень — контракт, а не конкретный класс приложения: так обработчик находит
-        // роутер и у приложения со своим контейнером.
+        // The composition root is a contract, not a concrete application class: that is how the handler finds
+        // the router in an application with its own container as well.
         return Application.Current is IKeelApplication { Services: { } services }
           ? services.GetService(typeof(IBackRouter)) as IBackRouter
           : null;

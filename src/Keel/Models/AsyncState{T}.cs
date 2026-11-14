@@ -82,7 +82,7 @@ public sealed class AsyncState<T> : BusyState
     {
         ArgumentNullException.ThrowIfNull(operation);
 
-        // Значение публикуется из OnSucceeded: к моменту, когда IsBusy сбрасывается, оно уже новое.
+        // The value is published from OnSucceeded: when IsBusy is reset it is already the new one.
         return RunAsync(
           async token =>
           {

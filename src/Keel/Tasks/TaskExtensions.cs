@@ -19,7 +19,7 @@ public static class TaskExtensions
 
         if (task.IsCompletedSuccessfully)
         {
-            // Успешная задача уже завершена: наблюдать нечего, состояние машины не нужно.
+            // A successful task is already complete: nothing to observe and no state machine is needed.
             return;
         }
 
@@ -29,8 +29,8 @@ public static class TaskExtensions
             return;
         }
 
-        // Возвращённая задача упасть не может: ObserveAsync гасит всё внутри себя, поэтому ожидать её
-        // не нужно. Это не async void и не потерянное исключение.
+        // The returned task cannot fail: ObserveAsync swallows everything inside, so awaiting it
+        // is not needed. It is neither async void nor a lost exception.
         _ = ObserveAsync(task, onError);
     }
 
@@ -56,7 +56,7 @@ public static class TaskExtensions
         }
         catch (OperationCanceledException) when (task.IsCanceled)
         {
-            // Отмена — решение того, кто отменил токен, а не ошибка.
+            // Cancellation is the decision of whoever cancelled the token, not an error.
         }
         catch (Exception exception)
         {
@@ -68,7 +68,7 @@ public static class TaskExtensions
     {
         var aggregate = task.Exception;
 
-        // Отменённая задача исключения не несёт.
+        // A cancelled task carries no exception.
         if (aggregate is not null)
         {
             Report(aggregate.InnerException ?? aggregate, onError);
@@ -85,8 +85,8 @@ public static class TaskExtensions
             }
             catch (Exception)
             {
-                // Обработчик упал: исходная ошибка важнее сбоя в обработчике, поэтому идём дальше именно
-                // с ней.
+                // The handler failed: the original error matters more than a failure in the handler, so continue
+                // with it.
             }
         }
 
@@ -103,7 +103,7 @@ public static class TaskExtensions
         }
         catch (Exception)
         {
-            // Приёмник ошибок не имеет права уронить процесс: он последний в цепочке.
+            // An error receiver must not bring the process down: it is the last one in the chain.
         }
     }
 }

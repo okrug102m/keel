@@ -43,7 +43,8 @@ public static class HorizontalScroll
     public static HorizontalScrollDirection GetDirection(AvaloniaObject target) => target.GetValue(DirectionProperty);
 
     /// <summary>Sets the direction.</summary>
-    public static void SetDirection(AvaloniaObject target, HorizontalScrollDirection value) => target.SetValue(DirectionProperty, value);
+    public static void SetDirection(AvaloniaObject target, HorizontalScrollDirection value) =>
+      target.SetValue(DirectionProperty, value);
 
     /// <summary>Reads the step.</summary>
     public static double GetStep(AvaloniaObject target) => target.GetValue(StepProperty);

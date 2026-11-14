@@ -113,7 +113,7 @@ public sealed class JsonWindowPlacementStore : IWindowPlacementStore
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
         {
-            // Нет доступа или файл испорчен: работаем без сохранённых состояний.
+            // No access or a broken file: work without the saved states.
         }
 
         return _states;
@@ -130,7 +130,7 @@ public sealed class JsonWindowPlacementStore : IWindowPlacementStore
                 Directory.CreateDirectory(folder);
             }
 
-            // Пишем во временный файл и подменяем готовым: оборванная запись не оставит битый JSON.
+            // Write to a temporary file and swap in the finished one: an interrupted write leaves no broken JSON.
             var temporary = _path + TemporarySuffix;
             var file = new WindowPlacementFile { Windows = _states! };
 
@@ -143,7 +143,7 @@ public sealed class JsonWindowPlacementStore : IWindowPlacementStore
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException)
         {
-            // Сохранение позиции окна не стоит исключения: следующий запуск откроет окно по умолчанию.
+            // Saving the window position is not worth an exception: the next run opens the window by default.
         }
     }
 }

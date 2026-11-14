@@ -124,7 +124,7 @@ public class NavigationGuardTests
 
         var slow = (SlowGuardScreen)visited[^1];
 
-        // Синхронный вызов не ждёт решения: поток, на котором живёт UI, остаётся свободным.
+        // The synchronous call does not wait for the answer: the thread the UI lives on stays free.
         navigation.Back();
 
         Assert.Same(slow, navigation.Current);

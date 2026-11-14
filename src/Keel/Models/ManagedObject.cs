@@ -49,15 +49,15 @@ public abstract class ManagedObject : BindableBase, IInternalManagedObject, ISer
 
         _services = provider;
 
-        // Ранний шов: объект создан контейнером, значит можно подписаться на вложенные источники
-        // [DependsOn] до первого обращения вьюхи.
+        // An early seam: the object was created by the container, so the nested [DependsOn]
+        // sources can be hooked up before the view reads anything.
         EnsureDependentSources();
         AttachMessages(provider);
     }
 
     /// <summary>
-    /// Подписывает обработчики <c>[MessageHandler]</c>, если тип их объявил: каналы приходят из того же
-    /// scope, что и остальные зависимости, и освобождаются в <see cref="OnDestroy"/>.
+    /// Subscribes the <c>[MessageHandler]</c> handlers when the type declared any: the channels come from the
+    /// same scope as the other dependencies and are released in <see cref="OnDestroy"/>.
     /// </summary>
     private void AttachMessages(IServiceProvider provider)
     {

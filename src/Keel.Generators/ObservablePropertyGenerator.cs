@@ -63,8 +63,8 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
             return PropertyModel.Failed(Diagnostics.PropertyMustBePartial, location, property.Name);
         }
 
-        // Компилятор ответил бы на это сырым CS8050: у partial-свойства нет инициализатора, значение
-        // живёт в поле, которое генератор и так создаёт.
+        // The compiler would answer this with a raw CS8050: a partial property has no initializer, the value
+        // lives in the field the generator creates anyway.
         if (syntax.Initializer is not null)
         {
             return PropertyModel.Failed(
@@ -107,8 +107,8 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
             return PropertyModel.Failed(Diagnostics.FieldMustBePrivateInstance, location, field.Name);
         }
 
-        // Атрибуты проверки значения читает Validator по свойству, а не по полю: на поле они молча ничего
-        // не делают, поэтому лучше сказать об этом сразу.
+        // The Validator reads the validation attributes from the property, not the field: on a field they
+        // silently do nothing, so this is better said right away.
         if (field.GetAttributes().Any(IsValidationAttribute))
         {
             return PropertyModel.Failed(
@@ -157,8 +157,8 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
                 continue;
             }
 
-            // Имя решается здесь, на компиляции: свойство получает PropertyChanged, команда —
-            // CanExecuteChanged, а опечатка становится диагностикой, а не тишиной.
+            // The name is resolved here, at compile time: the property gets PropertyChanged, the command gets
+            // CanExecuteChanged, and a typo becomes a diagnostic instead of silence.
             if (HasNotifiableMember(containingType, target))
             {
                 changedFor.Add(target);
@@ -382,7 +382,7 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
 
                 foreach (var dependent in model.RevalidateFor)
                 {
-                    // Пара с [CompareWith] перепроверяется здесь: меняется источник — меняется и её ошибка.
+                    // The [CompareWith] pair is re-checked here: the source changes, so its error changes too.
                     source.Append("                validatable.ValidateProperty(").Append(dependent)
                         .Append(", nameof(").Append(dependent).AppendLine("));");
                 }
@@ -392,8 +392,8 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
 
             foreach (var changed in model.ChangedFor)
             {
-                // Через тот же счётчик, что и [DependsOn]: одна зависимость, объявленная двумя способами,
-                // поднимается один раз.
+                // Through the same counter as [DependsOn]: one dependency declared in two ways is
+                // raised once.
                 source.Append("            if (MarkDependentNotified(nameof(").Append(changed)
                   .Append("))) { OnPropertyChanged(nameof(").Append(changed).AppendLine(")); }");
             }

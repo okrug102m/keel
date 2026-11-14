@@ -182,8 +182,8 @@ public sealed class AsyncRelayCommand : IAsyncRelayCommand
     }
 
     /// <summary>
-    /// Отдаёт ошибку подписчику, а если его нет — единому приёмнику приложения: команда запускается из
-    /// <c>ICommand.Execute</c>, который ничего не возвращает, поэтому иначе ошибка исчезла бы.
+    /// Hands the error to the subscriber or, without one, to the single sink of the application: the command
+    /// starts from <c>ICommand.Execute</c>, which returns nothing, so otherwise the error would vanish.
     /// </summary>
     private void Report(Exception exception)
     {
@@ -199,7 +199,7 @@ public sealed class AsyncRelayCommand : IAsyncRelayCommand
         }
         catch (Exception)
         {
-            // Сбой приёмника не должен подменять исходную ошибку команды.
+            // A failure of the sink must not replace the original error of the command.
         }
     }
 }

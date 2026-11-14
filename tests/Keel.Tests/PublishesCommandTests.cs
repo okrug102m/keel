@@ -7,8 +7,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Keel.Tests;
 
-// Упавшая асинхронная команда уходит в KeelRuntime.UnhandledError, а эту настройку меняют тесты
-// коллекции: без общей коллекции они гоняются параллельно и мешают друг другу.
+// A failed asynchronous command goes to KeelRuntime.UnhandledError, and the tests change that
+// setting in a collection: without one they would run in parallel and interfere with each other.
 [Collection("KeelRuntime")]
 public class PublishesCommandTests
 {

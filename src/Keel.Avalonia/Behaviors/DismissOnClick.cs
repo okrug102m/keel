@@ -71,7 +71,7 @@ public static class DismissOnClick
 
                 top = TopLevel.GetTopLevel(control);
 
-                // Tunnel: нажатие снаружи должно закрыть попап до того, как его получит элемент под курсором.
+                // Tunnel: a click outside has to close the popup before the element under the cursor receives it.
                 top?.AddHandler(InputElement.PointerPressedEvent, pressed, RoutingStrategies.Tunnel, handledEventsToo: true);
             }
 

@@ -219,7 +219,7 @@ public sealed class ObservableRangeCollection<T> : ObservableCollection<T>, IIte
 
         foreach (var existing in Items)
         {
-            // Дубликат ключа в текущем содержимом — ошибка данных, а не повод бросить: побеждает первый.
+            // A duplicate key in the current content is a data error, not a reason to throw: the first one wins.
             _ = known.TryAdd(keySelector(existing), existing);
         }
 
@@ -299,7 +299,7 @@ public sealed class ObservableRangeCollection<T> : ObservableCollection<T>, IIte
     }
 
     /// <summary>
-    /// Держит подписки на элементы в согласии с составом: без разбора события на каждом <c>Add</c>.
+    /// Keeps the item subscriptions in agreement with the composition, with no event parsing on each <c>Add</c>.
     /// </summary>
     private void Follow(NotifyCollectionChangedEventArgs e)
     {
@@ -319,7 +319,7 @@ public sealed class ObservableRangeCollection<T> : ObservableCollection<T>, IIte
                 break;
 
             case NotifyCollectionChangedAction.Reset:
-                // Содержимое заменили целиком (AddRange, ReplaceAll, синхронизация): один проход.
+                // The content was replaced as a whole (AddRange, ReplaceAll, synchronisation): one pass.
                 TrackAll();
                 break;
         }
@@ -360,7 +360,7 @@ public sealed class ObservableRangeCollection<T> : ObservableCollection<T>, IIte
 
         if (_tracked.TryGetValue(notifier, out var count))
         {
-            // Один и тот же экземпляр может лежать в коллекции дважды.
+            // The same instance may sit in the collection twice.
             _tracked[notifier] = count + 1;
             return;
         }
@@ -413,7 +413,7 @@ public sealed class ObservableRangeCollection<T> : ObservableCollection<T>, IIte
 
         if (_batchDepth > 0)
         {
-            // Внутри батча собираем изменения и поднимаем одно на выходе.
+            // Inside a batch the changes are collected and one is raised on the way out.
             _itemChangePending = true;
             return;
         }

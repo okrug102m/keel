@@ -43,11 +43,11 @@ public partial class App : Keel.ConfigurableApplication
     /// <inheritdoc />
     protected override void ConfigureServices(IServiceCollection services)
     {
-        // Оба мобильных порта — PiP и уведомления — нуждаются в запущенной activity. Она уже создана:
-        // контейнер собирается внутри base.OnCreate, а activity записывает себя до этого вызова.
+        // Both mobile ports — PiP and notifications — need a running activity. It already exists:
+        // the container is built inside base.OnCreate, and the activity registers itself before that call.
         services.AddKeelAndroid(MainActivity.Current!);
 
-        // На телефоне нет отдельных окон: диалог рисуется оверлеем в корне приложения.
+        // A phone has no separate windows: a dialog is drawn as an overlay in the application root.
         services.Replace(ServiceDescriptor.Singleton<IDialogHost, OverlayDialogHost>());
     }
 }

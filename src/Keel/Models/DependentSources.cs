@@ -65,7 +65,7 @@ internal sealed class DependentSources
         {
             _notified.Clear();
 
-            // Источник уже уведомлён: это защищает от пары «A зависит от B, B зависит от A».
+            // The source is already notified: this guards against the pair "A depends on B, B depends on A".
             if (!string.IsNullOrEmpty(sourceName))
             {
                 _notified.Add(sourceName);
@@ -100,8 +100,8 @@ internal sealed class DependentSources
             _sourceName = sourceName;
             _source = source;
 
-            // Коллекция отдаёт состав через CollectionChanged, а его Count/Item[] — следствие: подписка на
-            // оба канала дала бы по два-три уведомления на одну операцию.
+            // A collection reports its composition through CollectionChanged, and Count/Item[] follow from it:
+            // subscribing to both channels would give two or three notifications per operation.
             if (source is INotifyCollectionChanged collection)
             {
                 collection.CollectionChanged += OnSourceChanged;

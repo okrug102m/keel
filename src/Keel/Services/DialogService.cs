@@ -27,7 +27,9 @@ public sealed class DialogService : IDialogService
     }
 
     /// <inheritdoc />
-    public async Task<TResult?> ShowAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TDialog, TResult>(
+    public async Task<TResult?> ShowAsync<
+      [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TDialog,
+      TResult>(
       CancellationToken cancellationToken = default)
       where TDialog : DialogViewModel<TResult>
     {

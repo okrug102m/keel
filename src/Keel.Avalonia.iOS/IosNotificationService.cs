@@ -71,8 +71,8 @@ public sealed class IosNotificationService : INotificationService, IDisposable
               [new NSString(PayloadKey), new NSString(IdKey)]),
         };
 
-        // Идентификатор запроса совпадает с идентификатором уведомления: повтор заменяет предыдущее, а
-        // RemovePendingNotificationRequests находит его по тому же ключу.
+        // The request identifier matches the notification identifier: a repeat replaces the previous one, and
+        // RemovePendingNotificationRequests finds it by the same key.
         var request = UNNotificationRequest.FromIdentifier(message.Id, content, trigger: null);
 
         await UNUserNotificationCenter.Current.AddNotificationRequestAsync(request).ConfigureAwait(true);

@@ -152,7 +152,7 @@ public class BusyState : BindableBase
         }
         catch (Exception)
         {
-            // Форматтер упал: технический текст лучше, чем потерянное состояние ошибки.
+            // The formatter failed: the technical text is better than a lost error state.
             return exception.Message;
         }
     }
@@ -170,7 +170,7 @@ public class BusyState : BindableBase
         }
         catch (Exception)
         {
-            // Обработчик упал: исходная ошибка важнее сбоя в обработчике, поэтому идём дальше именно с ней.
+            // The handler failed: the original error matters more than a failure in the handler, so keep it.
         }
     }
 }

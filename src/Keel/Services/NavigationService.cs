@@ -74,7 +74,7 @@ public sealed class NavigationService : INavigationService, IDisposable
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        // Экран, который не хочет уходить (несохранённые изменения), оставляет стек как есть.
+        // A screen that does not want to leave (unsaved changes) leaves the stack as it is.
         if (!await CanLeaveCurrentAsync(cancellationToken).ConfigureAwait(true))
         {
             return;
@@ -270,7 +270,7 @@ public sealed class NavigationService : INavigationService, IDisposable
 
         foreach (var element in elements)
         {
-            // Экран освобождает сама задача: ждать её здесь — значит заблокировать поток, на котором живёт UI.
+            // The task frees the screen itself: waiting for it here would block the thread the UI lives on.
             Start(ShutdownElementAsync(element));
         }
     }
@@ -300,8 +300,8 @@ public sealed class NavigationService : INavigationService, IDisposable
             return;
         }
 
-        // Экран уже в истории: уничтожаем всё, что выше него, и возвращаемся к нему. Кэшированные
-        // экраны при этом только паузятся, поэтому состояние раздела остаётся живым.
+        // The screen is already in the history: destroy everything above it and return to it. Cached
+        // screens are only paused, so the state of the section stays alive.
         var index = _history.IndexOf(element);
 
         if (index >= 0)
@@ -465,7 +465,7 @@ public sealed class NavigationService : INavigationService, IDisposable
             return;
         }
 
-        // Ошибку увидит приёмник приложения: сюда она уже не вернётся, поток отпущен.
+        // The application sink will see the error: it does not come back here, the thread is released.
         task.FireAndForget();
     }
 
@@ -481,7 +481,7 @@ public sealed class NavigationService : INavigationService, IDisposable
         }
         catch (Exception)
         {
-            // Приёмник упал: исходная ошибка уже не вернётся, но освобождение экрана продолжится.
+            // The sink failed: the original error will not come back, but the screen is still released.
         }
     }
 
@@ -497,8 +497,8 @@ public sealed class NavigationService : INavigationService, IDisposable
     }
 
     /// <summary>
-    /// Спрашивает текущий экран, можно ли его покинуть: экран без <see cref="INavigationGuard"/> отпускает
-    /// всегда, а отказ оставляет его текущим и не трогает стек.
+    /// Asks the current screen whether it may be left: a screen without <see cref="INavigationGuard"/> always
+    /// allows it, and a refusal keeps it current and leaves the stack untouched.
     /// </summary>
     private async Task<bool> CanLeaveCurrentAsync(CancellationToken cancellationToken)
     {

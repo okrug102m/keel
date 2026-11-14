@@ -50,7 +50,7 @@ public static class PasteFiles
             {
                 _ = sender;
 
-                // Ctrl на Windows и Linux, Cmd (Meta) на macOS: сочетание вставки своё на каждой платформе.
+                // Ctrl on Windows and Linux, Cmd (Meta) on macOS: the paste shortcut differs per platform.
                 if (args.Key != Key.V
                   || (!args.KeyModifiers.HasFlag(KeyModifiers.Control) && !args.KeyModifiers.HasFlag(KeyModifiers.Meta)))
                 {

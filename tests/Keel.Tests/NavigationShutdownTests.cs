@@ -26,7 +26,7 @@ public class NavigationShutdownTests
         var navigation = new NavigationService(container.GetRequiredService<IServiceScopeFactory>());
         navigation.NavigateTo<TestScreen>();
 
-        // Контейнер уходит первым: экран ещё должен пережить паузу и уничтожение без исключения.
+        // The container goes first: the screen still has to survive a pause and a destroy without throwing.
         container.Dispose();
         navigation.Dispose();
 

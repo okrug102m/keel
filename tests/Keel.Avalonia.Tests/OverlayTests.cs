@@ -256,7 +256,7 @@ public class OverlayTests
 
     private static void Pump()
     {
-        // Завершение ShowAsync ждёт диспетчер: без прокачки задач продолжения ещё не выполнены.
+        // The completion of ShowAsync waits for the dispatcher: without pumping the tasks the continuations have not run.
         Dispatcher.UIThread.RunJobs();
     }
 

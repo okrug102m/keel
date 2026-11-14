@@ -41,7 +41,7 @@ public static class ScrollToItem
             return;
         }
 
-        // Контейнер элемента появляется на проходе раскладки: прокручиваем следующим проходом.
+        // The item container appears during a layout pass: scroll on the next pass.
         Dispatcher.UIThread.Post(() => BringIntoView(control, item));
     }
 
@@ -60,8 +60,8 @@ public static class ScrollToItem
             return false;
         }
 
-        // Смещение считается вручную: BringIntoView зависит от TopLevel, а поведение должно работать и
-        // в списке внутри панели. Элемент ставится в центр видимой части, как это делает браузер.
+        // The offset is computed by hand: BringIntoView depends on TopLevel, and the behavior must work
+        // in a list inside a panel as well. The item is centred in the visible part, as a browser does.
         var centered = viewer.Offset.Y + position.Y - ((viewer.Viewport.Height - target.Bounds.Height) / 2);
         var limit = Math.Max(0, viewer.Extent.Height - viewer.Viewport.Height);
 

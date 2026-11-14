@@ -69,8 +69,8 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
     public FormViewModel Form { get; }
 
     /// <summary>
-    /// Вложенный стек рабочей области: у него своя история и свой кэш, поэтому переключение разделов не
-    /// трогает корневую навигацию и не теряет состояние раздела.
+    /// A nested workspace stack: it has its own history and cache, so switching sections does not
+    /// touch the root navigation and does not lose the state of a section.
     /// </summary>
     public INavigationService? Workspace
     {
@@ -79,8 +79,8 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
     }
 
     /// <summary>
-    /// Состояние операции с двумя хуками: форматтер даёт текст для вью, приёмник — точку логирования.
-    /// Без <c>onError</c> в каждом методе пришлось бы оставлять <c>catch</c> только ради записи в лог.
+    /// Operation state with two hooks: the formatter gives the text for the view, the sink gives the
+    /// logging point. Without <c>onError</c> every method would need a <c>catch</c> just to log.
     /// </summary>
     public BusyState Busy { get; } = new(
       exception => $"Operation failed: {exception.Message}",
@@ -89,7 +89,7 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
     public ObservableRangeCollection<string> Items { get; } = [];
 
     /// <summary>
-    /// Строки со своим состоянием: счётчик и команда ниже следуют и за составом, и за элементами.
+    /// Rows with their own state: the counter and the command below follow the composition and the items.
     /// </summary>
     public ObservableRangeCollection<SelectableRow> Rows { get; } = [];
 
@@ -103,7 +103,7 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
     [DependsOn(nameof(Rows))]
     private void ClearSelection()
     {
-        // Батч: на весь цикл одно уведомление, а не по одному на строку.
+        // One batch: a single notification for the whole loop instead of one per row.
         using (Rows.Batch())
         {
             foreach (var row in Rows)
@@ -133,16 +133,16 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
     public bool IsPositive => Count > 0;
 
     /// <summary>
-    /// Зависимое свойство: [DependsOn] объявляет зависимость один раз и здесь, а не на каждом источнике,
-    /// и срабатывает также для изменений мимо сеттера.
+    /// A dependent property: [DependsOn] declares the dependency once, here, and not on every source,
+    /// and it also fires for changes made outside the setter.
     /// </summary>
     [DependsOn(nameof(Count), nameof(Status))]
     public bool HasActivity => Count > 0 || !string.IsNullOrEmpty(Status);
 
     /// <summary>
-    /// Зависимость от вложенного <see cref="BusyState"/>: он сам реализует
-    /// <see cref="System.ComponentModel.INotifyPropertyChanged"/>, поэтому [DependsOn] подписывается на
-    /// него, и свойство обновляется при смене <c>IsBusy</c> и <c>Error</c> без ручной подписки.
+    /// A dependency on a nested <see cref="BusyState"/>: it implements
+    /// <see cref="System.ComponentModel.INotifyPropertyChanged"/> itself, so [DependsOn] subscribes to
+    /// it and the property is updated when <c>IsBusy</c> or <c>Error</c> changes, with no manual subscription.
     /// </summary>
     [DependsOn(nameof(Busy))]
     public bool IsIdle => !Busy.IsBusy;
@@ -178,7 +178,7 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
     public partial string? Background { get; set; }
 
     /// <summary>
-    /// Счётчик запросов фокуса: каждое изменение возвращает фокус в поле (FocusTrigger).
+    /// Focus request counter: every change puts the focus back into the field (FocusTrigger).
     /// </summary>
     [Observable]
     public partial int FocusRequest { get; set; }
@@ -223,22 +223,22 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
     private Task<bool> FailAsync() => Busy.RunAsync(() => throw new InvalidOperationException("the service is unreachable"));
 
     /// <summary>
-    /// Зависимая команда: CanExecute пересчитывается по [DependsOn], без ручного вызова
-    /// NotifyCanExecuteChanged из сеттера.
+    /// A dependent command: CanExecute is recomputed through [DependsOn], with no manual
+    /// NotifyCanExecuteChanged call from the setter.
     /// </summary>
     [Command(CanExecute = nameof(CanClearFiles))]
     [DependsOn(nameof(FileList))]
     private void ClearFiles() => FileList = null;
 
     /// <summary>
-    /// Фоновая работа без ожидания: исключение уходит в приёмник, а не теряется.
+    /// Background work without awaiting it: the exception goes to the sink instead of being lost.
     /// </summary>
     [Command]
     private void RunInBackground() =>
       FailInBackgroundAsync().FireAndForget(exception => Background = $"background failed: {exception.Message}");
 
     /// <summary>
-    /// Окно с опциями: свой размер, заголовок из модели и запоминание позиции между запусками.
+    /// A window with options: its own size, a title from the model and a position kept between runs.
     /// </summary>
     [Command]
     private Task OpenOptionsWindowAsync() => _windows.ShowAsync(
@@ -254,7 +254,7 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
       });
 
     /// <summary>
-    /// Оверлей поверх окна: место и закрытие даёт фреймворк, оформление — шаблон приложения.
+    /// An overlay above the window: the framework gives the placement and the closing, the app template the look.
     /// </summary>
     [Command]
     private Task<object?> ShowOverlayAsync()
@@ -276,8 +276,8 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
     }
 
     /// <summary>
-    /// Полноэкранный слой и PiP в углу: <c>Update</c> меняет только раскладку, поэтому вьюха и её модель
-    /// остаются теми же — кнопка переключает режимы на живом слое.
+    /// A full-screen layer and a corner PiP: <c>Update</c> changes only the layout, so the view and its model
+    /// stay the same; the button switches modes on a live layer.
     /// </summary>
     [Command]
     private async Task ToggleCallAsync()
@@ -313,7 +313,7 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
     }
 
     /// <summary>
-    /// Кэшированный раздел: повторный переход возвращает тот же экземпляр с его счётчиком.
+    /// A cached section: a repeat visit returns the same instance with its counter.
     /// </summary>
     [Command]
     private void OpenChats() => Workspace?.NavigateToCached<ChatsSectionViewModel>();
@@ -383,7 +383,7 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
         slots.CreateFragment<BadgeViewModel>("Left", "left");
         slots.CreateFragment<BadgeViewModel>("Right", "right");
 
-        // Оболочка уже на стеке: только теперь вложенный стек привязывается к ней.
+        // The shell is already on the stack: only now does the nested stack bind to it.
         Workspace = _navigation.CreateScope();
         Workspace.NavigateToCached<ChatsSectionViewModel>();
 
@@ -419,7 +419,7 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
     }
 
     /// <summary>
-    /// Полный экран или PiP в углу: угловой слой перетаскивается и остаётся выше остальных.
+    /// Full screen or a corner PiP: the corner layer is dragged and stays above the rest.
     /// </summary>
     private OverlayOptions CallOptions()
     {
@@ -475,7 +475,7 @@ public partial class FeaturesViewModel : ViewModel, INavigationAware
         public partial string? Password { get; set; }
 
         /// <summary>
-        /// Сообщение пары: атрибут перепроверяется при изменении любой из сторон.
+        /// A pair message: the attribute is re-checked when either side changes.
         /// </summary>
         [Observable]
         [CompareWith(nameof(Password), ErrorMessage = "Passwords do not match")]

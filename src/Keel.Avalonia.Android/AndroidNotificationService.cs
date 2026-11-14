@@ -179,8 +179,8 @@ public sealed class AndroidNotificationService : INotificationService
 
     private static int StableId(string id)
     {
-        // Строковый хеш .NET случаен в каждом процессе, поэтому идентификатор уведомления считается здесь:
-        // иначе Cancel после перезапуска не нашёл бы то, что показал прошлый запуск.
+        // The .NET string hash is randomised per process, so the notification id is computed here:
+        // otherwise a Cancel after a restart would not find what the previous run showed.
         var hash = 2166136261u;
 
         foreach (var symbol in id)
@@ -246,8 +246,8 @@ public sealed class AndroidNotificationService : INotificationService
             return;
         }
 
-        // Тишина — это отдельный канал с низкой важностью: на Android 8 и выше звук задаётся каналом, а
-        // не флагом самого уведомления.
+        // Silence is a separate channel of low importance: on Android 8 and above the sound is set by the channel,
+        // not by a flag of the notification itself.
         var importance = silent ? NotificationImportance.Low : NotificationImportance.Default;
         var name = silent ? ChannelName + " (silent)" : ChannelName;
 

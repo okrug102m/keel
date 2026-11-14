@@ -78,7 +78,12 @@ public static class EventTrigger
             var forwarder = Activator.CreateInstance(forwarderType, control, style);
             var handler = forwarder is null
               ? null
-              : Delegate.CreateDelegate(handlerType, forwarder, nameof(StyleForwarder<object>.Forward), ignoreCase: false, throwOnBindFailure: false);
+              : Delegate.CreateDelegate(
+                handlerType,
+                forwarder,
+                nameof(StyleForwarder<object>.Forward),
+                ignoreCase: false,
+                throwOnBindFailure: false);
 
             if (handler is null)
             {

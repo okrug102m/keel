@@ -44,8 +44,8 @@ public sealed class Debouncer : IDisposable
         ArgumentNullException.ThrowIfNull(action);
         ArgumentOutOfRangeException.ThrowIfLessThan(delay, TimeSpan.Zero);
 
-        // Контекст вызывающего потока: таймер сработает в пуле, а действие должно вернуться туда, где его
-        // запланировали, — иначе обновление привязки приходит из чужого потока.
+        // The context of the calling thread: the timer fires in the pool, but the action must return to where
+        // it was scheduled, otherwise the binding update arrives from a foreign thread.
         var context = SynchronizationContext.Current;
 
         lock (_gate)
@@ -55,7 +55,7 @@ public sealed class Debouncer : IDisposable
             _pending = action;
             _context = context;
 
-            // Один таймер на всю жизнь: повторный вызов только переносит срок, а не создаёт новый объект.
+            // One timer for the lifetime: a repeated call only moves the deadline instead of creating an object.
             _timer ??= _timeProvider.CreateTimer(
               static state => ((Debouncer)state!).RunPending(),
               this,
@@ -130,8 +130,8 @@ public sealed class Debouncer : IDisposable
     }
 
     /// <summary>
-    /// Пара «действие и его вызывающий контекст», чтобы <see cref="SynchronizationContext.Post"/> не
-    /// захватывал замыкание.
+    /// The pair of an action and its calling context, so that <see cref="SynchronizationContext.Post"/> does
+    /// not capture a closure.
     /// </summary>
     private sealed class Call
     {

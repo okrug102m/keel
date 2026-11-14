@@ -70,7 +70,7 @@ public sealed class IosPictureInPictureHost : IPictureInPictureHost, IDisposable
 
     private AVPictureInPictureController CreateController(AVPlayerLayer layer)
     {
-        // Content source держится вместе с контроллером: контроллер не владеет им сам.
+        // The content source is held together with the controller: the controller does not own it itself.
         _source = new AVPictureInPictureControllerContentSource(layer);
 
         return new AVPictureInPictureController(_source);

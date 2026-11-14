@@ -39,7 +39,7 @@ public partial class CompareWithTests
         List<string?> raised = [];
         form.ErrorsChanged += (_, args) => raised.Add(args.PropertyName);
 
-        // Confirmation не трогаем: ошибка обязана появиться от изменения Password.
+        // Confirmation is left alone: the error has to come from a change of Password.
         form.Password = "another";
 
         Assert.Contains("Passwords do not match", Messages(form, nameof(SignUpForm.Confirmation)));

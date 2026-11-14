@@ -268,7 +268,8 @@ public sealed class FragmentService : IFragmentService, ITypedFragments, IFragme
         if (_owners.TryGetValue(fragment, out var owner))
         {
             throw new InvalidOperationException(
-              $"Fragment '{fragment.GetType()}' is already cached as '{owner}'. An instance can live in one place only; create a new one instead.");
+              $"Fragment '{fragment.GetType()}' is already cached as '{owner}'. "
+              + "An instance can live in one place only; create a new one instead.");
         }
     }
 

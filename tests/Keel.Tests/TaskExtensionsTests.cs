@@ -49,7 +49,7 @@ public class TaskExtensionsTests
     [Fact]
     public async Task CancelledTask_ReachesNobody()
     {
-        // Считаем только отмену: посторонняя фоновая ошибка другого теста не должна влиять на проверку.
+        // Only the cancellation is counted: a stray background error of another test must not affect this one.
         var reached = 0;
         using var scope = RuntimeScope.With(unhandledError: exception =>
         {

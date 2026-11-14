@@ -36,7 +36,7 @@ public class AsyncStateTests
 
         Assert.True(await state.RunAsync(_ => Task.FromResult(42)));
 
-        // К моменту, когда IsBusy сбросился, новое значение уже опубликовано.
+        // By the time IsBusy is reset, the new value is already published.
         Assert.Equal(42, seenOnIdle);
     }
 

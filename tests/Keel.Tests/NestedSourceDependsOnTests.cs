@@ -107,7 +107,7 @@ public class NestedSourceDependsOnTests
 
         viewModel.OnDestroy();
 
-        // Подписка обработчика возвращает объект на источники без повторного уведомления.
+        // Subscribing a handler returns the object onto the sources without a repeated notification.
         viewModel.PropertyChanged += (_, _) => { };
 
         viewModel.State.Value = 3;
@@ -229,8 +229,8 @@ public partial class RangeDependentViewModel : BindableBase
 }
 
 /// <summary>
-/// Коллекция, которая умеет только <see cref="INotifyCollectionChanged"/>: <c>[DependsOn]</c> обязан
-/// принимать и её, иначе зависимое свойство молча не работает.
+/// A collection that only knows <see cref="INotifyCollectionChanged"/>: <c>[DependsOn]</c> has to
+/// accept it as well, otherwise the dependent property silently does not work.
 /// </summary>
 public sealed class NotifyOnlyCollection<T> : IReadOnlyList<T>, INotifyCollectionChanged
 {

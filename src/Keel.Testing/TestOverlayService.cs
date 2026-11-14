@@ -120,7 +120,7 @@ public sealed class TestOverlayService : IOverlayService
     {
         using var registration = cancellationToken.Register(() =>
         {
-            // Отмена закрывает оверлей так же, как это делает настоящий сервис.
+            // Cancellation closes the overlay the same way the real service does.
             if (_entries.Remove(entry))
             {
                 entry.Result.TrySetResult(null);

@@ -76,7 +76,7 @@ public class CollectionBatchTests
             viewModel.Rows.Add(new ContactRow { IsSelected = true });
         }
 
-        // Состав вьюха видит сразу, откладываются только изменения состояния строк.
+        // The view sees the composition at once; only the state changes of the rows are deferred.
         Assert.Equal(1, structureChanges);
         Assert.Equal(1, viewModel.SelectedCount);
     }
@@ -102,7 +102,7 @@ public class CollectionBatchTests
 
         Assert.Equal(1, raised());
 
-        // Коллекция не застряла в батче: следующее изменение поднимается сразу.
+        // The collection is not stuck in a batch: the next change is raised at once.
         row.Name = "after";
         Assert.Equal(2, raised());
     }

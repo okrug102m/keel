@@ -77,7 +77,12 @@ public static class EventToCommand
             var forwarder = Activator.CreateInstance(forwarderType, control);
             var handler = forwarder is null
               ? null
-              : Delegate.CreateDelegate(handlerType, forwarder, nameof(EventForwarder<object>.Forward), ignoreCase: false, throwOnBindFailure: false);
+              : Delegate.CreateDelegate(
+                handlerType,
+                forwarder,
+                nameof(EventForwarder<object>.Forward),
+                ignoreCase: false,
+                throwOnBindFailure: false);
 
             if (handler is null)
             {

@@ -20,7 +20,7 @@ public sealed class OverlayService : IOverlayService
     private readonly IServiceProvider _services;
     private readonly IViewFactory _views;
     private readonly List<Entry> _entries = [];
-    // Стек хостов: оверлей рисует верхний, а ушедший из дерева хост больше ничего не получает.
+    // The stack of hosts: the top one draws the overlay, and a host that left the tree receives nothing.
     private readonly List<OverlayHost> _hosts = [];
 
     private OverlayHost? Host => _hosts.Count == 0 ? null : _hosts[^1];
@@ -156,7 +156,7 @@ public sealed class OverlayService : IOverlayService
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        // Порядок: явные параметры вызова, затем опции из [Overlay] на самой модели, затем умолчания.
+        // Order: explicit call arguments, then the options from [Overlay] on the model itself, then the defaults.
         options ??= (viewModel as IOverlayOptionsSource)?.Options ?? new OverlayOptions();
 
         var host = Host ?? throw new InvalidOperationException(

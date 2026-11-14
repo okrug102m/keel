@@ -24,8 +24,8 @@ internal static class BehaviorSupport
 
         var set = Subscriptions.GetValue(control, _ => new SubscriptionSet());
 
-        // Фабрика живёт дольше подписки: элемент уходит из дерева и возвращается (виртуализация,
-        // смена вкладки, пересборка шаблона), и поведение собирается заново без нового изменения свойства.
+        // The factory outlives the subscription: an element leaves the tree and comes back (virtualisation,
+        // tab switch, template rebuild), and the behavior is built again without a new property change.
         set.Factories[key] = attach;
 
         Detach(set, key);
@@ -118,7 +118,7 @@ internal static class BehaviorSupport
             return;
         }
 
-        // Ушли из дерева: снимаем подписки, но фабрики остаются, чтобы собрать их на возвращении.
+        // Left the tree: remove the subscriptions, but keep the factories to rebuild them on return.
         foreach (var subscription in set.Items.Values)
         {
             subscription.Dispose();
@@ -139,7 +139,7 @@ internal static class BehaviorSupport
 
     private static void Reattach(SubscriptionSet set)
     {
-        // Фабрика может сама вызвать Replace (например, жест ждёт окно): не зацикливаемся.
+        // A factory may call Replace itself (a gesture waiting for a window, say): do not loop.
         if (set.Reattaching)
         {
             return;

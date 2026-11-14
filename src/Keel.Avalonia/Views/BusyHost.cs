@@ -179,8 +179,8 @@ public class BusyHost : Panel
         _ = sender;
         _ = args;
 
-        // Контрол меняет свой визуальный элемент, поэтому ему нужен диспетчер своей платформы, а не шов
-        // IUiDispatcher: тот существует для моделей, которые не знают, где живут.
+        // The control changes its own visual, so it needs the dispatcher of its platform rather than the
+        // IUiDispatcher seam: that one exists for models that do not know where they live.
         if (!Dispatcher.UIThread.CheckAccess())
         {
             Dispatcher.UIThread.Post(Refresh);

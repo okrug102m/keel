@@ -129,8 +129,8 @@ public sealed class WindowService : IWindowService
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        // На single view окна некуда показать: падение внутри Avalonia ничего не объясняет, поэтому здесь
-        // явная ошибка с тем, чем заменить окно.
+        // With a single view there is nowhere to show a window: a failure inside Avalonia explains nothing, so this
+        // is an explicit error naming what to use instead of a window.
         if (!IsSupported)
         {
             throw new NotSupportedException(
@@ -253,7 +253,7 @@ public sealed class WindowService : IWindowService
 
         if (options.SizeToContent)
         {
-            // Размер по содержимому: Width и Height становятся потолком, а не фиксацией.
+            // Size to content: Width and Height become a cap instead of a fixed size.
             window.SizeToContent = SizeToContent.WidthAndHeight;
 
             if (options.Width is { } maxWidth)
@@ -341,7 +341,7 @@ public sealed class WindowService : IWindowService
             return;
         }
 
-        // WorkingArea приходит в физических пикселях, координаты окна — в логических.
+        // WorkingArea comes in physical pixels, window coordinates are logical.
         var left = screen.WorkingArea.X / scale;
         var top = screen.WorkingArea.Y / scale;
         var right = left + (screen.WorkingArea.Width / scale);
