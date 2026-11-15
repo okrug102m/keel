@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using AvaloniaApp.Models;
+using AvaloniaApp.Services;
 using AvaloniaApp.Views;
 using Keel.Abstractions;
 using Keel.Attributes;
@@ -30,7 +31,7 @@ public partial class MessagingViewModel : ViewModel
         _application = application;
 
         // Один экран отвечает на вопрос другого: так же устроены запросы между частями.
-        _bus.Respond<Ask, string>(request => $"Ответ на «{request.Question}»: всё работает.");
+        _bus.Respond<Ask, string>(request => Strings.Format("L2013", request.Question));
     }
 
     /// <summary>What arrived, newest last.</summary>
@@ -48,25 +49,25 @@ public partial class MessagingViewModel : ViewModel
     [Command]
     private async Task BroadcastAsync(CancellationToken cancellationToken)
     {
-        await _application.PublishAsync(new Notice($"Объявление от {DateTimeOffset.Now:HH:mm:ss}"), cancellationToken)
+        await _application.PublishAsync(new Notice(Strings.Format("L2014", DateTimeOffset.Now)), cancellationToken)
           .ConfigureAwait(true);
 
-        Status = "Объявление ушло в канал приложения.";
+        Status = Strings.Get("L0147");
     }
 
     /// <summary>Asks and waits for the answer of the responder.</summary>
     [Command]
     private async Task AskAsync(CancellationToken cancellationToken)
     {
-        var answer = await _bus.RequestAsync<Ask, string>(new Ask("как дела?"), cancellationToken).ConfigureAwait(true);
+        var answer = await _bus.RequestAsync<Ask, string>(new Ask(Strings.Get("L0327")), cancellationToken).ConfigureAwait(true);
 
         Add(answer);
-        Status = "Ответ получен через RequestAsync.";
+        Status = Strings.Get("L0163");
     }
 
     /// <summary>Handler of the screen channel: the attribute subscribes it when the screen is created.</summary>
     [MessageHandler]
-    private void OnPing(Ping message) => Add($"Ping в {message.At:HH:mm:ss}");
+    private void OnPing(Ping message) => Add(Strings.Format("L2015", message.At));
 
     /// <summary>Handler of the application channel: one message reaches every screen that listens.</summary>
     [MessageHandler(Scope = MessageScope.Application)]

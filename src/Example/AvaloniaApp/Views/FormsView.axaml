@@ -2,15 +2,17 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:keel="clr-namespace:Keel.Views;assembly=Keel.Avalonia"
              xmlns:behaviors="clr-namespace:Keel.Behaviors;assembly=Keel.Avalonia"
+             xmlns:controls="clr-namespace:AvaloniaApp.Controls"
+             xmlns:code="clr-namespace:AvaloniaApp.Code"
              xmlns:vm="clr-namespace:AvaloniaApp.ViewModels"
              x:Class="AvaloniaApp.Views.FormsView"
              x:DataType="vm:FormsViewModel">
     <ScrollViewer>
         <StackPanel Margin="{StaticResource PagePadding}" Spacing="{StaticResource GapLarge}">
             <StackPanel Spacing="6">
-                <TextBlock Classes="h1" Text="Формы и валидация" />
+                <TextBlock Classes="h1" Text="{DynamicResource L0298}" />
                 <TextBlock Classes="muted" MaxWidth="760"
-                           Text="Правило живёт атрибутом на свойстве, сгенерированный сеттер проверяет значение, Field рисует подпись, редактор и сообщение. Кнопка «Отправить» включается сама, когда ошибок нет." />
+                           Text="{DynamicResource L0207}" />
             </StackPanel>
 
             <Grid ColumnDefinitions="3*,2*" ColumnSpacing="{StaticResource GapLarge}">
@@ -19,31 +21,31 @@
                         <ContentControl.ContentTemplate>
                             <DataTemplate x:DataType="vm:BookingForm">
                                 <StackPanel Spacing="14">
-                                    <TextBlock Classes="h2" Text="Бронирование" />
+                                    <TextBlock Classes="h2" Text="{DynamicResource L0039}" />
 
-                                    <keel:Field Label="Имя" Member="Name" Required="True">
-                                        <TextBox Text="{Binding Name}" PlaceholderText="Как вас зовут" />
+                                    <keel:Field Label="{DynamicResource L0096}" Member="Name" Required="True">
+                                        <TextBox Text="{Binding Name}" PlaceholderText="{DynamicResource L0100}" />
                                     </keel:Field>
 
-                                    <keel:Field Label="Почта" Member="Email" Required="True">
+                                    <keel:Field Label="{DynamicResource L0205}" Member="Email" Required="True">
                                         <TextBox Text="{Binding Email}" PlaceholderText="name@example.com" />
                                     </keel:Field>
 
-                                    <keel:Field Label="Мест" Member="Seats" Required="True">
+                                    <keel:Field Label="{DynamicResource L0125}" Member="Seats" Required="True">
                                         <NumericUpDown Value="{Binding Seats}" Minimum="1" Maximum="100" />
                                     </keel:Field>
 
-                                    <keel:Field Label="Пароль" Member="Password">
+                                    <keel:Field Label="{DynamicResource L0178}" Member="Password">
                                         <TextBox Text="{Binding Password}" PasswordChar="•" />
                                     </keel:Field>
 
-                                    <keel:Field Label="Повтор пароля" Member="Confirmation">
+                                    <keel:Field Label="{DynamicResource L0194}" Member="Confirmation">
                                         <TextBox Text="{Binding Confirmation}" PasswordChar="•" />
                                     </keel:Field>
 
                                     <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
-                                        <Button Classes="primary" Content="Отправить" Command="{Binding SubmitCommand}" />
-                                        <Button Classes="ghost" Content="Сбросить" Command="{Binding ResetCommand}" />
+                                        <Button Classes="primary" Content="{DynamicResource L0169}" Command="{Binding SubmitCommand}" />
+                                        <Button Classes="ghost" Content="{DynamicResource L0224}" Command="{Binding ResetCommand}" />
                                     </StackPanel>
 
                                     <TextBlock Classes="muted" Text="{Binding Status}" TextWrapping="Wrap" />
@@ -56,22 +58,21 @@
                 <StackPanel Grid.Column="1" Spacing="{StaticResource GapLarge}">
                     <Border Classes="card">
                         <StackPanel Spacing="10">
-                            <TextBlock Classes="h2" Text="Что здесь показано" />
+                            <TextBlock Classes="h2" Text="{DynamicResource L0304}" />
                             <TextBlock Classes="muted" TextWrapping="Wrap"
-                                       Text="Required, RegularExpression, Range и CompareWith — обычные атрибуты DataAnnotations. План правил пишется на компиляции, поэтому проверка идёт без рефлексии." />
+                                       Text="{DynamicResource L0024}" />
                             <TextBlock Classes="muted" TextWrapping="Wrap"
-                                       Text="[Accessible] на свойстве даёт одно имя и подписи, и экранному диктору — вместо двух копий текста." />
-                            <TextBlock Classes="mono" FontSize="12" TextWrapping="Wrap"
-                                       Text="[Command(RequiresValid = true)]&#10;private void Submit() =&gt; ..." />
+                                       Text="{DynamicResource L0029}" />
+                            <controls:CodeBlock Source="{x:Static code:Snippets.ValidCommand}" />
                         </StackPanel>
                     </Border>
 
                     <Border Classes="card">
                         <StackPanel Spacing="10">
-                            <TextBlock Classes="h2" Text="Попробуйте" />
-                            <TextBlock Classes="muted" TextWrapping="Wrap" Text="1. Очистите имя — кнопка гаснет." />
-                            <TextBlock Classes="muted" TextWrapping="Wrap" Text="2. Введите разные пароли — сообщение появится на повторе." />
-                            <TextBlock Classes="muted" TextWrapping="Wrap" Text="3. Исправьте второе поле — сообщение уйдёт сразу." />
+                            <TextBlock Classes="h2" Text="{DynamicResource L0203}" />
+                            <TextBlock Classes="muted" TextWrapping="Wrap" Text="{DynamicResource L0001}" />
+                            <TextBlock Classes="muted" TextWrapping="Wrap" Text="{DynamicResource L0002}" />
+                            <TextBlock Classes="muted" TextWrapping="Wrap" Text="{DynamicResource L0003}" />
                         </StackPanel>
                     </Border>
                 </StackPanel>

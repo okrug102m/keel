@@ -1,0 +1,56 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AvaloniaApp.Controls"
+             xmlns:vm="clr-namespace:AvaloniaApp.ViewModels"
+             x:Class="AvaloniaApp.Views.CodeView"
+             x:DataType="vm:CodeViewModel">
+    <Grid ColumnDefinitions="248,*" Margin="{StaticResource PagePadding}" ColumnSpacing="{StaticResource GapLarge}">
+        <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="h1" Text="{DynamicResource L0354}" />
+                <TextBlock Classes="muted" TextWrapping="Wrap" Text="{DynamicResource L0355}" />
+
+                <ItemsControl ItemsSource="{Binding Samples}" Margin="0,12,0,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CodeSample">
+                            <Button Classes="rail"
+                                    Classes.active="{Binding IsActive}"
+                                    Content="{Binding Title}"
+                                    Command="{Binding OpenCommand}"
+                                    Margin="0,1" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border Grid.Column="1" Classes="card">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Spacing="10">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="h2" Text="{Binding Selected.Title}" />
+
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                            <Button Classes="ghost"
+                                    Classes.active="{Binding !ShowXaml}"
+                                    Content="C#"
+                                    IsEnabled="{Binding HasCSharp}"
+                                    Command="{Binding UseCSharpCommand}" />
+                            <Button Classes="ghost"
+                                    Classes.active="{Binding ShowXaml}"
+                                    Content="XAML"
+                                    IsEnabled="{Binding HasXaml}"
+                                    Command="{Binding UseXamlCommand}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding Selected.Description}" />
+                </StackPanel>
+
+                <controls:CodeBlock Margin="0,14,0,0"
+                                    Source="{Binding Source}"
+                                    Syntax="{Binding Syntax}" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

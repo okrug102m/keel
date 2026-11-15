@@ -10,15 +10,15 @@
                 <TextBlock Classes="h1" Text="Keel Workshop" />
                 <TextBlock Classes="muted"
                            MaxWidth="720"
-                           Text="Демонстрационное приложение: каждый раздел слева показывает одну группу возможностей Keel — от сгенерированных свойств до оверлеев, уведомлений и адаптивной раскладки." />
+                           Text="{DynamicResource L0061}" />
             </StackPanel>
 
             <Grid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource GapLarge}">
                 <Border Grid.Column="0" Classes="card">
                     <StackPanel Spacing="12">
-                        <TextBlock Classes="h2" Text="Что умеет приложение" />
+                        <TextBlock Classes="h2" Text="{DynamicResource L0308}" />
                         <TextBlock Classes="muted"
-                                   Text="Список приходит из ICapabilityService: вьюха спрашивает возможности, а не платформу." />
+                                   Text="{DynamicResource L0253}" />
 
                         <ItemsControl ItemsSource="{Binding Features}">
                             <ItemsControl.ItemTemplate>
@@ -46,20 +46,20 @@
 
                 <Border Grid.Column="1" Classes="card">
                     <StackPanel Spacing="12">
-                        <TextBlock Classes="h2" Text="С чего начать" />
+                        <TextBlock Classes="h2" Text="{DynamicResource L0223}" />
                         <TextBlock Classes="muted" TextWrapping="Wrap"
-                                   Text="Разделы слева идут от простого к сложному. Каждый экран — самостоятельный [Route], поэтому прямую ссылку можно открыть через --smoke=feed." />
+                                   Text="{DynamicResource L0215}" />
 
                         <StackPanel Spacing="8">
-                            <TextBlock Classes="muted" Text="• Формы — Field, валидация, план правил на компиляции" />
-                            <TextBlock Classes="muted" Text="• Лента — PagedSource, AsyncState, поиск с LatestOperation" />
-                            <TextBlock Classes="muted" Text="• Команды — sync/async, параметр, отмена, CanExecute" />
-                            <TextBlock Classes="muted" Text="• Сообщения — Publish, [MessageHandler], запрос-ответ" />
-                            <TextBlock Classes="muted" Text="• Список и деталь — MasterDetail, фрагменты, кэш, guard" />
-                            <TextBlock Classes="muted" Text="• Оверлеи — слои, угол, перетаскивание, PiP" />
-                            <TextBlock Classes="muted" Text="• Диалоги и окна — по имени и по типу, результат" />
-                            <TextBlock Classes="muted" Text="• Уведомления — INotificationService и NativeSurface" />
-                            <TextBlock Classes="muted" Text="• Раскладка — Adaptive, ResponsiveContent, VisibleWhen" />
+                            <TextBlock Classes="muted" Text="{DynamicResource L0352}" />
+                            <TextBlock Classes="muted" Text="{DynamicResource L0346}" />
+                            <TextBlock Classes="muted" Text="{DynamicResource L0345}" />
+                            <TextBlock Classes="muted" Text="{DynamicResource L0349}" />
+                            <TextBlock Classes="muted" Text="{DynamicResource L0350}" />
+                            <TextBlock Classes="muted" Text="{DynamicResource L0347}" />
+                            <TextBlock Classes="muted" Text="{DynamicResource L0344}" />
+                            <TextBlock Classes="muted" Text="{DynamicResource L0351}" />
+                            <TextBlock Classes="muted" Text="{DynamicResource L0348}" />
                         </StackPanel>
 
                         <Button Classes="primary"

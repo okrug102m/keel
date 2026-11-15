@@ -1,3 +1,4 @@
+using AvaloniaApp.Services;
 using AvaloniaApp.Views;
 using Keel.Abstractions;
 using Keel.Attributes;
@@ -26,10 +27,10 @@ public partial class DetailViewModel : ViewModel
 
         Orders =
         [
-            new("ORD-1041", "ООО «Ветер»", 128_400m, "оплачен"),
-            new("ORD-1042", "ИП Соколов", 42_000m, "в работе"),
-            new("ORD-1043", "ООО «Луч»", 310_500m, "ожидает"),
-            new("ORD-1044", "Иванов А.", 7_900m, "оплачен"),
+            new("ORD-1041", "ООО «Ветер»", 128_400m, Strings.Get("L0333")),
+            new("ORD-1042", "ИП Соколов", 42_000m, Strings.Get("L0321")),
+            new("ORD-1043", "ООО «Луч»", 310_500m, Strings.Get("L0331")),
+            new("ORD-1044", "Иванов А.", 7_900m, Strings.Get("L0333")),
         ];
     }
 
@@ -48,8 +49,8 @@ public partial class DetailViewModel : ViewModel
     public override void OnCreated()
     {
         // Части экрана живут в его scope: ключ — строка, значение — модель со своей [View].
-        _fragments.KeyFragment.CreateFragment<BadgeViewModel>("Left", "слева");
-        _fragments.KeyFragment.CreateFragment<BadgeViewModel>("Right", "справа");
+        _fragments.KeyFragment.CreateFragment<BadgeViewModel>("Left", Strings.Get("L0339"));
+        _fragments.KeyFragment.CreateFragment<BadgeViewModel>("Right", Strings.Get("L0340"));
 
         // Типизированная часть адресуется типом, а данные даёт сам экран.
         var totals = _fragments.TypeFragment.GetOrCreate<OrderTotalsFragment>();

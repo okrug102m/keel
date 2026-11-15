@@ -1,3 +1,4 @@
+using AvaloniaApp.Services;
 using AvaloniaApp.Views;
 using Keel.Abstractions;
 using Keel.Attributes;
@@ -39,7 +40,7 @@ public partial class NavigatorViewModel : ViewModel, INavigationAware
         if (_area is { } area)
         {
             area.NavigateToCached<CounterViewModel>(area);
-            Status = "Счётчик открыт. Вернитесь и откройте снова — значение останется.";
+            Status = Strings.Get("L0268");
         }
     }
 
@@ -61,7 +62,7 @@ public partial class NavigatorViewModel : ViewModel, INavigationAware
             _area = area;
         }
 
-        Status ??= "Выберите шаг: параметр, кэш или guard.";
+        Status ??= Strings.Get("L0050");
     }
 
     /// <inheritdoc />
@@ -72,7 +73,7 @@ public partial class NavigatorViewModel : ViewModel, INavigationAware
     /// <inheritdoc />
     public void OnNavigatedBack(object? result)
     {
-        Result = result?.ToString() ?? "ничего";
-        Status = "Экран вернул результат — OnNavigatedBack.";
+        Result = result?.ToString() ?? Strings.Get("L0330");
+        Status = Strings.Get("L0310");
     }
 }

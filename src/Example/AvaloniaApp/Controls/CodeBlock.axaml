@@ -1,0 +1,17 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="AvaloniaApp.Controls.CodeBlock">
+    <Border Background="{DynamicResource CodeBackground}"
+            BorderBrush="{DynamicResource CodeLine}"
+            BorderThickness="1"
+            CornerRadius="10">
+        <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                      VerticalScrollBarVisibility="Auto"
+                      Padding="14,12">
+            <Grid ColumnDefinitions="Auto,*">
+                <TextBlock x:Name="Numbers" Classes="code-number" Margin="0,0,14,0" />
+                <TextBlock x:Name="Body" Grid.Column="1" Classes="code" />
+            </Grid>
+        </ScrollViewer>
+    </Border>
+</UserControl>

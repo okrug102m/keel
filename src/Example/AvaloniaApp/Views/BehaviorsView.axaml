@@ -20,72 +20,72 @@
     <ScrollViewer>
         <StackPanel Margin="{StaticResource PagePadding}" Spacing="{StaticResource GapLarge}">
             <StackPanel Spacing="6">
-                <TextBlock Classes="h1" Text="Поведения, триггеры, конвертеры" />
+                <TextBlock Classes="h1" Text="{DynamicResource L0193}" />
                 <TextBlock Classes="muted" MaxWidth="780"
-                           Text="Вьюха просит у контрола готовое поведение вместо кода: видимость, клавиши, удержание, прокрутку, фокус, вставку файлов. Поведения снимают подписки, когда элемент уходит из дерева, и не запускают таймеров." />
+                           Text="{DynamicResource L0055}" />
             </StackPanel>
 
             <Grid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource GapLarge}" RowDefinitions="Auto,Auto" RowSpacing="{StaticResource GapLarge}">
                 <Border Grid.Row="0" Grid.Column="0" Classes="card">
                     <StackPanel Spacing="12">
-                        <TextBlock Classes="h2" Text="Видимость и состояние" />
+                        <TextBlock Classes="h2" Text="{DynamicResource L0047}" />
 
-                        <Button Classes="ghost" Content="Переключить офлайн" Command="{Binding ToggleOfflineCommand}" />
+                        <Button Classes="ghost" Content="{DynamicResource L0182}" Command="{Binding ToggleOfflineCommand}" />
 
                         <Border triggers:DataTrigger.Value="{Binding IsOffline}"
                                 triggers:DataTrigger.Equal="True"
                                 triggers:DataTrigger.Style="{StaticResource OfflineStyle}"
                                 Classes="row">
-                            <TextBlock Text="DataTrigger: фон становится предупреждающим, когда модель офлайн" TextWrapping="Wrap" />
+                            <TextBlock Text="{DynamicResource L0008}" TextWrapping="Wrap" />
                         </Border>
 
                         <TextBlock behaviors:VisibleWhen.Value="{Binding IsOffline}"
                                    Classes="muted"
-                                   Text="Виден только офлайн — VisibleWhen.Value" />
+                                   Text="{DynamicResource L0046}" />
                         <TextBlock Classes="muted"
                                    IsVisible="{Binding IsOffline, Converter={conv:InverseBool}}"
-                                   Text="Виден только онлайн — конвертер InverseBool" />
+                                   Text="{DynamicResource L0045}" />
                     </StackPanel>
                 </Border>
 
                 <Border Grid.Row="0" Grid.Column="1" Classes="card">
                     <StackPanel Spacing="12">
-                        <TextBlock Classes="h2" Text="Клавиши, фокус, удержание" />
+                        <TextBlock Classes="h2" Text="{DynamicResource L0109}" />
 
                         <TextBox Text="{Binding Draft}"
-                                 PlaceholderText="Введите и нажмите Enter"
+                                 PlaceholderText="{DynamicResource L0043}"
                                  behaviors:EnterKeyCommand.Command="{Binding SendCommand}"
                                  behaviors:FocusTrigger.Value="{Binding FocusRequest}" />
 
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Button Classes="ghost" Content="Вернуть фокус" Command="{Binding RequestFocusCommand}" />
-                            <Button Classes="ghost" Content="Отправить" Command="{Binding SendCommand}" />
+                            <Button Classes="ghost" Content="{DynamicResource L0044}" Command="{Binding RequestFocusCommand}" />
+                            <Button Classes="ghost" Content="{DynamicResource L0169}" Command="{Binding SendCommand}" />
                         </StackPanel>
 
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <Button Classes="ghost"
-                                    Content="Удерживать"
+                                    Content="{DynamicResource L0282}"
                                     behaviors:HoldCommand.Command="{Binding PressStartCommand}"
                                     behaviors:HoldCommand.ReleaseCommand="{Binding PressEndCommand}" />
                             <Button Classes="ghost"
-                                    Content="Долгое нажатие"
+                                    Content="{DynamicResource L0074}"
                                     behaviors:LongPressCommand.Command="{Binding LongPressCommand}" />
                         </StackPanel>
 
                         <Border Focusable="True" Classes="row" behaviors:PasteFiles.Command="{Binding AddFileCommand}">
                             <TextBlock Classes="muted" TextWrapping="Wrap"
-                                       Text="Зона вставки: в фокусе Ctrl+V отдаёт пути файлов в AddFileCommand." />
+                                       Text="{DynamicResource L0090}" />
                         </Border>
                     </StackPanel>
                 </Border>
 
                 <Border Grid.Row="1" Grid.Column="0" Classes="card">
                     <StackPanel Spacing="12">
-                        <TextBlock Classes="h2" Text="Прокрутка" />
+                        <TextBlock Classes="h2" Text="{DynamicResource L0211}" />
 
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                            <TextBlock Classes="muted" Text="Список держит выбранную строку в поле зрения" VerticalAlignment="Center" />
-                            <Button Grid.Column="1" Classes="ghost" Content="Выбрать последний" Command="{Binding SelectLastCommand}" />
+                            <TextBlock Classes="muted" Text="{DynamicResource L0249}" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Classes="ghost" Content="{DynamicResource L0054}" Command="{Binding SelectLastCommand}" />
                         </Grid>
 
                         <ListBox Height="120"
@@ -126,7 +126,7 @@
 
                 <Border Grid.Row="1" Grid.Column="1" Classes="card">
                     <StackPanel Spacing="12">
-                        <TextBlock Classes="h2" Text="Конвертеры" />
+                        <TextBlock Classes="h2" Text="{DynamicResource L0113}" />
 
                         <Border Classes="row">
                             <Grid ColumnDefinitions="*,Auto">
@@ -145,7 +145,7 @@
 
                         <Border Classes="row">
                             <Grid ColumnDefinitions="*,Auto">
-                                <TextBlock Grid.Column="0" Classes="muted" Text="StringEmptyToBool: Draft пуст" />
+                                <TextBlock Grid.Column="0" Classes="muted" Text="{DynamicResource L0025}" />
                                 <TextBlock Grid.Column="1"
                                            Text="{Binding Draft, Converter={conv:StringEmptyToBool}}" />
                             </Grid>
@@ -167,16 +167,16 @@
             <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{StaticResource GapLarge}">
                 <Border Grid.Column="0" Classes="card">
                     <StackPanel Spacing="12">
-                        <TextBlock Classes="h2" Text="Клавиши и мышь" />
+                        <TextBlock Classes="h2" Text="{DynamicResource L0108}" />
 
                         <Button Classes="ghost"
-                                Content="Двойной щелчок"
+                                Content="{DynamicResource L0059}"
                                 behaviors:DoubleClickCommand.Command="{Binding DoubleClickedCommand}" />
 
                         <Border Classes="row"
                                 behaviors:EventToCommand.Event="PointerEntered"
                                 behaviors:EventToCommand.Command="{Binding HoveredCommand}">
-                            <TextBlock Classes="muted" Text="Наведите курсор — событие уйдёт в команду" TextWrapping="Wrap" />
+                            <TextBlock Classes="muted" Text="{DynamicResource L0129}" TextWrapping="Wrap" />
                         </Border>
 
                         <Button Classes="ghost"
@@ -194,16 +194,16 @@
                         <Border Classes="row"
                                 DragDrop.AllowDrop="True"
                                 behaviors:DropFilesCommand.Command="{Binding AddFileCommand}">
-                            <TextBlock Classes="muted" Text="Перетащите файл сюда — DropFilesCommand" TextWrapping="Wrap" />
+                            <TextBlock Classes="muted" Text="{DynamicResource L0183}" TextWrapping="Wrap" />
                         </Border>
                     </StackPanel>
                 </Border>
 
                 <Border Grid.Column="1" Classes="card">
                     <StackPanel Spacing="12">
-                        <TextBlock Classes="h2" Text="Прокрутка и фокус" />
+                        <TextBlock Classes="h2" Text="{DynamicResource L0212}" />
 
-                        <Button Classes="ghost" Content="Добавить строку" Command="{Binding AddLineCommand}" />
+                        <Button Classes="ghost" Content="{DynamicResource L0072}" Command="{Binding AddLineCommand}" />
 
                         <ScrollViewer Height="120" behaviors:ScrollToEnd.Enabled="True">
                             <ItemsControl ItemsSource="{Binding Lines}">
@@ -218,26 +218,26 @@
                         </ScrollViewer>
 
                         <TextBox Text="{Binding Draft}"
-                                 PlaceholderText="Фокус выделяет весь текст"
+                                 PlaceholderText="{DynamicResource L0290}"
                                  behaviors:SelectAllOnFocus.Enabled="True" />
                     </StackPanel>
                 </Border>
 
                 <Border Grid.Column="2" Classes="card">
                     <StackPanel Spacing="12">
-                        <TextBlock Classes="h2" Text="Триггеры" />
+                        <TextBlock Classes="h2" Text="{DynamicResource L0273}" />
 
                         <Border Classes="row"
                                 triggers:When.Condition="{Binding IsOffline}"
                                 triggers:When.Style="{StaticResource OfflineStyle}">
-                            <TextBlock Text="When: выглядит иначе, пока модель офлайн" TextWrapping="Wrap" />
+                            <TextBlock Text="{DynamicResource L0028}" TextWrapping="Wrap" />
                         </Border>
 
                         <Border Classes="row"
                                 triggers:MultiDataTrigger.First="{Binding IsOffline}"
                                 triggers:MultiDataTrigger.Second="{Binding Level}"
                                 triggers:MultiDataTrigger.Style="{StaticResource OfflineStyle}">
-                            <TextBlock Text="MultiDataTrigger: два условия сразу" TextWrapping="Wrap" />
+                            <TextBlock Text="{DynamicResource L0015}" TextWrapping="Wrap" />
                         </Border>
 
                         <Border Classes="row"
@@ -245,7 +245,14 @@
                                 triggers:EventTrigger.Style="{StaticResource HoverStyle}"
                                 behaviors:EventToCommand.Event="PointerEntered"
                                 behaviors:EventToCommand.Command="{Binding HoveredCommand}">
-                            <TextBlock Text="EventTrigger: подсветка по наведению" TextWrapping="Wrap" />
+                            <TextBlock Text="{DynamicResource L0009}" TextWrapping="Wrap" />
+                        </Border>
+
+                        <Border Classes="row"
+                                triggers:PropertyTrigger.Property="IsPointerOver"
+                                triggers:PropertyTrigger.Equal="True"
+                                triggers:PropertyTrigger.Style="{StaticResource HoverStyle}">
+                            <TextBlock Text="{DynamicResource L0022}" TextWrapping="Wrap" />
                         </Border>
                     </StackPanel>
                 </Border>

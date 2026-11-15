@@ -1648,11 +1648,14 @@ manifest or a `network_security_config`. The same applies to gRPC over h2c.
 
 ## Samples and building
 
-* `src/Example/AvaloniaApp` — the demo application: a rail of sections, light and dark themes, and one screen
-  per feature — capabilities, forms with `Field`, a paged feed with `LatestOperation`, commands, the message
-  channel, master and detail with parts, overlays, dialogs and windows, notifications and the adaptive layout.
-  Every section is a `[Route]`, so `AvaloniaApp --smoke=feed` opens it directly and `--smoke` opens the first
-  one.
+* `src/Example/AvaloniaApp` — the demo application: a rail of fourteen sections, light and dark themes and a
+  Russian/English switch, one screen per feature — capabilities, forms with `Field`, a paged feed with
+  `LatestOperation`, commands, the message channel, master and detail with parts, overlays, dialogs and windows,
+  notifications, the adaptive layout and a gallery of snippets with line numbers and colours that follow the
+  theme. The switch above the theme button changes the language of the whole demo: the markup reads its texts
+  from the resources and follows at once, and the open section is opened again so the lines its view model
+  composed are built in the same language. Every section is a `[Route]`, so `AvaloniaApp --smoke=feed` opens it
+  directly and `--smoke` opens the first one.
 * `src/Example/AvaloniaMobile` — an Android head on the same controls: `ApplicationRoot`, a dialog as an
   overlay, a notification and PiP. It is not part of the solution, so the desktop build needs no Android SDK.
 

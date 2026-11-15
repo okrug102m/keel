@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using AvaloniaApp.Services;
 using AvaloniaApp.Views;
 using Keel.Attributes;
 using Keel.Collections;
@@ -20,12 +21,12 @@ namespace AvaloniaApp.ViewModels;
   Justification = "The screen releases the operation in OnDestroy; its lifetime is the screen scope of the container.")]
 public partial class FeedViewModel : ViewModel
 {
-    private static readonly string[] Subjects =
+    private static readonly string[] SubjectKeys =
     [
-        "Счёт за март", "Договор аренды", "Список задач", "Макет главной", "Отзыв клиента",
-        "План спринта", "Релиз 4.0", "Смета ремонта", "Билеты в Казань", "Рецепт борща",
-        "Чек-лист переезда", "Протокол встречи", "Курс валют", "График дежурств", "Заметки по книге",
-        "Черновик письма", "Фотоотчёт", "Каталог дисков", "План отпуска", "Схема зала",
+        "L0266", "L0073", "L0250", "L0122", "L0164",
+        "L0188", "L0221", "L0239", "L0037", "L0222",
+        "L0301", "L0213", "L0115", "L0057", "L0085",
+        "L0302", "L0299", "L0107", "L0187", "L0265",
     ];
 
     private readonly LatestOperation _search = new();
@@ -36,7 +37,7 @@ public partial class FeedViewModel : ViewModel
     /// <summary>Creates the screen with its source, its summary and the empty search.</summary>
     public FeedViewModel()
     {
-        _summary = new AsyncState<string>(errorText: exception => $"Сводка недоступна: {exception.Message}");
+        _summary = new AsyncState<string>(errorText: exception => Strings.Format("L2010", exception.Message));
         _source = new PagedSource<FeedRow>(LoadPageAsync, pageSize: 5);
         _source.PropertyChanged += (_, _) =>
         {
@@ -45,7 +46,7 @@ public partial class FeedViewModel : ViewModel
             OnPropertyChanged(nameof(IsEmpty));
         };
 
-        Status = "Прокрутите вниз и нажмите «Показать ещё» — страница придёт из источника.";
+        Status = Strings.Get("L0210");
     }
 
     /// <summary>Rows of the feed after the filter; the same instances the pages brought.</summary>
@@ -90,7 +91,7 @@ public partial class FeedViewModel : ViewModel
         await _source.LoadMoreAsync(cancellationToken).ConfigureAwait(true);
         Filter();
 
-        Status = $"Загружено {Rows.Count} из {_loaded.Count}; ещё есть: {(HasMore ? "да" : "нет")}.";
+        Status = Strings.Format("L2011", Rows.Count, _loaded.Count, Strings.Get(HasMore ? "L2026" : "L0329"));
     }
 
     /// <summary>Starts the feed over.</summary>
@@ -100,7 +101,7 @@ public partial class FeedViewModel : ViewModel
         await _source.RefreshAsync(cancellationToken).ConfigureAwait(true);
         Filter();
 
-        Status = "Лента перечитана с первой страницы.";
+        Status = Strings.Get("L0121");
     }
 
     /// <summary>Marks every row at once: one notification for the whole loop instead of one per row.</summary>
@@ -141,7 +142,7 @@ public partial class FeedViewModel : ViewModel
           {
               await Task.Delay(600, token).ConfigureAwait(true);
 
-              return $"{Rows.Count} строк, выбрано {SelectedCount}";
+              return Strings.Format("L2012", Rows.Count, SelectedCount);
           },
           cancellationToken).ConfigureAwait(true);
     }
@@ -183,9 +184,13 @@ public partial class FeedViewModel : ViewModel
 
         var page = new List<FeedRow>(size);
 
-        for (var index = offset; index < offset + size && index < Subjects.Length; index++)
+        for (var index = offset; index < offset + size && index < SubjectKeys.Length; index++)
         {
-            var row = new FeedRow(index + 1, Subjects[index], index % 3 == 0 ? "Аня" : "Борис");
+            var row = new FeedRow(
+              index + 1,
+              Strings.Get(SubjectKeys[index]),
+              index % 3 == 0 ? Strings.Get("L0034") : Strings.Get("L0038"));
+
             _loaded.Add(row);
             page.Add(row);
         }

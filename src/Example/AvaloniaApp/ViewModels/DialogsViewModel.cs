@@ -1,3 +1,4 @@
+using AvaloniaApp.Services;
 using AvaloniaApp.Views;
 using Keel.Abstractions;
 using Keel.Attributes;
@@ -27,8 +28,8 @@ public partial class DialogsViewModel : ViewModel
         _dialogs = dialogs;
         _windows = windows;
         Status = windows.IsSupported
-          ? "Окна доступны: диалоги можно показывать и окном, и оверлеем."
-          : "Окон на этой платформе нет: диалоги идут оверлеями, а IWindowService сообщает IsSupported = false.";
+          ? Strings.Get("L0155")
+          : Strings.Get("L0158");
     }
 
     /// <summary>What the last dialog or window did.</summary>
@@ -41,7 +42,7 @@ public partial class DialogsViewModel : ViewModel
     {
         var result = await _dialogs.ShowAsync<GreetingDialogViewModel, string>(cancellationToken).ConfigureAwait(true);
 
-        Status = result == null ? "Диалог закрыт без результата." : $"Диалог вернул: «{result}».";
+        Status = result == null ? Strings.Get("L0065") : Strings.Format("L2008", result);
     }
 
     /// <summary>Same dialog, reached by the name of its route.</summary>
@@ -50,7 +51,7 @@ public partial class DialogsViewModel : ViewModel
     {
         var result = await _dialogs.ShowAsync("greeting", cancellationToken).ConfigureAwait(true);
 
-        Status = result == null ? "Диалог по имени закрыт без результата." : $"Диалог по имени вернул: «{result}».";
+        Status = result == null ? Strings.Get("L0067") : Strings.Format("L2009", result);
     }
 
     /// <summary>Modeless window with a remembered placement: the second open lands where the user left it.</summary>
@@ -59,7 +60,7 @@ public partial class DialogsViewModel : ViewModel
     {
         if (!_windows.IsSupported)
         {
-            Status = "Окон нет: показал бы оверлей. Это и есть проверка IsSupported.";
+            Status = Strings.Get("L0159");
 
             return;
         }
@@ -77,7 +78,7 @@ public partial class DialogsViewModel : ViewModel
             cancellationToken)
           .ConfigureAwait(true);
 
-        Status = "Окно закрыто; заголовок пришёл из модели, размер и место запомнены.";
+        Status = Strings.Get("L0157");
     }
 
     /// <summary>Modal window sized to its content, with a view model created by the screen.</summary>
@@ -86,18 +87,18 @@ public partial class DialogsViewModel : ViewModel
     {
         if (!_windows.IsSupported)
         {
-            Status = "На этой платформе модальное окно недоступно — используйте оверлей.";
+            Status = Strings.Get("L0128");
 
             return;
         }
 
         await _windows
           .ShowAsync(
-            new BadgeViewModel("модальное окно"),
-            new WindowOptions { Modal = true, SizeToContent = true, Title = "Бейдж" },
+            new BadgeViewModel(Strings.Get("L0328")),
+            new WindowOptions { Modal = true, SizeToContent = true, Title = Strings.Get("L0036") },
             cancellationToken)
           .ConfigureAwait(true);
 
-        Status = "Модальное окно закрыто.";
+        Status = Strings.Get("L0127");
     }
 }

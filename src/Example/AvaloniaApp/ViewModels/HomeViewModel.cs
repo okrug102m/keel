@@ -43,12 +43,12 @@ public partial class HomeViewModel : ViewModel
 
     private static IReadOnlyList<CapabilityRow> Describe(ICapabilityService capabilities) =>
     [
-        new("Ссылки", nameof(Capability.OpenLink), capabilities.IsAvailable(Capability.OpenLink)),
-        new("Поделиться", nameof(Capability.Share), capabilities.IsAvailable(Capability.Share)),
-        new("Буфер обмена", nameof(Capability.Clipboard), capabilities.IsAvailable(Capability.Clipboard)),
-        new("Уведомления", nameof(Capability.Notifications), capabilities.IsAvailable(Capability.Notifications)),
-        new("Выбор файлов", nameof(Capability.PickFiles), capabilities.IsAvailable(Capability.PickFiles)),
-        new("Камера", nameof(Capability.TakePhoto), capabilities.IsAvailable(Capability.TakePhoto)),
+        new(Strings.Get("L0257"), nameof(Capability.OpenLink), capabilities.IsAvailable(Capability.OpenLink)),
+        new(Strings.Get("L0195"), nameof(Capability.Share), capabilities.IsAvailable(Capability.Share)),
+        new(Strings.Get("L0040"), nameof(Capability.Clipboard), capabilities.IsAvailable(Capability.Clipboard)),
+        new(Strings.Get("L0277"), nameof(Capability.Notifications), capabilities.IsAvailable(Capability.Notifications)),
+        new(Strings.Get("L0051"), nameof(Capability.PickFiles), capabilities.IsAvailable(Capability.PickFiles)),
+        new(Strings.Get("L0104"), nameof(Capability.TakePhoto), capabilities.IsAvailable(Capability.TakePhoto)),
     ];
 }
 
@@ -59,5 +59,5 @@ public partial class HomeViewModel : ViewModel
 public sealed record CapabilityRow(string Title, string Key, bool Available)
 {
     /// <summary>Text of the pill on the right.</summary>
-    public string Status => Available ? "есть" : "нет";
+    public string Status => Strings.Get(Available ? "L0326" : "L0329");
 }

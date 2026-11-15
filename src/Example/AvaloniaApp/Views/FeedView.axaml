@@ -7,9 +7,9 @@
     <ScrollViewer>
         <StackPanel Margin="{StaticResource PagePadding}" Spacing="{StaticResource GapLarge}">
             <StackPanel Spacing="6">
-                <TextBlock Classes="h1" Text="Лента" />
+                <TextBlock Classes="h1" Text="{DynamicResource L0120}" />
                 <TextBlock Classes="muted" MaxWidth="760"
-                           Text="PagedSource приносит страницы, LatestOperation отменяет устаревший поиск, AsyncState держит занятость и последнее удачное значение, а счётчик выбранных строк следует за чекбоксами сам." />
+                           Text="{DynamicResource L0018}" />
             </StackPanel>
 
             <Grid ColumnDefinitions="3*,2*" ColumnSpacing="{StaticResource GapLarge}">
@@ -18,10 +18,10 @@
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                             <TextBox Grid.Column="0"
                                      Text="{Binding Query}"
-                                     PlaceholderText="Поиск по заголовку" />
+                                     PlaceholderText="{DynamicResource L0198}" />
                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                                <Button Classes="ghost" Content="Показать ещё" Command="{Binding LoadMoreCommand}" />
-                                <Button Classes="ghost" Content="Перечитать" Command="{Binding ReloadCommand}" />
+                                <Button Classes="ghost" Content="{DynamicResource L0200}" Command="{Binding LoadMoreCommand}" />
+                                <Button Classes="ghost" Content="{DynamicResource L0184}" Command="{Binding ReloadCommand}" />
                             </StackPanel>
                         </Grid>
 
@@ -29,9 +29,9 @@
                             <Border Classes="pill accent" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding SelectedCount}" />
                             </Border>
-                            <TextBlock Classes="muted" Text="выбрано" VerticalAlignment="Center" />
-                            <Button Classes="ghost" Content="Выбрать все" Command="{Binding SelectAllCommand}" />
-                            <Button Classes="ghost" Content="Снять выбор" Command="{Binding ClearSelectionCommand}" />
+                            <TextBlock Classes="muted" Text="{DynamicResource L0325}" VerticalAlignment="Center" />
+                            <Button Classes="ghost" Content="{DynamicResource L0053}" Command="{Binding SelectAllCommand}" />
+                            <Button Classes="ghost" Content="{DynamicResource L0241}" Command="{Binding ClearSelectionCommand}" />
                         </StackPanel>
 
                         <ItemsControl ItemsSource="{Binding Rows}">
@@ -56,8 +56,8 @@
                         </ItemsControl>
 
                         <keel:EmptyState IsActive="{Binding IsEmpty}"
-                                         Title="Ничего не найдено"
-                                         Description="Измените запрос или сбросьте его — лента покажет первые строки." />
+                                         Title="{DynamicResource L0138}"
+                                         Description="{DynamicResource L0095}" />
 
                         <TextBlock Classes="muted" Text="{Binding Status}" TextWrapping="Wrap" />
                     </StackPanel>
@@ -67,16 +67,16 @@
                     <Border Classes="card">
                         <keel:BusyHost State="{Binding Summary}"
                                        RetryCommand="{Binding RefreshSummaryCommand}"
-                                       RetryContent="Ещё раз">
+                                       RetryContent="{DynamicResource L0078}">
                             <StackPanel Spacing="10">
-                                <TextBlock Classes="h2" Text="Сводка" />
+                                <TextBlock Classes="h2" Text="{DynamicResource L0227}" />
                                 <TextBlock Classes="muted" TextWrapping="Wrap"
-                                           Text="BusyState: пока идёт работа — индикатор, при ошибке — панель с повтором, а последнее удачное значение остаётся на экране." />
+                                           Text="{DynamicResource L0007}" />
                                 <TextBlock Text="{Binding Summary.Value}" FontSize="20" FontWeight="SemiBold" />
                                 <TextBlock Classes="mono" FontSize="12" Text="{Binding Summary.UpdatedAt}" />
                                 <Button Classes="primary"
                                         HorizontalAlignment="Left"
-                                        Content="Обновить сводку"
+                                        Content="{DynamicResource L0144}"
                                         Command="{Binding RefreshSummaryCommand}" />
                             </StackPanel>
                         </keel:BusyHost>
@@ -84,13 +84,13 @@
 
                     <Border Classes="card">
                         <StackPanel Spacing="10">
-                            <TextBlock Classes="h2" Text="Что происходит под капотом" />
+                            <TextBlock Classes="h2" Text="{DynamicResource L0307}" />
                             <TextBlock Classes="muted" TextWrapping="Wrap"
-                                       Text="Поиск ждёт 250 мс и отменяет предыдущий запуск: пока печатаете, ни один устаревший результат не применяется." />
+                                       Text="{DynamicResource L0197}" />
                             <TextBlock Classes="muted" TextWrapping="Wrap"
-                                       Text="«Выбрать все» идёт через Batch(): одно уведомление на весь цикл вместо одного на строку." />
+                                       Text="{DynamicResource L0032}" />
                             <TextBlock Classes="muted" TextWrapping="Wrap"
-                                       Text="Список обновляется через SyncBy: строки с тем же Id остаются теми же экземплярами, поэтому выбор переживает фильтр." />
+                                       Text="{DynamicResource L0252}" />
                         </StackPanel>
                     </Border>
                 </StackPanel>

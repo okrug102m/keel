@@ -38,5 +38,5 @@ public sealed class ThemeService
     }
 
     /// <summary>Caption the switch shows for the other variant.</summary>
-    public string Caption => _dark ? "Светлая тема" : "Тёмная тема";
+    public string Caption => _dark ? Strings.Get("L0226") : Strings.Get("L0274");
 }

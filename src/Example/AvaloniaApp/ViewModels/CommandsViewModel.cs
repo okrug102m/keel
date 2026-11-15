@@ -1,3 +1,4 @@
+using AvaloniaApp.Services;
 using AvaloniaApp.Views;
 using Keel.Attributes;
 using Keel.ViewModels;
@@ -15,8 +16,8 @@ public partial class CommandsViewModel : ViewModel
     /// <summary>Creates the screen with its first line of text.</summary>
     public CommandsViewModel()
     {
-        Status = "Команды объявлены методами; свойства команд пишет генератор.";
-        Draft = "привет";
+        Status = Strings.Get("L0112");
+        Draft = Strings.Get("L0337");
     }
 
     /// <summary>Counter the commands change.</summary>
@@ -39,7 +40,7 @@ public partial class CommandsViewModel : ViewModel
     private void Increment()
     {
         Counter++;
-        Status = $"Счётчик: {Counter}";
+        Status = Strings.Format("L2005", Counter);
     }
 
     [Command]
@@ -47,14 +48,14 @@ public partial class CommandsViewModel : ViewModel
     {
         ArgumentNullException.ThrowIfNull(text);
 
-        Status = $"Параметр команды: «{text}»";
+        Status = Strings.Format("L2006", text);
     }
 
     [Command(CanExecute = nameof(CanReset))]
     private void Reset()
     {
         Counter = 0;
-        Status = "Счётчик сброшен.";
+        Status = Strings.Get("L0269");
     }
 
     /// <summary>
@@ -64,12 +65,12 @@ public partial class CommandsViewModel : ViewModel
     [Command(WithCancelCommand = true)]
     private async Task SaveAsync(CancellationToken cancellationToken)
     {
-        Status = "Сохранение началось…";
+        Status = Strings.Get("L0245");
 
         await Task.Delay(1500, cancellationToken).ConfigureAwait(true);
 
         Counter += 10;
-        Status = "Сохранено: счётчик вырос на 10.";
+        Status = Strings.Get("L0246");
     }
 
     /// <summary>Runs alongside itself: two presses both reach the counter.</summary>
@@ -79,6 +80,6 @@ public partial class CommandsViewModel : ViewModel
         await Task.Delay(400, cancellationToken).ConfigureAwait(true);
 
         Counter++;
-        Status = $"Параллельная команда добавила единицу: {Counter}";
+        Status = Strings.Format("L2007", Counter);
     }
 }

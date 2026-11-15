@@ -1,3 +1,4 @@
+using AvaloniaApp.Services;
 using AvaloniaApp.Views;
 using Keel.Attributes;
 using Keel.Collections;
@@ -26,12 +27,12 @@ public partial class BehaviorsViewModel : ViewModel
     /// <summary>Creates the screen with its strip and its first line of text.</summary>
     public BehaviorsViewModel()
     {
-        Log = "Наведите, нажмите, удерживайте — всё это поведения, а не код вьюхи.";
+        Log = Strings.Get("L0130");
         Size = 1_536;
 
         for (var index = 1; index <= 12; index++)
         {
-            Strip.Add($"Карточка {index}");
+            Strip.Add(Strings.Format("L2001", index));
         }
     }
 
@@ -75,18 +76,18 @@ public partial class BehaviorsViewModel : ViewModel
     [Command]
     private void AddLine()
     {
-        Lines.Add($"Строка {Lines.Count + 1}");
-        Log = "Строка добавлена — ScrollToEnd держит список внизу.";
+        Lines.Add(Strings.Format("L2002", Lines.Count + 1));
+        Log = Strings.Get("L0259");
     }
 
     [Command]
-    private void DoubleClicked() => Log = "Двойной щелчок — DoubleClickCommand.";
+    private void DoubleClicked() => Log = Strings.Get("L0060");
 
     [Command]
-    private void Hovered() => Log = "Курсор вошёл — EventToCommand на PointerEntered.";
+    private void Hovered() => Log = Strings.Get("L0116");
 
     [Command]
-    private void Shortcut() => Log = "Сочетание клавиш — KeyGesture/KeyBinding.";
+    private void Shortcut() => Log = Strings.Get("L0248");
 
     [Command]
     private void Send()
@@ -96,7 +97,7 @@ public partial class BehaviorsViewModel : ViewModel
             return;
         }
 
-        Log = $"Отправлено по Enter: «{Draft}»";
+        Log = Strings.Format("L2003", Draft);
         Draft = null;
     }
 
@@ -104,17 +105,17 @@ public partial class BehaviorsViewModel : ViewModel
     private void RequestFocus()
     {
         FocusRequest++;
-        Log = "Фокус вернулся в поле — FocusTrigger.";
+        Log = Strings.Get("L0289");
     }
 
     [Command]
-    private void PressStart() => Log = "Удержание началось — HoldCommand.";
+    private void PressStart() => Log = Strings.Get("L0281");
 
     [Command]
-    private void PressEnd() => Log = "Удержание закончилось — ReleaseCommand.";
+    private void PressEnd() => Log = Strings.Get("L0280");
 
     [Command]
-    private void LongPress() => Log = "Долгое нажатие — LongPressCommand.";
+    private void LongPress() => Log = Strings.Get("L0075");
 
     [Command]
     private void AddFile(string path)
@@ -122,27 +123,27 @@ public partial class BehaviorsViewModel : ViewModel
         ArgumentNullException.ThrowIfNull(path);
 
         Files.Add(path);
-        Log = $"Файл добавлен: {path}";
+        Log = Strings.Format("L2004", path);
     }
 
     [Command]
     private void AddCard()
     {
-        Strip.Add($"Карточка {Strip.Count + 1}");
-        Log = "В ленту добавлена карточка — ScrollToEnd держит её внизу.";
+        Strip.Add(Strings.Format("L2001", Strip.Count + 1));
+        Log = Strings.Get("L0041");
     }
 
     [Command]
     private void SelectLast()
     {
         Selected = Strip.Count > 0 ? Strip[^1] : null;
-        Log = "Выбран последний элемент — ScrollToItem прокрутил к нему.";
+        Log = Strings.Get("L0052");
     }
 
     [Command]
     private void ToggleOffline()
     {
         IsOffline = !IsOffline;
-        Log = IsOffline ? "Состояние: офлайн." : "Состояние: на связи.";
+        Log = IsOffline ? Strings.Get("L0244") : Strings.Get("L0243");
     }
 }

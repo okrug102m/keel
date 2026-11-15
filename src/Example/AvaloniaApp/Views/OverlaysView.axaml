@@ -6,38 +6,39 @@
     <ScrollViewer>
         <StackPanel Margin="{StaticResource PagePadding}" Spacing="{StaticResource GapLarge}">
             <StackPanel Spacing="6">
-                <TextBlock Classes="h1" Text="Оверлеи" />
+                <TextBlock Classes="h1" Text="{DynamicResource L0148}" />
                 <TextBlock Classes="muted" MaxWidth="760"
-                           Text="Оверлей — модель поверх корня приложения. Один и тот же экземпляр бывает слоем на весь экран и окошком в углу, которое таскается мышью или пальцем и прижимается к ближайшему углу." />
+                           Text="{DynamicResource L0151}" />
             </StackPanel>
 
             <Grid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource GapLarge}">
                 <Border Grid.Column="0" Classes="card">
                     <StackPanel Spacing="12">
-                        <TextBlock Classes="h2" Text="Показать" />
+                        <TextBlock Classes="h2" Text="{DynamicResource L0199}" />
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Button Classes="primary" Content="Слой" Command="{Binding ShowLayerCommand}" />
-                            <Button Classes="ghost" Content="Угол" Command="{Binding ShowCornerCommand}" />
-                            <Button Classes="ghost" Content="Закрыть верхний" Command="{Binding CloseTopCommand}" />
+                            <Button Classes="primary" Content="{DynamicResource L0237}" Command="{Binding ShowLayerCommand}" />
+                            <Button Classes="ghost" Content="{DynamicResource L0279}" Command="{Binding ShowCornerCommand}" />
+                            <Button Classes="ghost" Content="{DynamicResource L0093}" Command="{Binding ShowDeclaredCommand}" />
+                            <Button Classes="ghost" Content="{DynamicResource L0083}" Command="{Binding CloseTopCommand}" />
                         </StackPanel>
 
                         <TextBlock Classes="muted" TextWrapping="Wrap"
-                                   Text="Слой модальный: затемнение под ним задаёт Backdrop корня, а Escape закрывает его первым. Угловое окно — TopMost и Draggable." />
+                                   Text="{DynamicResource L0238}" />
 
                         <Button Classes="ghost"
                                 HorizontalAlignment="Left"
-                                Content="Системный PiP"
+                                Content="{DynamicResource L0232}"
                                 Command="{Binding EnterPictureInPictureCommand}" />
                     </StackPanel>
                 </Border>
 
                 <Border Grid.Column="1" Classes="card">
                     <StackPanel Spacing="10">
-                        <TextBlock Classes="h2" Text="Как это устроено" />
+                        <TextBlock Classes="h2" Text="{DynamicResource L0102}" />
                         <TextBlock Classes="muted" TextWrapping="Wrap"
-                                   Text="OverlayService ищет OverlayHost в корне приложения сам: ApplicationRoot ставит его один раз на всё приложение." />
+                                   Text="{DynamicResource L0017}" />
                         <TextBlock Classes="muted" TextWrapping="Wrap"
-                                   Text="Системный picture-in-picture — тот же экран через IPictureInPictureHost: на десктопе заглушка, на телефоне настоящий режим. Код приложения один." />
+                                   Text="{DynamicResource L0234}" />
                         <Border Classes="pill accent" HorizontalAlignment="Left">
                             <TextBlock Text="{Binding Status}" TextWrapping="Wrap" />
                         </Border>

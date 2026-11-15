@@ -17,6 +17,10 @@ public partial class App : Keel.ConfigurableApplication
         base.OnFrameworkInitializationCompleted();
 
         this.UseKeelDataTemplates();
+
+        // Тексты лежат в таблице демо; реальное приложение берёт локализатор из контейнера.
+        Strings.Use(english: false);
+
         AppContainer!.GetRequiredService<ThemeService>().Apply();
 
         var window = new MainWindow

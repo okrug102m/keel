@@ -6,9 +6,9 @@
              x:DataType="vm:NavigationViewModel">
     <Grid RowDefinitions="Auto,*" Margin="{StaticResource PagePadding}" RowSpacing="{StaticResource GapLarge}">
         <StackPanel Grid.Row="0" Spacing="6">
-            <TextBlock Classes="h1" Text="Навигация" />
+            <TextBlock Classes="h1" Text="{DynamicResource L0131}" />
             <TextBlock Classes="muted" MaxWidth="780"
-                       Text="У этого экрана свой вложенный стек: он начинается с экрана-хода и пускает наверх экраны с параметром, результатом, кэшем и запретом на уход." />
+                       Text="{DynamicResource L0275}" />
         </StackPanel>
 
         <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="{StaticResource GapLarge}">
@@ -18,15 +18,15 @@
 
             <Border Grid.Column="1" Classes="card">
                 <StackPanel Spacing="10">
-                    <TextBlock Classes="h2" Text="Что показывает демо" />
+                    <TextBlock Classes="h2" Text="{DynamicResource L0305}" />
                     <TextBlock Classes="muted" TextWrapping="Wrap"
-                               Text="Параметр и результат: экран получает значение в OnNavigatedTo и возвращает ответ через Back(result); ответ приходит в OnNavigatedBack предыдущего экрана." />
+                               Text="{DynamicResource L0175}" />
                     <TextBlock Classes="muted" TextWrapping="Wrap"
-                               Text="Кэш: NavigateToCached держит экземпляр, поэтому счётчик переживает возврат и второй вход." />
+                               Text="{DynamicResource L0117}" />
                     <TextBlock Classes="muted" TextWrapping="Wrap"
-                               Text="Guard: INavigationGuard спрашивается до изменения стека, отказ оставляет экран как был — с флажком «есть изменения» уйти нельзя." />
+                               Text="{DynamicResource L0012}" />
                     <TextBlock Classes="muted" TextWrapping="Wrap"
-                               Text="Системный «назад» ходит по этой же цепочке: сначала экранные слои, потом этот стек." />
+                               Text="{DynamicResource L0235}" />
                 </StackPanel>
             </Border>
         </Grid>

@@ -8,18 +8,18 @@
     <Border Classes="card" Margin="8">
         <StackPanel Spacing="14">
             <StackPanel Spacing="4">
-                <TextBlock Classes="h2" Text="Как вас зовут?" />
+                <TextBlock Classes="h2" Text="{DynamicResource L0101}" />
                 <TextBlock Classes="muted" TextWrapping="Wrap"
-                           Text="Диалог вернёт строку: она придёт в await того экрана, который его открыл." />
+                           Text="{DynamicResource L0064}" />
             </StackPanel>
 
-            <keel:Field Label="Имя" Member="Name">
-                <TextBox Text="{Binding Name}" PlaceholderText="Например, Аня" />
+            <keel:Field Label="{DynamicResource L0096}" Member="Name">
+                <TextBox Text="{Binding Name}" PlaceholderText="{DynamicResource L0136}" />
             </keel:Field>
 
             <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-                <Button Classes="ghost" Content="Отмена" Command="{Binding DeclineCommand}" />
-                <Button Classes="primary" Content="Готово" Command="{Binding AcceptCommand}" />
+                <Button Classes="ghost" Content="{DynamicResource L0167}" Command="{Binding DeclineCommand}" />
+                <Button Classes="primary" Content="{DynamicResource L0056}" Command="{Binding AcceptCommand}" />
             </StackPanel>
         </StackPanel>
     </Border>

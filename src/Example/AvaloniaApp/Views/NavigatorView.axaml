@@ -4,19 +4,19 @@
              x:Class="AvaloniaApp.Views.NavigatorView"
              x:DataType="vm:NavigatorViewModel">
     <StackPanel Spacing="12">
-        <TextBlock Classes="h2" Text="Ход демо" />
+        <TextBlock Classes="h2" Text="{DynamicResource L0300}" />
         <TextBlock Classes="muted" TextWrapping="Wrap"
-                   Text="Экран остаётся под остальными и получает их результаты." />
+                   Text="{DynamicResource L0312}" />
 
         <StackPanel Spacing="8">
-            <Button Classes="primary" Content="Параметр и результат" Command="{Binding PickCommand}" />
-            <Button Classes="ghost" Content="Кэшированный счётчик" Command="{Binding OpenCounterCommand}" />
-            <Button Classes="ghost" Content="Черновик с guard" Command="{Binding OpenDraftCommand}" />
+            <Button Classes="primary" Content="{DynamicResource L0174}" Command="{Binding PickCommand}" />
+            <Button Classes="ghost" Content="{DynamicResource L0118}" Command="{Binding OpenCounterCommand}" />
+            <Button Classes="ghost" Content="{DynamicResource L0303}" Command="{Binding OpenDraftCommand}" />
         </StackPanel>
 
         <Border Classes="row">
             <StackPanel Spacing="2">
-                <TextBlock Classes="muted" FontSize="12" Text="последний результат" />
+                <TextBlock Classes="muted" FontSize="12" Text="{DynamicResource L0335}" />
                 <TextBlock Text="{Binding Result, FallbackValue='—'}" FontWeight="Medium" />
             </StackPanel>
         </Border>

@@ -1,3 +1,4 @@
+using AvaloniaApp.Services;
 using AvaloniaApp.Views;
 using Keel.Abstractions;
 using Keel.Attributes;
@@ -30,7 +31,7 @@ public partial class DraftViewModel : ViewModel, INavigationAware, INavigationGu
             _area = area;
         }
 
-        Status ??= "Изменений нет: уйти можно.";
+        Status ??= Strings.Get("L0094");
     }
 
     /// <inheritdoc />
@@ -54,7 +55,7 @@ public partial class DraftViewModel : ViewModel, INavigationAware, INavigationGu
     private void ToggleDirty()
     {
         IsDirty = !IsDirty;
-        Status = IsDirty ? "Есть несохранённые изменения: уход будет отклонён." : "Изменений нет: уйти можно.";
+        Status = IsDirty ? Strings.Get("L0077") : Strings.Get("L0094");
     }
 
     [Command]
@@ -65,11 +66,11 @@ public partial class DraftViewModel : ViewModel, INavigationAware, INavigationGu
             return;
         }
 
-        await area.BackAsync("черновик").ConfigureAwait(true);
+        await area.BackAsync(Strings.Get("L0343")).ConfigureAwait(true);
 
         // BackAsync прошёл только если guard разрешил; иначе экран остался на месте.
         Status = IsDirty
-          ? "Уход отклонён: сначала сохраните или снимите флажок."
-          : "Экран закрыт.";
+          ? Strings.Get("L0286")
+          : Strings.Get("L0311");
     }
 }

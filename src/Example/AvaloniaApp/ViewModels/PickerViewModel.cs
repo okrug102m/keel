@@ -1,3 +1,4 @@
+using AvaloniaApp.Services;
 using AvaloniaApp.Views;
 using Keel.Abstractions;
 using Keel.Attributes;
@@ -24,7 +25,7 @@ public partial class PickerViewModel : ViewModel, INavigationAware
         if (parameter is INavigationService area)
         {
             _area = area;
-            Question = "Какой вариант выбрать?";
+            Question = Strings.Get("L0103");
         }
     }
 
@@ -44,7 +45,7 @@ public partial class PickerViewModel : ViewModel, INavigationAware
     {
         if (_area is { } area)
         {
-            await area.BackAsync("выбран первый вариант").ConfigureAwait(true);
+            await area.BackAsync(Strings.Get("L0324")).ConfigureAwait(true);
         }
     }
 
@@ -53,7 +54,7 @@ public partial class PickerViewModel : ViewModel, INavigationAware
     {
         if (_area is { } area)
         {
-            await area.BackAsync("отказ").ConfigureAwait(true);
+            await area.BackAsync(Strings.Get("L0334")).ConfigureAwait(true);
         }
     }
 }

@@ -1,3 +1,4 @@
+using AvaloniaApp.Services;
 using AvaloniaApp.Views;
 using Keel.Abstractions;
 using Keel.Attributes;
@@ -14,12 +15,12 @@ namespace AvaloniaApp.ViewModels;
 public sealed partial class AboutViewModel : ViewModel, IWindowTitle
 {
     /// <summary>Line of the window.</summary>
-    public string Text { get; init; } = "Это окно открыто через IWindowService в своём scope контейнера.";
+    public string Text { get; init; } = Strings.Get("L0318");
 
     /// <summary>Title the window gets without a line of code at the call site.</summary>
-    public string? Title => "О программе";
+    public string? Title => Strings.Get("L0139");
 
     /// <summary>Instance the designer shows.</summary>
     /// <returns>A window model with a sample line.</returns>
-    public static AboutViewModel CreateDesign() => new() { Text = "Пример для дизайнера: AboutViewModel." };
+    public static AboutViewModel CreateDesign() => new() { Text = Strings.Get("L0209") };
 }

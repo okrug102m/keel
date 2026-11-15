@@ -11,13 +11,13 @@
                 <TextBlock Classes="h2" Text="{Binding Number}" />
                 <Border Classes="row">
                     <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Grid.Column="0" Classes="muted" Text="Клиент" />
+                        <TextBlock Grid.Column="0" Classes="muted" Text="{DynamicResource L0110}" />
                         <TextBlock Grid.Column="1" Text="{Binding Client}" />
                     </Grid>
                 </Border>
                 <Border Classes="row">
                     <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Grid.Column="0" Classes="muted" Text="Сумма" />
+                        <TextBlock Grid.Column="0" Classes="muted" Text="{DynamicResource L0264}" />
                         <TextBlock Grid.Column="1" Text="{Binding TotalText}" FontWeight="SemiBold" />
                     </Grid>
                 </Border>
@@ -30,9 +30,9 @@
 
     <Grid RowDefinitions="Auto,*" Margin="{StaticResource PagePadding}" RowSpacing="{StaticResource GapLarge}">
         <StackPanel Grid.Row="0" Spacing="6">
-            <TextBlock Classes="h1" Text="Список и деталь" />
+            <TextBlock Classes="h1" Text="{DynamicResource L0251}" />
             <TextBlock Classes="muted" MaxWidth="760"
-                       Text="MasterDetail держит две панели: на широком месте они рядом, на узком остаётся деталь — и системный «назад» возвращает к списку. Части экрана живут в его scope: две по ключу и итоги по типу." />
+                       Text="{DynamicResource L0014}" />
         </StackPanel>
 
         <keel:MasterDetail Grid.Row="1" MasterWidth="300">
@@ -42,7 +42,7 @@
                         <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,12,0,0">
                             <Button Classes="ghost"
                                     HorizontalAlignment="Left"
-                                    Content="Закрыть деталь"
+                                    Content="{DynamicResource L0084}"
                                     Command="{Binding CloseDetailCommand}" />
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <ctl:KeyContent Key="Left" Width="110" />
@@ -75,8 +75,8 @@
                     </Border>
 
                     <keel:EmptyState IsActive="{Binding HasNoSelection}"
-                                     Title="Выберите заказ"
-                                     Description="Список слева — master; выбранная строка становится деталью и в узком окне занимает весь экран." />
+                                     Title="{DynamicResource L0049}"
+                                     Description="{DynamicResource L0254}" />
                 </Panel>
             </keel:MasterDetail.Detail>
         </keel:MasterDetail>

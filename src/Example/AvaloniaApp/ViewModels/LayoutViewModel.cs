@@ -1,3 +1,4 @@
+using AvaloniaApp.Services;
 using AvaloniaApp.Views;
 using Keel.Attributes;
 using Keel.ViewModels;
@@ -14,7 +15,7 @@ public partial class LayoutViewModel : ViewModel
 {
     /// <summary>Creates the screen with the hint about the width classes.</summary>
     public LayoutViewModel() =>
-      Status = "Сузьте окно: ниже 600 — compact, до 1024 — normal, дальше — wide.";
+      Status = Strings.Get("L0263");
 
     /// <summary>Line under the shapes: what the current width class means.</summary>
     [Observable]

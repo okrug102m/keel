@@ -19,6 +19,20 @@
             <SolidColorBrush x:Key="Danger" Color="#B42318" />
             <SolidColorBrush x:Key="DangerSoft" Color="#FDECEA" />
             <SolidColorBrush x:Key="Scrim" Color="#4D0B0F17" />
+
+            <!-- Код: фон панели и цвета токенов, чтобы примеры читались в обеих темах. -->
+            <SolidColorBrush x:Key="CodeBackground" Color="#F7F8FA" />
+            <SolidColorBrush x:Key="CodeLine" Color="#E1E5EC" />
+            <SolidColorBrush x:Key="CodeText" Color="#1F2328" />
+            <SolidColorBrush x:Key="CodeKeyword" Color="#0550AE" />
+            <SolidColorBrush x:Key="CodeType" Color="#116329" />
+            <SolidColorBrush x:Key="CodeString" Color="#A31515" />
+            <SolidColorBrush x:Key="CodeNumber" Color="#0A7B63" />
+            <SolidColorBrush x:Key="CodeComment" Color="#6E7781" />
+            <SolidColorBrush x:Key="CodeTag" Color="#8250DF" />
+            <SolidColorBrush x:Key="CodeAttribute" Color="#953800" />
+            <SolidColorBrush x:Key="CodeMarkup" Color="#0A3069" />
+            <SolidColorBrush x:Key="CodeLineNumber" Color="#A2A9B6" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Dark">
             <SolidColorBrush x:Key="Canvas" Color="#121418" />
@@ -36,6 +50,20 @@
             <SolidColorBrush x:Key="Danger" Color="#FF8A80" />
             <SolidColorBrush x:Key="DangerSoft" Color="#3A1A18" />
             <SolidColorBrush x:Key="Scrim" Color="#99000000" />
+
+            <!-- Те же ключи во второй теме: подсветка следует за переключателем темы. -->
+            <SolidColorBrush x:Key="CodeBackground" Color="#15181E" />
+            <SolidColorBrush x:Key="CodeLine" Color="#262B33" />
+            <SolidColorBrush x:Key="CodeText" Color="#D7DCE4" />
+            <SolidColorBrush x:Key="CodeKeyword" Color="#79B8FF" />
+            <SolidColorBrush x:Key="CodeType" Color="#7EE787" />
+            <SolidColorBrush x:Key="CodeString" Color="#FFA198" />
+            <SolidColorBrush x:Key="CodeNumber" Color="#79C0FF" />
+            <SolidColorBrush x:Key="CodeComment" Color="#8B949E" />
+            <SolidColorBrush x:Key="CodeTag" Color="#D2A8FF" />
+            <SolidColorBrush x:Key="CodeAttribute" Color="#FFA657" />
+            <SolidColorBrush x:Key="CodeMarkup" Color="#A5D6FF" />
+            <SolidColorBrush x:Key="CodeLineNumber" Color="#5C6470" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 

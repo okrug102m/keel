@@ -15,10 +15,15 @@
             <DockPanel Margin="14,18,14,18">
                 <StackPanel DockPanel.Dock="Top" Spacing="2" Margin="8,0,8,18">
                     <TextBlock Classes="h2" Text="Keel Workshop" />
-                    <TextBlock Classes="muted" FontSize="12" Text="все возможности фреймворка" />
+                    <TextBlock Classes="muted" FontSize="12" Text="{DynamicResource L0323}" />
                 </StackPanel>
 
                 <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,18,0,0">
+                    <Button Classes="ghost"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            Content="{Binding LanguageCaption}"
+                            Command="{Binding ToggleLanguageCommand}" />
                     <Button Classes="ghost"
                             HorizontalAlignment="Stretch"
                             HorizontalContentAlignment="Center"

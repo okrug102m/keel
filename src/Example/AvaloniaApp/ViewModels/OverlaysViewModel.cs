@@ -1,3 +1,4 @@
+using AvaloniaApp.Services;
 using AvaloniaApp.Views;
 using Keel.Abstractions;
 using Keel.Attributes;
@@ -27,8 +28,8 @@ public partial class OverlaysViewModel : ViewModel
         _overlays = overlays;
         _pictureInPicture = pictureInPicture;
         Status = pictureInPicture.IsSupported
-          ? "Системный picture-in-picture доступен на этой платформе."
-          : "Системного picture-in-picture нет — остаётся оверлей в углу, и он работает везде.";
+          ? Strings.Get("L0233")
+          : Strings.Get("L0231");
     }
 
     /// <summary>Line under the buttons.</summary>
@@ -45,7 +46,7 @@ public partial class OverlaysViewModel : ViewModel
             cancellationToken)
           .ConfigureAwait(true);
 
-        Status = "Полноэкранный слой закрыт.";
+        Status = Strings.Get("L0201");
     }
 
     /// <summary>Corner window that can be dragged to any corner by a mouse or a finger.</summary>
@@ -65,19 +66,29 @@ public partial class OverlaysViewModel : ViewModel
             cancellationToken)
           .ConfigureAwait(true);
 
-        Status = "Оверлей в углу закрыт.";
+        Status = Strings.Get("L0149");
     }
 
     /// <summary>Closes whatever is on top, which is what the system back gesture does.</summary>
     [Command]
     private void CloseTop() => _overlays.CloseTop();
 
+    /// <summary>Opens the overlay without a single option: they come from <c>[Overlay]</c> on the model.</summary>
+    [Command]
+    private async Task ShowDeclaredAsync(CancellationToken cancellationToken)
+    {
+        _ = await _overlays.ShowAsync<CallOverlayViewModel, object>(cancellationToken: cancellationToken)
+          .ConfigureAwait(true);
+
+        Status = Strings.Get("L0150");
+    }
+
     /// <summary>Asks the platform for the system mode; the stub of the desktop reports that it cannot.</summary>
     [Command]
     private void EnterPictureInPicture()
     {
         Status = _pictureInPicture.TryEnter(this)
-          ? "Система приняла запрос: приложение ушло в маленькое окно."
-          : "Система отказала — на десктопе режима нет, заглушка сообщает об этом.";
+          ? Strings.Get("L0230")
+          : Strings.Get("L0229");
     }
 }

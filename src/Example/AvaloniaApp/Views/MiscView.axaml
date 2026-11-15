@@ -15,42 +15,42 @@
     <ScrollViewer>
         <StackPanel Margin="{StaticResource PagePadding}" Spacing="{StaticResource GapLarge}">
             <StackPanel Spacing="6">
-                <TextBlock Classes="h1" Text="Мелочи, из которых складывается экран" />
+                <TextBlock Classes="h1" Text="{DynamicResource L0124}" />
                 <TextBlock Classes="muted" MaxWidth="780"
-                           Text="Задержка ввода, ограничение частоты, работа без ожидания и три поведения, которым не хватило отдельного раздела." />
+                           Text="{DynamicResource L0081}" />
             </StackPanel>
 
             <Grid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource GapLarge}" RowDefinitions="Auto,Auto" RowSpacing="{StaticResource GapLarge}">
                 <Border Grid.Row="0" Grid.Column="0" Classes="card">
                     <StackPanel Spacing="12">
                         <TextBlock Classes="h2" Text="Debouncer" />
-                        <TextBox Text="{Binding Query}" PlaceholderText="Печатайте — сработает один раз" />
+                        <TextBox Text="{Binding Query}" PlaceholderText="{DynamicResource L0186}" />
                         <TextBlock Classes="muted" TextWrapping="Wrap"
-                                   Text="Каждое изменение сдвигает срок; действие выполняется через 400 мс после последнего." />
+                                   Text="{DynamicResource L0099}" />
                     </StackPanel>
                 </Border>
 
                 <Border Grid.Row="0" Grid.Column="1" Classes="card">
                     <StackPanel Spacing="12">
-                        <TextBlock Classes="h2" Text="Throttler и FireAndForget" />
+                        <TextBlock Classes="h2" Text="{DynamicResource L0026}" />
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Button Classes="primary" Content="Не чаще 800 мс" Command="{Binding ThrottledCommand}" />
-                            <Button Classes="ghost" Content="В фон" Command="{Binding FireCommand}" />
-                            <Button Classes="ghost" Content="Пусть упадёт" Command="{Binding ToggleFailCommand}" />
+                            <Button Classes="primary" Content="{DynamicResource L0137}" Command="{Binding ThrottledCommand}" />
+                            <Button Classes="ghost" Content="{DynamicResource L0042}" Command="{Binding FireCommand}" />
+                            <Button Classes="ghost" Content="{DynamicResource L0214}" Command="{Binding ToggleFailCommand}" />
                         </StackPanel>
                         <TextBlock Classes="muted" TextWrapping="Wrap"
-                                   Text="FireAndForget запускает работу без await, а ошибка приходит в приёмник, заданный в KeelOptions на старте." />
+                                   Text="{DynamicResource L0010}" />
                     </StackPanel>
                 </Border>
 
                 <Border Grid.Row="1" Grid.Column="0" Classes="card">
                     <StackPanel Spacing="12">
-                        <TextBlock Classes="h2" Text="Фокус и видимость" />
+                        <TextBlock Classes="h2" Text="{DynamicResource L0291}" />
 
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Button Classes="ghost" Content="Фокус в поле" Command="{Binding RequestFocusCommand}" />
-                            <Button Classes="ghost" Content="Свернуть строку" Command="{Binding ToggleCollapsedCommand}" />
-                            <Button Classes="ghost" Content="Условный стиль" Command="{Binding ToggleHighlightCommand}" />
+                            <Button Classes="ghost" Content="{DynamicResource L0288}" Command="{Binding RequestFocusCommand}" />
+                            <Button Classes="ghost" Content="{DynamicResource L0225}" Command="{Binding ToggleCollapsedCommand}" />
+                            <Button Classes="ghost" Content="{DynamicResource L0283}" Command="{Binding ToggleHighlightCommand}" />
                         </StackPanel>
 
                         <TextBox Text="{Binding Query}"
@@ -58,15 +58,15 @@
                                  behaviors:FocusWhen.Value="{Binding FocusFlag}"
                                  behaviors:FocusWhen.SelectAll="True" />
 
-                        <TextBox PlaceholderText="Focus.OnAttach: фокус при появлении"
+                        <TextBox PlaceholderText="{DynamicResource L0011}"
                                  behaviors:Focus.OnAttach="True" />
 
                         <TextBlock Classes="muted"
-                                   Text="Эта строка исчезает — CollapsedWhen"
+                                   Text="{DynamicResource L0316}"
                                    behaviors:CollapsedWhen.Value="{Binding Collapsed}" />
 
                         <Border Classes="row conditional">
-                            <TextBlock Text="Этот блок меняет вид по Condition — ConditionalStyle" TextWrapping="Wrap" />
+                            <TextBlock Text="{DynamicResource L0319}" TextWrapping="Wrap" />
                         </Border>
                     </StackPanel>
                 </Border>
@@ -76,10 +76,10 @@
                         <TextBlock Classes="h2" Text="ScrollToEnd" />
 
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Button Classes="ghost" Content="Добавить строку" Command="{Binding AddLineCommand}" />
+                            <Button Classes="ghost" Content="{DynamicResource L0072}" Command="{Binding AddLineCommand}" />
                         </StackPanel>
 
-                        <CheckBox IsChecked="{Binding StickToBottom}" Content="Держаться конца" />
+                        <CheckBox IsChecked="{Binding StickToBottom}" Content="{DynamicResource L0062}" />
 
                         <ScrollViewer Height="130"
                                       behaviors:ScrollToEnd.Enabled="{Binding StickToBottom}"
@@ -97,7 +97,7 @@
                         </ScrollViewer>
 
                         <TextBlock Classes="muted" TextWrapping="Wrap"
-                                   Text="OnlyWhenAtBottom оставляет список на месте, пока пользователь читает выше, а Tolerance решает, считается ли он «внизу»." />
+                                   Text="{DynamicResource L0016}" />
                     </StackPanel>
                 </Border>
             </Grid>

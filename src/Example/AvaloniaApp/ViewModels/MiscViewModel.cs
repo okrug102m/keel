@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using AvaloniaApp.Services;
 using AvaloniaApp.Views;
 using Keel.Attributes;
 using Keel.Collections;
@@ -26,7 +27,7 @@ public partial class MiscViewModel : ViewModel
     /// <summary>Creates the screen with its first line of text.</summary>
     public MiscViewModel()
     {
-        Log = "Печатайте в поле: работа откладывается на 400 мс и выполняется один раз.";
+        Log = Strings.Get("L0185");
         StickToBottom = true;
     }
 
@@ -63,7 +64,7 @@ public partial class MiscViewModel : ViewModel
 
     /// <summary>Debounced: only the last keystroke survives the window.</summary>
     partial void OnQueryChanged(string? value) =>
-      _debounce.Debounce(TimeSpan.FromMilliseconds(400), () => Log = $"Применён запрос: «{value}»");
+      _debounce.Debounce(TimeSpan.FromMilliseconds(400), () => Log = Strings.Format("L2016", value));
 
     /// <summary>Throttled: the first press goes through, the next ones inside the window do not.</summary>
     [Command]
@@ -73,13 +74,13 @@ public partial class MiscViewModel : ViewModel
           TimeSpan.FromMilliseconds(800),
           () =>
           {
-              Lines.Add($"Сработало в {DateTimeOffset.Now:HH:mm:ss}");
-              Log = "Throttler пропустил нажатие.";
+              Lines.Add(Strings.Format("L2017", DateTimeOffset.Now));
+              Log = Strings.Get("L0027");
           });
 
         if (!ran)
         {
-            Log = "Нажатие слишком частое — Throttler его отбросил.";
+            Log = Strings.Get("L0133");
         }
     }
 
@@ -88,7 +89,7 @@ public partial class MiscViewModel : ViewModel
     /// startup instead of disappearing.
     /// </summary>
     [Command]
-    private void Fire() => RunInBackgroundAsync().FireAndForget(exception => Log = $"Фоновая операция упала: {exception.Message}");
+    private void Fire() => RunInBackgroundAsync().FireAndForget(exception => Log = Strings.Format("L2018", exception.Message));
 
     /// <summary>Moves the focus into the field: the flag drops and rises again.</summary>
     [Command]
@@ -97,35 +98,35 @@ public partial class MiscViewModel : ViewModel
         FocusFlag = false;
         await Task.Delay(60).ConfigureAwait(true);
         FocusFlag = true;
-        Log = "Фокус отправлен в поле.";
+        Log = Strings.Get("L0292");
     }
 
     [Command]
     private void ToggleCollapsed()
     {
         Collapsed = !Collapsed;
-        Log = Collapsed ? "Строка свёрнута." : "Строка развёрнута.";
+        Log = Collapsed ? Strings.Get("L0262") : Strings.Get("L0261");
     }
 
     [Command]
     private void ToggleHighlight()
     {
         Highlight = !Highlight;
-        Log = Highlight ? "Условный стиль включён." : "Условный стиль выключен.";
+        Log = Highlight ? Strings.Get("L0284") : Strings.Get("L0285");
     }
 
     [Command]
     private void ToggleFail()
     {
         Fail = !Fail;
-        Log = Fail ? "Следующая фоновая задача упадёт нарочно." : "Фоновая задача пройдёт без ошибки.";
+        Log = Fail ? Strings.Get("L0236") : Strings.Get("L0293");
     }
 
     [Command]
     private void AddLine()
     {
-        Lines.Add($"Строка {Lines.Count + 1}");
-        Log = "Строка добавлена.";
+        Lines.Add(Strings.Format("L2002", Lines.Count + 1));
+        Log = Strings.Get("L0260");
     }
 
     /// <inheritdoc />
@@ -142,10 +143,10 @@ public partial class MiscViewModel : ViewModel
 
         if (Fail)
         {
-            throw new InvalidOperationException("фоновая операция сломалась нарочно");
+            throw new InvalidOperationException(Strings.Get("L0342"));
         }
 
-        Lines.Add($"Фоновая работа завершена в {DateTimeOffset.Now:HH:mm:ss}");
-        Log = "Фоновая работа дошла до конца.";
+        Lines.Add(Strings.Format("L2019", DateTimeOffset.Now));
+        Log = Strings.Get("L0295");
     }
 }

@@ -6,23 +6,23 @@
     <ScrollViewer>
         <StackPanel Margin="{StaticResource PagePadding}" Spacing="{StaticResource GapLarge}">
             <StackPanel Spacing="6">
-                <TextBlock Classes="h1" Text="Шина сообщений" />
+                <TextBlock Classes="h1" Text="{DynamicResource L0309}" />
                 <TextBlock Classes="muted" MaxWidth="760"
-                           Text="Экран подписывается атрибутом [MessageHandler], а не кодом. Канал экрана получает свои сообщения, канал приложения живёт дольше экрана, а RequestAsync ждёт ответа." />
+                           Text="{DynamicResource L0313}" />
             </StackPanel>
 
             <Grid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource GapLarge}">
                 <Border Grid.Column="0" Classes="card">
                     <StackPanel Spacing="12">
-                        <TextBlock Classes="h2" Text="Отправить" />
+                        <TextBlock Classes="h2" Text="{DynamicResource L0169}" />
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Button Classes="primary" Content="Ping экрана" Command="{Binding SendPingCommand}" />
-                            <Button Classes="ghost" Content="Объявление" Command="{Binding BroadcastCommand}" />
-                            <Button Classes="ghost" Content="Спросить" Command="{Binding AskCommand}" />
+                            <Button Classes="primary" Content="{DynamicResource L0021}" Command="{Binding SendPingCommand}" />
+                            <Button Classes="ghost" Content="{DynamicResource L0145}" Command="{Binding BroadcastCommand}" />
+                            <Button Classes="ghost" Content="{DynamicResource L0255}" Command="{Binding AskCommand}" />
                         </StackPanel>
 
                         <TextBlock Classes="muted" TextWrapping="Wrap"
-                                   Text="Ping уходит в канал экрана, объявление — в IApplicationMessenger, вопрос ждёт ответа через RequestAsync." />
+                                   Text="{DynamicResource L0020}" />
 
                         <TextBlock Classes="muted" Text="{Binding Status}" TextWrapping="Wrap" />
                     </StackPanel>
@@ -30,7 +30,7 @@
 
                 <Border Grid.Column="1" Classes="card">
                     <StackPanel Spacing="10">
-                        <TextBlock Classes="h2" Text="Что пришло" />
+                        <TextBlock Classes="h2" Text="{DynamicResource L0306}" />
 
                         <ItemsControl ItemsSource="{Binding Received}">
                             <ItemsControl.ItemTemplate>
@@ -43,7 +43,7 @@
                         </ItemsControl>
 
                         <TextBlock Classes="muted" TextWrapping="Wrap"
-                                   Text="Подписка слабая: экран, который никто не держит, не останется жить из-за шины." />
+                                   Text="{DynamicResource L0196}" />
                     </StackPanel>
                 </Border>
             </Grid>

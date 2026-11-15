@@ -12,16 +12,16 @@
         <StackPanel Spacing="14">
             <StackPanel Spacing="4">
                 <TextBlock Classes="h2" Text="Keel Workshop" />
-                <TextBlock Classes="muted" FontSize="12" Text="окно через IWindowService" />
+                <TextBlock Classes="muted" FontSize="12" Text="{DynamicResource L0332}" />
             </StackPanel>
 
             <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
 
             <Border Classes="pill positive" HorizontalAlignment="Left">
-                <TextBlock Text="размер и место запоминаются" />
+                <TextBlock Text="{DynamicResource L0338}" />
             </Border>
 
-            <Button Classes="ghost" Content="Закрыть" HorizontalAlignment="Right" Click="CloseClick" />
+            <Button Classes="ghost" Content="{DynamicResource L0082}" HorizontalAlignment="Right" Click="CloseClick" />
         </StackPanel>
     </Border>
 </UserControl>

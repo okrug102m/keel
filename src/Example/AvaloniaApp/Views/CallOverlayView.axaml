@@ -7,13 +7,13 @@
         <StackPanel Spacing="10">
             <StackPanel Orientation="Horizontal" Spacing="8">
                 <Border Classes="pill positive">
-                    <TextBlock Text="в эфире" />
+                    <TextBlock Text="{DynamicResource L0322}" />
                 </Border>
                 <TextBlock Text="{Binding Caption}" FontWeight="SemiBold" VerticalAlignment="Center" />
             </StackPanel>
             <TextBlock Classes="muted" TextWrapping="Wrap"
-                       Text="Тот же экземпляр модели можно растянуть на весь экран или утащить в угол." />
-            <Button Classes="ghost" HorizontalAlignment="Left" Content="Завершить" Command="{Binding HangUpCommand}" />
+                       Text="{DynamicResource L0272}" />
+            <Button Classes="ghost" HorizontalAlignment="Left" Content="{DynamicResource L0079}" Command="{Binding HangUpCommand}" />
         </StackPanel>
     </Border>
 </UserControl>

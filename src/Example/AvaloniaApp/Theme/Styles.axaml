@@ -25,6 +25,23 @@
         <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
     </Style>
 
+    <!-- Код примера: моноширинный шрифт и одна высота строки на код и номера. -->
+    <Style Selector="TextBlock.code">
+        <Setter Property="FontFamily" Value="Consolas, Menlo, monospace" />
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="LineHeight" Value="19" />
+        <Setter Property="Foreground" Value="{DynamicResource CodeText}" />
+        <Setter Property="TextWrapping" Value="NoWrap" />
+    </Style>
+
+    <Style Selector="TextBlock.code-number">
+        <Setter Property="FontFamily" Value="Consolas, Menlo, monospace" />
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="LineHeight" Value="19" />
+        <Setter Property="Foreground" Value="{DynamicResource CodeLineNumber}" />
+        <Setter Property="TextAlignment" Value="Right" />
+    </Style>
+
     <Style Selector="Border.card">
         <Setter Property="Background" Value="{DynamicResource Surface}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
@@ -131,6 +148,11 @@
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Padding" Value="14,8" />
         <Setter Property="CornerRadius" Value="{StaticResource ControlRadius}" />
+    </Style>
+
+    <Style Selector="Button.ghost.active /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+        <Setter Property="TextBlock.Foreground" Value="{DynamicResource Accent}" />
     </Style>
 
     <!-- Строка формы: классы ставит сам контрол Field. -->

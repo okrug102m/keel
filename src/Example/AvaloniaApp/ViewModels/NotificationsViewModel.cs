@@ -1,3 +1,4 @@
+using AvaloniaApp.Services;
 using AvaloniaApp.Views;
 using Keel.Abstractions;
 using Keel.Attributes;
@@ -25,8 +26,8 @@ public partial class NotificationsViewModel : ViewModel
         _notifications.Activated += OnActivated;
 
         Status = notifications.IsSupported
-          ? "Платформа умеет показывать уведомления."
-          : "Это десктоп: зарегистрирован NoopNotificationService, IsSupported = false, вызовы ничего не делают.";
+          ? Strings.Get("L0189")
+          : Strings.Get("L0317");
     }
 
     /// <summary>Line under the buttons.</summary>
@@ -44,8 +45,8 @@ public partial class NotificationsViewModel : ViewModel
         var allowed = await _notifications.RequestPermissionAsync(cancellationToken).ConfigureAwait(true);
 
         Status = allowed
-          ? "Разрешение получено — можно показывать."
-          : "Разрешения нет: платформа не спросит второй раз, и приложение просто не показывает уведомление.";
+          ? Strings.Get("L0217")
+          : Strings.Get("L0218");
     }
 
     /// <summary>Shows the notification; a repeat with the same id replaces the previous one.</summary>
@@ -54,11 +55,11 @@ public partial class NotificationsViewModel : ViewModel
     {
         await _notifications
           .ShowAsync(
-            new NotificationMessage("keel.demo", "Keel", "Откройте приложение — оно вернётся к этому экрану.", Payload: "notifications"),
+            new NotificationMessage("keel.demo", "Keel", Strings.Get("L0166"), Payload: "notifications"),
             cancellationToken)
           .ConfigureAwait(true);
 
-        Status = "Уведомление отправлено в порт.";
+        Status = Strings.Get("L0276");
     }
 
     /// <summary>Removes every notification this application has shown.</summary>
@@ -67,7 +68,7 @@ public partial class NotificationsViewModel : ViewModel
     {
         await _notifications.CancelAllAsync(cancellationToken).ConfigureAwait(true);
 
-        Status = "Все уведомления сняты.";
+        Status = Strings.Get("L0048");
     }
 
     /// <inheritdoc />
@@ -82,6 +83,6 @@ public partial class NotificationsViewModel : ViewModel
     {
         _ = sender;
 
-        Activation = $"{activation.Id}: {activation.Payload ?? "без нагрузки"}";
+        Activation = Strings.Format("L2020", activation.Id, activation.Payload ?? Strings.Get("L2021"));
     }
 }

@@ -8,9 +8,9 @@
     <ScrollViewer>
         <StackPanel Margin="{StaticResource PagePadding}" Spacing="{StaticResource GapLarge}">
             <StackPanel Spacing="6">
-                <TextBlock Classes="h1" Text="Раскладка" />
+                <TextBlock Classes="h1" Text="{DynamicResource L0219}" />
                 <TextBlock Classes="muted" MaxWidth="760"
-                           Text="Одна вьюха, три формы: ResponsiveContent выбирает тело по ширине, а Adaptive раздаёт класс размера и ориентацию вниз по дереву. Телефон в ландшафте, узкое окно и планшет в половинном режиме — один случай." />
+                           Text="{DynamicResource L0152}" />
             </StackPanel>
 
             <keel:ResponsiveContent>
@@ -20,9 +20,9 @@
                             <Border Classes="pill warning" HorizontalAlignment="Left">
                                 <TextBlock Text="Compact" />
                             </Border>
-                            <TextBlock Classes="h2" Text="Одна колонка" />
+                            <TextBlock Classes="h2" Text="{DynamicResource L0153}" />
                             <TextBlock Classes="muted" TextWrapping="Wrap"
-                                       Text="До 600: рейл убирается, содержимое идёт в одну колонку, второстепенные панели скрыты." />
+                                       Text="{DynamicResource L0071}" />
                         </StackPanel>
                     </Border>
                 </keel:ResponsiveContent.CompactContent>
@@ -33,9 +33,9 @@
                             <Border Classes="pill accent" HorizontalAlignment="Left">
                                 <TextBlock Text="Normal" />
                             </Border>
-                            <TextBlock Classes="h2" Text="Две колонки" />
+                            <TextBlock Classes="h2" Text="{DynamicResource L0058}" />
                             <TextBlock Classes="muted" TextWrapping="Wrap"
-                                       Text="От 600 до 1024: список и деталь рядом или карточки в две колонки." />
+                                       Text="{DynamicResource L0161}" />
                         </StackPanel>
                     </Border>
                 </keel:ResponsiveContent.NormalContent>
@@ -46,9 +46,9 @@
                             <Border Classes="pill positive" HorizontalAlignment="Left">
                                 <TextBlock Text="Wide" />
                             </Border>
-                            <TextBlock Classes="h2" Text="Рейл, список и деталь" />
+                            <TextBlock Classes="h2" Text="{DynamicResource L0220}" />
                             <TextBlock Classes="muted" TextWrapping="Wrap"
-                                       Text="От 1024: постоянный рейл, список и панель детали — как в этом демо." />
+                                       Text="{DynamicResource L0160}" />
                         </StackPanel>
                     </Border>
                 </keel:ResponsiveContent.WideContent>
@@ -56,16 +56,16 @@
 
             <Border Classes="card">
                 <StackPanel Spacing="10">
-                    <TextBlock Classes="h2" Text="Adaptive и VisibleWhen" />
+                    <TextBlock Classes="h2" Text="{DynamicResource L0004}" />
                     <TextBlock Classes="muted" TextWrapping="Wrap"
-                               Text="ApplicationRoot публикует класс размера один раз, и каждый элемент ниже читает его без своего измерения. Панель ниже видна только в wide." />
+                               Text="{DynamicResource L0006}" />
                     <Border Classes="pill accent" HorizontalAlignment="Left">
                         <TextBlock Text="{Binding Status}" TextWrapping="Wrap" />
                     </Border>
                     <TextBlock behaviors:VisibleWhen.Class="Wide"
                                Classes="muted"
                                TextWrapping="Wrap"
-                               Text="Этот текст виден только в классе Wide — behaviors:VisibleWhen.Class=&quot;Wide&quot;." />
+                               Text="{DynamicResource L0353}" />
                 </StackPanel>
             </Border>
         </StackPanel>

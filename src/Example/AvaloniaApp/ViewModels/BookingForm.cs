@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using AvaloniaApp.Services;
 using Keel.Attributes;
 using Keel.Models;
 
@@ -15,7 +16,7 @@ public sealed partial class BookingForm : ValidatableBase
     public BookingForm()
     {
         Seats = 3;
-        Status = "Заполните поля — кнопка оживёт, когда форма станет валидной.";
+        Status = Strings.Get("L0086");
         ErrorsChanged += (_, _) => OnPropertyChanged(nameof(Errors));
     }
 
@@ -61,7 +62,7 @@ public sealed partial class BookingForm : ValidatableBase
     /// Enabled only while the form is valid: the generator subscribes the command to the errors of the model.
     /// </summary>
     [Command(RequiresValid = true)]
-    private void Submit() => Status = "Форма валидна, команда выполнена.";
+    private void Submit() => Status = Strings.Get("L2022");
 
     [Command]
     private void Reset()
@@ -72,6 +73,6 @@ public sealed partial class BookingForm : ValidatableBase
         Password = null;
         Confirmation = null;
         Seats = 3;
-        Status = "Поля очищены, ошибки сброшены.";
+        Status = Strings.Get("L2023");
     }
 }

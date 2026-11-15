@@ -15,6 +15,7 @@ namespace AvaloniaApp.ViewModels;
 public partial class ShellViewModel : ViewModel
 {
     private readonly ThemeService _theme;
+    private string _activeRoute = "home";
 
     /// <summary>Creates the shell and its rail.</summary>
     /// <param name="navigation">Root stack; the shell takes a nested one for the work area.</param>
@@ -27,22 +28,24 @@ public partial class ShellViewModel : ViewModel
         _theme = theme;
         Workspace = navigation.CreateScope();
         ThemeCaption = theme.Caption;
+        LanguageCaption = Strings.IsEnglish ? "Русский" : "English";
 
         Sections =
         [
-            new("Обзор", "home", Open),
-            new("Формы", "forms", Open),
-            new("Лента", "feed", Open),
-            new("Команды", "commands", Open),
-            new("Сообщения", "messaging", Open),
-            new("Навигация", "navigation", Open),
-            new("Мелочи", "misc", Open),
-            new("Список и деталь", "detail", Open),
-            new("Оверлеи", "overlays", Open),
-            new("Диалоги и окна", "dialogs", Open),
-            new("Поведения", "behaviors", Open),
-            new("Уведомления", "notifications", Open),
-            new("Раскладка", "layout", Open),
+            new("L0143", "home", Open),
+            new("L0297", "forms", Open),
+            new("L0120", "feed", Open),
+            new("L0111", "commands", Open),
+            new("L0242", "messaging", Open),
+            new("L0131", "navigation", Open),
+            new("L0123", "misc", Open),
+            new("L0251", "detail", Open),
+            new("L0148", "overlays", Open),
+            new("L0070", "dialogs", Open),
+            new("L0192", "behaviors", Open),
+            new("L0277", "notifications", Open),
+            new("L0219", "layout", Open),
+            new("L0354", "code", Open),
         ];
     }
 
@@ -51,6 +54,10 @@ public partial class ShellViewModel : ViewModel
 
     /// <summary>Sections of the rail, in order.</summary>
     public ObservableCollection<ShellSection> Sections { get; }
+
+    /// <summary>Caption of the language switch: the language the press brings.</summary>
+    [Observable]
+    public partial string? LanguageCaption { get; set; }
 
     /// <summary>Caption of the theme switch.</summary>
     [Observable]
@@ -70,8 +77,29 @@ public partial class ShellViewModel : ViewModel
     [Command]
     private void ToggleTheme() => ThemeCaption = _theme.Toggle();
 
+    /// <summary>
+    /// Switches the table the interface reads. The markup follows the resources by itself; the screen is opened
+    /// again so the texts its view model composed are built in the new language.
+    /// </summary>
+    [Command]
+    private void ToggleLanguage()
+    {
+        Strings.Use(!Strings.IsEnglish);
+        LanguageCaption = Strings.IsEnglish ? "Русский" : "English";
+        ThemeCaption = _theme.Caption;
+
+        foreach (var section in Sections)
+        {
+            section.Refresh();
+        }
+
+        Open(_activeRoute);
+    }
+
     private void Open(string route)
     {
+        _activeRoute = route;
+
         foreach (var section in Sections)
         {
             section.IsActive = string.Equals(section.Route, route, StringComparison.Ordinal);
