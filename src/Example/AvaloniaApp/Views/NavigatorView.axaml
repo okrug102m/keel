@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:AvaloniaApp.ViewModels"
+             x:Class="AvaloniaApp.Views.NavigatorView"
+             x:DataType="vm:NavigatorViewModel">
+    <StackPanel Spacing="12">
+        <TextBlock Classes="h2" Text="Ход демо" />
+        <TextBlock Classes="muted" TextWrapping="Wrap"
+                   Text="Экран остаётся под остальными и получает их результаты." />
+
+        <StackPanel Spacing="8">
+            <Button Classes="primary" Content="Параметр и результат" Command="{Binding PickCommand}" />
+            <Button Classes="ghost" Content="Кэшированный счётчик" Command="{Binding OpenCounterCommand}" />
+            <Button Classes="ghost" Content="Черновик с guard" Command="{Binding OpenDraftCommand}" />
+        </StackPanel>
+
+        <Border Classes="row">
+            <StackPanel Spacing="2">
+                <TextBlock Classes="muted" FontSize="12" Text="последний результат" />
+                <TextBlock Text="{Binding Result, FallbackValue='—'}" FontWeight="Medium" />
+            </StackPanel>
+        </Border>
+
+        <TextBlock Classes="muted" Text="{Binding Status}" TextWrapping="Wrap" />
+    </StackPanel>
+</UserControl>

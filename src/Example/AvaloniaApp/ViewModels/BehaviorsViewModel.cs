@@ -69,6 +69,25 @@ public partial class BehaviorsViewModel : ViewModel
     /// <summary>Files dropped or pasted into the zone.</summary>
     public ObservableRangeCollection<string> Files { get; } = [];
 
+    /// <summary>Lines of the log that sticks to the end.</summary>
+    public ObservableRangeCollection<string> Lines { get; } = [];
+
+    [Command]
+    private void AddLine()
+    {
+        Lines.Add($"Строка {Lines.Count + 1}");
+        Log = "Строка добавлена — ScrollToEnd держит список внизу.";
+    }
+
+    [Command]
+    private void DoubleClicked() => Log = "Двойной щелчок — DoubleClickCommand.";
+
+    [Command]
+    private void Hovered() => Log = "Курсор вошёл — EventToCommand на PointerEntered.";
+
+    [Command]
+    private void Shortcut() => Log = "Сочетание клавиш — KeyGesture/KeyBinding.";
+
     [Command]
     private void Send()
     {

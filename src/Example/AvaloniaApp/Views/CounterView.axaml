@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:AvaloniaApp.ViewModels"
+             x:Class="AvaloniaApp.Views.CounterView"
+             x:DataType="vm:CounterViewModel">
+    <StackPanel Spacing="12">
+        <TextBlock Classes="h2" Text="Кэшированный экран" />
+        <Border Classes="row">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Classes="muted" Text="Значение" />
+                <TextBlock Grid.Column="1" Text="{Binding Count}" FontSize="22" FontWeight="SemiBold" />
+            </Grid>
+        </Border>
+        <TextBlock Classes="muted" TextWrapping="Wrap"
+                   Text="Нажмите «+», вернитесь и откройте экран снова: NavigateToCached вернул тот же экземпляр." />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="primary" Content="+1" Command="{Binding IncrementCommand}" />
+            <Button Classes="ghost" Content="Назад с результатом" Command="{Binding CloseCommand}" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

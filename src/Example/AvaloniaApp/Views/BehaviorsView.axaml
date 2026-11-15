@@ -11,6 +11,10 @@
             <Setter Property="Background" Value="{DynamicResource WarningSoft}" />
             <Setter Property="BorderBrush" Value="{DynamicResource Warning}" />
         </Style>
+        <Style x:Key="HoverStyle" Selector="Border">
+            <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+        </Style>
     </UserControl.Resources>
 
     <ScrollViewer>
@@ -156,6 +160,88 @@
                         </Border>
 
                         <TextBlock Classes="muted" Text="{Binding Log}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{StaticResource GapLarge}">
+                <Border Grid.Column="0" Classes="card">
+                    <StackPanel Spacing="12">
+                        <TextBlock Classes="h2" Text="Клавиши и мышь" />
+
+                        <Button Classes="ghost"
+                                Content="Двойной щелчок"
+                                behaviors:DoubleClickCommand.Command="{Binding DoubleClickedCommand}" />
+
+                        <Border Classes="row"
+                                behaviors:EventToCommand.Event="PointerEntered"
+                                behaviors:EventToCommand.Command="{Binding HoveredCommand}">
+                            <TextBlock Classes="muted" Text="Наведите курсор — событие уйдёт в команду" TextWrapping="Wrap" />
+                        </Border>
+
+                        <Button Classes="ghost"
+                                Content="Ctrl+R"
+                                behaviors:KeyGesture.Key="R"
+                                behaviors:KeyGesture.Modifiers="Ctrl"
+                                behaviors:KeyGesture.Scope="Window"
+                                behaviors:KeyGesture.Command="{Binding ShortcutCommand}" />
+
+                        <Border Classes="row"
+                                DragDrop.AllowDrop="True"
+                                behaviors:DropFilesCommand.Command="{Binding AddFileCommand}">
+                            <TextBlock Classes="muted" Text="Перетащите файл сюда — DropFilesCommand" TextWrapping="Wrap" />
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Classes="card">
+                    <StackPanel Spacing="12">
+                        <TextBlock Classes="h2" Text="Прокрутка и фокус" />
+
+                        <Button Classes="ghost" Content="Добавить строку" Command="{Binding AddLineCommand}" />
+
+                        <ScrollViewer Height="120" behaviors:ScrollToEnd.Enabled="True">
+                            <ItemsControl ItemsSource="{Binding Lines}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <Border Classes="row" Margin="0,1">
+                                            <TextBlock Text="{Binding}" />
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+
+                        <TextBox Text="{Binding Draft}"
+                                 PlaceholderText="Фокус выделяет весь текст"
+                                 behaviors:SelectAllOnFocus.Enabled="True" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="2" Classes="card">
+                    <StackPanel Spacing="12">
+                        <TextBlock Classes="h2" Text="Триггеры" />
+
+                        <Border Classes="row"
+                                triggers:When.Condition="{Binding IsOffline}"
+                                triggers:When.Style="{StaticResource OfflineStyle}">
+                            <TextBlock Text="When: выглядит иначе, пока модель офлайн" TextWrapping="Wrap" />
+                        </Border>
+
+                        <Border Classes="row"
+                                triggers:MultiDataTrigger.First="{Binding IsOffline}"
+                                triggers:MultiDataTrigger.Second="{Binding Level}"
+                                triggers:MultiDataTrigger.Style="{StaticResource OfflineStyle}">
+                            <TextBlock Text="MultiDataTrigger: два условия сразу" TextWrapping="Wrap" />
+                        </Border>
+
+                        <Border Classes="row"
+                                triggers:EventTrigger.Event="PointerEntered"
+                                triggers:EventTrigger.Style="{StaticResource HoverStyle}"
+                                behaviors:EventToCommand.Event="PointerEntered"
+                                behaviors:EventToCommand.Command="{Binding HoveredCommand}">
+                            <TextBlock Text="EventTrigger: подсветка по наведению" TextWrapping="Wrap" />
+                        </Border>
                     </StackPanel>
                 </Border>
             </Grid>
