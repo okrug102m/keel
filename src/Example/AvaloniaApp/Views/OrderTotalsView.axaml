@@ -1,0 +1,16 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:AvaloniaApp.ViewModels"
+             x:Class="AvaloniaApp.Views.OrderTotalsView"
+             x:DataType="vm:OrderTotalsFragment">
+    <Border Classes="row">
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+            <StackPanel Grid.Column="0" Spacing="1">
+                <TextBlock Classes="muted" FontSize="12" Text="Итого по списку" />
+                <TextBlock Classes="mono" FontSize="11" Text="типизированная часть экрана" />
+            </StackPanel>
+            <TextBlock Grid.Column="1" Text="{Binding Count}" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="2" Text="{Binding Total}" FontWeight="SemiBold" VerticalAlignment="Center" />
+        </Grid>
+    </Border>
+</UserControl>

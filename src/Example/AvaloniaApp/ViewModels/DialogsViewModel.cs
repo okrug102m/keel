@@ -69,7 +69,6 @@ public partial class DialogsViewModel : ViewModel
             new WindowOptions
             {
                 Id = "about",
-                Title = "О программе",
                 Width = 420,
                 Height = 260,
                 RememberPlacement = true,
@@ -78,7 +77,7 @@ public partial class DialogsViewModel : ViewModel
             cancellationToken)
           .ConfigureAwait(true);
 
-        Status = "Окно закрыто; размер и место запомнены.";
+        Status = "Окно закрыто; заголовок пришёл из модели, размер и место запомнены.";
     }
 
     /// <summary>Modal window sized to its content, with a view model created by the screen.</summary>

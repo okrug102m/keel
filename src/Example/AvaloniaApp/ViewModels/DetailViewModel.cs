@@ -50,6 +50,12 @@ public partial class DetailViewModel : ViewModel
         // Части экрана живут в его scope: ключ — строка, значение — модель со своей [View].
         _fragments.KeyFragment.CreateFragment<BadgeViewModel>("Left", "слева");
         _fragments.KeyFragment.CreateFragment<BadgeViewModel>("Right", "справа");
+
+        // Типизированная часть адресуется типом, а данные даёт сам экран.
+        var totals = _fragments.TypeFragment.GetOrCreate<OrderTotalsFragment>();
+
+        totals.Count = Orders.Count;
+        totals.Total = Orders.Sum(order => order.Total);
     }
 
     [Command]

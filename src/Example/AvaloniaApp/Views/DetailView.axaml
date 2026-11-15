@@ -32,7 +32,7 @@
         <StackPanel Grid.Row="0" Spacing="6">
             <TextBlock Classes="h1" Text="Список и деталь" />
             <TextBlock Classes="muted" MaxWidth="760"
-                       Text="MasterDetail держит две панели: на широком месте они рядом, на узком остаётся деталь — и системный «назад» возвращает к списку. Части экрана (BadgeViewModel) живут в его scope." />
+                       Text="MasterDetail держит две панели: на широком месте они рядом, на узком остаётся деталь — и системный «назад» возвращает к списку. Части экрана живут в его scope: две по ключу и итоги по типу." />
         </StackPanel>
 
         <keel:MasterDetail Grid.Row="1" MasterWidth="300">
@@ -48,6 +48,7 @@
                                 <ctl:KeyContent Key="Left" Width="110" />
                                 <ctl:KeyContent Key="Right" Width="110" />
                             </StackPanel>
+                            <ctl:TypeContent Data="{x:Type vm:OrderTotalsFragment}" />
                         </StackPanel>
 
                         <ListBox ItemsSource="{Binding Orders}"

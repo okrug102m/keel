@@ -1,0 +1,107 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:behaviors="clr-namespace:Keel.Behaviors;assembly=Keel.Avalonia"
+             xmlns:triggers="clr-namespace:Keel.Triggers;assembly=Keel.Avalonia"
+             xmlns:vm="clr-namespace:AvaloniaApp.ViewModels"
+             x:Class="AvaloniaApp.Views.MiscView"
+             x:DataType="vm:MiscViewModel">
+    <UserControl.Styles>
+        <triggers:ConditionalStyle Selector="Border.conditional" Condition="{Binding Highlight}">
+            <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+        </triggers:ConditionalStyle>
+    </UserControl.Styles>
+
+    <ScrollViewer>
+        <StackPanel Margin="{StaticResource PagePadding}" Spacing="{StaticResource GapLarge}">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="h1" Text="Мелочи, из которых складывается экран" />
+                <TextBlock Classes="muted" MaxWidth="780"
+                           Text="Задержка ввода, ограничение частоты, работа без ожидания и три поведения, которым не хватило отдельного раздела." />
+            </StackPanel>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource GapLarge}" RowDefinitions="Auto,Auto" RowSpacing="{StaticResource GapLarge}">
+                <Border Grid.Row="0" Grid.Column="0" Classes="card">
+                    <StackPanel Spacing="12">
+                        <TextBlock Classes="h2" Text="Debouncer" />
+                        <TextBox Text="{Binding Query}" PlaceholderText="Печатайте — сработает один раз" />
+                        <TextBlock Classes="muted" TextWrapping="Wrap"
+                                   Text="Каждое изменение сдвигает срок; действие выполняется через 400 мс после последнего." />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Row="0" Grid.Column="1" Classes="card">
+                    <StackPanel Spacing="12">
+                        <TextBlock Classes="h2" Text="Throttler и FireAndForget" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Classes="primary" Content="Не чаще 800 мс" Command="{Binding ThrottledCommand}" />
+                            <Button Classes="ghost" Content="В фон" Command="{Binding FireCommand}" />
+                            <Button Classes="ghost" Content="Пусть упадёт" Command="{Binding ToggleFailCommand}" />
+                        </StackPanel>
+                        <TextBlock Classes="muted" TextWrapping="Wrap"
+                                   Text="FireAndForget запускает работу без await, а ошибка приходит в приёмник, заданный в KeelOptions на старте." />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Row="1" Grid.Column="0" Classes="card">
+                    <StackPanel Spacing="12">
+                        <TextBlock Classes="h2" Text="Фокус и видимость" />
+
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Classes="ghost" Content="Фокус в поле" Command="{Binding RequestFocusCommand}" />
+                            <Button Classes="ghost" Content="Свернуть строку" Command="{Binding ToggleCollapsedCommand}" />
+                            <Button Classes="ghost" Content="Условный стиль" Command="{Binding ToggleHighlightCommand}" />
+                        </StackPanel>
+
+                        <TextBox Text="{Binding Query}"
+                                 PlaceholderText="FocusWhen + SelectAll"
+                                 behaviors:FocusWhen.Value="{Binding FocusFlag}"
+                                 behaviors:FocusWhen.SelectAll="True" />
+
+                        <TextBlock Classes="muted"
+                                   Text="Эта строка исчезает — CollapsedWhen"
+                                   behaviors:CollapsedWhen.Value="{Binding Collapsed}" />
+
+                        <Border Classes="row conditional">
+                            <TextBlock Text="Этот блок меняет вид по Condition — ConditionalStyle" TextWrapping="Wrap" />
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Row="1" Grid.Column="1" Classes="card">
+                    <StackPanel Spacing="12">
+                        <TextBlock Classes="h2" Text="ScrollToEnd" />
+
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Classes="ghost" Content="Добавить строку" Command="{Binding AddLineCommand}" />
+                        </StackPanel>
+
+                        <CheckBox IsChecked="{Binding StickToBottom}" Content="Держаться конца" />
+
+                        <ScrollViewer Height="130"
+                                      behaviors:ScrollToEnd.Enabled="{Binding StickToBottom}"
+                                      behaviors:ScrollToEnd.OnlyWhenAtBottom="True"
+                                      behaviors:ScrollToEnd.Tolerance="24">
+                            <ItemsControl ItemsSource="{Binding Lines}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <Border Classes="row" Margin="0,1">
+                                            <TextBlock Text="{Binding}" />
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+
+                        <TextBlock Classes="muted" TextWrapping="Wrap"
+                                   Text="OnlyWhenAtBottom оставляет список на месте, пока пользователь читает выше, а Tolerance решает, считается ли он «внизу»." />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Border Classes="pill accent" HorizontalAlignment="Left">
+                <TextBlock Text="{Binding Log}" TextWrapping="Wrap" />
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

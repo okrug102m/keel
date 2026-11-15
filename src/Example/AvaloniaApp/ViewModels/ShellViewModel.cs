@@ -36,6 +36,7 @@ public partial class ShellViewModel : ViewModel
             new("Команды", "commands", Open),
             new("Сообщения", "messaging", Open),
             new("Навигация", "navigation", Open),
+            new("Мелочи", "misc", Open),
             new("Список и деталь", "detail", Open),
             new("Оверлеи", "overlays", Open),
             new("Диалоги и окна", "dialogs", Open),
