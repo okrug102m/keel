@@ -282,6 +282,7 @@ public class Field : Panel
         // message the data context reports becomes the help text, so the two never drift apart.
         AutomationProperties.SetName(this, AccessibleName() ?? Label);
         AutomationProperties.SetHelpText(this, Error);
+        AutomationProperties.SetIsRequiredForForm(this, Required);
     }
 
     private string? AccessibleName()
