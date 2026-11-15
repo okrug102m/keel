@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Immutable;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics.CodeAnalysis;
@@ -62,7 +63,13 @@ public abstract class ValidatableBase : BindableBase, INotifyDataErrorInfo, IVal
         List<ValidationResult> results = [];
         var context = new ValidationContext(this) { MemberName = propertyName };
 
-        if (Validator.TryValidateProperty(value, context, results) && results.Count == 0)
+        // A member of the plan carries its attributes, so checking one value costs no reflection at all; a member
+        // outside the plan — a computed one, a name from outside — still goes through DataAnnotations' lookup.
+        var valid = RulesFor(propertyName) is { } rules
+          ? Validator.TryValidateValue(value, context, results, rules)
+          : Validator.TryValidateProperty(value, context, results);
+
+        if (valid && results.Count == 0)
         {
             RemoveErrors(propertyName);
             return;
@@ -116,8 +123,24 @@ public abstract class ValidatableBase : BindableBase, INotifyDataErrorInfo, IVal
         [
           .. type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Where(property => property.GetIndexParameters().Length == 0 && HasValidationAttribute(property))
-            .Select(property => new ValidationMember(property.Name, property.GetValue)),
+            .Select(property => new ValidationMember(
+              property.Name,
+              property.GetValue,
+              [.. property.GetCustomAttributes<ValidationAttribute>(inherit: true)])),
         ];
+    }
+
+    private ImmutableArray<ValidationAttribute>? RulesFor(string propertyName)
+    {
+        foreach (var member in ValidationMembers)
+        {
+            if (string.Equals(member.Name, propertyName, StringComparison.Ordinal))
+            {
+                return member.Rules;
+            }
+        }
+
+        return null;
     }
 
     private static bool HasValidationAttribute(PropertyInfo property)

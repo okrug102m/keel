@@ -191,6 +191,22 @@ internal static class Diagnostics
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
+    public static readonly DiagnosticDescriptor RouteIsRepeated = new(
+        id: "KEEL050",
+        title: "[Route] text is used by two screens",
+        messageFormat: "Route '{0}' is already declared by '{1}': a route names one screen",
+        category: "Keel.Generators",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor RouteIsNotAScreen = new(
+        id: "KEEL051",
+        title: "[Route] needs a screen",
+        messageFormat: "[Route(\"{0}\")] is on '{1}', which does not implement IViewModel: a route navigates to a screen",
+        category: "Keel.Generators",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
     public static readonly DiagnosticDescriptor PublishesNeedsManagedObject = new(
         id: "KEEL018",
         title: "[Publishes] needs a managed object",

@@ -102,6 +102,8 @@ public static class ServiceCollectionExtensions
     {
 
         services.TryAddSingleton<INavigationService, NavigationService>();
+        // The generated registration of the application replaces this with the table of its [Route]s.
+        services.TryAddSingleton<IRouteTable>(NoRoutes.Instance);
         // Overridden by the platform packages: the core has no UI thread of its own.
         services.TryAddSingleton<IUiDispatcher, ImmediateUiDispatcher>();
         // Sizes and positions of windows live outside the UI: JSON in the user's application data folder.

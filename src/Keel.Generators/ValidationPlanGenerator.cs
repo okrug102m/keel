@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Text;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
 
 namespace Keel.Generators;
@@ -125,12 +126,16 @@ public sealed class ValidationPlanGenerator : IIncrementalGenerator
     /// Public instance properties carrying a validation attribute, from the type down to, but not including,
     /// <c>ValidatableBase</c>; a member the derived type hides counts once, with the declaration that wins.
     /// </summary>
-    private static ImmutableArray<string> AnnotatedMembers(
+    /// <returns>
+    /// The plan, or an empty array when an attribute cannot be written as code — the type then keeps the
+    /// reflected plan instead of a plan that judges a value by some of its rules.
+    /// </returns>
+    private static ImmutableArray<MemberModel> AnnotatedMembers(
       INamedTypeSymbol type,
       INamedTypeSymbol baseType,
       INamedTypeSymbol attributeType)
     {
-        List<string> names = [];
+        List<MemberModel> names = [];
         HashSet<string> seen = new(StringComparer.Ordinal);
 
         for (var current = type; current is not null; current = current.BaseType)
@@ -150,9 +155,35 @@ public sealed class ValidationPlanGenerator : IIncrementalGenerator
                     continue;
                 }
 
-                if (property.GetAttributes().Any(attribute => Derives(attribute.AttributeClass, attributeType)))
+                var rules = new List<string>();
+                var expressible = true;
+
+                foreach (var attribute in property.GetAttributes())
                 {
-                    names.Add(property.Name);
+                    if (!Derives(attribute.AttributeClass, attributeType))
+                    {
+                        continue;
+                    }
+
+                    if (AttributeExpression(attribute) is { } expression)
+                    {
+                        rules.Add(expression);
+                    }
+                    else
+                    {
+                        expressible = false;
+                        break;
+                    }
+                }
+
+                if (!expressible)
+                {
+                    return [];
+                }
+
+                if (rules.Count > 0)
+                {
+                    names.Add(new MemberModel(property.Name, [.. rules]));
                 }
             }
         }
@@ -176,6 +207,99 @@ public sealed class ValidationPlanGenerator : IIncrementalGenerator
 
         return true;
     }
+
+    /// <summary>
+    /// The attribute as code — <c>new global::System.ComponentModel.DataAnnotations.RangeAttribute(1, 10)</c> —
+    /// or <c>null</c> for a value the emitter cannot express.
+    /// </summary>
+    private static string? AttributeExpression(AttributeData attribute)
+    {
+        if (attribute.AttributeClass is not { } attributeClass)
+        {
+            return null;
+        }
+
+        List<string> arguments = [];
+
+        foreach (var argument in attribute.ConstructorArguments)
+        {
+            if (Constant(argument) is not { } text)
+            {
+                return null;
+            }
+
+            arguments.Add(text);
+        }
+
+        var expression = new StringBuilder()
+          .Append("new ")
+          .Append(FullyQualified(attributeClass))
+          .Append('(')
+          .Append(string.Join(", ", arguments))
+          .Append(')');
+
+        if (attribute.NamedArguments.Length > 0)
+        {
+            List<string> named = [];
+
+            foreach (var argument in attribute.NamedArguments)
+            {
+                if (Constant(argument.Value) is not { } text)
+                {
+                    return null;
+                }
+
+                named.Add(argument.Key + " = " + text);
+            }
+
+            expression.Append(" { ").Append(string.Join(", ", named)).Append(" }");
+        }
+
+        return expression.ToString();
+    }
+
+    private static string? Constant(TypedConstant constant)
+    {
+        switch (constant.Kind)
+        {
+            case TypedConstantKind.Primitive:
+                return constant.Value is null
+                  ? "null"
+                  : SymbolDisplay.FormatPrimitive(constant.Value, quoteStrings: true, useHexadecimalNumbers: false);
+
+            case TypedConstantKind.Enum:
+                return constant.Type is null || constant.Value is null
+                  ? null
+                  : "(" + FullyQualified(constant.Type) + ")"
+                    + SymbolDisplay.FormatPrimitive(constant.Value, quoteStrings: true, useHexadecimalNumbers: false);
+
+            case TypedConstantKind.Type:
+                return constant.Value is ITypeSymbol type ? "typeof(" + FullyQualified(type) + ")" : null;
+
+            case TypedConstantKind.Array:
+                List<string> items = [];
+
+                foreach (var item in constant.Values)
+                {
+                    if (Constant(item) is not { } text || constant.Type is null)
+                    {
+                        return null;
+                    }
+
+                    items.Add(text);
+                }
+
+                return constant.Type is null
+                  ? null
+                  : "new " + FullyQualified(constant.Type) + " { " + string.Join(", ", items) + " }";
+
+            default:
+                return null;
+        }
+    }
+
+    private static string FullyQualified(ITypeSymbol type) =>
+      type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
     private static bool Derives(INamedTypeSymbol? type, INamedTypeSymbol baseType)
     {
@@ -215,8 +339,10 @@ public sealed class ValidationPlanGenerator : IIncrementalGenerator
 
         foreach (var member in plan.Members)
         {
-            source.Append("        new(\"").Append(member).Append("\", static owner => ((")
-              .Append(plan.TypeName).Append(")owner).").Append(member).AppendLine("),");
+            source.Append("        new(\"").Append(member.Name).Append("\", static owner => ((")
+              .Append(plan.TypeName).Append(")owner).").Append(member.Name).Append(", [")
+              .Append(string.Join(", ", member.Rules))
+              .AppendLine("]),");
         }
 
         source.AppendLine("    ];");
@@ -233,11 +359,14 @@ public sealed class ValidationPlanGenerator : IIncrementalGenerator
         return source.ToString();
     }
 
+    /// <summary>One validated member and the code that judges it.</summary>
+    internal sealed record MemberModel(string Name, ImmutableArray<string> Rules);
+
     /// <summary>Everything the emitter needs for one type.</summary>
     internal sealed record PlanModel(
       string? Namespace,
       ImmutableArray<string> Headers,
       string TypeName,
-      ImmutableArray<string> Members,
+      ImmutableArray<MemberModel> Members,
       string HintName);
 }

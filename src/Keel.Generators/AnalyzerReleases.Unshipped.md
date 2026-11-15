@@ -29,3 +29,5 @@ KEEL033 | Keel.Generators | Error | [Notifies] names a member that does not exis
 KEEL034 | Keel.Generators | Error | [DependsOn] names a field that never raises a notification
 KEEL035 | Keel.Generators | Error | [CompareWith] names a member that does not exist
 KEEL040 | Keel.Generators | Error | The [DesignData] factory must be a static parameterless method of the type
+KEEL050 | Keel.Generators | Error | [Route] text is used by two screens
+KEEL051 | Keel.Generators | Error | [Route] needs a screen

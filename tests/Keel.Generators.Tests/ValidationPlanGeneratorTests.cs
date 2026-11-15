@@ -14,6 +14,8 @@ public class ValidationPlanGeneratorTests
         Assert.DoesNotContain("Comment", text);
         Assert.Contains("protected override", text);
         Assert.Contains("ValidationMembers", text);
+        Assert.Contains("new global::System.ComponentModel.DataAnnotations.RequiredAttribute()", text);
+        Assert.Contains("new global::System.ComponentModel.DataAnnotations.RangeAttribute(1, 10)", text);
     }
 
     [Fact]
@@ -141,6 +143,30 @@ public class ValidationPlanGeneratorTests
             """;
 
         Assert.Equal(string.Empty, GeneratorHarness.Generate(source, new ValidationPlanGenerator()));
+    }
+
+    [Fact]
+    public void NamedArgumentsOfAnAttribute_AreWrittenToo()
+    {
+        const string source = """
+            using System.ComponentModel.DataAnnotations;
+            using Keel.Models;
+
+            namespace Sample;
+
+            public partial class Form : ValidatableBase
+            {
+                [StringLength(20, MinimumLength = 3, ErrorMessage = "Too long")]
+                public string? Number { get; set; }
+            }
+            """;
+
+        var text = GeneratorHarness.Generate(source, new ValidationPlanGenerator());
+
+        Assert.Contains("StringLengthAttribute(20)", text);
+        Assert.Contains("MinimumLength = 3", text);
+        Assert.Contains("ErrorMessage = \"Too long\"", text);
+        Assert.Empty(GeneratorHarness.Compile(source, new ValidationPlanGenerator()));
     }
 
     [Fact]

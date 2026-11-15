@@ -77,6 +77,23 @@ public interface INavigationService
     }
 
     /// <summary>
+    /// Navigates to the screen declared with <c>[Route]</c>.
+    /// </summary>
+    /// <param name="route">Route text, exactly as the attribute declares it.</param>
+    /// <param name="parameter">Value the screen receives in <c>OnNavigatedTo</c>.</param>
+    /// <param name="saveHistory">Whether the current screen stays on the stack, paused.</param>
+    /// <param name="cancellationToken">Cancels the call before the screen is created.</param>
+    /// <returns>
+    /// <c>true</c> when the stack moved; <c>false</c> when the route is unknown or the current screen refused to
+    /// leave. A stack that keeps no routes answers <c>false</c> through this default implementation.
+    /// </returns>
+    Task<bool> NavigateToAsync(
+      string route,
+      object? parameter = null,
+      bool saveHistory = false,
+      CancellationToken cancellationToken = default) => Task.FromResult(false);
+
+    /// <summary>
     /// Destroys the current screen and resumes the previous one. The call never blocks: it finishes before
     /// returning when every hook completes without suspending, otherwise the operation continues on its own;
     /// await <see cref="BackAsync"/> when the outcome matters.

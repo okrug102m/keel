@@ -594,10 +594,12 @@ public partial class OrderViewModel : ValidatableBase
 Available from outside: `HasErrors`, `GetErrors("Quantity")`, the `ErrorsChanged` event,
 `ValidateAllProperties()` for a check before saving and `ClearErrors()` after a reset.
 
-The plan of a form — which members carry an attribute and how to read them — is written at compile time for every
-`partial` view model, so checking a whole form before saving does not reflect over its type. A class declared
-without `partial`, or one that overrides `ValidationMembers` itself, keeps the reflected plan; nothing has to be
-opted into either way.
+The plan of a form — which members carry an attribute, how to read them and the attribute instances themselves —
+is written at compile time for every `partial` view model. The setter therefore judges one value with
+`Validator.TryValidateValue` over the generated attributes, and checking the whole form before saving iterates the
+plan: a field costs no reflection at either end. A type the generator did not see keeps the reflected plan, and
+both paths report the same messages (a test compares them). A class declared without `partial`, or one that
+overrides `ValidationMembers` itself, keeps the reflected plan; nothing has to be opted into either way.
 
 ### The name a screen reader announces
 
@@ -813,6 +815,25 @@ complete on return, otherwise the navigation continues on its own and the call r
 `NavigateToAsync` and `BackAsync` when the outcome matters — for example when a guard asks a question.
 `OnCreatedAsync`, `OnPauseAsync` and `OnDestroyAsync` are awaited, and `LifetimeToken` is cancelled after
 `OnDestroyAsync` — background work stops with the screen.
+
+### A screen by name
+
+A deep link, a menu entry or a restored session names a screen by text instead of its type:
+
+```csharp
+[Route("orders")]
+public sealed partial class OrdersViewModel : ViewModel
+{
+}
+
+var moved = await navigation.NavigateToAsync("orders", parameter, saveHistory: true);
+```
+
+The registration generator writes the route table of the assembly, and the generated registration puts it into
+the container after `AddKeel`, so nothing has to be registered by hand. The lookup is a `switch` over string
+literals — no scan at startup, no reflection. Two screens claiming one route and a `[Route]` on a type that is
+not a screen are build errors (`KEEL050`, `KEEL051`). `NavigateToAsync("route")` answers `false` for an unknown
+route or a screen that refused to leave, so a deep link never throws.
 
 ### A work area with its own stack
 
@@ -1294,11 +1315,16 @@ mobile build loses reflection first. The caption and the message carry the `keel
 
 <!-- Files from the clipboard go to the command on Ctrl+V (Cmd+V on macOS) while the zone has focus -->
 <Border Focusable="True" behaviors:PasteFiles.Command="{Binding AddFilesCommand}" />
+
+<!-- A screen reader names the control from the view model, once for the row, the input and the utterance -->
+<Button behaviors:Accessible.Member="Number"
+        behaviors:Accessible.Help="Opens the order"
+        behaviors:Accessible.Required="True" />
 ```
 
 | Group | What is there |
 |---|---|
-| Behaviors | `EventToCommand`, `DoubleClickCommand`, `LongPressCommand`, `EnterKeyCommand`, `DropFilesCommand`, `PasteFiles`, `HoldCommand`, `DismissOnClick`, `ScrollToItem`, `HorizontalScroll`, `FocusTrigger`, `KeyBinding`, `KeyGesture`, `Focus`, `FocusWhen` (+ `SelectAll`), `SelectAllOnFocus`, `ScrollToEnd`, `VisibleWhen`, `CollapsedWhen` |
+| Behaviors | `EventToCommand`, `DoubleClickCommand`, `LongPressCommand`, `EnterKeyCommand`, `DropFilesCommand`, `PasteFiles`, `HoldCommand`, `DismissOnClick`, `ScrollToItem`, `HorizontalScroll`, `FocusTrigger`, `KeyBinding`, `KeyGesture`, `Focus`, `FocusWhen` (+ `SelectAll`), `SelectAllOnFocus`, `ScrollToEnd`, `VisibleWhen`, `CollapsedWhen`, `Accessible` (+ `Name`, `Member`, `Help`, `Required`) |
 | Triggers | `When`, `DataTrigger`, `MultiDataTrigger`, `PropertyTrigger`, `EventTrigger`, `ConditionalStyle` |
 | Converters | `InverseBool`, `BoolToVisibility`, `NullToBool`, `NullToVisibility`, `StringEmptyToBool`, `EnumToBool`, `Compare`, `ByteSize`; in XAML as markup, `{conv:InverseBool}` |
 | Control properties | `[StyledProperty]`, `[DirectProperty]`, `[AttachedProperty]` — all over a `partial` member; `Host` of the attached one selects the type it is attached to |
@@ -1466,7 +1492,8 @@ model fails the test instead of leaking until the process ends.
 ## Trimming and NativeAOT
 
 The core is marked as AOT compatible: `[Observable]`, `[Command]`, `[DependsOn]`, `[View]`, `[DesignData]` and
-`[Accessible]` work at compile time, the validation plan of a form is generated as delegates over its members, weak channel subscriptions fall back from `Expression.Compile` to
+`[Accessible]`, `[Route]` work at compile time, the validation plan of a form is generated as delegates and
+attribute instances over its members, the route table is a `switch` over literals, weak channel subscriptions fall back from `Expression.Compile` to
 `MethodInfo.CreateDelegate` when dynamic code is unavailable. The only place where the framework reflects over
 types it did not create is the assembly scan in `AddKeel`; a trimmed application uses the generated
 registration and keeps its models rooted.

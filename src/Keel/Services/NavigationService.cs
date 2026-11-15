@@ -25,18 +25,28 @@ namespace Keel.Services;
 public sealed class NavigationService : INavigationService, IDisposable
 {
     private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IRouteTable _routes;
     private readonly NavigationElement? _owner;
     private readonly List<NavigationElement> _history = [];
     private readonly Dictionary<Type, NavigationElement> _cache = [];
 
     public NavigationService(IServiceScopeFactory scopeFactory)
-      : this(scopeFactory, null)
+      : this(scopeFactory, NoRoutes.Instance, null)
     {
     }
 
-    private NavigationService(IServiceScopeFactory scopeFactory, NavigationElement? owner)
+    /// <summary>Creates the stack over a container and the routes of the application.</summary>
+    /// <param name="scopeFactory">Container that builds a scope per screen.</param>
+    /// <param name="routes">Routes declared with <c>[Route]</c>; the empty table when the application has none.</param>
+    public NavigationService(IServiceScopeFactory scopeFactory, IRouteTable routes)
+      : this(scopeFactory, routes, null)
+    {
+    }
+
+    private NavigationService(IServiceScopeFactory scopeFactory, IRouteTable routes, NavigationElement? owner)
     {
         _scopeFactory = scopeFactory ?? throw new ArgumentNullException(nameof(scopeFactory));
+        _routes = routes ?? throw new ArgumentNullException(nameof(routes));
         _owner = owner;
     }
 
@@ -52,7 +62,7 @@ public sealed class NavigationService : INavigationService, IDisposable
 
     public INavigationService CreateScope()
     {
-        var scope = new NavigationService(_scopeFactory, CurrentElement);
+        var scope = new NavigationService(_scopeFactory, _routes, CurrentElement);
         CurrentElement?.AddScope(scope);
 
         return scope;
@@ -73,12 +83,45 @@ public sealed class NavigationService : INavigationService, IDisposable
       bool saveHistory = false,
       CancellationToken cancellationToken = default) where T : IViewModel
     {
+        _ = await NavigateCoreAsync(typeof(T), parameter, saveHistory, cancellationToken).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Navigates to the screen declared with <c>[Route]</c>.
+    /// </summary>
+    /// <param name="route">Route text, exactly as the attribute declares it.</param>
+    /// <param name="parameter">Value the screen receives in <c>OnNavigatedTo</c>.</param>
+    /// <param name="saveHistory">Whether the current screen stays on the stack, paused.</param>
+    /// <param name="cancellationToken">Cancels the call before the screen is created.</param>
+    /// <returns>
+    /// <c>true</c> when the stack moved; <c>false</c> when the route is unknown or the current screen refused to
+    /// leave — the same answer <see cref="TryGoBack"/> gives, so a deep link does not throw on a refusal.
+    /// </returns>
+    public Task<bool> NavigateToAsync(
+      string route,
+      object? parameter = null,
+      bool saveHistory = false,
+      CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(route);
+
+        return _routes.TryResolve(route, out var viewModelType)
+          ? NavigateCoreAsync(viewModelType, parameter, saveHistory, cancellationToken)
+          : Task.FromResult(false);
+    }
+
+    private async Task<bool> NavigateCoreAsync(
+      Type viewModelType,
+      object? parameter,
+      bool saveHistory,
+      CancellationToken cancellationToken)
+    {
         cancellationToken.ThrowIfCancellationRequested();
 
         // A screen that does not want to leave (unsaved changes) leaves the stack as it is.
         if (!await CanLeaveCurrentAsync(cancellationToken).ConfigureAwait(true))
         {
-            return;
+            return false;
         }
 
         if (!saveHistory)
@@ -103,7 +146,7 @@ public sealed class NavigationService : INavigationService, IDisposable
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            element = Create<T>(parameter, cached: false);
+            element = Create(viewModelType, parameter, cached: false);
             _history.Add(element);
 
             element.NotifyNavigatedTo();
@@ -133,6 +176,8 @@ public sealed class NavigationService : INavigationService, IDisposable
 
             throw;
         }
+
+        return true;
     }
 
     public void NavigateToCached<T>(object? parameter = null) where T : IViewModel
@@ -288,7 +333,7 @@ public sealed class NavigationService : INavigationService, IDisposable
 
         if (!_cache.TryGetValue(typeof(T), out var element))
         {
-            element = Create<T>(parameter, cached: true);
+            element = Create(typeof(T), parameter, cached: true);
             _cache.Add(typeof(T), element);
 
             element.NotifyNavigatedTo();
@@ -507,9 +552,9 @@ public sealed class NavigationService : INavigationService, IDisposable
           || await guard.CanLeaveAsync(cancellationToken).ConfigureAwait(true);
     }
 
-    private NavigationElement Create<T>(object? parameter, bool cached) where T : IViewModel
+    private NavigationElement Create(Type viewModelType, object? parameter, bool cached)
     {
-        var element = NavigationElement.Create<T>(_scopeFactory.CreateScope(), parameter, cached);
+        var element = NavigationElement.Create(_scopeFactory.CreateScope(), viewModelType, parameter, cached);
         Claim(element);
 
         return element;

@@ -36,9 +36,20 @@ internal sealed class NavigationElement : IDisposable
     public static NavigationElement Create<T>(IServiceScope scope, object? parameter, bool cached)
       where T : IViewModel
     {
+        return Create(scope, typeof(T), parameter, cached);
+    }
+
+    /// <summary>
+    /// Same as the generic overload for a type known at run time — a route resolved from
+    /// <see cref="IRouteTable"/> — so both go through one lifetime and one scope.
+    /// </summary>
+    public static NavigationElement Create(IServiceScope scope, Type viewModelType, object? parameter, bool cached)
+    {
+        ArgumentNullException.ThrowIfNull(viewModelType);
+
         try
         {
-            var viewModel = (IViewModel)scope.ServiceProvider.GetRequiredService(typeof(T));
+            var viewModel = (IViewModel)scope.ServiceProvider.GetRequiredService(viewModelType);
 
             if (viewModel is IServiceProviderHost host)
             {

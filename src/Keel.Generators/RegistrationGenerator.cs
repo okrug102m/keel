@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Text;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
 
 namespace Keel.Generators;
@@ -25,6 +26,9 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
     private const string FragmentName = "Keel.Abstractions.IFragment";
     private const string WindowViewModelName = "Keel.Abstractions.IWindowViewModel";
     private const string HelpersName = "Keel.Services.RegistrationHelpers";
+    private const string RouteAttributeName = "Keel.Attributes.RouteAttribute";
+    private const string RouteTableInterfaceName = "Keel.Abstractions.IRouteTable";
+    private const string RouteTableClassName = "KeelRoutes";
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -53,9 +57,38 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
         List<RegisteredType> types = [];
         CollectNamespace(compilation.Assembly.GlobalNamespace, viewModel, fragment, windowViewModel, types);
 
-        return new RegistrationModel(types
-          .OrderBy(type => type.Name, StringComparer.Ordinal)
-          .ToImmutableArray());
+        List<RegisteredRoute> routes = [];
+        var routeAttribute = compilation.GetTypeByMetadataName(RouteAttributeName);
+
+        if (routeAttribute is not null)
+        {
+            CollectRoutes(compilation.Assembly.GlobalNamespace, viewModel, routeAttribute, routes);
+        }
+
+        // A route names one screen: the second screen asking for it is a mistake that the build reports.
+        Dictionary<string, string> owners = new(StringComparer.Ordinal);
+
+        foreach (var route in routes)
+        {
+            if (route.Error is not null)
+            {
+                continue;
+            }
+
+            if (owners.TryGetValue(route.Route, out var owner))
+            {
+                route.Error = Diagnostics.RouteIsRepeated;
+                route.ErrorArgument = owner;
+            }
+            else
+            {
+                owners[route.Route] = route.TypeName;
+            }
+        }
+
+        return new RegistrationModel(
+          types.OrderBy(type => type.Name, StringComparer.Ordinal).ToImmutableArray(),
+          routes.OrderBy(route => route.Route, StringComparer.Ordinal).ToImmutableArray());
     }
 
     private static void CollectNamespace(
@@ -110,6 +143,74 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
         {
             types.Add(new RegisteredType(name, RegistrationKind.Fragment));
         }
+    }
+
+    private static void CollectRoutes(
+      INamespaceSymbol @namespace,
+      INamedTypeSymbol viewModel,
+      INamedTypeSymbol routeAttribute,
+      List<RegisteredRoute> routes)
+    {
+        foreach (var member in @namespace.GetMembers())
+        {
+            switch (member)
+            {
+                case INamespaceSymbol child:
+                    CollectRoutes(child, viewModel, routeAttribute, routes);
+                    break;
+                case INamedTypeSymbol type:
+                    CollectRoute(type, viewModel, routeAttribute, routes);
+                    break;
+            }
+        }
+    }
+
+    private static void CollectRoute(
+      INamedTypeSymbol type,
+      INamedTypeSymbol viewModel,
+      INamedTypeSymbol routeAttribute,
+      List<RegisteredRoute> routes)
+    {
+        foreach (var nested in type.GetTypeMembers())
+        {
+            CollectRoute(nested, viewModel, routeAttribute, routes);
+        }
+
+        var attribute = type.GetAttributes()
+          .FirstOrDefault(candidate => SymbolEqualityComparer.Default.Equals(candidate.AttributeClass, routeAttribute));
+
+        if (attribute is null
+          || attribute.ConstructorArguments.Length != 1
+          || attribute.ConstructorArguments[0].Value is not string route)
+        {
+            return;
+        }
+
+        var location = type.Locations.FirstOrDefault(location => location.IsInSource);
+
+        if (!IsCandidate(type) || !IsAccessible(type))
+        {
+            return;
+        }
+
+        if (!Implements(type, viewModel))
+        {
+            routes.Add(new RegisteredRoute(
+              route,
+              type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+              location,
+              Diagnostics.RouteIsNotAScreen,
+              TypeWriter.DisplayName(type)));
+
+            return;
+        }
+
+        routes.Add(new RegisteredRoute(
+          route,
+          type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+          location,
+          Error: null,
+          ErrorArgument: null));
     }
 
     private static bool IsCandidate(INamedTypeSymbol type)
@@ -180,12 +281,68 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
             WriteRegistration(source, type);
         }
 
+        var usable = model.Routes.Where(route => route.Error is null).ToImmutableArray();
+
+        foreach (var failed in model.Routes)
+        {
+            if (failed.Error is { } error)
+            {
+                context.ReportDiagnostic(Diagnostic.Create(error, failed.Location, failed.Route, failed.ErrorArgument));
+            }
+        }
+
+        if (usable.Length > 0)
+        {
+            // Added, not tried: the container of an application holds the empty table from AddKeel already, and
+            // the last registration answers a lookup — the generated table has to win over the fallback.
+            source.AppendLine("        global::Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton<");
+            source.Append("            global::").Append(RouteTableInterfaceName).Append(", ").Append(RouteTableClassName).AppendLine(">(services);");
+            source.AppendLine();
+        }
+
         WriteReturn(source, model.Types);
 
         source.AppendLine("    }");
+
+        if (usable.Length > 0)
+        {
+            WriteRouteTable(source, usable);
+        }
+
         source.AppendLine("}");
 
         context.AddSource(ClassName + ".g.cs", SourceText.From(source.ToString(), Encoding.UTF8));
+    }
+
+    private static void WriteRouteTable(StringBuilder source, ImmutableArray<RegisteredRoute> routes)
+    {
+        source.AppendLine();
+        source.AppendLine("    /// <summary>Routes declared with [Route]: the text a link names and the screen behind it.</summary>");
+        source.Append("    internal sealed class ").Append(RouteTableClassName).Append(" : global::")
+          .Append(RouteTableInterfaceName).AppendLine();
+        source.AppendLine("    {");
+        source.AppendLine("        /// <summary>The single instance: the table holds no state.</summary>");
+        source.Append("        public static ").Append(RouteTableClassName).AppendLine(" Instance { get; } = new();");
+        source.AppendLine();
+        source.AppendLine("        /// <inheritdoc />");
+        source.AppendLine("        public bool TryResolve(string route, out global::System.Type viewModelType)");
+        source.AppendLine("        {");
+        source.AppendLine("            switch (route)");
+        source.AppendLine("            {");
+
+        foreach (var route in routes)
+        {
+            source.Append("                case ").Append(SymbolDisplay.FormatLiteral(route.Route, quote: true)).AppendLine(":");
+            source.Append("                    viewModelType = typeof(").Append(route.TypeName).AppendLine(");");
+            source.AppendLine("                    return true;");
+        }
+
+        source.AppendLine("            }");
+        source.AppendLine();
+        source.AppendLine("            viewModelType = null!;");
+        source.AppendLine("            return false;");
+        source.AppendLine("        }");
+        source.AppendLine("    }");
     }
 
     private static void WriteRegistration(StringBuilder source, RegisteredType type)
@@ -251,5 +408,20 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
     /// </summary>
     private sealed record RegisteredType(string Name, RegistrationKind Kind);
 
-    private sealed record RegistrationModel(ImmutableArray<RegisteredType> Types);
+    private sealed record RegistrationModel(
+      ImmutableArray<RegisteredType> Types,
+      ImmutableArray<RegisteredRoute> Routes);
+
+    /// <summary>One <c>[Route]</c> of the assembly, or the reason it cannot be used.</summary>
+    private sealed record RegisteredRoute(
+      string Route,
+      string TypeName,
+      Location? Location,
+      DiagnosticDescriptor? Error,
+      string? ErrorArgument)
+    {
+        public DiagnosticDescriptor? Error { get; set; } = Error;
+
+        public string? ErrorArgument { get; set; } = ErrorArgument;
+    }
 }
