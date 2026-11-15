@@ -58,6 +58,9 @@
                                  behaviors:FocusWhen.Value="{Binding FocusFlag}"
                                  behaviors:FocusWhen.SelectAll="True" />
 
+                        <TextBox PlaceholderText="Focus.OnAttach: фокус при появлении"
+                                 behaviors:Focus.OnAttach="True" />
+
                         <TextBlock Classes="muted"
                                    Text="Эта строка исчезает — CollapsedWhen"
                                    behaviors:CollapsedWhen.Value="{Binding Collapsed}" />
