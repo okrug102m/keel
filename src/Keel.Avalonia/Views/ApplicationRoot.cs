@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
+using Avalonia.Layout;
 using Avalonia.Media;
 using Keel.Abstractions;
 
@@ -164,6 +165,20 @@ public class ApplicationRoot : Panel
         // writing them during arrange would invalidate the measure that has just finished.
         _content.Padding = SafeArea ? SafeAreaPadding : default;
 
+        Publish(availableSize);
+
         return base.MeasureOverride(availableSize);
+    }
+
+    private void Publish(Size availableSize)
+    {
+        // Published before the children measure, so a style that reads the shape decides the first layout
+        // instead of the second one. Only a changed value is written: the class is a property like any other.
+        var width = double.IsInfinity(availableSize.Width) ? Bounds.Width : availableSize.Width;
+
+        Adaptive.SetClass(this, SizeClassCalculator.For(width));
+        Adaptive.SetOrientation(
+          this,
+          availableSize.Height > width ? Orientation.Vertical : Orientation.Horizontal);
     }
 }
