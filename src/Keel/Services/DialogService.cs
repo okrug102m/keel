@@ -9,21 +9,42 @@ namespace Keel.Services;
 /// Resolves the dialog view model from the container and hands it to <see cref="IDialogHost"/>. The result
 /// comes back as a task, so the caller awaits it instead of subscribing to an event.
 /// </summary>
+/// <remarks>
+/// The dialog is resolved by <see cref="Type"/>, which is what makes one path serve the generic
+/// <c>ShowAsync&lt;TDialog, TResult&gt;</c> and a dialog named by text through <c>[Dialog]</c>: the scope, the
+/// lifetime hooks and the host are the same, only the way the caller names the result differs.
+/// </remarks>
 public sealed class DialogService : IDialogService
 {
     private readonly IServiceProvider _services;
     private readonly IDialogHost _host;
+    private readonly IDialogTable _dialogs;
 
     /// <summary>
     /// Creates the service over the container that owns the dialogs and the host that draws them.
     /// </summary>
+    /// <param name="services">Container the dialog and its scoped dependencies come from.</param>
+    /// <param name="host">Host that draws the dialog: a window or an overlay.</param>
     public DialogService(IServiceProvider services, IDialogHost host)
+      : this(services, host, NoDialogs.Instance)
+    {
+    }
+
+    /// <summary>
+    /// Creates the service over the container, the host and the dialogs declared with <c>[Dialog]</c>.
+    /// </summary>
+    /// <param name="services">Container the dialog and its scoped dependencies come from.</param>
+    /// <param name="host">Host that draws the dialog: a window or an overlay.</param>
+    /// <param name="dialogs">Dialogs of the application; the empty table when it has none.</param>
+    public DialogService(IServiceProvider services, IDialogHost host, IDialogTable dialogs)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(host);
+        ArgumentNullException.ThrowIfNull(dialogs);
 
         _services = services;
         _host = host;
+        _dialogs = dialogs;
     }
 
     /// <inheritdoc />
@@ -32,6 +53,35 @@ public sealed class DialogService : IDialogService
       TResult>(
       CancellationToken cancellationToken = default)
       where TDialog : DialogViewModel<TResult>
+    {
+        var value = await ShowCoreAsync(typeof(TDialog), cancellationToken).ConfigureAwait(true);
+
+        return value is TResult typed ? typed : default;
+    }
+
+    /// <inheritdoc />
+    public Task<object?> ShowAsync(
+      [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] Type dialogType,
+      CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(dialogType);
+
+        return ShowCoreAsync(dialogType, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<object?> ShowAsync(string route, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(route);
+
+        return _dialogs.TryResolve(route, out var dialogType)
+          ? ShowCoreAsync(dialogType, cancellationToken)
+          : Task.FromResult<object?>(null);
+    }
+
+    private async Task<object?> ShowCoreAsync(
+      [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] Type dialogType,
+      CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -42,7 +92,7 @@ public sealed class DialogService : IDialogService
         try
         {
             var provider = scope?.ServiceProvider ?? _services;
-            var dialog = ActivatorUtilities.CreateInstance<TDialog>(provider);
+            var dialog = ActivatorUtilities.CreateInstance(provider, dialogType);
 
             if (dialog is IServiceProviderHost providerHost)
             {
@@ -59,11 +109,13 @@ public sealed class DialogService : IDialogService
 
                 try
                 {
-                    return await dialog.Result.WaitAsync(cancellationToken).ConfigureAwait(true);
+                    return dialog is IDialogResultSource source
+                      ? await source.BoxedResult.WaitAsync(cancellationToken).ConfigureAwait(true)
+                      : null;
                 }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                 {
-                    return default;
+                    return null;
                 }
                 finally
                 {

@@ -207,6 +207,22 @@ internal static class Diagnostics
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
+    public static readonly DiagnosticDescriptor DialogRouteIsRepeated = new(
+        id: "KEEL052",
+        title: "[Dialog] text is used by two dialogs",
+        messageFormat: "Dialog route '{0}' is already declared by '{1}': a route names one dialog",
+        category: "Keel.Generators",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor DialogIsNotADialog = new(
+        id: "KEEL053",
+        title: "[Dialog] needs a dialog view model",
+        messageFormat: "[Dialog(\"{0}\")] is on '{1}', which does not derive from DialogViewModel<TResult>: a dialog carries its result",
+        category: "Keel.Generators",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
     public static readonly DiagnosticDescriptor PublishesNeedsManagedObject = new(
         id: "KEEL018",
         title: "[Publishes] needs a managed object",

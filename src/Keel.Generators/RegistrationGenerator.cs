@@ -29,6 +29,10 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
     private const string RouteAttributeName = "Keel.Attributes.RouteAttribute";
     private const string RouteTableInterfaceName = "Keel.Abstractions.IRouteTable";
     private const string RouteTableClassName = "KeelRoutes";
+    private const string DialogAttributeName = "Keel.Attributes.DialogAttribute";
+    private const string DialogTableInterfaceName = "Keel.Abstractions.IDialogTable";
+    private const string DialogTableClassName = "KeelDialogs";
+    private const string DialogViewModelName = "Keel.ViewModels.DialogViewModel`1";
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -65,30 +69,23 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
             CollectRoutes(compilation.Assembly.GlobalNamespace, viewModel, routeAttribute, routes);
         }
 
-        // A route names one screen: the second screen asking for it is a mistake that the build reports.
-        Dictionary<string, string> owners = new(StringComparer.Ordinal);
+        List<RegisteredRoute> dialogs = [];
+        var dialogAttribute = compilation.GetTypeByMetadataName(DialogAttributeName);
+        var dialogViewModel = compilation.GetTypeByMetadataName(DialogViewModelName);
 
-        foreach (var route in routes)
+        if (dialogAttribute is not null)
         {
-            if (route.Error is not null)
-            {
-                continue;
-            }
-
-            if (owners.TryGetValue(route.Route, out var owner))
-            {
-                route.Error = Diagnostics.RouteIsRepeated;
-                route.ErrorArgument = owner;
-            }
-            else
-            {
-                owners[route.Route] = route.TypeName;
-            }
+            CollectRoutes(compilation.Assembly.GlobalNamespace, dialogViewModel, dialogAttribute, dialogs);
         }
+
+        ReportRepeated(routes, Diagnostics.RouteIsRepeated);
+
+        ReportRepeated(dialogs, Diagnostics.DialogRouteIsRepeated);
 
         return new RegistrationModel(
           types.OrderBy(type => type.Name, StringComparer.Ordinal).ToImmutableArray(),
-          routes.OrderBy(route => route.Route, StringComparer.Ordinal).ToImmutableArray());
+          routes.OrderBy(route => route.Route, StringComparer.Ordinal).ToImmutableArray(),
+          dialogs.OrderBy(dialog => dialog.Route, StringComparer.Ordinal).ToImmutableArray());
     }
 
     private static void CollectNamespace(
@@ -147,19 +144,26 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
 
     private static void CollectRoutes(
       INamespaceSymbol @namespace,
-      INamedTypeSymbol viewModel,
+      INamedTypeSymbol? targetType,
       INamedTypeSymbol routeAttribute,
       List<RegisteredRoute> routes)
     {
+        if (targetType is null)
+        {
+            return;
+        }
+
+        var isDialog = targetType.IsGenericType;
+
         foreach (var member in @namespace.GetMembers())
         {
             switch (member)
             {
                 case INamespaceSymbol child:
-                    CollectRoutes(child, viewModel, routeAttribute, routes);
+                    CollectRoutes(child, targetType, routeAttribute, routes);
                     break;
                 case INamedTypeSymbol type:
-                    CollectRoute(type, viewModel, routeAttribute, routes);
+                    CollectRoute(type, targetType, routeAttribute, routes, isDialog);
                     break;
             }
         }
@@ -167,13 +171,14 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
 
     private static void CollectRoute(
       INamedTypeSymbol type,
-      INamedTypeSymbol viewModel,
+      INamedTypeSymbol targetType,
       INamedTypeSymbol routeAttribute,
-      List<RegisteredRoute> routes)
+      List<RegisteredRoute> routes,
+      bool isDialog)
     {
         foreach (var nested in type.GetTypeMembers())
         {
-            CollectRoute(nested, viewModel, routeAttribute, routes);
+            CollectRoute(nested, targetType, routeAttribute, routes, isDialog);
         }
 
         var attribute = type.GetAttributes()
@@ -193,13 +198,17 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
             return;
         }
 
-        if (!Implements(type, viewModel))
+        var isTarget = isDialog
+          ? DerivesFrom(type, targetType)
+          : Implements(type, targetType);
+
+        if (!isTarget)
         {
             routes.Add(new RegisteredRoute(
               route,
               type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
               location,
-              Diagnostics.RouteIsNotAScreen,
+              isDialog ? Diagnostics.DialogIsNotADialog : Diagnostics.RouteIsNotAScreen,
               TypeWriter.DisplayName(type)));
 
             return;
@@ -245,6 +254,20 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
         return type.AllInterfaces.Contains(@interface, SymbolEqualityComparer.Default);
     }
 
+    /// <summary>Whether <paramref name="type"/> derives from the open generic <paramref name="openType"/>.</summary>
+    private static bool DerivesFrom(INamedTypeSymbol type, INamedTypeSymbol openType)
+    {
+        for (var current = type.BaseType; current is not null; current = current.BaseType)
+        {
+            if (SymbolEqualityComparer.Default.Equals(current.OriginalDefinition, openType))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static void Emit(SourceProductionContext context, RegistrationModel? model)
     {
         if (model is null)
@@ -281,48 +304,109 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
             WriteRegistration(source, type);
         }
 
-        var usable = model.Routes.Where(route => route.Error is null).ToImmutableArray();
+        var routes = Usable(context, model.Routes);
+        var dialogs = Usable(context, model.Dialogs);
 
-        foreach (var failed in model.Routes)
-        {
-            if (failed.Error is { } error)
-            {
-                context.ReportDiagnostic(Diagnostic.Create(error, failed.Location, failed.Route, failed.ErrorArgument));
-            }
-        }
-
-        if (usable.Length > 0)
-        {
-            // Added, not tried: the container of an application holds the empty table from AddKeel already, and
-            // the last registration answers a lookup — the generated table has to win over the fallback.
-            source.AppendLine("        global::Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton<");
-            source.Append("            global::").Append(RouteTableInterfaceName).Append(", ").Append(RouteTableClassName).AppendLine(">(services);");
-            source.AppendLine();
-        }
+        // Added, not tried: the container of an application holds the empty tables from AddKeel already, and the
+        // last registration answers a lookup — the generated table has to win over the fallback.
+        WriteTableRegistration(source, RouteTableInterfaceName, RouteTableClassName, routes.Length > 0);
+        WriteTableRegistration(source, DialogTableInterfaceName, DialogTableClassName, dialogs.Length > 0);
 
         WriteReturn(source, model.Types);
 
         source.AppendLine("    }");
 
-        if (usable.Length > 0)
-        {
-            WriteRouteTable(source, usable);
-        }
+        WriteTable(source, RouteTableInterfaceName, RouteTableClassName, routes);
+        WriteTable(source, DialogTableInterfaceName, DialogTableClassName, dialogs);
 
         source.AppendLine("}");
 
         context.AddSource(ClassName + ".g.cs", SourceText.From(source.ToString(), Encoding.UTF8));
     }
 
-    private static void WriteRouteTable(StringBuilder source, ImmutableArray<RegisteredRoute> routes)
+    /// <summary>A route names one thing: the second declaration asking for it is a mistake the build reports.</summary>
+    private static void ReportRepeated(List<RegisteredRoute> routes, DiagnosticDescriptor descriptor)
     {
+        Dictionary<string, string> owners = new(StringComparer.Ordinal);
+
+        foreach (var route in routes)
+        {
+            if (route.Error is not null)
+            {
+                continue;
+            }
+
+            if (owners.TryGetValue(route.Route, out var owner))
+            {
+                route.Error = descriptor;
+                route.ErrorArgument = owner;
+            }
+            else
+            {
+                owners[route.Route] = route.TypeName;
+            }
+        }
+    }
+
+    /// <summary>Reports the routes that cannot be used and returns the ones that can.</summary>
+    private static ImmutableArray<RegisteredRoute> Usable(
+      SourceProductionContext context,
+      ImmutableArray<RegisteredRoute> routes)
+    {
+        List<RegisteredRoute> usable = [];
+
+        foreach (var route in routes)
+        {
+            if (route.Error is { } error)
+            {
+                context.ReportDiagnostic(Diagnostic.Create(error, route.Location, route.Route, route.ErrorArgument));
+
+                continue;
+            }
+
+            usable.Add(route);
+        }
+
+        return [.. usable];
+    }
+
+    private static void WriteTableRegistration(
+      StringBuilder source,
+      string interfaceName,
+      string className,
+      bool present)
+    {
+        if (!present)
+        {
+            return;
+        }
+
+        source.AppendLine("        global::Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton<");
+        source.Append("            global::").Append(interfaceName).Append(", ").Append(className).AppendLine(">(services);");
         source.AppendLine();
-        source.AppendLine("    /// <summary>Routes declared with [Route]: the text a link names and the screen behind it.</summary>");
-        source.Append("    internal sealed class ").Append(RouteTableClassName).Append(" : global::")
-          .Append(RouteTableInterfaceName).AppendLine();
+    }
+
+    /// <summary>
+    /// Writes a table of the assembly as a <c>switch</c> over string literals: no dictionary, no reflection, and
+    /// a trimmed build keeps exactly the routes the application declared.
+    /// </summary>
+    private static void WriteTable(
+      StringBuilder source,
+      string interfaceName,
+      string className,
+      ImmutableArray<RegisteredRoute> routes)
+    {
+        if (routes.Length == 0)
+        {
+            return;
+        }
+
+        source.AppendLine();
+        source.AppendLine("    /// <summary>Routes declared with an attribute: the text a caller names and the type behind it.</summary>");
+        source.Append("    internal sealed class ").Append(className).Append(" : global::").Append(interfaceName).AppendLine();
         source.AppendLine("    {");
         source.AppendLine("        /// <summary>The single instance: the table holds no state.</summary>");
-        source.Append("        public static ").Append(RouteTableClassName).AppendLine(" Instance { get; } = new();");
+        source.Append("        public static ").Append(className).AppendLine(" Instance { get; } = new();");
         source.AppendLine();
         source.AppendLine("        /// <inheritdoc />");
         source.AppendLine("        public bool TryResolve(string route, out global::System.Type viewModelType)");
@@ -358,6 +442,7 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
             source.Append("                typeof(").Append(type.Name).AppendLine("),");
             source.Append("                global::Microsoft.Extensions.DependencyInjection.ServiceLifetime.Scoped));");
             source.AppendLine();
+
             return;
         }
 
@@ -410,7 +495,8 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
 
     private sealed record RegistrationModel(
       ImmutableArray<RegisteredType> Types,
-      ImmutableArray<RegisteredRoute> Routes);
+      ImmutableArray<RegisteredRoute> Routes,
+      ImmutableArray<RegisteredRoute> Dialogs);
 
     /// <summary>One <c>[Route]</c> of the assembly, or the reason it cannot be used.</summary>
     private sealed record RegisteredRoute(

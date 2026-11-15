@@ -1043,6 +1043,28 @@ with one registration:
 services.Replace(ServiceDescriptor.Singleton<IDialogHost, OverlayDialogHost>());
 ```
 
+### A dialog by name
+
+A menu entry, a shortcut or a restored session names a dialog by text and gets the result boxed:
+
+```csharp
+[Dialog("confirm-discard")]
+public partial class ConfirmDiscardViewModel : DialogViewModel<bool>
+{
+}
+
+var answer = await dialogs.ShowAsync("confirm-discard");   // object? — null when cancelled
+
+// A type known at run time goes through the same path
+var value = await dialogs.ShowAsync(typeof(GreetingViewModel));
+```
+
+The generator writes the dialog table of the assembly and registers it after `AddKeel`, the same way as
+`[Route]`. Two dialogs claiming one name (`KEEL052`) and `[Dialog]` on a type that does not derive from
+`DialogViewModel<TResult>` (`KEEL053`) are build errors — a dialog carries its result, so a plain screen cannot
+be one. The typed call `ShowAsync<TDialog, TResult>` is unchanged: both paths share the scope, the lifetime
+hooks and the host, and only the way the caller names the result differs.
+
 ## Windows
 
 ```csharp
@@ -1492,8 +1514,8 @@ model fails the test instead of leaking until the process ends.
 ## Trimming and NativeAOT
 
 The core is marked as AOT compatible: `[Observable]`, `[Command]`, `[DependsOn]`, `[View]`, `[DesignData]` and
-`[Accessible]`, `[Route]` work at compile time, the validation plan of a form is generated as delegates and
-attribute instances over its members, the route table is a `switch` over literals, weak channel subscriptions fall back from `Expression.Compile` to
+`[Accessible]`, `[Route]`, `[Dialog]` work at compile time, the validation plan of a form is generated as
+delegates and attribute instances over its members, the route and dialog tables are `switch` over literals, weak channel subscriptions fall back from `Expression.Compile` to
 `MethodInfo.CreateDelegate` when dynamic code is unavailable. The only place where the framework reflects over
 types it did not create is the assembly scan in `AddKeel`; a trimmed application uses the generated
 registration and keeps its models rooted.

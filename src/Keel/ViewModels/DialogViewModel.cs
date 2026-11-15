@@ -10,6 +10,7 @@ namespace Keel.ViewModels;
 public abstract class DialogViewModel<TResult> : ViewModel, IDialogResultSource, IDialogResultSource<TResult>
 {
     private readonly TaskCompletionSource<TResult?> _result = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private Task<object?>? _boxedResult;
 
     /// <summary>
     /// Completes when the dialog closes; the value is <c>null</c> when it was cancelled.
@@ -17,6 +18,8 @@ public abstract class DialogViewModel<TResult> : ViewModel, IDialogResultSource,
     public Task<TResult?> Result => _result.Task;
 
     Task IDialogResultSource.Result => Result;
+
+    Task<object?> IDialogResultSource.BoxedResult => _boxedResult ??= BoxAsync(Result);
 
     /// <summary>
     /// Closes the dialog with <paramref name="result"/>; the first call wins.
@@ -27,4 +30,6 @@ public abstract class DialogViewModel<TResult> : ViewModel, IDialogResultSource,
     /// Closes the dialog without a result.
     /// </summary>
     protected void Cancel() => _result.TrySetResult(default);
+
+    private static async Task<object?> BoxAsync(Task<TResult?> result) => await result.ConfigureAwait(false);
 }

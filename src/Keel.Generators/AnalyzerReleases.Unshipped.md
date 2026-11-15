@@ -31,3 +31,5 @@ KEEL035 | Keel.Generators | Error | [CompareWith] names a member that does not e
 KEEL040 | Keel.Generators | Error | The [DesignData] factory must be a static parameterless method of the type
 KEEL050 | Keel.Generators | Error | [Route] text is used by two screens
 KEEL051 | Keel.Generators | Error | [Route] needs a screen
+KEEL052 | Keel.Generators | Error | [Dialog] text is used by two dialogs
+KEEL053 | Keel.Generators | Error | [Dialog] needs a dialog view model

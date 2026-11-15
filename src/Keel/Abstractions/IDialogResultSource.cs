@@ -11,4 +11,10 @@ public interface IDialogResultSource
     /// Completes when the dialog closes; the value carries the typed result.
     /// </summary>
     Task Result { get; }
+
+    /// <summary>
+    /// The same task with the result boxed, which is how a dialog opened by a type known at run time — its
+    /// route, a menu entry — hands the value back to a caller that cannot name <c>TResult</c>.
+    /// </summary>
+    Task<object?> BoxedResult { get; }
 }
