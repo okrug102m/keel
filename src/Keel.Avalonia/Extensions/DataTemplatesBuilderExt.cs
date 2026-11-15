@@ -23,6 +23,11 @@ public static class DataTemplatesBuilderExt
               "The service provider is not built yet. Call UseKeelDataTemplates after base.OnFrameworkInitializationCompleted().");
         }
 
+        // Both kinds of template create their views through the factory, so a view may take services.
+        var views = app.AppContainer.GetService<IViewFactory>()
+          ?? throw new InvalidOperationException(
+            "No IViewFactory is registered. Call AddKeelAvalonia before UseKeelDataTemplates.");
+
         foreach (var type in app.ViewModels)
         {
             var viewAttribute = type.GetCustomAttribute<ViewAttribute>();
@@ -32,11 +37,10 @@ public static class DataTemplatesBuilderExt
                 continue;
             }
 
-            app.DataTemplates.Add(new ViewDataTemplate(type, viewAttribute.ViewType));
+            app.DataTemplates.Add(new ViewDataTemplate(views, type, viewAttribute.ViewType));
         }
 
-        if (app.AppContainer.GetService<IViewFactory>() is { } views
-          && !app.DataTemplates.OfType<ViewModelTemplateSelector>().Any())
+        if (!app.DataTemplates.OfType<ViewModelTemplateSelector>().Any())
         {
             app.DataTemplates.Add(new ViewModelTemplateSelector(views));
         }

@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 using Keel.Behaviors;
 using Keel.Models;
 using Keel.Views;
@@ -54,13 +55,20 @@ public class ViewLayerTests
     {
         var busy = new BusyState();
         var content = new Border();
-        var host = new BusyHost { State = busy };
-        host.Children.Add(content);
+        var host = new BusyHost { State = busy, Content = content };
+        var window = AvaloniaTestHost.Show(host);
 
-        _ = busy.RunAsync(() => throw new InvalidOperationException("boom"));
+        try
+        {
+            _ = busy.RunAsync(() => throw new InvalidOperationException("boom"));
 
-        Assert.True(content.IsVisible);
-        Assert.True(host.Children.OfType<StackPanel>().Single().IsVisible);
+            Assert.True(content.IsVisible);
+            Assert.True(host.GetVisualDescendants().OfType<StackPanel>().Single().IsVisible);
+        }
+        finally
+        {
+            window.Close();
+        }
     });
 
     [Fact]
@@ -68,13 +76,77 @@ public class ViewLayerTests
     {
         var busy = new BusyState();
         var content = new Border();
-        var host = new BusyHost { State = busy, HideContentWhileBusy = true };
-        host.Children.Add(content);
+        var host = new BusyHost { State = busy, HideContentWhileBusy = true, Content = content };
+        var window = AvaloniaTestHost.Show(host);
         var gate = new TaskCompletionSource();
 
-        _ = busy.RunAsync(() => gate.Task);
+        try
+        {
+            _ = busy.RunAsync(() => gate.Task);
 
-        Assert.False(content.IsVisible);
+            Assert.False(content.IsEffectivelyVisible);
+        }
+        finally
+        {
+            gate.SetResult();
+            window.Close();
+        }
+    });
+
+    [Fact]
+    public void BusyHost_KeepsTheVisibilityTheScreenSets() => AvaloniaTestHost.Run(() =>
+    {
+        var busy = new BusyState();
+        var details = new Border { IsVisible = false };
+        var host = new BusyHost { Content = details };
+        var window = AvaloniaTestHost.Show(host);
+
+        try
+        {
+            host.State = busy;
+
+            // The layer of the screen is what gets hidden, never the parts inside it.
+            Assert.False(details.IsVisible);
+
+            host.HideContentWhileBusy = true;
+
+            Assert.False(details.IsVisible);
+
+            details.IsVisible = true;
+            host.HideContentWhileBusy = false;
+
+            Assert.True(details.IsVisible);
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
+    [Fact]
+    public void BusyHost_KeepsTheContentInstanceWhileShowingLayers() => AvaloniaTestHost.Run(() =>
+    {
+        var busy = new BusyState();
+        var content = new Border();
+        var host = new BusyHost { Content = content };
+        var detached = 0;
+        content.DetachedFromVisualTree += (_, _) => detached++;
+        var window = AvaloniaTestHost.Show(host);
+
+        try
+        {
+            host.State = busy;
+            _ = busy.RunAsync(() => throw new InvalidOperationException("boom"));
+            AvaloniaTestHost.Relay();
+
+            Assert.Same(content, host.Content);
+            Assert.Equal(0, detached);
+            Assert.True(content.IsAttachedToVisualTree());
+        }
+        finally
+        {
+            window.Close();
+        }
     });
 
     [Fact]

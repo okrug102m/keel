@@ -82,6 +82,29 @@ public class PlatformLayerTests
     });
 
     [Fact]
+    public void ViewDataTemplate_CreatesTheViewThroughTheContainer() => AvaloniaTestHost.Run(() =>
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton(new ViewDependency("from container"));
+        using var provider = services.BuildServiceProvider();
+
+        var template = new ViewDataTemplate(new ViewFactory(provider), typeof(NeedsServiceViewModel), typeof(NeedsServiceView));
+
+        var view = Assert.IsType<NeedsServiceView>(template.Build(new NeedsServiceViewModel()));
+
+        Assert.Equal("from container", view.Dependency.Value);
+    });
+
+    [Fact]
+    public void ViewDataTemplate_RejectsATypeThatIsNotAControl()
+    {
+        using var provider = new ServiceCollection().BuildServiceProvider();
+
+        Assert.Throws<ArgumentException>(
+          () => new ViewDataTemplate(new ViewFactory(provider), typeof(NeedsServiceViewModel), typeof(object)));
+    }
+
+    [Fact]
     public void EnterKeyCommand_RunsOnEnter() => AvaloniaTestHost.Run(() =>
     {
         var command = new ProbeCommand();

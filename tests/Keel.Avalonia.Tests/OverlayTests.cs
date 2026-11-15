@@ -152,6 +152,26 @@ public class OverlayTests
     });
 
     [Fact]
+    public void DetachingTheHostClosesTheOverlaysItDrew() => AvaloniaTestHost.Run(() =>
+    {
+        var host = new OverlayHost();
+        using var provider = CreateProvider();
+        var overlays = CreateService(provider);
+        overlays.Attach(host);
+
+        var task = overlays.ShowAsync<object, object>(new object(), new OverlayOptions { Modal = false });
+
+        host.Detach(overlays);
+        Pump();
+
+        // The caller of a window that is gone must not wait forever, and the entry must not keep the view alive.
+        Assert.True(task.IsCompleted);
+        Assert.Null(task.Result);
+        Assert.False(overlays.IsOpen);
+        Assert.Empty(host.Children);
+    });
+
+    [Fact]
     public void TopMost_StaysAboveAnOverlayOpenedLater() => AvaloniaTestHost.Run(() =>
     {
         var host = new OverlayHost();

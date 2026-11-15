@@ -94,3 +94,28 @@ public sealed class ShellViewModel : WindowViewModel
     {
     }
 }
+
+[View(typeof(NeedsServiceView))]
+public sealed class NeedsServiceViewModel : ViewModel
+{
+}
+
+public sealed class ViewDependency
+{
+    public ViewDependency(string value)
+    {
+        Value = value;
+    }
+
+    public string Value { get; }
+}
+
+public sealed class NeedsServiceView : UserControl
+{
+    public NeedsServiceView(ViewDependency dependency)
+    {
+        Dependency = dependency;
+    }
+
+    public ViewDependency Dependency { get; }
+}

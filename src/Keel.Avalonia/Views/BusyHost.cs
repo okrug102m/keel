@@ -2,8 +2,10 @@ using System.ComponentModel;
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Templates;
 using Avalonia.Layout;
+using Avalonia.Metadata;
 using Avalonia.Threading;
 using Keel.Models;
 
@@ -14,14 +16,19 @@ namespace Keel.Views;
 /// panel while <c>State.Error</c> is set, so no screen writes its own <c>IsBusy</c> and <c>Error</c> layout.
 /// </summary>
 /// <remarks>
-/// The application content is the ordinary children of the control, the same way <see cref="OverlayHost"/>
-/// works; the layers are added last, so they cover the content. The framework supplies no texts, icons or
-/// colours: the prompt comes from <see cref="BusyContent"/> and the error panel from
-/// <see cref="ErrorTemplate"/>, whose data context is <see cref="State"/>.
+/// The screen is the <see cref="Content"/> of the control, which is what the markup writes inside it. It
+/// lives in a layer of its own, so hiding it while an operation runs never touches the visibility the screen
+/// sets for its own parts. The framework supplies no texts, icons or colours: the prompt comes from
+/// <see cref="BusyContent"/> and the error panel from <see cref="ErrorTemplate"/>, whose data context is
+/// <see cref="State"/>.
 /// </remarks>
-public class BusyHost : Panel
+public class BusyHost : Decorator
 {
-    /// <summary>State of the operation; <c>null</c> leaves the control a plain panel of its children.</summary>
+    /// <summary>Screen drawn under the busy and error layers.</summary>
+    public static readonly StyledProperty<object?> ContentProperty =
+      AvaloniaProperty.Register<BusyHost, object?>(nameof(Content));
+
+    /// <summary>State of the operation; <c>null</c> leaves the control a plain host of its content.</summary>
     public static readonly StyledProperty<BusyState?> StateProperty =
       AvaloniaProperty.Register<BusyHost, BusyState?>(nameof(State));
 
@@ -45,6 +52,8 @@ public class BusyHost : Panel
     public static readonly StyledProperty<bool> HideContentWhileBusyProperty =
       AvaloniaProperty.Register<BusyHost, bool>(nameof(HideContentWhileBusy));
 
+    private readonly Panel _layers = new();
+    private readonly ContentPresenter _screen = new();
     private readonly ContentControl _busy = new();
     private readonly ContentControl _errorView = new();
     private readonly TextBlock _errorText = new();
@@ -54,10 +63,13 @@ public class BusyHost : Panel
     private BusyState? _observed;
 
     /// <summary>
-    /// Creates the host and its two layers.
+    /// Creates the host: the screen layer, then the busy layer, then the error layer, so the two last are
+    /// always above the content.
     /// </summary>
     public BusyHost()
     {
+        _screen.Bind(ContentPresenter.ContentProperty, this.GetObservable(ContentProperty));
+
         _busy.HorizontalAlignment = HorizontalAlignment.Center;
         _busy.VerticalAlignment = VerticalAlignment.Center;
 
@@ -71,12 +83,27 @@ public class BusyHost : Panel
         _busy.IsVisible = false;
         _error.IsVisible = false;
 
+        _layers.Children.Add(_screen);
+        _layers.Children.Add(_busy);
+        _layers.Children.Add(_error);
+        Child = _layers;
+
         StateProperty.Changed.AddClassHandler<BusyHost>((host, args) => host.OnStateChanged(args.GetNewValue<BusyState?>()));
         RetryCommandProperty.Changed.AddClassHandler<BusyHost>((host, _) => host.Refresh());
         RetryContentProperty.Changed.AddClassHandler<BusyHost>((host, _) => host.Refresh());
         BusyContentProperty.Changed.AddClassHandler<BusyHost>((host, _) => host.Refresh());
         ErrorTemplateProperty.Changed.AddClassHandler<BusyHost>((host, _) => host.Refresh());
         HideContentWhileBusyProperty.Changed.AddClassHandler<BusyHost>((host, _) => host.Refresh());
+    }
+
+    /// <summary>
+    /// Screen drawn under the layers; it is what the markup writes inside the control.
+    /// </summary>
+    [Content]
+    public object? Content
+    {
+        get => GetValue(ContentProperty);
+        set => SetValue(ContentProperty, value);
     }
 
     /// <inheritdoc cref="StateProperty" />
@@ -119,42 +146,6 @@ public class BusyHost : Panel
     {
         get => GetValue(HideContentWhileBusyProperty);
         set => SetValue(HideContentWhileBusyProperty, value);
-    }
-
-    /// <summary>
-    /// Measures the content and both layers into the same box.
-    /// </summary>
-    /// <param name="availableSize">Size offered by the parent.</param>
-    /// <returns>The largest desired size of the children.</returns>
-    protected override Size MeasureOverride(Size availableSize)
-    {
-        var desired = default(Size);
-
-        foreach (var child in Children)
-        {
-            child.Measure(availableSize);
-
-            desired = new Size(
-              Math.Max(desired.Width, child.DesiredSize.Width),
-              Math.Max(desired.Height, child.DesiredSize.Height));
-        }
-
-        return desired;
-    }
-
-    /// <summary>
-    /// Arranges the content and both layers into the whole host.
-    /// </summary>
-    /// <param name="finalSize">Size the parent gave.</param>
-    /// <returns>The arranged size.</returns>
-    protected override Size ArrangeOverride(Size finalSize)
-    {
-        foreach (var child in Children)
-        {
-            child.Arrange(new Rect(finalSize));
-        }
-
-        return finalSize;
     }
 
     private void OnStateChanged(BusyState? state)
@@ -208,24 +199,7 @@ public class BusyHost : Panel
         _retry.IsVisible = RetryCommand is not null;
         _error.IsVisible = failed;
 
-        foreach (var child in Children)
-        {
-            if (ReferenceEquals(child, _busy) || ReferenceEquals(child, _error))
-            {
-                continue;
-            }
-
-            child.IsVisible = !(HideContentWhileBusy && busy);
-        }
-
-        EnsureOnTop();
-    }
-
-    private void EnsureOnTop()
-    {
-        Children.Remove(_busy);
-        Children.Remove(_error);
-        Children.Add(_busy);
-        Children.Add(_error);
+        // Only the layer of the screen is hidden: the parts inside it keep the visibility the screen gave them.
+        _screen.IsVisible = !(HideContentWhileBusy && busy);
     }
 }

@@ -55,6 +55,8 @@ public sealed class OverlayService : IOverlayService
 
     /// <summary>
     /// Takes the host back when it leaves the visual tree, so it never draws an overlay opened after that.
+    /// The overlays it was drawing are closed: a caller waiting for one must not wait for a window that is
+    /// gone, and the entry must not keep the view model alive.
     /// </summary>
     /// <param name="host">Panel that was passed to <see cref="Attach"/>.</param>
     public void Detach(OverlayHost host)
@@ -62,6 +64,11 @@ public sealed class OverlayService : IOverlayService
         ArgumentNullException.ThrowIfNull(host);
 
         _hosts.Remove(host);
+
+        foreach (var entry in _entries.Where(candidate => ReferenceEquals(candidate.Host, host)).ToArray())
+        {
+            entry.Result.TrySetResult(null);
+        }
     }
 
     /// <summary>
@@ -138,14 +145,15 @@ public sealed class OverlayService : IOverlayService
 
         var entry = _entries.Find(candidate => ReferenceEquals(candidate.ViewModel, viewModel));
 
-        if (entry is null || Host is not { } host)
+        // A host that left the tree no longer draws the overlay: there is nothing to update.
+        if (entry is null || !_hosts.Contains(entry.Host))
         {
             return false;
         }
 
         entry.Options = options;
 
-        return host.Update(entry.Container, options);
+        return entry.Host.Update(entry.Container, options);
     }
 
     private async Task<TResult?> ShowCoreAsync<TViewModel, TResult>(
@@ -164,7 +172,7 @@ public sealed class OverlayService : IOverlayService
 
         var content = _views.Create(viewModel) as Control ?? new FallbackView(viewModel.GetType());
         var result = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var entry = new Entry(viewModel, content, options, result);
+        var entry = new Entry(viewModel, content, host, options, result);
 
         _entries.Add(entry);
         host.Show(content, options, () => result.TrySetResult(null));
@@ -200,15 +208,21 @@ public sealed class OverlayService : IOverlayService
     }
 
     /// <summary>
-    /// One open overlay: the view model, the view, the parameters it was opened with and the result the caller
-    /// waits for.
+    /// One open overlay: the view model, the view, the host that draws it, the parameters it was opened with
+    /// and the result the caller waits for.
     /// </summary>
     private sealed class Entry
     {
-        public Entry(object viewModel, Control container, OverlayOptions options, TaskCompletionSource<object?> result)
+        public Entry(
+          object viewModel,
+          Control container,
+          OverlayHost host,
+          OverlayOptions options,
+          TaskCompletionSource<object?> result)
         {
             ViewModel = viewModel;
             Container = container;
+            Host = host;
             Options = options;
             Result = result;
         }
@@ -216,6 +230,8 @@ public sealed class OverlayService : IOverlayService
         public object ViewModel { get; }
 
         public Control Container { get; }
+
+        public OverlayHost Host { get; }
 
         public OverlayOptions Options { get; set; }
 
