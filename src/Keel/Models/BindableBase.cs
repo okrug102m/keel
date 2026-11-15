@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Keel.Diagnostics;
 using System.Runtime.CompilerServices;
 
 namespace Keel.Models;
@@ -126,6 +127,7 @@ public abstract class BindableBase : INotifyPropertyChanged, INotifyPropertyChan
     {
         ArgumentNullException.ThrowIfNull(args);
 
+        UiThreadGuard.Verify(args.PropertyName);
         EnsureDependentSources();
         _propertyChanged?.Invoke(this, args);
         NotifyDependents(args.PropertyName);

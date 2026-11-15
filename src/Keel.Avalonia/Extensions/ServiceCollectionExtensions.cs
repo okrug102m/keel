@@ -1,4 +1,6 @@
 using System.Reflection;
+using Avalonia.Threading;
+using Keel.Diagnostics;
 using Keel.Abstractions;
 using Keel.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -75,6 +77,9 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<IDialogService, DialogService>();
         // What this build can do; a platform head replaces it with its own set.
         services.TryAddSingleton<ICapabilityService, DesktopCapabilities>();
+
+        // The core cannot know what a UI thread is, so the guard learns it where the dispatcher lives.
+        UiThreadGuard.IsUiThread ??= static () => Dispatcher.UIThread.CheckAccess();
         // The chain a system back request walks: overlay, nested stack, root stack.
         services.TryAddSingleton<IBackRouter, BackRouter>();
 
