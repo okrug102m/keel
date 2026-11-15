@@ -402,7 +402,7 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
         }
 
         source.AppendLine();
-        source.AppendLine("    /// <summary>Routes declared with an attribute: the text a caller names and the type behind it.</summary>");
+        source.AppendLine("    /// <summary>Names declared with an attribute: the text a caller asks for and the type behind it.</summary>");
         source.Append("    internal sealed class ").Append(className).Append(" : global::").Append(interfaceName).AppendLine();
         source.AppendLine("    {");
         source.AppendLine("        /// <summary>The single instance: the table holds no state.</summary>");
