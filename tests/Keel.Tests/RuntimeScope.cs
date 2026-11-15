@@ -8,21 +8,25 @@ internal sealed class RuntimeScope : IDisposable
 {
     private readonly Func<Exception, string>? _errorText;
     private readonly Action<Exception>? _unhandledError;
+    private readonly TimeProvider _timeProvider;
 
     private RuntimeScope()
     {
         _errorText = KeelRuntime.ErrorText;
         _unhandledError = KeelRuntime.UnhandledError;
+        _timeProvider = KeelRuntime.TimeProvider;
     }
 
     public static RuntimeScope With(
       Func<Exception, string>? errorText = null,
-      Action<Exception>? unhandledError = null)
+      Action<Exception>? unhandledError = null,
+      TimeProvider? timeProvider = null)
     {
         var scope = new RuntimeScope();
 
         KeelRuntime.ErrorText = errorText;
         KeelRuntime.UnhandledError = unhandledError;
+        KeelRuntime.TimeProvider = timeProvider ?? TimeProvider.System;
 
         return scope;
     }
@@ -31,5 +35,6 @@ internal sealed class RuntimeScope : IDisposable
     {
         KeelRuntime.ErrorText = _errorText;
         KeelRuntime.UnhandledError = _unhandledError;
+        KeelRuntime.TimeProvider = _timeProvider;
     }
 }

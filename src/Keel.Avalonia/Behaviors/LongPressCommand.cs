@@ -99,7 +99,10 @@ public static class LongPressCommand
 
                 try
                 {
-                    await Task.Delay(Math.Max(GetDelay(control), 1), source.Token).ConfigureAwait(true);
+                    await Task.Delay(
+                      TimeSpan.FromMilliseconds(Math.Max(GetDelay(control), 1)),
+                      KeelRuntime.TimeProvider,
+                      source.Token).ConfigureAwait(true);
                 }
                 catch (OperationCanceledException)
                 {

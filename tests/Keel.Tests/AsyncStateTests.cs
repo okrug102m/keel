@@ -3,6 +3,7 @@ using Keel.Models;
 
 namespace Keel.Tests;
 
+[Collection("KeelRuntime")]
 public class AsyncStateTests
 {
     [Fact]
@@ -18,6 +19,20 @@ public class AsyncStateTests
         Assert.NotNull(state.UpdatedAt);
         Assert.False(state.IsBusy);
         Assert.Null(state.Error);
+    }
+
+    [Fact]
+    public async Task UpdatedAt_ComesFromTheClockOfTheRuntime()
+    {
+        var clock = new ManualTimeProvider();
+
+        using var scope = RuntimeScope.With(timeProvider: clock);
+
+        var state = new AsyncState<int>();
+
+        await state.RunAsync(_ => Task.FromResult(1));
+
+        Assert.Equal(clock.GetUtcNow(), state.UpdatedAt);
     }
 
     [Fact]

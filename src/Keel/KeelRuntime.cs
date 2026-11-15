@@ -21,4 +21,20 @@ public static class KeelRuntime
     /// belongs; <c>null</c> means the error is observed and dropped.
     /// </summary>
     public static Action<Exception>? UnhandledError { get; set; }
+
+    /// <summary>
+    /// Clock of every wait and timestamp the framework takes, so a test drives them instead of sleeping; the
+    /// system clock unless the application assigns another one, usually a manual one in a test.
+    /// </summary>
+    /// <remarks>
+    /// A control timer is not part of this: <c>DispatcherTimer</c> stays, because it is the only way to touch
+    /// the visual tree from a tick without a hop to another thread.
+    /// </remarks>
+    public static TimeProvider TimeProvider
+    {
+        get => _timeProvider;
+        set => _timeProvider = value ?? throw new ArgumentNullException(nameof(value));
+    }
+
+    private static TimeProvider _timeProvider = TimeProvider.System;
 }

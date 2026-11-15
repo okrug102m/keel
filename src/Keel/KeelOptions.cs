@@ -12,6 +12,9 @@ public sealed class KeelOptions
     /// <inheritdoc cref="KeelRuntime.UnhandledError" />
     public Action<Exception>? UnhandledError { get; set; }
 
+    /// <inheritdoc cref="KeelRuntime.TimeProvider" />
+    public TimeProvider? TimeProvider { get; set; }
+
     /// <summary>
     /// Copies the values that were filled into <see cref="KeelRuntime"/>; a member left unset keeps what the
     /// application assigned directly.
@@ -26,6 +29,11 @@ public sealed class KeelOptions
         if (UnhandledError is not null)
         {
             KeelRuntime.UnhandledError = UnhandledError;
+        }
+
+        if (TimeProvider is not null)
+        {
+            KeelRuntime.TimeProvider = TimeProvider;
         }
     }
 }

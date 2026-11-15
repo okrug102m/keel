@@ -6,6 +6,14 @@ namespace Keel.Tests;
 public class KeelRuntimeTests
 {
     [Fact]
+    public void TimeProvider_CannotBeNull()
+    {
+        using var scope = RuntimeScope.With();
+
+        Assert.Throws<ArgumentNullException>(() => KeelRuntime.TimeProvider = null!);
+    }
+
+    [Fact]
     public async Task BusyState_UsesTheGlobalFormatter()
     {
         using var scope = RuntimeScope.With(errorText: exception => "failed: " + exception.Message);

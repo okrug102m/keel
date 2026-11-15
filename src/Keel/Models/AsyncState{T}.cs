@@ -103,7 +103,7 @@ public sealed class AsyncState<T> : BusyState
         _hasPending = false;
         Value = _pending;
         HasValue = true;
-        UpdatedAt = DateTimeOffset.UtcNow;
+        UpdatedAt = KeelRuntime.TimeProvider.GetUtcNow();
     }
 
     /// <summary>
