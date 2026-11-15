@@ -278,5 +278,17 @@ public class P1MessengerTests
             Invocations++;
             return action();
         }
+
+        public void Send(Action action)
+        {
+            Invocations++;
+            action();
+        }
+
+        public T Send<T>(Func<T> action)
+        {
+            Invocations++;
+            return action();
+        }
     }
 }

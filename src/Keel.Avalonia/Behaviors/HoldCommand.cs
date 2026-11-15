@@ -10,8 +10,10 @@ namespace Keel.Behaviors;
 /// Runs one command when the pointer goes down and another when it comes back up:
 /// <c>keel:HoldCommand.Command="{Binding StartRecording}"</c> with
 /// <c>keel:HoldCommand.ReleaseCommand="{Binding StopRecording}"</c>. That is a push-to-talk button: work
-/// starts on press and ends on release. The handlers are removed when the control leaves the visual tree,
-/// and the press is not marked handled, so a list still selects its row.
+/// starts on the primary button and ends on release, even when the pointer has left the control, because the
+/// control holds the pointer while the work runs; a pointer taken away by something else ends the work too.
+/// The handlers are removed when the control leaves the visual tree, and the press is not marked handled, so a
+/// list still selects its row.
 /// </summary>
 public static class HoldCommand
 {
@@ -60,10 +62,27 @@ public static class HoldCommand
                 return null;
             }
 
+            var held = false;
+
             void pressed(object? sender, PointerPressedEventArgs args)
             {
                 _ = sender;
-                _ = args;
+
+                // A push-to-talk control belongs to the primary button: a right click opens a menu, it does not
+                // start recording.
+                if (!args.GetCurrentPoint(control).Properties.IsLeftButtonPressed)
+                {
+                    return;
+                }
+
+                held = true;
+
+                // The release must come back even when the pointer leaves the control, or the work never stops.
+                // A control that captured the pointer itself (a Button) keeps it: its release still bubbles here.
+                if (GetReleaseCommand(control) is not null && args.Pointer.Captured is null)
+                {
+                    args.Pointer.Capture(control);
+                }
 
                 Execute(control, GetCommand(control));
             }
@@ -71,18 +90,46 @@ public static class HoldCommand
             void released(object? sender, PointerReleasedEventArgs args)
             {
                 _ = sender;
+
+                if (!held)
+                {
+                    return;
+                }
+
+                held = false;
+
+                if (ReferenceEquals(args.Pointer.Captured, control))
+                {
+                    args.Pointer.Capture(null);
+                }
+
+                Execute(control, GetReleaseCommand(control));
+            }
+
+            void lost(object? sender, PointerCaptureLostEventArgs args)
+            {
+                _ = sender;
                 _ = args;
 
+                // The pointer was taken by something else while the work was running: stop it.
+                if (!held)
+                {
+                    return;
+                }
+
+                held = false;
                 Execute(control, GetReleaseCommand(control));
             }
 
             control.AddHandler(InputElement.PointerPressedEvent, pressed, RoutingStrategies.Bubble);
             control.AddHandler(InputElement.PointerReleasedEvent, released, RoutingStrategies.Bubble);
+            control.AddHandler(InputElement.PointerCaptureLostEvent, lost, RoutingStrategies.Bubble);
 
             return new ActionSubscription(() =>
             {
                 control.RemoveHandler(InputElement.PointerPressedEvent, pressed);
                 control.RemoveHandler(InputElement.PointerReleasedEvent, released);
+                control.RemoveHandler(InputElement.PointerCaptureLostEvent, lost);
             });
         });
     }

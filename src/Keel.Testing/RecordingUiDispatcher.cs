@@ -96,6 +96,26 @@ public sealed class RecordingUiDispatcher : IUiDispatcher
         return InvokeAsync(() => action());
     }
 
+    /// <inheritdoc />
+    public void Send(Action action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+
+        // A test controls the queue, so a blocking call cannot wait for it: it runs now and is counted.
+        Posted++;
+        action();
+    }
+
+    /// <inheritdoc />
+    public T Send<T>(Func<T> action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+
+        Posted++;
+
+        return action();
+    }
+
     /// <summary>
     /// Runs everything that was queued, including work queued while draining.
     /// </summary>

@@ -1,7 +1,9 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:AvaloniaMobile.ViewModels"
              xmlns:views="clr-namespace:Keel.Views;assembly=Keel.Avalonia"
-             x:Class="AvaloniaMobile.MainView">
+             x:Class="AvaloniaMobile.MainView"
+             x:DataType="vm:MainViewModel">
     <!-- The same root as in the desktop window: the screen, overlays, the system back and the safe area. -->
     <views:ApplicationRoot>
         <views:ApplicationRoot.Content>

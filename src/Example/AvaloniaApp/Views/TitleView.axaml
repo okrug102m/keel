@@ -7,6 +7,7 @@
              xmlns:controls="clr-namespace:AvaloniaApp.Controls"
              xmlns:vm="clr-namespace:AvaloniaApp.ViewModels"
              x:Class="AvaloniaApp.Views.TitleView"
+             x:DataType="vm:TitleViewModel"
              Background="IndianRed">
     <UserControl.Resources>
         <!-- A style the DataTrigger turns on; the trigger itself holds no logic beyond the comparison. -->

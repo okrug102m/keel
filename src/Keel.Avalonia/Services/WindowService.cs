@@ -21,21 +21,29 @@ public sealed class WindowService : IWindowService
     private readonly IServiceProvider _services;
     private readonly IViewFactory _views;
     private readonly IWindowPlacementStore _placements;
+    private readonly IUiDispatcher _dispatcher;
     private readonly List<OpenWindow> _open = [];
+    private readonly object _gate = new();
 
     /// <summary>
-    /// Creates the service over the container that owns the windows, the factory that draws them and the store
-    /// of sizes and positions.
+    /// Creates the service over the container that owns the windows, the factory that draws them, the store
+    /// of sizes and positions and the dispatcher that puts the UI work where it belongs.
     /// </summary>
-    public WindowService(IServiceProvider services, IViewFactory views, IWindowPlacementStore placements)
+    public WindowService(
+      IServiceProvider services,
+      IViewFactory views,
+      IWindowPlacementStore placements,
+      IUiDispatcher dispatcher)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(views);
         ArgumentNullException.ThrowIfNull(placements);
+        ArgumentNullException.ThrowIfNull(dispatcher);
 
         _services = services;
         _views = views;
         _placements = placements;
+        _dispatcher = dispatcher;
     }
 
     /// <inheritdoc />
@@ -43,7 +51,16 @@ public sealed class WindowService : IWindowService
       Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime;
 
     /// <inheritdoc />
-    public IReadOnlyList<object> OpenWindows => _open.Select(entry => entry.ViewModel).ToArray();
+    public IReadOnlyList<object> OpenWindows
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _open.Select(entry => entry.ViewModel).ToArray();
+            }
+        }
+    }
 
     /// <inheritdoc />
     public Task ShowAsync<TViewModel>(bool modal, CancellationToken cancellationToken = default)
@@ -94,7 +111,12 @@ public sealed class WindowService : IWindowService
     {
         ArgumentNullException.ThrowIfNull(viewModel);
 
-        var entry = _open.FirstOrDefault(candidate => ReferenceEquals(candidate.ViewModel, viewModel));
+        OpenWindow? entry;
+
+        lock (_gate)
+        {
+            entry = _open.FirstOrDefault(candidate => ReferenceEquals(candidate.ViewModel, viewModel));
+        }
 
         if (entry is null)
         {
@@ -142,7 +164,7 @@ public sealed class WindowService : IWindowService
 
         if (TryFindOpen(options.Id, out var existing))
         {
-            Activate(existing.Window);
+            await _dispatcher.InvokeAsync(() => Activate(existing.Window)).ConfigureAwait(true);
             await existing.Closed.Task.ConfigureAwait(true);
 
             return existing;
@@ -158,38 +180,57 @@ public sealed class WindowService : IWindowService
 
         managed?.OnCreated();
 
-        var content = _views.Create(viewModel) as Control ?? new FallbackView(viewModel.GetType());
-        var window = new WindowView(content);
-        var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var result = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var entry = new OpenWindow(options.Id, viewModel, window, closed, result);
+        // A window is a UI object and the caller may be on another thread: the window is built and added to the
+        // open list where it lives.
+        var entry = await _dispatcher.InvokeAsync(() =>
+        {
+            var content = _views.Create(viewModel) as Control ?? new FallbackView(viewModel.GetType());
+            var window = new WindowView(content);
+            var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var result = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var opened = new OpenWindow(options.Id, viewModel, window, closed, result);
 
-        _open.Add(entry);
-        window.Closed += (_, _) => closed.TrySetResult();
+            window.Closed += (_, _) => closed.TrySetResult();
+            Apply(window, viewModel, options, options.Modal ? MainWindow : null);
 
-        using var registration = cancellationToken.Register(() => WindowCloser.Close(window));
-        CloseWhenResultIsSet(viewModel, window);
+            lock (_gate)
+            {
+                _open.Add(opened);
+            }
 
-        var owner = options.Modal ? MainWindow : null;
-        Apply(window, viewModel, options, owner);
+            return opened;
+        }).ConfigureAwait(true);
+
+        using var registration = cancellationToken.Register(() => WindowCloser.Close(entry.Window));
+        CloseWhenResultIsSet(viewModel, entry.Window);
 
         try
         {
-            if (owner is not null)
+            await _dispatcher.InvokeAsync(() =>
             {
-                await window.ShowDialog(owner).ConfigureAwait(true);
-            }
-            else
-            {
-                window.Show();
-                await closed.Task.ConfigureAwait(true);
-            }
+                var owner = options.Modal ? MainWindow : null;
+
+                if (owner is not null)
+                {
+                    return entry.Window.ShowDialog(owner);
+                }
+
+                entry.Window.Show();
+                return entry.Closed.Task;
+            }).ConfigureAwait(true);
         }
         finally
         {
-            _open.Remove(entry);
-            Remember(window, options);
-            managed?.OnDestroy();
+            await _dispatcher.InvokeAsync(() =>
+            {
+                lock (_gate)
+                {
+                    _open.Remove(entry);
+                }
+
+                Remember(entry.Window, options);
+                managed?.OnDestroy();
+            }).ConfigureAwait(true);
         }
 
         return entry;
@@ -223,7 +264,12 @@ public sealed class WindowService : IWindowService
             return false;
         }
 
-        var found = _open.FirstOrDefault(candidate => string.Equals(candidate.Id, id, StringComparison.Ordinal));
+        OpenWindow? found;
+
+        lock (_gate)
+        {
+            found = _open.FirstOrDefault(candidate => string.Equals(candidate.Id, id, StringComparison.Ordinal));
+        }
 
         if (found is null)
         {

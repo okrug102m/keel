@@ -1,6 +1,8 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:AvaloniaApp.ViewModels"
              x:Class="AvaloniaApp.Views.TestView"
+             x:DataType="vm:TestViewModel"
              Background="LightBlue">
     <Grid RowDefinitions="*,*,*" ColumnDefinitions="81*,240*,81*">
         <TextBlock Grid.Row="1"

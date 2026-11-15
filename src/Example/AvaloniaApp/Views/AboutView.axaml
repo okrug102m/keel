@@ -6,6 +6,7 @@
              mc:Ignorable="d"
              d:DataContext="{x:Static vm:AboutViewModel.DesignInstance}"
              x:Class="AvaloniaApp.Views.AboutView"
+             x:DataType="vm:AboutViewModel"
              Width="360">
     <StackPanel Margin="16" Spacing="8">
         <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />

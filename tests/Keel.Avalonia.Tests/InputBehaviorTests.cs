@@ -77,6 +77,59 @@ public class InputBehaviorTests
     });
 
     [Fact]
+    public void HoldCommand_IgnoresTheSecondaryButton() => AvaloniaTestHost.Run(() =>
+    {
+        var pressed = 0;
+        var released = 0;
+        var control = Surface();
+        HoldCommand.SetCommand(control, new Keel.Commands.RelayCommand(() => pressed++));
+        HoldCommand.SetReleaseCommand(control, new Keel.Commands.RelayCommand(() => released++));
+
+        var window = AvaloniaTestHost.Show(control, width: 200, height: 100);
+
+        try
+        {
+            window.MouseDown(new Point(20, 20), MouseButton.Right);
+            window.MouseUp(new Point(20, 20), MouseButton.Right);
+
+            Assert.Equal(0, pressed);
+            Assert.Equal(0, released);
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
+    [Fact]
+    public void HoldCommand_EndsTheWorkWhenThePointerLeavesTheControl() => AvaloniaTestHost.Run(() =>
+    {
+        var pressed = 0;
+        var released = 0;
+        var control = Surface();
+        HoldCommand.SetCommand(control, new Keel.Commands.RelayCommand(() => pressed++));
+        HoldCommand.SetReleaseCommand(control, new Keel.Commands.RelayCommand(() => released++));
+
+        var window = AvaloniaTestHost.Show(control, width: 200, height: 100);
+
+        try
+        {
+            window.MouseDown(new Point(20, 20), MouseButton.Left);
+            Assert.Equal(1, pressed);
+
+            // The pointer left the control before the release: the control holds it, so the work still stops.
+            window.MouseMove(new Point(180, 90));
+            window.MouseUp(new Point(180, 90), MouseButton.Left);
+
+            Assert.Equal(1, released);
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
+    [Fact]
     public void DismissOnClick_RunsOnlyForAPressOutside() => AvaloniaTestHost.Run(() =>
     {
         var dismissed = 0;

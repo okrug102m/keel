@@ -1,6 +1,7 @@
 using System.Collections.Specialized;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 
 namespace Keel.Behaviors;
@@ -59,7 +60,44 @@ public static class ScrollToEnd
                 return null;
             }
 
-            void scroll() => ScrollToLast(control);
+            var active = true;
+            var pending = false;
+            ScrollViewer? viewer = null;
+
+            // The template is applied once, so the viewer is looked up once and only re-resolved when a theme
+            // change has replaced it.
+            ScrollViewer? viewerNow()
+            {
+                if (viewer is null || !viewer.IsAttachedToVisualTree())
+                {
+                    viewer = control.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
+                }
+
+                return viewer;
+            }
+
+            void scroll()
+            {
+                if (pending)
+                {
+                    return;
+                }
+
+                pending = true;
+
+                // A new item stretches the extent during the next layout pass: scrolling now stops one item short.
+                Dispatcher.UIThread.Post(
+                  () =>
+                  {
+                      pending = false;
+
+                      if (active && viewerNow() is { } scrollViewer)
+                      {
+                          ScrollToLast(control, scrollViewer);
+                      }
+                  },
+                  DispatcherPriority.Loaded);
+            }
 
             void itemsChanged(object? sender, NotifyCollectionChangedEventArgs change)
             {
@@ -103,6 +141,8 @@ public static class ScrollToEnd
 
             return new ActionSubscription(() =>
             {
+                active = false;
+
                 if (followed is not null)
                 {
                     followed.CollectionChanged -= itemsChanged;
@@ -114,15 +154,8 @@ public static class ScrollToEnd
         });
     }
 
-    private static void ScrollToLast(Control control)
+    private static void ScrollToLast(Control control, ScrollViewer scrollViewer)
     {
-        var scrollViewer = control.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
-
-        if (scrollViewer is null)
-        {
-            return;
-        }
-
         // The user is reading above: do not pull the feed down until they return to the end themselves.
         if (GetOnlyWhenAtBottom(control)
           && scrollViewer.Offset.Y + scrollViewer.Viewport.Height < scrollViewer.Extent.Height - GetTolerance(control))

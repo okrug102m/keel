@@ -81,7 +81,7 @@ public class ApplicationRootTests
     public void DetachedHost_HandsTheOverlaysBack() => AvaloniaTestHost.Run(() =>
     {
         using var provider = new ServiceCollection().BuildServiceProvider();
-        var service = new OverlayService(provider, new ViewFactory(provider));
+        var service = new OverlayService(provider, new ViewFactory(provider), new UiDispatcher());
         var first = new OverlayHost();
         var second = new OverlayHost();
 

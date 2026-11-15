@@ -1,7 +1,10 @@
+using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Styling;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Keel.Behaviors;
 using Keel.Triggers;
 
@@ -13,6 +16,31 @@ namespace Keel.Avalonia.Tests;
 /// </summary>
 public class BehaviorTests
 {
+    [Fact]
+    public void ScrollToEnd_FollowsTheLastItemAfterLayout() => AvaloniaTestHost.Run(() =>
+    {
+        var items = new ObservableCollection<int>(Enumerable.Range(0, 60));
+        var list = new ListBox { ItemsSource = items, Width = 120, Height = 80 };
+        ScrollToEnd.SetEnabled(list, true);
+
+        var window = AvaloniaTestHost.Show(list, width: 200, height: 100);
+
+        try
+        {
+            items.Add(60);
+            Dispatcher.UIThread.RunJobs();
+
+            var viewer = list.GetVisualDescendants().OfType<ScrollViewer>().Single();
+
+            Assert.True(viewer.Extent.Height > viewer.Viewport.Height);
+            Assert.True(viewer.Offset.Y >= viewer.Extent.Height - viewer.Viewport.Height - 1);
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
     [Fact]
     public void EventToCommand_HandlesAGenericEvent_AndSurvivesPropertyTrigger()
     {

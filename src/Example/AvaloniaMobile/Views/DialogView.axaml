@@ -1,6 +1,8 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:AvaloniaMobile.ViewModels"
              x:Class="AvaloniaMobile.Views.DialogView"
+             x:DataType="vm:DialogViewModel"
              Width="260">
     <Border Background="White" BorderBrush="Gray" BorderThickness="1" CornerRadius="8" Padding="16">
         <StackPanel Spacing="12">

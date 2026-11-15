@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Styling;
@@ -53,9 +52,13 @@ public static class EventTrigger
     public static void SetDuration(AvaloniaObject target, int value) => target.SetValue(DurationProperty, value);
 
     [UnconditionalSuppressMessage(
+      "Aot",
+      "IL3050",
+      Justification = "EventHook refuses to run without dynamic code, so the trimming-safe path stays explicit.")]
+    [UnconditionalSuppressMessage(
       "Trimming",
-      "IL2075",
-      Justification = "The event is named in XAML by the application; the control type is rooted by its view.")]
+      "IL2026",
+      Justification = "EventHook refuses to run without dynamic code, so the trimming-safe path stays explicit.")]
     private static void Rewire(Control control)
     {
         Behaviors.BehaviorSupport.Replace(control, typeof(EventTrigger), () =>
@@ -65,36 +68,16 @@ public static class EventTrigger
                 return null;
             }
 
-            var eventInfo = control.GetType().GetEvent(name, BindingFlags.Instance | BindingFlags.Public);
-            var handlerType = eventInfo?.EventHandlerType;
-            var parameters = handlerType?.GetMethod("Invoke")?.GetParameters();
-
-            if (eventInfo is null || handlerType is null || parameters is not { Length: 2 })
-            {
-                return null;
-            }
-
-            var forwarderType = typeof(StyleForwarder<>).MakeGenericType(parameters[1].ParameterType);
-            var forwarder = Activator.CreateInstance(forwarderType, control, style);
-            var handler = forwarder is null
-              ? null
-              : Delegate.CreateDelegate(
-                handlerType,
-                forwarder,
-                nameof(StyleForwarder<object>.Forward),
-                ignoreCase: false,
-                throwOnBindFailure: false);
-
-            if (handler is null)
-            {
-                return null;
-            }
-
-            eventInfo.AddEventHandler(control, handler);
+            var subscription = Behaviors.EventHook.Subscribe(
+              control,
+              name,
+              typeof(StyleForwarder<>),
+              [style],
+              out var forwarder);
 
             return new Behaviors.ActionSubscription(() =>
             {
-                eventInfo.RemoveEventHandler(control, handler);
+                subscription.Dispose();
                 (forwarder as StyleForwarderBase)?.Stop();
                 TriggerSupport.Apply(control, style, active: false);
             });

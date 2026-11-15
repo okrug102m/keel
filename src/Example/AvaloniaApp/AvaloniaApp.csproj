@@ -5,7 +5,6 @@
     <IsPackable>false</IsPackable>
     <RootNamespace>AvaloniaApp</RootNamespace>
     <AssemblyName>AvaloniaApp</AssemblyName>
-    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="12.1.6" />

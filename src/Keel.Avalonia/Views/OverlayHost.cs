@@ -192,6 +192,11 @@ public class OverlayHost : Panel
             return;
         }
 
+        // Read before the content leaves the tree: afterwards the focused element is already gone.
+        var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
+        var focusWasInside = focused is not null
+          && (ReferenceEquals(focused, entry.Content) || (focused is Visual visual && IsInside(entry.Content, visual)));
+
         _entries.Remove(entry);
 
         if (ReferenceEquals(_dragEntry, entry))
@@ -205,6 +210,8 @@ public class OverlayHost : Panel
         }
 
         Children.Remove(entry.Content);
+
+        RestoreFocus(entry, focusWasInside);
     }
 
     /// <summary>
@@ -317,13 +324,75 @@ public class OverlayHost : Panel
             MoveToEnd(entry);
         }
 
-        // Focus on the content: otherwise a pressed Escape does not go through the host.
-        content.Focusable = true;
-        content.Focus();
+        if (options.Modal)
+        {
+            Focus(entry);
+        }
 
         RaiseTopMost();
         InvalidateMeasure();
         InvalidateArrange();
+    }
+
+    /// <summary>
+    /// Gives the keys to the overlay and keeps Tab inside it, which is what a modal layer owes the user:
+    /// the first field is ready for typing, the screen behind it is not reachable, and the focus goes back
+    /// where it was when the layer closes.
+    /// </summary>
+    private void Focus(Entry entry)
+    {
+        var manager = TopLevel.GetTopLevel(this)?.FocusManager;
+
+        entry.PreviousFocus = manager?.GetFocusedElement();
+        entry.TabNavigation = KeyboardNavigation.GetTabNavigation(entry.Content);
+        KeyboardNavigation.SetTabNavigation(entry.Content, KeyboardNavigationMode.Cycle);
+
+        if (FirstFocusable(entry.Content) is { } target)
+        {
+            _ = target.Focus();
+            return;
+        }
+
+        // Nothing focusable inside yet: the content itself takes the keys, so Escape and the shortcuts work.
+        if (!entry.Content.Focusable)
+        {
+            entry.Content.Focusable = true;
+            entry.MadeFocusable = true;
+        }
+
+        _ = entry.Content.Focus();
+    }
+
+    private static void RestoreFocus(Entry entry, bool focusWasInside)
+    {
+        if (entry.TabNavigation is { } tabNavigation)
+        {
+            KeyboardNavigation.SetTabNavigation(entry.Content, tabNavigation);
+            entry.TabNavigation = null;
+        }
+
+        if (entry.MadeFocusable)
+        {
+            entry.Content.Focusable = false;
+            entry.MadeFocusable = false;
+        }
+
+        if (!focusWasInside
+          || entry.PreviousFocus is not InputElement { Focusable: true } previous
+          || previous is not Visual visual
+          || !visual.IsAttachedToVisualTree())
+        {
+            return;
+        }
+
+        _ = previous.Focus();
+    }
+
+    private static InputElement? FirstFocusable(Visual root)
+    {
+        return root.GetVisualDescendants()
+          .OfType<InputElement>()
+          .FirstOrDefault(element => element.Focusable && element.IsEffectivelyEnabled && element.IsEffectivelyVisible);
     }
 
     private Border CreateBackdrop(OverlayOptions options)
@@ -584,6 +653,15 @@ public class OverlayHost : Panel
         }
 
         public Control Content { get; }
+
+        /// <summary>Element that had the focus when the overlay opened; it gets the focus back on close.</summary>
+        public IInputElement? PreviousFocus { get; set; }
+
+        /// <summary>Tab navigation of the content before the overlay forced the cycle; <c>null</c> when it did not.</summary>
+        public KeyboardNavigationMode? TabNavigation { get; set; }
+
+        /// <summary>Whether the content had to be made focusable to receive the keys.</summary>
+        public bool MadeFocusable { get; set; }
 
         public Action Close { get; }
 

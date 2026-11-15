@@ -46,6 +46,30 @@ public sealed class UiDispatcher : IUiDispatcher
         return IsOnUiThread ? action() : Dispatcher.UIThread.InvokeAsync(action);
     }
 
+    /// <inheritdoc />
+    public void Send(Action action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+
+        if (IsOnUiThread)
+        {
+            action();
+            return;
+        }
+
+        Dispatcher.UIThread.InvokeAsync(action).GetTask().GetAwaiter().GetResult();
+    }
+
+    /// <inheritdoc />
+    public T Send<T>(Func<T> action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+
+        return IsOnUiThread
+          ? action()
+          : Dispatcher.UIThread.InvokeAsync(action).GetTask().GetAwaiter().GetResult();
+    }
+
     private static Task Run(Action action)
     {
         action();

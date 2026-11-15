@@ -1,6 +1,8 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="AvaloniaApp.Views.WorkspaceSectionView">
+             xmlns:vm="clr-namespace:AvaloniaApp.ViewModels"
+             x:Class="AvaloniaApp.Views.WorkspaceSectionView"
+             x:DataType="vm:WorkspaceSectionViewModel">
     <Border Margin="4" Padding="8" Background="AliceBlue">
         <StackPanel Spacing="4">
             <TextBlock Text="{Binding Title}" FontWeight="Bold" />

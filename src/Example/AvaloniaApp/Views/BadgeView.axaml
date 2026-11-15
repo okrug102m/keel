@@ -1,6 +1,8 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             x:Class="AvaloniaApp.Views.BadgeView">
+             xmlns:vm="clr-namespace:AvaloniaApp.ViewModels"
+             x:Class="AvaloniaApp.Views.BadgeView"
+             x:DataType="vm:BadgeViewModel">
     <Border Margin="4" Padding="8" Background="LightSteelBlue">
         <TextBlock Text="{Binding Caption}" />
     </Border>

@@ -8,7 +8,6 @@
     <AssemblyName>AvaloniaMobile</AssemblyName>
     <ApplicationId>com.example.keelmobile</ApplicationId>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
-    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia.Android" Version="12.1.6" />

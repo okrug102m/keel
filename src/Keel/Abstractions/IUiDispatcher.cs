@@ -36,4 +36,17 @@ public interface IUiDispatcher
     /// Runs the asynchronous <paramref name="action"/> on the UI thread and awaits it.
     /// </summary>
     Task InvokeAsync(Func<Task> action);
+
+    /// <summary>
+    /// Runs <paramref name="action"/> on the UI thread and waits until it returns. A caller that is already on
+    /// the UI thread runs it inline, so the call cannot deadlock with itself; a caller on another thread waits
+    /// for the UI thread, so it must not hold a lock the UI thread is waiting for.
+    /// </summary>
+    void Send(Action action);
+
+    /// <summary>
+    /// Runs <paramref name="action"/> on the UI thread and returns its result; same rules as
+    /// <see cref="Send(Action)"/>.
+    /// </summary>
+    T Send<T>(Func<T> action);
 }

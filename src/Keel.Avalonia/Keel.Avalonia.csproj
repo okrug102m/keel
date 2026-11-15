@@ -6,6 +6,8 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Description>Self-contained Avalonia package: the Keel core assembly, [Observable]/[RelayCommand], ConfigurableApplication, view model-view binding, the TypeContent and KeyContent controls, converters, behaviors, triggers and the [StyledProperty]/[DirectProperty]/[AttachedProperty] generator. The only package dependencies are Avalonia and Microsoft.Extensions.DependencyInjection.</Description>
     <PackageTags>avalonia;mvvm;navigation;fragments;events;source-generator</PackageTags>
+    <!-- The trimming and AOT analyzers run on every build: a reflection path has to declare itself. -->
+    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="12.1.6" />

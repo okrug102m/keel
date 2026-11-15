@@ -136,10 +136,18 @@ public sealed partial class HomeViewModel : ViewModel
 ```
 
 ```xml
-<UserControl x:Class="MyApp.Views.HomeView" ...>
+<UserControl x:Class="MyApp.Views.HomeView"
+             xmlns:vm="clr-namespace:MyApp.ViewModels"
+             x:DataType="vm:HomeViewModel">
     <TextBlock Text="{Binding Count}" />
 </UserControl>
 ```
+
+`x:DataType` is not decoration: Avalonia 12 compiles bindings by default, and a `{Binding}` whose type is not
+known is a build error (`AVLN2100`). Keep that default — compiled bindings are checked by the compiler and
+survive trimming; `x:DataType` on the root of the view is all a view needs, and a template inside
+`ItemsControl.ItemTemplate` names the type of its item the same way. A project that cannot name the type of
+some markup can go back to reflection with `AvaloniaUseCompiledBindingsByDefault=false`.
 
 `UseKeelDataTemplates()` turns every pair into a `DataTemplate`, so a `HomeViewModel` renders `HomeView` in any
 `ContentControl`. Without the attribute the `HomeViewModel` → `HomeView` convention in the `.Views` namespace
@@ -1370,6 +1378,12 @@ work at compile time, weak channel subscriptions fall back from `Expression.Comp
 `MethodInfo.CreateDelegate` when dynamic code is unavailable. The only place where the framework reflects over
 types it did not create is the assembly scan in `AddKeel`; a trimmed application uses the generated
 registration and keeps its models rooted.
+
+Both assemblies are marked as trimming and AOT compatible, and the analyzers run on every build. The one
+exception is `EventToCommand` and `EventTrigger`: the event and the type of its arguments are only known from
+XAML, so the subscription is built with reflection. Both declare that requirement and throw a
+`NotSupportedException` explaining it in a trimmed or NativeAOT application; bind the command in the view
+instead of naming the event in XAML there.
 
 ## Android and iOS
 

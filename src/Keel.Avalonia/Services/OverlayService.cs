@@ -19,26 +19,41 @@ public sealed class OverlayService : IOverlayService
 {
     private readonly IServiceProvider _services;
     private readonly IViewFactory _views;
+    private readonly IUiDispatcher _dispatcher;
     private readonly List<Entry> _entries = [];
+    private readonly object _gate = new();
+
     // The stack of hosts: the top one draws the overlay, and a host that left the tree receives nothing.
     private readonly List<OverlayHost> _hosts = [];
 
     private OverlayHost? Host => _hosts.Count == 0 ? null : _hosts[^1];
 
     /// <summary>
-    /// Creates the service over the container that owns the scopes and the factory that draws the views.
+    /// Creates the service over the container that owns the scopes, the factory that draws the views and the
+    /// dispatcher that puts the UI work where it belongs.
     /// </summary>
-    public OverlayService(IServiceProvider services, IViewFactory views)
+    public OverlayService(IServiceProvider services, IViewFactory views, IUiDispatcher dispatcher)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(views);
+        ArgumentNullException.ThrowIfNull(dispatcher);
 
         _services = services;
         _views = views;
+        _dispatcher = dispatcher;
     }
 
     /// <inheritdoc />
-    public bool IsOpen => _entries.Count > 0;
+    public bool IsOpen
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _entries.Count > 0;
+            }
+        }
+    }
 
     /// <summary>
     /// Connects the host that draws the overlays; the host calls it when it joins the visual tree. A host that
@@ -65,7 +80,14 @@ public sealed class OverlayService : IOverlayService
 
         _hosts.Remove(host);
 
-        foreach (var entry in _entries.Where(candidate => ReferenceEquals(candidate.Host, host)).ToArray())
+        Entry[] drawn;
+
+        lock (_gate)
+        {
+            drawn = _entries.Where(candidate => ReferenceEquals(candidate.Host, host)).ToArray();
+        }
+
+        foreach (var entry in drawn)
         {
             entry.Result.TrySetResult(null);
         }
@@ -123,18 +145,27 @@ public sealed class OverlayService : IOverlayService
     {
         ArgumentNullException.ThrowIfNull(viewModel);
 
-        _entries
-          .Find(candidate => ReferenceEquals(candidate.ViewModel, viewModel))?
-          .Result.TrySetResult(result);
+        Entry? entry;
+
+        lock (_gate)
+        {
+            entry = _entries.Find(candidate => ReferenceEquals(candidate.ViewModel, viewModel));
+        }
+
+        entry?.Result.TrySetResult(result);
     }
 
     /// <inheritdoc />
     public void CloseTop()
     {
-        if (_entries.Count > 0)
+        Entry? entry;
+
+        lock (_gate)
         {
-            _entries[^1].Result.TrySetResult(null);
+            entry = _entries.Count > 0 ? _entries[^1] : null;
         }
+
+        entry?.Result.TrySetResult(null);
     }
 
     /// <inheritdoc />
@@ -143,17 +174,26 @@ public sealed class OverlayService : IOverlayService
         ArgumentNullException.ThrowIfNull(viewModel);
         ArgumentNullException.ThrowIfNull(options);
 
-        var entry = _entries.Find(candidate => ReferenceEquals(candidate.ViewModel, viewModel));
-
-        // A host that left the tree no longer draws the overlay: there is nothing to update.
-        if (entry is null || !_hosts.Contains(entry.Host))
+        // The host arranges a child and marks the layout dirty, so the call belongs to the UI thread.
+        return _dispatcher.Send(() =>
         {
-            return false;
-        }
+            Entry? entry;
 
-        entry.Options = options;
+            lock (_gate)
+            {
+                entry = _entries.Find(candidate => ReferenceEquals(candidate.ViewModel, viewModel));
+            }
 
-        return entry.Host.Update(entry.Container, options);
+            // A host that left the tree no longer draws the overlay: there is nothing to update.
+            if (entry is null || !_hosts.Contains(entry.Host))
+            {
+                return false;
+            }
+
+            entry.Options = options;
+
+            return entry.Host.Update(entry.Container, options);
+        });
     }
 
     private async Task<TResult?> ShowCoreAsync<TViewModel, TResult>(
@@ -167,15 +207,39 @@ public sealed class OverlayService : IOverlayService
         // Order: explicit call arguments, then the options from [Overlay] on the model itself, then the defaults.
         options ??= (viewModel as IOverlayOptionsSource)?.Options ?? new OverlayOptions();
 
-        var host = Host ?? throw new InvalidOperationException(
-          "No OverlayHost is attached: put a Keel.Views.OverlayHost into the root of the window or of the single view.");
-
-        var content = _views.Create(viewModel) as Control ?? new FallbackView(viewModel.GetType());
         var result = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var entry = new Entry(viewModel, content, host, options, result);
 
-        _entries.Add(entry);
-        host.Show(content, options, () => result.TrySetResult(null));
+        // The host, the view and the children of the host are UI objects, and the caller may be on any thread:
+        // the whole opening runs where they live.
+        var entry = await _dispatcher.InvokeAsync(() =>
+        {
+            var host = Host ?? throw new InvalidOperationException(
+              "No OverlayHost is attached: put a Keel.Views.OverlayHost into the root of the window or of the single view.");
+
+            var content = _views.Create(viewModel) as Control ?? new FallbackView(viewModel.GetType());
+            var opened = new Entry(viewModel, content, host, options, result);
+
+            lock (_gate)
+            {
+                _entries.Add(opened);
+            }
+
+            try
+            {
+                host.Show(content, options, () => result.TrySetResult(null));
+            }
+            catch
+            {
+                lock (_gate)
+                {
+                    _entries.Remove(opened);
+                }
+
+                throw;
+            }
+
+            return opened;
+        }).ConfigureAwait(true);
 
         using var registration = cancellationToken.Register(() => result.TrySetResult(null));
         CloseWhenResultIsSet(viewModel, result);
@@ -186,8 +250,13 @@ public sealed class OverlayService : IOverlayService
         }
         finally
         {
-            _entries.Remove(entry);
-            host.Hide(content);
+            lock (_gate)
+            {
+                _entries.Remove(entry);
+            }
+
+            // The continuation may run on any thread, and removing the view touches the tree.
+            await _dispatcher.InvokeAsync(() => entry.Host.Hide(entry.Container)).ConfigureAwait(true);
         }
     }
 

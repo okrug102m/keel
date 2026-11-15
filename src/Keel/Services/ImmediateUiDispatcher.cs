@@ -43,4 +43,20 @@ public sealed class ImmediateUiDispatcher : IUiDispatcher
 
         return action();
     }
+
+    /// <inheritdoc />
+    public void Send(Action action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+
+        action();
+    }
+
+    /// <inheritdoc />
+    public T Send<T>(Func<T> action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+
+        return action();
+    }
 }

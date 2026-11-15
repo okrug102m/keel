@@ -1,9 +1,11 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Keel.Abstractions;
 using Keel.Services;
+using Keel.Testing;
 using Keel.Views;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -149,6 +151,88 @@ public class OverlayTests
 
         Assert.True(first.IsCompleted);
         Assert.False(overlays.IsOpen);
+    });
+
+    [Fact]
+    public void OpeningAnOverlayFromAnotherThread_RunsOnTheUiThread() => AvaloniaTestHost.Run(() =>
+    {
+        var host = new OverlayHost();
+        using var provider = CreateProvider();
+        var dispatcher = new RecordingUiDispatcher();
+        var overlays = new OverlayService(provider, provider.GetRequiredService<IViewFactory>(), dispatcher);
+        overlays.Attach(host);
+
+        var viewModel = new object();
+        var task = overlays.ShowAsync<object, object>(viewModel);
+
+        // Nothing touches the tree until the UI thread runs the work that was queued for it.
+        Assert.Empty(host.Children);
+        Assert.False(task.IsCompleted);
+
+        dispatcher.RunPending();
+
+        Assert.Contains(host.Children, child => ReferenceEquals(child.DataContext, viewModel));
+
+        var posted = dispatcher.Posted;
+        Assert.True(overlays.Update(viewModel, Corner(OverlayPlacement.BottomRight)));
+        Assert.True(dispatcher.Posted > posted);
+    });
+
+    [Fact]
+    public void ModalOverlay_FocusesItsFirstFieldAndGivesTheFocusBack() => AvaloniaTestHost.Run(() =>
+    {
+        var host = new OverlayHost();
+        var behind = new TextBox();
+        host.Children.Add(behind);
+        var window = AvaloniaTestHost.Show(host);
+
+        try
+        {
+            behind.Focus();
+            Assert.True(behind.IsFocused);
+
+            var field = new TextBox();
+            var dialog = new StackPanel { Children = { new TextBlock(), field } };
+
+            host.Show(dialog, new OverlayOptions { Modal = true }, () => { });
+
+            Assert.True(field.IsFocused);
+            Assert.Equal(KeyboardNavigationMode.Cycle, KeyboardNavigation.GetTabNavigation(dialog));
+            Assert.False(dialog.Focusable);
+
+            host.Hide(dialog);
+            AvaloniaTestHost.Relay();
+
+            Assert.True(behind.IsFocused);
+            Assert.Equal(KeyboardNavigationMode.Continue, KeyboardNavigation.GetTabNavigation(dialog));
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
+    [Fact]
+    public void NonModalOverlay_DoesNotTakeTheFocus() => AvaloniaTestHost.Run(() =>
+    {
+        var host = new OverlayHost();
+        var behind = new TextBox();
+        host.Children.Add(behind);
+        var window = AvaloniaTestHost.Show(host);
+
+        try
+        {
+            behind.Focus();
+            var corner = new Border();
+
+            host.Show(corner, Corner(OverlayPlacement.BottomRight), () => { });
+
+            Assert.True(behind.IsFocused);
+        }
+        finally
+        {
+            window.Close();
+        }
     });
 
     [Fact]
@@ -326,7 +410,7 @@ public class OverlayTests
 
     private static OverlayService CreateService(ServiceProvider provider)
     {
-        return new OverlayService(provider, provider.GetRequiredService<IViewFactory>());
+        return new OverlayService(provider, provider.GetRequiredService<IViewFactory>(), new UiDispatcher());
     }
 
     /// <summary>

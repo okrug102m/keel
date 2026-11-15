@@ -135,10 +135,18 @@ public sealed partial class HomeViewModel : ViewModel
 ```
 
 ```xml
-<UserControl x:Class="MyApp.Views.HomeView" ...>
+<UserControl x:Class="MyApp.Views.HomeView"
+             xmlns:vm="clr-namespace:MyApp.ViewModels"
+             x:DataType="vm:HomeViewModel">
     <TextBlock Text="{Binding Count}" />
 </UserControl>
 ```
+
+`x:DataType` — не украшение: Avalonia 12 по умолчанию компилирует привязки, и `{Binding}`, у которого неизвестен
+тип, — ошибка сборки (`AVLN2100`). Этот режим и стоит держать: компилятор проверяет привязки, а тримминг их
+не выбрасывает; достаточно `x:DataType` на корне вью, а шаблон внутри `ItemsControl.ItemTemplate` так же
+называет тип своего элемента. Проект, который почему-то не может назвать тип разметки, возвращается к
+рефлексии через `AvaloniaUseCompiledBindingsByDefault=false`.
 
 `UseKeelDataTemplates()` превращает каждую пару в `DataTemplate`, поэтому `HomeViewModel` рисуется
 `HomeView` в любом `ContentControl`. Если атрибута нет, работает соглашение `HomeViewModel` →
@@ -1372,6 +1380,12 @@ dispatcher.RunPending();   // выполняет то, что модель от�
 `MethodInfo.CreateDelegate`, когда динамический код недоступен. Единственное место, где фреймворк
 рефлексит по чужим типам, — сканирование сборок в `AddKeel`; приложение с триммингом использует
 регистрацию генератора и держит модели укоренёнными.
+
+Обе сборки помечены как совместимые с триммингом и AOT, анализаторы запускаются на каждой сборке.
+Единственное исключение — `EventToCommand` и `EventTrigger`: событие и тип его аргументов известны только
+из XAML, поэтому подписка строится рефлексией. Оба объявляют это требование и в триммингованном или
+NativeAOT приложении бросают `NotSupportedException` с объяснением; там вместо имени события в XAML
+привязывайте команду во вью.
 
 ## Android и iOS
 

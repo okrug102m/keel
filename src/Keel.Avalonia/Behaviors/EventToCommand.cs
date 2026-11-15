@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Reflection;
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
@@ -50,9 +49,13 @@ public static class EventToCommand
     public static void SetCommandParameter(AvaloniaObject target, object? value) => target.SetValue(CommandParameterProperty, value);
 
     [UnconditionalSuppressMessage(
+      "Aot",
+      "IL3050",
+      Justification = "EventHook refuses to run without dynamic code, so the trimming-safe path stays explicit.")]
+    [UnconditionalSuppressMessage(
       "Trimming",
-      "IL2075",
-      Justification = "The event is named in XAML by the application; the control type is rooted by the view that uses it.")]
+      "IL2026",
+      Justification = "EventHook refuses to run without dynamic code, so the trimming-safe path stays explicit.")]
     private static void Rewire(Control control)
     {
         BehaviorSupport.Replace(control, typeof(EventToCommand), () =>
@@ -62,35 +65,7 @@ public static class EventToCommand
                 return null;
             }
 
-            var eventInfo = control.GetType().GetEvent(name, BindingFlags.Instance | BindingFlags.Public);
-            var handlerType = eventInfo?.EventHandlerType;
-            var parameters = handlerType?.GetMethod("Invoke")?.GetParameters();
-
-            if (eventInfo is null || handlerType is null || parameters is not { Length: 2 })
-            {
-                return null;
-            }
-
-            // Generic event handlers (Button.Click is EventHandler<RoutedEventArgs>) need a delegate
-            // whose signature matches exactly; a plain EventHandler is not accepted.
-            var forwarderType = typeof(EventForwarder<>).MakeGenericType(parameters[1].ParameterType);
-            var forwarder = Activator.CreateInstance(forwarderType, control);
-            var handler = forwarder is null
-              ? null
-              : Delegate.CreateDelegate(
-                handlerType,
-                forwarder,
-                nameof(EventForwarder<object>.Forward),
-                ignoreCase: false,
-                throwOnBindFailure: false);
-
-            if (handler is null)
-            {
-                return null;
-            }
-
-            eventInfo.AddEventHandler(control, handler);
-            return new ActionSubscription(() => eventInfo.RemoveEventHandler(control, handler));
+            return EventHook.Subscribe(control, name, typeof(EventForwarder<>), [], out _);
         });
     }
 }
