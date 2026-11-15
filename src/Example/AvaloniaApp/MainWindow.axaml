@@ -1,13 +1,14 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:app="clr-namespace:AvaloniaApp"
         xmlns:views="clr-namespace:Keel.Views;assembly=Keel.Avalonia"
+        xmlns:local="clr-namespace:AvaloniaApp"
         x:Class="AvaloniaApp.MainWindow"
-        x:DataType="app:MainWindowViewModel"
-        Title="Keel"
-        Width="800"
-        Height="450">
-    <!-- One root: the screen, overlays above it, the system back and the safe area. The same markup works for
-         a single view on a phone, where there is no window. -->
-    <views:ApplicationRoot Content="{Binding Current}" />
+        x:DataType="local:MainWindowViewModel"
+        Title="Keel Workshop"
+        Width="1180"
+        Height="760"
+        MinWidth="720"
+        MinHeight="480">
+    <!-- Один корень: экран, оверлеи поверх него, системный back и safe area. -->
+    <views:ApplicationRoot Content="{Binding Current}" Backdrop="{DynamicResource Scrim}" />
 </Window>

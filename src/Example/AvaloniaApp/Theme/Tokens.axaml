@@ -1,0 +1,50 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Цвета: два набора под светлую и тёмную тему. Всё остальное ссылается на них по ключу. -->
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="Canvas" Color="#F4F5F7" />
+            <SolidColorBrush x:Key="Surface" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="SurfaceAlt" Color="#EEF1F5" />
+            <SolidColorBrush x:Key="Line" Color="#DFE3EA" />
+            <SolidColorBrush x:Key="Text" Color="#16181D" />
+            <SolidColorBrush x:Key="TextMuted" Color="#6B7280" />
+            <SolidColorBrush x:Key="Accent" Color="#2F6FED" />
+            <SolidColorBrush x:Key="AccentSoft" Color="#E7EEFD" />
+            <SolidColorBrush x:Key="Positive" Color="#12805C" />
+            <SolidColorBrush x:Key="PositiveSoft" Color="#E2F5EE" />
+            <SolidColorBrush x:Key="Warning" Color="#B45309" />
+            <SolidColorBrush x:Key="WarningSoft" Color="#FDF0DF" />
+            <SolidColorBrush x:Key="Danger" Color="#B42318" />
+            <SolidColorBrush x:Key="DangerSoft" Color="#FDECEA" />
+            <SolidColorBrush x:Key="Scrim" Color="#4D0B0F17" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+            <SolidColorBrush x:Key="Canvas" Color="#121418" />
+            <SolidColorBrush x:Key="Surface" Color="#1A1D23" />
+            <SolidColorBrush x:Key="SurfaceAlt" Color="#22262E" />
+            <SolidColorBrush x:Key="Line" Color="#2C313A" />
+            <SolidColorBrush x:Key="Text" Color="#E9ECF1" />
+            <SolidColorBrush x:Key="TextMuted" Color="#98A1AF" />
+            <SolidColorBrush x:Key="Accent" Color="#7BA6FF" />
+            <SolidColorBrush x:Key="AccentSoft" Color="#1E2A42" />
+            <SolidColorBrush x:Key="Positive" Color="#4CD3A5" />
+            <SolidColorBrush x:Key="PositiveSoft" Color="#14322A" />
+            <SolidColorBrush x:Key="Warning" Color="#F3B562" />
+            <SolidColorBrush x:Key="WarningSoft" Color="#33270F" />
+            <SolidColorBrush x:Key="Danger" Color="#FF8A80" />
+            <SolidColorBrush x:Key="DangerSoft" Color="#3A1A18" />
+            <SolidColorBrush x:Key="Scrim" Color="#99000000" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+
+    <!-- Отступы, радиусы и размеры: одна шкала на всё приложение. -->
+    <Thickness x:Key="PagePadding">32,28,32,32</Thickness>
+    <Thickness x:Key="CardPadding">20</Thickness>
+    <CornerRadius x:Key="CardRadius">14</CornerRadius>
+    <CornerRadius x:Key="ControlRadius">8</CornerRadius>
+    <x:Double x:Key="Gap">12</x:Double>
+    <x:Double x:Key="GapLarge">20</x:Double>
+    <x:Double x:Key="RailWidth">216</x:Double>
+</ResourceDictionary>

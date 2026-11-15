@@ -1,0 +1,19 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:AvaloniaApp.ViewModels"
+             x:Class="AvaloniaApp.Views.CallOverlayView"
+             x:DataType="vm:CallOverlayViewModel">
+    <Border Classes="card" Margin="8">
+        <StackPanel Spacing="10">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Border Classes="pill positive">
+                    <TextBlock Text="в эфире" />
+                </Border>
+                <TextBlock Text="{Binding Caption}" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="Тот же экземпляр модели можно растянуть на весь экран или утащить в угол." />
+            <Button Classes="ghost" HorizontalAlignment="Left" Content="Завершить" Command="{Binding HangUpCommand}" />
+        </StackPanel>
+    </Border>
+</UserControl>

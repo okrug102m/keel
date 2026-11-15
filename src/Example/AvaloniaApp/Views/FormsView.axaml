@@ -1,0 +1,81 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:keel="clr-namespace:Keel.Views;assembly=Keel.Avalonia"
+             xmlns:behaviors="clr-namespace:Keel.Behaviors;assembly=Keel.Avalonia"
+             xmlns:vm="clr-namespace:AvaloniaApp.ViewModels"
+             x:Class="AvaloniaApp.Views.FormsView"
+             x:DataType="vm:FormsViewModel">
+    <ScrollViewer>
+        <StackPanel Margin="{StaticResource PagePadding}" Spacing="{StaticResource GapLarge}">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="h1" Text="Формы и валидация" />
+                <TextBlock Classes="muted" MaxWidth="760"
+                           Text="Правило живёт атрибутом на свойстве, сгенерированный сеттер проверяет значение, Field рисует подпись, редактор и сообщение. Кнопка «Отправить» включается сама, когда ошибок нет." />
+            </StackPanel>
+
+            <Grid ColumnDefinitions="3*,2*" ColumnSpacing="{StaticResource GapLarge}">
+                <Border Grid.Column="0" Classes="card">
+                    <ContentControl Content="{Binding Form}">
+                        <ContentControl.ContentTemplate>
+                            <DataTemplate x:DataType="vm:BookingForm">
+                                <StackPanel Spacing="14">
+                                    <TextBlock Classes="h2" Text="Бронирование" />
+
+                                    <keel:Field Label="Имя" Member="Name" Required="True">
+                                        <TextBox Text="{Binding Name}" PlaceholderText="Как вас зовут" />
+                                    </keel:Field>
+
+                                    <keel:Field Label="Почта" Member="Email" Required="True">
+                                        <TextBox Text="{Binding Email}" PlaceholderText="name@example.com" />
+                                    </keel:Field>
+
+                                    <keel:Field Label="Мест" Member="Seats" Required="True">
+                                        <NumericUpDown Value="{Binding Seats}" Minimum="1" Maximum="100" />
+                                    </keel:Field>
+
+                                    <keel:Field Label="Пароль" Member="Password">
+                                        <TextBox Text="{Binding Password}" PasswordChar="•" />
+                                    </keel:Field>
+
+                                    <keel:Field Label="Повтор пароля" Member="Confirmation">
+                                        <TextBox Text="{Binding Confirmation}" PasswordChar="•" />
+                                    </keel:Field>
+
+                                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                                        <Button Classes="primary" Content="Отправить" Command="{Binding SubmitCommand}" />
+                                        <Button Classes="ghost" Content="Сбросить" Command="{Binding ResetCommand}" />
+                                    </StackPanel>
+
+                                    <TextBlock Classes="muted" Text="{Binding Status}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ContentControl.ContentTemplate>
+                    </ContentControl>
+                </Border>
+
+                <StackPanel Grid.Column="1" Spacing="{StaticResource GapLarge}">
+                    <Border Classes="card">
+                        <StackPanel Spacing="10">
+                            <TextBlock Classes="h2" Text="Что здесь показано" />
+                            <TextBlock Classes="muted" TextWrapping="Wrap"
+                                       Text="Required, RegularExpression, Range и CompareWith — обычные атрибуты DataAnnotations. План правил пишется на компиляции, поэтому проверка идёт без рефлексии." />
+                            <TextBlock Classes="muted" TextWrapping="Wrap"
+                                       Text="[Accessible] на свойстве даёт одно имя и подписи, и экранному диктору — вместо двух копий текста." />
+                            <TextBlock Classes="mono" FontSize="12" TextWrapping="Wrap"
+                                       Text="[Command(RequiresValid = true)]&#10;private void Submit() =&gt; ..." />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Classes="card">
+                        <StackPanel Spacing="10">
+                            <TextBlock Classes="h2" Text="Попробуйте" />
+                            <TextBlock Classes="muted" TextWrapping="Wrap" Text="1. Очистите имя — кнопка гаснет." />
+                            <TextBlock Classes="muted" TextWrapping="Wrap" Text="2. Введите разные пароли — сообщение появится на повторе." />
+                            <TextBlock Classes="muted" TextWrapping="Wrap" Text="3. Исправьте второе поле — сообщение уйдёт сразу." />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,46 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:Keel.Views;assembly=Keel.Avalonia"
+             xmlns:behaviors="clr-namespace:Keel.Behaviors;assembly=Keel.Avalonia"
+             xmlns:vm="clr-namespace:AvaloniaApp.ViewModels"
+             x:Class="AvaloniaApp.Views.ShellView"
+             x:DataType="vm:ShellViewModel"
+             Background="{DynamicResource Canvas}">
+    <Grid ColumnDefinitions="Auto,*">
+        <Border Grid.Column="0"
+                Width="{StaticResource RailWidth}"
+                Background="{DynamicResource Surface}"
+                BorderBrush="{DynamicResource Line}"
+                BorderThickness="0,0,1,0">
+            <DockPanel Margin="14,18,14,18">
+                <StackPanel DockPanel.Dock="Top" Spacing="2" Margin="8,0,8,18">
+                    <TextBlock Classes="h2" Text="Keel Workshop" />
+                    <TextBlock Classes="muted" FontSize="12" Text="все возможности фреймворка" />
+                </StackPanel>
+
+                <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,18,0,0">
+                    <Button Classes="ghost"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            Content="{Binding ThemeCaption}"
+                            Command="{Binding ToggleThemeCommand}"
+                            behaviors:Accessible.Member="ThemeCaption" />
+                </StackPanel>
+
+                <ItemsControl ItemsSource="{Binding Sections}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ShellSection">
+                            <Button Classes="rail"
+                                    Classes.active="{Binding IsActive}"
+                                    Content="{Binding Title}"
+                                    Command="{Binding OpenCommand}"
+                                    Margin="0,1" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </DockPanel>
+        </Border>
+
+        <views:NavigationHost Grid.Column="1" Service="{Binding Workspace}" />
+    </Grid>
+</UserControl>

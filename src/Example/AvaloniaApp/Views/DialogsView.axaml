@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:AvaloniaApp.ViewModels"
+             x:Class="AvaloniaApp.Views.DialogsView"
+             x:DataType="vm:DialogsViewModel">
+    <ScrollViewer>
+        <StackPanel Margin="{StaticResource PagePadding}" Spacing="{StaticResource GapLarge}">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="h1" Text="Диалоги и окна" />
+                <TextBlock Classes="muted" MaxWidth="760"
+                           Text="Диалог — модель с типизированным результатом; её можно открыть по типу или по имени из [Dialog]. Окно — та же модель, показанная IWindowService, с запоминанием размера и места." />
+            </StackPanel>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource GapLarge}">
+                <Border Grid.Column="0" Classes="card">
+                    <StackPanel Spacing="12">
+                        <TextBlock Classes="h2" Text="Диалоги" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Classes="primary" Content="По типу" Command="{Binding AskByNameCommand}" />
+                            <Button Classes="ghost" Content="По имени" Command="{Binding AskByRouteCommand}" />
+                        </StackPanel>
+                        <TextBlock Classes="muted" TextWrapping="Wrap"
+                                   Text="Оба варианта возвращают строку: диалог закрывается своей командой и передаёт результат ожидающему экрану." />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Classes="card">
+                    <StackPanel Spacing="12">
+                        <TextBlock Classes="h2" Text="Окна" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Classes="primary" Content="Окно" Command="{Binding OpenWindowCommand}" />
+                            <Button Classes="ghost" Content="Модальное" Command="{Binding OpenModalCommand}" />
+                        </StackPanel>
+                        <TextBlock Classes="muted" TextWrapping="Wrap"
+                                   Text="RememberPlacement сохраняет место и размер между запусками; SizeToContent считает Width и Height потолком. На платформе без окон кнопки честно сообщают об этом." />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Border Classes="pill accent" HorizontalAlignment="Left">
+                <TextBlock Text="{Binding Status}" TextWrapping="Wrap" />
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

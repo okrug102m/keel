@@ -1,0 +1,70 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:AvaloniaApp.ViewModels"
+             x:Class="AvaloniaApp.Views.CommandsView"
+             x:DataType="vm:CommandsViewModel">
+    <ScrollViewer>
+        <StackPanel Margin="{StaticResource PagePadding}" Spacing="{StaticResource GapLarge}">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="h1" Text="Команды" />
+                <TextBlock Classes="muted" MaxWidth="760"
+                           Text="[Command] превращает метод в ICommand и пишет свойство команды. Синхронный, асинхронный, с параметром, с CanExecute, с кнопкой отмены и с разрешённой параллельностью — всё это одна строка атрибута." />
+            </StackPanel>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource GapLarge}">
+                <Border Grid.Column="0" Classes="card">
+                    <StackPanel Spacing="14">
+                        <TextBlock Classes="h2" Text="Счётчик и предикат" />
+
+                        <Border Classes="row">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0" Text="Значение" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{Binding Counter}" FontSize="22" FontWeight="SemiBold" />
+                            </Grid>
+                        </Border>
+
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Classes="primary" Content="+1" Command="{Binding IncrementCommand}" />
+                            <Button Classes="ghost" Content="Сбросить" Command="{Binding ResetCommand}" />
+                        </StackPanel>
+
+                        <TextBlock Classes="muted" TextWrapping="Wrap"
+                                   Text="«Сбросить» выключена, пока счётчик равен нулю: [DependsOn(nameof(Counter))] на предикате поднимает CanExecute сам." />
+
+                        <TextBlock Classes="h2" Text="Параметр" Margin="0,6,0,0" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBox Width="200" Text="{Binding Draft}" />
+                            <Button Classes="ghost"
+                                    Content="Передать"
+                                    Command="{Binding AppendCommand}"
+                                    CommandParameter="{Binding Draft}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Classes="card">
+                    <StackPanel Spacing="14">
+                        <TextBlock Classes="h2" Text="Асинхронные" />
+
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Classes="primary" Content="Сохранить (1,5 с)" Command="{Binding SaveCommand}" />
+                            <Button Classes="ghost" Content="Отменить" Command="{Binding SaveCancelCommand}" />
+                        </StackPanel>
+
+                        <Button Classes="ghost"
+                                HorizontalAlignment="Left"
+                                Content="Параллельно +1"
+                                Command="{Binding CountSlowlyCommand}" />
+
+                        <TextBlock Classes="muted" TextWrapping="Wrap"
+                                   Text="AllowConcurrent разрешает второе нажатие до конца первого, WithCancelCommand добавляет команду отмены и держит её активной, пока работа идёт." />
+
+                        <Border Classes="pill accent" HorizontalAlignment="Left">
+                            <TextBlock Text="{Binding Status}" TextWrapping="Wrap" />
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

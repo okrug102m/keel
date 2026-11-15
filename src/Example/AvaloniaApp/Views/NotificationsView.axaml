@@ -1,0 +1,64 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:keel="clr-namespace:Keel.Views;assembly=Keel.Avalonia"
+             xmlns:vm="clr-namespace:AvaloniaApp.ViewModels"
+             x:Class="AvaloniaApp.Views.NotificationsView"
+             x:DataType="vm:NotificationsViewModel">
+    <ScrollViewer>
+        <StackPanel Margin="{StaticResource PagePadding}" Spacing="{StaticResource GapLarge}">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="h1" Text="Уведомления и нативная поверхность" />
+                <TextBlock Classes="muted" MaxWidth="760"
+                           Text="INotificationService — системное сообщение и возврат по нажатию. По умолчанию зарегистрирована заглушка, поэтому код один на десктоп и на телефон." />
+            </StackPanel>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource GapLarge}">
+                <Border Grid.Column="0" Classes="card">
+                    <StackPanel Spacing="12">
+                        <TextBlock Classes="h2" Text="Порт уведомлений" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Classes="primary" Content="Разрешение" Command="{Binding AskCommand}" />
+                            <Button Classes="ghost" Content="Показать" Command="{Binding ShowCommand}" />
+                            <Button Classes="ghost" Content="Снять все" Command="{Binding ClearCommand}" />
+                        </StackPanel>
+
+                        <TextBlock Classes="muted" TextWrapping="Wrap"
+                                   Text="Нажатие приходит либо в Activated, пока приложение живо, либо через TakeActivation, если нажатие его запустило." />
+
+                        <Border Classes="row">
+                            <StackPanel Spacing="2">
+                                <TextBlock Classes="muted" FontSize="12" Text="последняя активация" />
+                                <TextBlock Text="{Binding Activation, FallbackValue='—'}" />
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Classes="muted" Text="{Binding Status}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Classes="card">
+                    <StackPanel Spacing="12">
+                        <TextBlock Classes="h2" Text="NativeSurface" />
+                        <TextBlock Classes="muted" TextWrapping="Wrap"
+                                   Text="Контрол показывает нативный вид, когда экран его дал (Surface), и обычное содержимое во всех остальных местах, включая дизайнер и тесты." />
+
+                        <keel:NativeSurface Height="120">
+                            <keel:NativeSurface.Content>
+                                <Border Background="{DynamicResource SurfaceAlt}"
+                                        CornerRadius="{StaticResource ControlRadius}"
+                                        BorderBrush="{DynamicResource Line}"
+                                        BorderThickness="1">
+                                    <TextBlock Classes="muted"
+                                               Text="Здесь был бы кадр видео: на телефоне — поверхность, на десктопе — это содержимое."
+                                               TextWrapping="Wrap"
+                                               Margin="16"
+                                               VerticalAlignment="Center" />
+                                </Border>
+                            </keel:NativeSurface.Content>
+                        </keel:NativeSurface>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

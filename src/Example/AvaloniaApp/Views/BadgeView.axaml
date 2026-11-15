@@ -3,7 +3,7 @@
              xmlns:vm="clr-namespace:AvaloniaApp.ViewModels"
              x:Class="AvaloniaApp.Views.BadgeView"
              x:DataType="vm:BadgeViewModel">
-    <Border Margin="4" Padding="8" Background="LightSteelBlue">
+    <Border Classes="pill accent" Margin="4">
         <TextBlock Text="{Binding Caption}" />
     </Border>
 </UserControl>

@@ -1,0 +1,49 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:AvaloniaApp.ViewModels"
+             x:Class="AvaloniaApp.Views.OverlaysView"
+             x:DataType="vm:OverlaysViewModel">
+    <ScrollViewer>
+        <StackPanel Margin="{StaticResource PagePadding}" Spacing="{StaticResource GapLarge}">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="h1" Text="Оверлеи" />
+                <TextBlock Classes="muted" MaxWidth="760"
+                           Text="Оверлей — модель поверх корня приложения. Один и тот же экземпляр бывает слоем на весь экран и окошком в углу, которое таскается мышью или пальцем и прижимается к ближайшему углу." />
+            </StackPanel>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource GapLarge}">
+                <Border Grid.Column="0" Classes="card">
+                    <StackPanel Spacing="12">
+                        <TextBlock Classes="h2" Text="Показать" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Classes="primary" Content="Слой" Command="{Binding ShowLayerCommand}" />
+                            <Button Classes="ghost" Content="Угол" Command="{Binding ShowCornerCommand}" />
+                            <Button Classes="ghost" Content="Закрыть верхний" Command="{Binding CloseTopCommand}" />
+                        </StackPanel>
+
+                        <TextBlock Classes="muted" TextWrapping="Wrap"
+                                   Text="Слой модальный: затемнение под ним задаёт Backdrop корня, а Escape закрывает его первым. Угловое окно — TopMost и Draggable." />
+
+                        <Button Classes="ghost"
+                                HorizontalAlignment="Left"
+                                Content="Системный PiP"
+                                Command="{Binding EnterPictureInPictureCommand}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Classes="card">
+                    <StackPanel Spacing="10">
+                        <TextBlock Classes="h2" Text="Как это устроено" />
+                        <TextBlock Classes="muted" TextWrapping="Wrap"
+                                   Text="OverlayService ищет OverlayHost в корне приложения сам: ApplicationRoot ставит его один раз на всё приложение." />
+                        <TextBlock Classes="muted" TextWrapping="Wrap"
+                                   Text="Системный picture-in-picture — тот же экран через IPictureInPictureHost: на десктопе заглушка, на телефоне настоящий режим. Код приложения один." />
+                        <Border Classes="pill accent" HorizontalAlignment="Left">
+                            <TextBlock Text="{Binding Status}" TextWrapping="Wrap" />
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

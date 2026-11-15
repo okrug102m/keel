@@ -1,0 +1,73 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:keel="clr-namespace:Keel.Views;assembly=Keel.Avalonia"
+             xmlns:behaviors="clr-namespace:Keel.Behaviors;assembly=Keel.Avalonia"
+             xmlns:vm="clr-namespace:AvaloniaApp.ViewModels"
+             x:Class="AvaloniaApp.Views.LayoutView"
+             x:DataType="vm:LayoutViewModel">
+    <ScrollViewer>
+        <StackPanel Margin="{StaticResource PagePadding}" Spacing="{StaticResource GapLarge}">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="h1" Text="Раскладка" />
+                <TextBlock Classes="muted" MaxWidth="760"
+                           Text="Одна вьюха, три формы: ResponsiveContent выбирает тело по ширине, а Adaptive раздаёт класс размера и ориентацию вниз по дереву. Телефон в ландшафте, узкое окно и планшет в половинном режиме — один случай." />
+            </StackPanel>
+
+            <keel:ResponsiveContent>
+                <keel:ResponsiveContent.CompactContent>
+                    <Border Classes="card">
+                        <StackPanel Spacing="8">
+                            <Border Classes="pill warning" HorizontalAlignment="Left">
+                                <TextBlock Text="Compact" />
+                            </Border>
+                            <TextBlock Classes="h2" Text="Одна колонка" />
+                            <TextBlock Classes="muted" TextWrapping="Wrap"
+                                       Text="До 600: рейл убирается, содержимое идёт в одну колонку, второстепенные панели скрыты." />
+                        </StackPanel>
+                    </Border>
+                </keel:ResponsiveContent.CompactContent>
+
+                <keel:ResponsiveContent.NormalContent>
+                    <Border Classes="card">
+                        <StackPanel Spacing="8">
+                            <Border Classes="pill accent" HorizontalAlignment="Left">
+                                <TextBlock Text="Normal" />
+                            </Border>
+                            <TextBlock Classes="h2" Text="Две колонки" />
+                            <TextBlock Classes="muted" TextWrapping="Wrap"
+                                       Text="От 600 до 1024: список и деталь рядом или карточки в две колонки." />
+                        </StackPanel>
+                    </Border>
+                </keel:ResponsiveContent.NormalContent>
+
+                <keel:ResponsiveContent.WideContent>
+                    <Border Classes="card">
+                        <StackPanel Spacing="8">
+                            <Border Classes="pill positive" HorizontalAlignment="Left">
+                                <TextBlock Text="Wide" />
+                            </Border>
+                            <TextBlock Classes="h2" Text="Рейл, список и деталь" />
+                            <TextBlock Classes="muted" TextWrapping="Wrap"
+                                       Text="От 1024: постоянный рейл, список и панель детали — как в этом демо." />
+                        </StackPanel>
+                    </Border>
+                </keel:ResponsiveContent.WideContent>
+            </keel:ResponsiveContent>
+
+            <Border Classes="card">
+                <StackPanel Spacing="10">
+                    <TextBlock Classes="h2" Text="Adaptive и VisibleWhen" />
+                    <TextBlock Classes="muted" TextWrapping="Wrap"
+                               Text="ApplicationRoot публикует класс размера один раз, и каждый элемент ниже читает его без своего измерения. Панель ниже видна только в wide." />
+                    <Border Classes="pill accent" HorizontalAlignment="Left">
+                        <TextBlock Text="{Binding Status}" TextWrapping="Wrap" />
+                    </Border>
+                    <TextBlock behaviors:VisibleWhen.Class="Wide"
+                               Classes="muted"
+                               TextWrapping="Wrap"
+                               Text="Этот текст виден только в классе Wide — behaviors:VisibleWhen.Class=&quot;Wide&quot;." />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

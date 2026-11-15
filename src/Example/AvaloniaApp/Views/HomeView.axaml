@@ -1,0 +1,75 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:behaviors="clr-namespace:Keel.Behaviors;assembly=Keel.Avalonia"
+             xmlns:vm="clr-namespace:AvaloniaApp.ViewModels"
+             x:Class="AvaloniaApp.Views.HomeView"
+             x:DataType="vm:HomeViewModel">
+    <ScrollViewer>
+        <StackPanel Margin="{StaticResource PagePadding}" Spacing="{StaticResource GapLarge}">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="h1" Text="Keel Workshop" />
+                <TextBlock Classes="muted"
+                           MaxWidth="720"
+                           Text="Демонстрационное приложение: каждый раздел слева показывает одну группу возможностей Keel — от сгенерированных свойств до оверлеев, уведомлений и адаптивной раскладки." />
+            </StackPanel>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource GapLarge}">
+                <Border Grid.Column="0" Classes="card">
+                    <StackPanel Spacing="12">
+                        <TextBlock Classes="h2" Text="Что умеет приложение" />
+                        <TextBlock Classes="muted"
+                                   Text="Список приходит из ICapabilityService: вьюха спрашивает возможности, а не платформу." />
+
+                        <ItemsControl ItemsSource="{Binding Features}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:CapabilityRow">
+                                    <Border Classes="row" Margin="0,1">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <StackPanel Grid.Column="0" Spacing="1">
+                                                <TextBlock Text="{Binding Title}" FontWeight="Medium" />
+                                                <TextBlock Classes="mono" FontSize="11" Text="{Binding Key}" />
+                                            </StackPanel>
+                                            <Border Grid.Column="1"
+                                                    Classes="pill"
+                                                    Classes.positive="{Binding Available}"
+                                                    Classes.warning="{Binding !Available}"
+                                                    VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Status}" />
+                                            </Border>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Classes="card">
+                    <StackPanel Spacing="12">
+                        <TextBlock Classes="h2" Text="С чего начать" />
+                        <TextBlock Classes="muted" TextWrapping="Wrap"
+                                   Text="Разделы слева идут от простого к сложному. Каждый экран — самостоятельный [Route], поэтому прямую ссылку можно открыть через --smoke=feed." />
+
+                        <StackPanel Spacing="8">
+                            <TextBlock Classes="muted" Text="• Формы — Field, валидация, план правил на компиляции" />
+                            <TextBlock Classes="muted" Text="• Лента — PagedSource, AsyncState, поиск с LatestOperation" />
+                            <TextBlock Classes="muted" Text="• Команды — sync/async, параметр, отмена, CanExecute" />
+                            <TextBlock Classes="muted" Text="• Сообщения — Publish, [MessageHandler], запрос-ответ" />
+                            <TextBlock Classes="muted" Text="• Список и деталь — MasterDetail, фрагменты, кэш, guard" />
+                            <TextBlock Classes="muted" Text="• Оверлеи — слои, угол, перетаскивание, PiP" />
+                            <TextBlock Classes="muted" Text="• Диалоги и окна — по имени и по типу, результат" />
+                            <TextBlock Classes="muted" Text="• Уведомления — INotificationService и NativeSurface" />
+                            <TextBlock Classes="muted" Text="• Раскладка — Adaptive, ResponsiveContent, VisibleWhen" />
+                        </StackPanel>
+
+                        <Button Classes="primary"
+                                HorizontalAlignment="Left"
+                                Content="{Binding ThemeCaption}"
+                                Command="{Binding ToggleThemeCommand}"
+                                behaviors:Accessible.Member="ThemeCaption" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

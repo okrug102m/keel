@@ -1,5 +1,6 @@
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using AvaloniaApp.Services;
 using AvaloniaApp.ViewModels;
 using Keel.Abstractions;
 using Keel.Extensions;
@@ -16,6 +17,7 @@ public partial class App : Keel.ConfigurableApplication
         base.OnFrameworkInitializationCompleted();
 
         this.UseKeelDataTemplates();
+        AppContainer!.GetRequiredService<ThemeService>().Apply();
 
         var window = new MainWindow
         {
@@ -27,27 +29,49 @@ public partial class App : Keel.ConfigurableApplication
             desktop.MainWindow = window;
         }
 
-        // A deterministic startup check for CI: open the feature gallery instead of waiting for a click.
-        if (Environment.GetCommandLineArgs().Contains("--smoke"))
+        // Оболочка открывается всегда; маршрут из аргументов нужен проверке в CI и для прямых ссылок.
+        var navigation = AppContainer!.GetRequiredService<INavigationService>();
+        navigation.NavigateTo<ShellViewModel>();
+
+        if (SmokeRoute() is { } route && navigation.Current is ShellViewModel shell)
         {
-            AppContainer!.GetRequiredService<INavigationService>()
-              .NavigateTo<FeaturesViewModel>("smoke", saveHistory: true);
+            shell.OpenRoute(route);
         }
     }
 
     protected override void ConfigureServices(IServiceCollection services)
     {
-        // The runtime settings are set once at startup: where a background failure goes and what text
-        // the user sees. Screen types come from the generator registration, so scanning assemblies
-        // is not needed here.
+        // Настройки рантайма задаются один раз на старте: куда уходит ошибка фоновой операции и какой
+        // текст получает пользователь. Типы экранов берутся из регистрации генератора, поэтому
+        // сканирование сборок здесь не нужно.
         services.ConfigureKeel(options => options.UnhandledError = TraceBackgroundError);
+        services.AddSingleton<ThemeService>();
     }
 
     /// <summary>
-    /// The registration the generator wrote for this assembly: screen types are known at compile
-    /// time, so there is no reflection at runtime.
+    /// Регистрация, которую генератор написал для этой сборки: типы экранов известны на компиляции,
+    /// поэтому рефлексии в рантайме нет.
     /// </summary>
     protected override Keel.Abstractions.IKeelRegistration? Registration => Keel.Generated.KeelRegistration.Instance;
+
+    /// <summary>
+    /// Route the run starts at: <c>--smoke</c> opens the first section, <c>--smoke=feed</c> opens that one.
+    /// </summary>
+    private static string? SmokeRoute()
+    {
+        var smoke = Environment
+          .GetCommandLineArgs()
+          .FirstOrDefault(argument => argument == "--smoke" || argument.StartsWith("--smoke=", StringComparison.Ordinal));
+
+        if (smoke == null)
+        {
+            return null;
+        }
+
+        var separator = smoke.IndexOf('=', StringComparison.Ordinal);
+
+        return separator < 0 ? "home" : smoke[(separator + 1)..];
+    }
 
     private static void TraceBackgroundError(Exception exception) =>
       System.Diagnostics.Trace.WriteLine($"unhandled background error: {exception.Message}");

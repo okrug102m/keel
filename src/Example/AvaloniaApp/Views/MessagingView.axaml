@@ -1,0 +1,52 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:AvaloniaApp.ViewModels"
+             x:Class="AvaloniaApp.Views.MessagingView"
+             x:DataType="vm:MessagingViewModel">
+    <ScrollViewer>
+        <StackPanel Margin="{StaticResource PagePadding}" Spacing="{StaticResource GapLarge}">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="h1" Text="Шина сообщений" />
+                <TextBlock Classes="muted" MaxWidth="760"
+                           Text="Экран подписывается атрибутом [MessageHandler], а не кодом. Канал экрана получает свои сообщения, канал приложения живёт дольше экрана, а RequestAsync ждёт ответа." />
+            </StackPanel>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource GapLarge}">
+                <Border Grid.Column="0" Classes="card">
+                    <StackPanel Spacing="12">
+                        <TextBlock Classes="h2" Text="Отправить" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Classes="primary" Content="Ping экрана" Command="{Binding SendPingCommand}" />
+                            <Button Classes="ghost" Content="Объявление" Command="{Binding BroadcastCommand}" />
+                            <Button Classes="ghost" Content="Спросить" Command="{Binding AskCommand}" />
+                        </StackPanel>
+
+                        <TextBlock Classes="muted" TextWrapping="Wrap"
+                                   Text="Ping уходит в канал экрана, объявление — в IApplicationMessenger, вопрос ждёт ответа через RequestAsync." />
+
+                        <TextBlock Classes="muted" Text="{Binding Status}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Classes="card">
+                    <StackPanel Spacing="10">
+                        <TextBlock Classes="h2" Text="Что пришло" />
+
+                        <ItemsControl ItemsSource="{Binding Received}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <Border Classes="row" Margin="0,1">
+                                        <TextBlock Text="{Binding}" />
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Classes="muted" TextWrapping="Wrap"
+                                   Text="Подписка слабая: экран, который никто не держит, не останется жить из-за шины." />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

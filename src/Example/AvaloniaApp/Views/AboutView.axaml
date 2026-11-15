@@ -7,9 +7,21 @@
              d:DataContext="{x:Static vm:AboutViewModel.DesignInstance}"
              x:Class="AvaloniaApp.Views.AboutView"
              x:DataType="vm:AboutViewModel"
-             Width="360">
-    <StackPanel Margin="16" Spacing="8">
-        <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
-        <Button Content="Close" HorizontalAlignment="Right" Click="CloseClick" />
-    </StackPanel>
+             Width="380">
+    <Border Classes="card" Margin="8">
+        <StackPanel Spacing="14">
+            <StackPanel Spacing="4">
+                <TextBlock Classes="h2" Text="Keel Workshop" />
+                <TextBlock Classes="muted" FontSize="12" Text="окно через IWindowService" />
+            </StackPanel>
+
+            <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+
+            <Border Classes="pill positive" HorizontalAlignment="Left">
+                <TextBlock Text="размер и место запоминаются" />
+            </Border>
+
+            <Button Classes="ghost" Content="Закрыть" HorizontalAlignment="Right" Click="CloseClick" />
+        </StackPanel>
+    </Border>
 </UserControl>
