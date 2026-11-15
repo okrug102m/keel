@@ -29,7 +29,7 @@ public abstract class ValidatableBase : BindableBase, INotifyDataErrorInfo, IVal
 {
     // The annotated properties of a type never change, so the reflection runs once per type instead of
     // once per validation of the whole object.
-    private static readonly ConditionalWeakTable<Type, PropertyInfo[]> ValidatedProperties = new();
+    private static readonly ConditionalWeakTable<Type, ValidationMember[]> ReflectedMembers = new();
 
     private readonly Dictionary<string, string[]> _errors = new(StringComparer.Ordinal);
 
@@ -75,16 +75,23 @@ public abstract class ValidatableBase : BindableBase, INotifyDataErrorInfo, IVal
         SetErrors(propertyName, messages);
     }
 
+    /// <summary>
+    /// Members <see cref="ValidateAllProperties"/> validates, in the order they are read.
+    /// </summary>
+    /// <remarks>
+    /// The generator of the assembly overrides this with a plan written at compile time; a type it did not see —
+    /// a test double, a view model of a library compiled without Keel — gets the annotated properties, reflected
+    /// once per type and cached.
+    /// </remarks>
+    protected virtual IReadOnlyList<ValidationMember> ValidationMembers =>
+      ReflectedMembers.GetValue(GetType(), static type => AnnotatedMembers(type));
+
     /// <inheritdoc />
-    [UnconditionalSuppressMessage(
-      "Trimming",
-      "IL2075",
-      Justification = "The properties of the validated type are reflected over on purpose; the type is the application's own view model.")]
     public void ValidateAllProperties()
     {
-        foreach (var property in ValidatedProperties.GetValue(GetType(), static type => AnnotatedProperties(type)))
+        foreach (var member in ValidationMembers)
         {
-            ValidateProperty(property.GetValue(this), property.Name);
+            ValidateProperty(member.Read(this), member.Name);
         }
     }
 
@@ -103,12 +110,13 @@ public abstract class ValidatableBase : BindableBase, INotifyDataErrorInfo, IVal
       "Trimming",
       "IL2070",
       Justification = "The properties of the validated type are reflected over on purpose; the type is the application's own view model.")]
-    private static PropertyInfo[] AnnotatedProperties(Type type)
+    private static ValidationMember[] AnnotatedMembers(Type type)
     {
         return
         [
           .. type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
-            .Where(property => property.GetIndexParameters().Length == 0 && HasValidationAttribute(property)),
+            .Where(property => property.GetIndexParameters().Length == 0 && HasValidationAttribute(property))
+            .Select(property => new ValidationMember(property.Name, property.GetValue)),
         ];
     }
 

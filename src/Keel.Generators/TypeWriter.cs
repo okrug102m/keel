@@ -113,6 +113,22 @@ internal static class TypeWriter
             ? string.Empty
             : "<" + string.Join(", ", type.TypeParameters.Select(parameter => parameter.Name)) + ">";
 
-        return $"{accessibility} partial {kind} {type.Name}{typeParameters}";
+        // A static class is abstract and sealed at the same time, and a partial declaration that disagrees
+        // with the application's one does not compile, so the modifiers are repeated.
+        var modifiers = type.IsStatic
+            ? "static "
+            : Members(type);
+
+        return $"{accessibility} {modifiers}partial {kind} {type.Name}{typeParameters}";
+    }
+
+    private static string Members(INamedTypeSymbol type)
+    {
+        if (type.TypeKind != TypeKind.Class)
+        {
+            return string.Empty;
+        }
+
+        return (type.IsAbstract ? "abstract " : string.Empty) + (type.IsSealed ? "sealed " : string.Empty);
     }
 }
