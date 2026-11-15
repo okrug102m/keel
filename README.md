@@ -18,34 +18,34 @@ and the generators travel inside it, there is no separate core package.
 
 ## Contents
 
-1. Install
-2. First screen
-3. View model and view
-4. Everyday tasks: without Keel and with Keel
-5. Change notification
-6. Commands
-7. Validation
-8. Collections
-9. Busy state, errors and background work
-10. Navigation
-11. Fragments
-12. Message channel
-13. Dialogs
-14. Windows
-15. Overlays
-16. Notifications
-17. Controls
-18. Behaviors, triggers, converters
-19. Adaptive layout
-20. Threading
-21. Dependency injection
-22. Startup settings
-23. Design-time data
-24. Testing
-25. Trimming and NativeAOT
-26. Android and iOS
-27. Samples and building
-28. License
+1. [Install](#install)
+2. [First screen](#first-screen)
+3. [View model and view](#view-model-and-view)
+4. [Everyday tasks: without Keel and with Keel](#everyday-tasks-without-keel-and-with-keel)
+5. [Change notification](#change-notification)
+6. [Commands](#commands)
+7. [Validation](#validation)
+8. [Collections](#collections)
+9. [Busy state, errors and background work](#busy-state-errors-and-background-work)
+10. [Navigation](#navigation)
+11. [Fragments](#fragments)
+12. [Message channel](#message-channel)
+13. [Dialogs](#dialogs)
+14. [Windows](#windows)
+15. [Overlays](#overlays)
+16. [Notifications](#notifications)
+17. [Controls](#controls)
+18. [Behaviors, triggers, converters](#behaviors-triggers-converters)
+19. [Adaptive layout](#adaptive-layout)
+20. [Threading](#threading)
+21. [Dependency injection](#dependency-injection)
+22. [Startup settings](#startup-settings)
+23. [Design-time data](#design-time-data)
+24. [Testing](#testing)
+25. [Trimming and NativeAOT](#trimming-and-nativeaot)
+26. [Android and iOS](#android-and-ios)
+27. [Samples and building](#samples-and-building)
+28. [License](#license)
 
 ## Install
 

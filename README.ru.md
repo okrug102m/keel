@@ -18,34 +18,34 @@ Keel — MVVM-фреймворк для Avalonia. Вы пишете модель
 
 ## Содержание
 
-1. Установка
-2. Первый экран
-3. Модель и вьюха
-4. Обычные задачи: без Keel и с Keel
-5. Уведомления об изменениях
-6. Команды
-7. Валидация
-8. Коллекции
-9. Занятость, ошибки и фоновые операции
-10. Навигация
-11. Части экрана
-12. Шина сообщений
-13. Диалоги
-14. Окна
-15. Оверлеи
-16. Уведомления
-17. Контролы
-18. Поведения, триггеры, конвертеры
-19. Адаптивная раскладка
-20. Потоки
-21. Внедрение зависимостей
-22. Настройки на старте
-23. Данные для дизайнера
-24. Тестирование
-25. Trimming и NativeAOT
-26. Android и iOS
-27. Примеры и сборка
-28. Лицензия
+1. [Установка](#установка)
+2. [Первый экран](#первый-экран)
+3. [Модель и вьюха](#модель-и-вьюха)
+4. [Обычные задачи: без Keel и с Keel](#обычные-задачи-без-keel-и-с-keel)
+5. [Уведомления об изменениях](#уведомления-об-изменениях)
+6. [Команды](#команды)
+7. [Валидация](#валидация)
+8. [Коллекции](#коллекции)
+9. [Занятость, ошибки и фоновые операции](#занятость-ошибки-и-фоновые-операции)
+10. [Навигация](#навигация)
+11. [Части экрана](#части-экрана)
+12. [Шина сообщений](#шина-сообщений)
+13. [Диалоги](#диалоги)
+14. [Окна](#окна)
+15. [Оверлеи](#оверлеи)
+16. [Уведомления](#уведомления)
+17. [Контролы](#контролы)
+18. [Поведения, триггеры, конвертеры](#поведения-триггеры-конвертеры)
+19. [Адаптивная раскладка](#адаптивная-раскладка)
+20. [Потоки](#потоки)
+21. [Внедрение зависимостей](#внедрение-зависимостей)
+22. [Настройки на старте](#настройки-на-старте)
+23. [Данные для дизайнера](#данные-для-дизайнера)
+24. [Тестирование](#тестирование)
+25. [Trimming и NativeAOT](#trimming-и-nativeaot)
+26. [Android и iOS](#android-и-ios)
+27. [Примеры и сборка](#примеры-и-сборка)
+28. [Лицензия](#лицензия)
 
 ## Установка
 
@@ -598,6 +598,28 @@ public partial class OrderViewModel : ValidatableBase
 Доступно снаружи: `HasErrors`, `GetErrors("Quantity")`, событие `ErrorsChanged`, `ValidateAllProperties()`
 для проверки перед сохранением и `ClearErrors()` после сброса.
 
+План формы — какие члены несут атрибут, как их прочитать и сами экземпляры атрибутов — пишется на компиляции
+для каждой `partial`-модели. Поэтому сеттер судит одно значение через `Validator.TryValidateValue` по
+сгенерированным атрибутам, а проверка всей формы перед сохранением идёт по плану: поле не стоит рефлексии ни
+там, ни там. Тип, которого генератор не видел, сохраняет отражённый план, и оба пути дают одинаковые сообщения
+(это сверяет тест). Класс без `partial` или класс, который сам переопределяет `ValidationMembers`, остаётся на
+отражённом плане — объявлять ничего не нужно.
+
+### Имя, которое объявляет скринридер
+
+Подпись в разметке и имя для автоматизации — две копии одного текста, и они расходятся. Назовите член один раз:
+
+```csharp
+[Observable]
+[Accessible("Номер заказа")]
+[Required]
+public partial string? Number { get; set; }
+```
+
+Генератор реализует на модели `IAccessibleNames`, `Field` спрашивает у своего `DataContext`, и строка несёт это
+имя; сообщение, которое отдаёт модель, становится подсказкой. Модель без `[Accessible]` откатывается к подписи,
+так что существующий экран получает доступность, ничего не объявляя.
+
 ### Локализация сообщений
 
 Сообщение переводится так, как это всегда делает `DataAnnotations`: класс ресурсов и `nameof`. IDE подсказывает
@@ -787,6 +809,25 @@ public sealed partial class EditorViewModel : ViewModel, INavigationGuard
 `NavigateToAsync` и `BackAsync`, когда важен результат — например, когда guard задаёт вопрос.
 `OnCreatedAsync`, `OnPauseAsync` и `OnDestroyAsync` ожидаются, а `LifetimeToken` отменяется после
 `OnDestroyAsync` — фоновая работа останавливается вместе с экраном.
+
+### Экран по имени
+
+Ссылка извне, пункт меню или восстановленная сессия называют экран текстом, а не типом:
+
+```csharp
+[Route("orders")]
+public sealed partial class OrdersViewModel : ViewModel
+{
+}
+
+var moved = await navigation.NavigateToAsync("orders", parameter, saveHistory: true);
+```
+
+Таблицу маршрутов сборки пишет генератор регистрации, и сгенерированная регистрация кладёт её в контейнер
+после `AddKeel` — руками регистрировать нечего. Поиск — это `switch` по строковым литералам: ни сканирования
+на старте, ни рефлексии. Два экрана на одном маршруте и `[Route]` на типе, который не экран, — ошибки сборки
+(`KEEL050`, `KEEL051`). `NavigateToAsync("маршрут")` отвечает `false` на неизвестный маршрут или на отказ
+экрана уйти, поэтому переход по ссылке не бросает исключение.
 
 ### Свой стек у рабочей области
 
@@ -993,6 +1034,29 @@ var name = await dialogs.ShowAsync<GreetingViewModel, string>(cancellationToken)
 ```csharp
 services.Replace(ServiceDescriptor.Singleton<IDialogHost, OverlayDialogHost>());
 ```
+
+### Диалог по имени
+
+Пункт меню, сочетание клавиш или восстановленная сессия называют диалог текстом и получают результат в
+`object?`:
+
+```csharp
+[Dialog("confirm-discard")]
+public partial class ConfirmDiscardViewModel : DialogViewModel<bool>
+{
+}
+
+var answer = await dialogs.ShowAsync("confirm-discard");   // object?, null — отменили
+
+// Тип, известный только в рантайме, идёт тем же путём
+var value = await dialogs.ShowAsync(typeof(GreetingViewModel));
+```
+
+Таблицу диалогов генератор пишет рядом с таблицей маршрутов и регистрирует её так же, после `AddKeel`. Два
+диалога на одном имени (`KEEL052`) и `[Dialog]` на типе, который не наследует `DialogViewModel<TResult>`
+(`KEEL053`), — ошибки сборки: у диалога есть результат, поэтому обычный экран им быть не может. Типизированный
+вызов `ShowAsync<TDialog, TResult>` не изменился: оба пути делят scope, хуки жизненного цикла и хост,
+различается только то, как вызывающий называет результат.
 
 ## Окна
 
@@ -1234,11 +1298,16 @@ public partial class InboxViewModel : ViewModel
 
 <!-- Файлы из буфера уходят в команду по Ctrl+V (Cmd+V на macOS), когда зона в фокусе -->
 <Border Focusable="True" behaviors:PasteFiles.Command="{Binding AddFilesCommand}" />
+
+<!-- Скринридер называет контрол из модели: имя для строки, для поля ввода и для озвучки — одно -->
+<Button behaviors:Accessible.Member="Number"
+        behaviors:Accessible.Help="Открывает заказ"
+        behaviors:Accessible.Required="True" />
 ```
 
 | Группа | Что есть |
 |---|---|
-| Поведения | `EventToCommand`, `DoubleClickCommand`, `LongPressCommand`, `EnterKeyCommand`, `DropFilesCommand`, `PasteFiles`, `HoldCommand`, `DismissOnClick`, `ScrollToItem`, `HorizontalScroll`, `FocusTrigger`, `KeyBinding`, `KeyGesture`, `Focus`, `FocusWhen` (+ `SelectAll`), `SelectAllOnFocus`, `ScrollToEnd`, `VisibleWhen`, `CollapsedWhen` |
+| Поведения | `EventToCommand`, `DoubleClickCommand`, `LongPressCommand`, `EnterKeyCommand`, `DropFilesCommand`, `PasteFiles`, `HoldCommand`, `DismissOnClick`, `ScrollToItem`, `HorizontalScroll`, `FocusTrigger`, `KeyBinding`, `KeyGesture`, `Focus`, `FocusWhen` (+ `SelectAll`), `SelectAllOnFocus`, `ScrollToEnd`, `VisibleWhen`, `CollapsedWhen`, `Accessible` (+ `Name`, `Member`, `Help`, `Required`) |
 | Триггеры | `When`, `DataTrigger`, `MultiDataTrigger`, `PropertyTrigger`, `EventTrigger`, `ConditionalStyle` |
 | Конвертеры | `InverseBool`, `BoolToVisibility`, `NullToBool`, `NullToVisibility`, `StringEmptyToBool`, `EnumToBool`, `Compare`, `ByteSize`; в XAML — разметкой `{conv:InverseBool}` |
 | Свойства контрола | `[StyledProperty]`, `[DirectProperty]`, `[AttachedProperty]` — по `partial`-члену; `Host` у attached выбирает тип, к которому свойство крепится |
@@ -1377,9 +1446,10 @@ dispatcher.RunPending();   // выполняет то, что модель от�
 
 ## Trimming и NativeAOT
 
-Ядро помечено как AOT-совместимое: `[Observable]`, `[Command]`, `[DependsOn]`, `[View]` и `[DesignData]`
-работают на компиляции, слабые подписки шины переходят с `Expression.Compile` на
-`MethodInfo.CreateDelegate`, когда динамический код недоступен. Единственное место, где фреймворк
+Ядро помечено как AOT-совместимое: `[Observable]`, `[Command]`, `[DependsOn]`, `[View]`, `[DesignData]`, а
+также `[Accessible]`, `[Route]` и `[Dialog]` работают на компиляции, план проверки формы генерируется как
+делегаты и экземпляры атрибутов, таблицы маршрутов и диалогов — `switch` по литералам. Слабые подписки шины
+переходят с `Expression.Compile` на `MethodInfo.CreateDelegate`, когда динамический код недоступен. Единственное место, где фреймворк
 рефлексит по чужим типам, — сканирование сборок в `AddKeel`; приложение с триммингом использует
 регистрацию генератора и держит модели укоренёнными.
 
