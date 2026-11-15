@@ -15,7 +15,7 @@ public sealed class Throttler
     /// </summary>
     public Throttler(TimeProvider? timeProvider = null)
     {
-        _timeProvider = timeProvider ?? TimeProvider.System;
+        _timeProvider = timeProvider ?? KeelRuntime.TimeProvider;
     }
 
     /// <summary>

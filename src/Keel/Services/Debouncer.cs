@@ -33,7 +33,7 @@ public sealed class Debouncer : IDisposable
     /// </summary>
     public Debouncer(TimeProvider? timeProvider = null)
     {
-        _timeProvider = timeProvider ?? TimeProvider.System;
+        _timeProvider = timeProvider ?? KeelRuntime.TimeProvider;
     }
 
     /// <summary>

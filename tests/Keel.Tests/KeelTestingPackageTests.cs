@@ -8,6 +8,35 @@ namespace Keel.Tests;
 public class KeelTestingPackageTests
 {
     [Fact]
+    public void WeakReferenceAssert_SeesWhatWasLetGo()
+    {
+        var reference = CreateAndDrop();
+
+        WeakReferenceAssert.AssertCollected(reference);
+
+        var kept = new object();
+
+        WeakReferenceAssert.AssertAlive(new WeakReference(kept));
+        Assert.NotEmpty(kept.ToString() ?? string.Empty);
+    }
+
+    [Fact]
+    public void WeakReferenceAssert_ReportsWhatIsStillAlive()
+    {
+        var kept = new object();
+
+        Assert.Throws<InvalidOperationException>(
+          () => WeakReferenceAssert.AssertCollected(new WeakReference(kept), "because the test keeps it"));
+    }
+
+    private static WeakReference CreateAndDrop()
+    {
+        var dropped = new object();
+
+        return new WeakReference(dropped);
+    }
+
+    [Fact]
     public void RecordingDispatcher_QueuesUntilDrained()
     {
         var dispatcher = new RecordingUiDispatcher();

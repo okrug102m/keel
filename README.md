@@ -656,6 +656,17 @@ Collections must be changed on the UI thread — the framework does not wrap the
 The load reaches the model through `AsyncRelayCommand`, `BusyState.RunAsync` or `IUiDispatcher`; the thread
 story ends there.
 
+A feed does not keep a copy of the loading routine either:
+
+```csharp
+var feed = new PagedSource<Message>((offset, count, token) => api.MessagesAsync(offset, count, token));
+
+await feed.LoadMoreAsync();   // adds the next page, drops a row an earlier page already brought
+```
+
+`Items` is the collection a view binds to, `HasMore` goes `false` after a page shorter than the size and
+`RefreshAsync` empties it and loads the first page again. Two calls at once do not start two requests.
+
 ## Busy state, errors and background work
 
 `BusyState` is the state of one operation, usually a property of the model:
@@ -1149,6 +1160,19 @@ does nothing. The mobile packages replace it with the real implementation; your 
 The payload is your string and the framework does not parse it. The usual link is a route in `Payload` plus a
 navigation on `TakeActivation` from the screen or from the application start.
 
+### What the application can do
+
+A desktop build opens a link and cannot share; a phone shares and asks for a photo. `ICapabilityService`
+declares that set once per build — the desktop implementation ships links, the clipboard and the file picker —
+and `ApplicationRoot` publishes it, so a view asks the question it already has:
+
+```xml
+<Button Content="Share" keel:VisibleWhen.Capability="Share" .../>
+```
+
+A part that needs a feature nobody declared stays hidden, which is better than a button that does nothing. A
+platform head replaces the service with its own set and the markup does not change.
+
 ## Controls
 
 | Control | What it does |
@@ -1191,6 +1215,23 @@ is the same.
 `BusyHost` shows the indicator while `IsBusy` and a panel with `Error` on failure; `RetryCommand` becomes a
 retry button and the error template (`ErrorTemplate`) receives the `BusyState` itself. `EmptyState` has no
 built-in texts or icons: everything comes from properties and a template.
+
+### A form row
+
+`Field` is one row of a form: the caption, the editor and the message the view model reports for that member.
+The message comes from `INotifyDataErrorInfo` of the data context, which `ValidatableBase` already implements,
+so the screen does not copy the error text into a `TextBlock` of its own.
+
+```xml
+<keel:Field Member="Number" Label="Number" Required="True">
+    <TextBox Text="{Binding Number}"/>
+</keel:Field>
+```
+
+`Required` marks the caption; the control does not reflect over the attributes of the member, because a trimmed
+mobile build loses reflection first. The caption and the message carry the `keel-field-label` and
+`keel-field-error` classes, so the look stays in the application styles. After a failed submit,
+`Field.FocusFirstInvalid(form)` puts the keyboard into the first row with a message and scrolls it into view.
 
 ## Behaviors, triggers, converters
 
@@ -1268,6 +1309,24 @@ A class without its own body falls back to the next narrower one, so two bodies 
 thresholds live in one place, so every screen switches at the same width; the current class is exposed as
 `SizeClass` for a style or a trigger. Bodies swap on a resize and on a phone rotation without any wiring.
 
+The class does not have to be measured by every section of the screen. `ApplicationRoot` publishes it, with the
+orientation, as inherited attached properties of `Adaptive`, so a style or a behavior below reads one value:
+
+```xml
+<StackPanel Spacing="8" keel:VisibleWhen.Class="Wide"> the rail next to the content </StackPanel>
+```
+
+A part marked with `VisibleWhen.Class` stays hidden while the host shows another class, so one markup keeps the
+compact, the normal and the wide parts together instead of a wrapper per shape.
+
+Two panes of one screen are `MasterDetail`: side by side from the normal class, the detail alone over the master
+below it. `TryGoBack` reports that the detail covers the master — a system back request or an on-screen arrow
+calls it and the view model clears its own selection, so a one-way bound detail is never overwritten.
+
+```xml
+<keel:MasterDetail Master="{Binding List}" Detail="{Binding SelectedItem}" MasterWidth="320"/>
+```
+
 ## Threading
 
 The framework polls nothing and blocks nothing. `SetProperty` raises on the calling thread, and so do the
@@ -1279,6 +1338,13 @@ on the UI thread, and collections must be changed there.
 * `IUiDispatcher` is the only seam to the UI thread: `IsOnUiThread`, `Post`, `InvokeAsync`.
 * Long-running work belongs in `AsyncRelayCommand`, `BusyState.RunAsync` or an `async` method with `await`.
   Never `Task.Wait()` or `Task.Delay(...).Wait()`: they block a thread pool thread.
+* `KeelRuntime.TimeProvider` — also `KeelOptions.TimeProvider` — is the clock of the waits and the timestamps
+  the framework takes: `AsyncState.UpdatedAt`, the hold of `LongPressCommand`, the debouncer and the throttler.
+  A test assigns a manual clock and drives them instead of sleeping. A `DispatcherTimer` stays where it is: it
+  is the only timer that ticks on the UI thread, and the visual tree is written from the tick.
+* `UiThreadGuard` names the bug instead of letting it crash later: turn `Enabled` on in a debug build and a
+  change notification raised off the UI thread is reported once per member through `KeelRuntime.UnhandledError`
+  — or through `Trace` when no receiver is installed. It never throws.
 
 ## Dependency injection
 
@@ -1372,6 +1438,10 @@ dispatcher.RunPending();   // runs what the model sent to the UI thread
 `TestServices` builds a container with `ValidateOnBuild`, `RecordingUiDispatcher` queues work instead of
 dispatching it, `DelegateDialogHost` answers a dialog without a window, `NavigationRecorder` records
 navigations and `TestOverlayService` shows overlays without a host.
+
+A view that forgets to unsubscribe is found the same way: hold a `WeakReference` where the last strong one is
+dropped, then let `WeakReferenceAssert.AssertCollected` collect — a closed window that still keeps its view
+model fails the test instead of leaking until the process ends.
 
 ## Trimming and NativeAOT
 

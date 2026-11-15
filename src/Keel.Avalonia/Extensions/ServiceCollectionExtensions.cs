@@ -1,7 +1,7 @@
 using System.Reflection;
 using Avalonia.Threading;
-using Keel.Diagnostics;
 using Keel.Abstractions;
+using Keel.Diagnostics;
 using Keel.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

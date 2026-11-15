@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Avalonia.Controls;
 using Keel.Models;
+using Keel.Testing;
 using Keel.Views;
 
 namespace Keel.Avalonia.Tests;
@@ -106,10 +107,36 @@ public class FieldTests
         window.Close();
     });
 
+    private static WeakReference FillAndRelease() => AvaloniaTestHost.Run(() =>
+    {
+        var field = new Field { Member = nameof(FieldViewModel.Number), Editor = new TextBox() };
+        var window = AvaloniaTestHost.Show(field, 400, 300);
+        var model = new FieldViewModel { Number = "ab" };
+
+        field.DataContext = model;
+
+        Assert.True(field.HasError);
+
+        var reference = new WeakReference(model);
+
+        field.DataContext = null;
+        window.Close();
+
+        return reference;
+    });
+
     /// <summary>
     /// View model of the rows; the setters validate the way the generated ones do, so the test does not depend
     /// on the property generator of the core package.
     /// </summary>
+    [Fact]
+    public void ADetachedRow_LetsGoOfItsViewModel()
+    {
+        var reference = FillAndRelease();
+
+        WeakReferenceAssert.AssertCollected(reference, "after the row left the tree");
+    }
+
     public class FieldViewModel : ValidatableBase
     {
         private string? _number;

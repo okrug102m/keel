@@ -1,0 +1,126 @@
+using Keel.Collections;
+
+namespace Keel.Tests;
+
+public class PagedSourceTests
+{
+    [Fact]
+    public async Task LoadsPageAfterPageUntilAShortOne()
+    {
+        var source = new PagedSource<int>(Page(45), pageSize: 20);
+
+        Assert.True(await source.LoadMoreAsync());
+        Assert.Equal(20, source.Items.Count);
+        Assert.True(source.HasMore);
+
+        Assert.True(await source.LoadMoreAsync());
+        Assert.Equal(40, source.Items.Count);
+        Assert.True(source.HasMore);
+
+        Assert.True(await source.LoadMoreAsync());
+        Assert.Equal(45, source.Items.Count);
+        Assert.False(source.HasMore);
+
+        Assert.False(await source.LoadMoreAsync());
+        Assert.Equal(45, source.Items.Count);
+    }
+
+    [Fact]
+    public async Task DropsTheRowsAnEarlierPageAlreadyBrought()
+    {
+        // An inclusive server range repeats the last row of the previous page.
+        var calls = 0;
+        var source = new PagedSource<int>(
+          (offset, count, _) =>
+          {
+              calls++;
+
+              return Task.FromResult<IReadOnlyList<int>>(calls == 1 ? [.. Rows(offset, count)] : [.. Rows(offset - 1, count)]);
+          });
+
+        await source.LoadMoreAsync();
+        var added = await source.LoadMoreAsync();
+
+        Assert.True(added);
+        Assert.Equal(39, source.Items.Count);
+        Assert.Equal(38, source.Items[^1]);
+    }
+
+    [Fact]
+    public async Task AsksTheLoaderForTheOffsetOfTheLoadedRows()
+    {
+        var offsets = new List<int>();
+        var source = new PagedSource<int>((offset, count, _) =>
+        {
+            offsets.Add(offset);
+
+            return Task.FromResult<IReadOnlyList<int>>([.. Rows(offset, count)]);
+        }, pageSize: 10);
+
+        await source.LoadMoreAsync();
+        await source.LoadMoreAsync();
+
+        Assert.Equal([0, 10], offsets);
+    }
+
+    [Fact]
+    public async Task DoesNotStartASecondRequestWhileOneIsRunning()
+    {
+        var release = new TaskCompletionSource<IReadOnlyList<int>>();
+        var source = new PagedSource<int>((offset, _, _) =>
+          offset == 0 ? release.Task : Task.FromResult<IReadOnlyList<int>>([]));
+
+        var first = source.LoadMoreAsync();
+        var second = await source.LoadMoreAsync();
+
+        Assert.False(second);
+        Assert.True(source.IsLoading);
+
+        release.SetResult([1, 2]);
+
+        Assert.True(await first);
+        Assert.False(source.IsLoading);
+    }
+
+    [Fact]
+    public async Task Refresh_EmptiesTheRowsAndLoadsTheFirstPageAgain()
+    {
+        var source = new PagedSource<int>(Page(45), pageSize: 20);
+
+        await source.LoadMoreAsync();
+        await source.LoadMoreAsync();
+        Assert.Equal(40, source.Items.Count);
+
+        await source.RefreshAsync();
+
+        Assert.Equal(20, source.Items.Count);
+        Assert.True(source.HasMore);
+    }
+
+    [Fact]
+    public async Task ALoaderFailure_LeavesTheSourceUsable()
+    {
+        var calls = 0;
+        var source = new PagedSource<int>((offset, count, _) =>
+        {
+            calls++;
+
+            return calls == 1
+              ? throw new InvalidOperationException("network")
+              : Task.FromResult<IReadOnlyList<int>>([1, 2]);
+        });
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => source.LoadMoreAsync());
+
+        Assert.False(source.IsLoading);
+        Assert.Empty(source.Items);
+
+        Assert.True(await source.LoadMoreAsync());
+        Assert.Equal(2, source.Items.Count);
+    }
+
+    private static int[] Rows(int offset, int count) => [.. Enumerable.Range(offset, count)];
+
+    private static Func<int, int, CancellationToken, Task<IReadOnlyList<int>>> Page(int rows) =>
+      (offset, count, _) => Task.FromResult<IReadOnlyList<int>>([.. Enumerable.Range(offset, Math.Min(count, rows - offset))]);
+}

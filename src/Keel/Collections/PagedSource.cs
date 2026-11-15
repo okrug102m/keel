@@ -1,0 +1,126 @@
+using System.ComponentModel;
+
+namespace Keel.Collections;
+
+/// <summary>
+/// List that fills itself a page at a time: <see cref="LoadMoreAsync"/> asks for the next page, a short page
+/// ends the source and <see cref="RefreshAsync"/> starts over, so a feed does not keep a copy of the loading
+/// routine in its view model.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The loader receives the offset, the size of the page and the token of the call, which is everything a remote
+/// source needs; a row an earlier page already brought is dropped by value, so an inclusive range of a server
+/// does not double the last row.
+/// </para>
+/// <para>
+/// The rows are composed, not inherited: <see cref="Items"/> is the collection a view binds to, and the loading
+/// state lives next to it. The collection is meant for the thread that owns the UI — the one that also reads it;
+/// two calls at once do not start two requests, the second returns <c>false</c> until the first has finished.
+/// </para>
+/// </remarks>
+public sealed class PagedSource<T> : INotifyPropertyChanged
+{
+    private readonly Func<int, int, CancellationToken, Task<IReadOnlyList<T>>> _loader;
+    private readonly HashSet<T> _loaded = new();
+    private bool _hasMore = true;
+    private bool _isLoading;
+
+    /// <summary>Creates the collection over a page loader.</summary>
+    /// <param name="loader">Loads a page: the offset of the first row, the size of the page, the token.</param>
+    /// <param name="pageSize">Rows asked for at a time.</param>
+    public PagedSource(Func<int, int, CancellationToken, Task<IReadOnlyList<T>>> loader, int pageSize = 20)
+    {
+        ArgumentNullException.ThrowIfNull(loader);
+        ArgumentOutOfRangeException.ThrowIfLessThan(pageSize, 1);
+
+        _loader = loader;
+        PageSize = pageSize;
+    }
+
+    /// <inheritdoc />
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    /// <summary>Rows loaded so far: what a view binds to.</summary>
+    public ObservableRangeCollection<T> Items { get; } = new();
+
+    /// <summary>Rows asked for at a time.</summary>
+    public int PageSize { get; }
+
+    /// <summary>Whether the source may have another page; <c>false</c> after a page shorter than the size.</summary>
+    public bool HasMore
+    {
+        get => _hasMore;
+        private set => Set(ref _hasMore, value, nameof(HasMore));
+    }
+
+    /// <summary>Whether a page is being loaded right now.</summary>
+    public bool IsLoading
+    {
+        get => _isLoading;
+        private set => Set(ref _isLoading, value, nameof(IsLoading));
+    }
+
+    /// <summary>Asks for the next page and adds the rows that are new.</summary>
+    /// <param name="cancellationToken">Cancels the call; the rows of a cancelled page are not added.</param>
+    /// <returns><c>true</c> when the page added at least one row.</returns>
+    public async Task<bool> LoadMoreAsync(CancellationToken cancellationToken = default)
+    {
+        if (_isLoading || !_hasMore)
+        {
+            return false;
+        }
+
+        IsLoading = true;
+
+        try
+        {
+            var page = await _loader(Items.Count, PageSize, cancellationToken).ConfigureAwait(true);
+            var fresh = new List<T>(page.Count);
+
+            foreach (var item in page)
+            {
+                if (_loaded.Add(item))
+                {
+                    fresh.Add(item);
+                }
+            }
+
+            if (fresh.Count > 0)
+            {
+                Items.AddRange(fresh);
+            }
+
+            HasMore = page.Count >= PageSize;
+
+            return fresh.Count > 0;
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    /// <summary>Empties the collection and loads the first page again.</summary>
+    /// <param name="cancellationToken">Cancels the call; the rows of a cancelled page are not added.</param>
+    /// <returns><c>true</c> when the first page added at least one row.</returns>
+    public async Task<bool> RefreshAsync(CancellationToken cancellationToken = default)
+    {
+        Items.Clear();
+        _loaded.Clear();
+        HasMore = true;
+
+        return await LoadMoreAsync(cancellationToken).ConfigureAwait(true);
+    }
+
+    private void Set(ref bool storage, bool value, string name)
+    {
+        if (storage == value)
+        {
+            return;
+        }
+
+        storage = value;
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+    }
+}
