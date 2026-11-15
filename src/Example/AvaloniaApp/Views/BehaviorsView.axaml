@@ -1,0 +1,164 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="clr-namespace:Keel.Converters;assembly=Keel.Avalonia"
+             xmlns:behaviors="clr-namespace:Keel.Behaviors;assembly=Keel.Avalonia"
+             xmlns:triggers="clr-namespace:Keel.Triggers;assembly=Keel.Avalonia"
+             xmlns:vm="clr-namespace:AvaloniaApp.ViewModels"
+             x:Class="AvaloniaApp.Views.BehaviorsView"
+             x:DataType="vm:BehaviorsViewModel">
+    <UserControl.Resources>
+        <Style x:Key="OfflineStyle" Selector="Border">
+            <Setter Property="Background" Value="{DynamicResource WarningSoft}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Warning}" />
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer>
+        <StackPanel Margin="{StaticResource PagePadding}" Spacing="{StaticResource GapLarge}">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="h1" Text="Поведения, триггеры, конвертеры" />
+                <TextBlock Classes="muted" MaxWidth="780"
+                           Text="Вьюха просит у контрола готовое поведение вместо кода: видимость, клавиши, удержание, прокрутку, фокус, вставку файлов. Поведения снимают подписки, когда элемент уходит из дерева, и не запускают таймеров." />
+            </StackPanel>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource GapLarge}" RowDefinitions="Auto,Auto" RowSpacing="{StaticResource GapLarge}">
+                <Border Grid.Row="0" Grid.Column="0" Classes="card">
+                    <StackPanel Spacing="12">
+                        <TextBlock Classes="h2" Text="Видимость и состояние" />
+
+                        <Button Classes="ghost" Content="Переключить офлайн" Command="{Binding ToggleOfflineCommand}" />
+
+                        <Border triggers:DataTrigger.Value="{Binding IsOffline}"
+                                triggers:DataTrigger.Equal="True"
+                                triggers:DataTrigger.Style="{StaticResource OfflineStyle}"
+                                Classes="row">
+                            <TextBlock Text="DataTrigger: фон становится предупреждающим, когда модель офлайн" TextWrapping="Wrap" />
+                        </Border>
+
+                        <TextBlock behaviors:VisibleWhen.Value="{Binding IsOffline}"
+                                   Classes="muted"
+                                   Text="Виден только офлайн — VisibleWhen.Value" />
+                        <TextBlock Classes="muted"
+                                   IsVisible="{Binding IsOffline, Converter={conv:InverseBool}}"
+                                   Text="Виден только онлайн — конвертер InverseBool" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Row="0" Grid.Column="1" Classes="card">
+                    <StackPanel Spacing="12">
+                        <TextBlock Classes="h2" Text="Клавиши, фокус, удержание" />
+
+                        <TextBox Text="{Binding Draft}"
+                                 PlaceholderText="Введите и нажмите Enter"
+                                 behaviors:EnterKeyCommand.Command="{Binding SendCommand}"
+                                 behaviors:FocusTrigger.Value="{Binding FocusRequest}" />
+
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Classes="ghost" Content="Вернуть фокус" Command="{Binding RequestFocusCommand}" />
+                            <Button Classes="ghost" Content="Отправить" Command="{Binding SendCommand}" />
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Classes="ghost"
+                                    Content="Удерживать"
+                                    behaviors:HoldCommand.Command="{Binding PressStartCommand}"
+                                    behaviors:HoldCommand.ReleaseCommand="{Binding PressEndCommand}" />
+                            <Button Classes="ghost"
+                                    Content="Долгое нажатие"
+                                    behaviors:LongPressCommand.Command="{Binding LongPressCommand}" />
+                        </StackPanel>
+
+                        <Border Focusable="True" Classes="row" behaviors:PasteFiles.Command="{Binding AddFileCommand}">
+                            <TextBlock Classes="muted" TextWrapping="Wrap"
+                                       Text="Зона вставки: в фокусе Ctrl+V отдаёт пути файлов в AddFileCommand." />
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Row="1" Grid.Column="0" Classes="card">
+                    <StackPanel Spacing="12">
+                        <TextBlock Classes="h2" Text="Прокрутка" />
+
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <TextBlock Classes="muted" Text="Список держит выбранную строку в поле зрения" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Classes="ghost" Content="Выбрать последний" Command="{Binding SelectLastCommand}" />
+                        </Grid>
+
+                        <ListBox Height="120"
+                                 ItemsSource="{Binding Strip}"
+                                 SelectedItem="{Binding Selected}"
+                                 behaviors:ScrollToItem.Value="{Binding Selected}" />
+
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                            <Button Grid.Column="0"
+                                    Classes="ghost"
+                                    Content="◀"
+                                    behaviors:HorizontalScroll.Direction="Left"
+                                    behaviors:HorizontalScroll.Target="{Binding #Rail}" />
+                            <ScrollViewer Grid.Column="1" Name="Rail" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+                                <ItemsControl ItemsSource="{Binding Strip}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal" Spacing="6" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <Border Classes="pill accent">
+                                                <TextBlock Text="{Binding}" />
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                            <Button Grid.Column="2"
+                                    Classes="ghost"
+                                    Content="▶"
+                                    behaviors:HorizontalScroll.Direction="Right"
+                                    behaviors:HorizontalScroll.Target="{Binding #Rail}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Row="1" Grid.Column="1" Classes="card">
+                    <StackPanel Spacing="12">
+                        <TextBlock Classes="h2" Text="Конвертеры" />
+
+                        <Border Classes="row">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0" Classes="muted" Text="ByteSize" />
+                                <TextBlock Grid.Column="1" Text="{Binding Size, Converter={conv:ByteSize}}" />
+                            </Grid>
+                        </Border>
+
+                        <Border Classes="row">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0" Classes="muted" Text="Compare: Size &gt;= 1024" />
+                                <TextBlock Grid.Column="1"
+                                           Text="{Binding Size, Converter={conv:Compare}, ConverterParameter='&gt;=1024'}" />
+                            </Grid>
+                        </Border>
+
+                        <Border Classes="row">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0" Classes="muted" Text="StringEmptyToBool: Draft пуст" />
+                                <TextBlock Grid.Column="1"
+                                           Text="{Binding Draft, Converter={conv:StringEmptyToBool}}" />
+                            </Grid>
+                        </Border>
+
+                        <Border Classes="row">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0" Classes="muted" Text="EnumToBool: Level = High" />
+                                <TextBlock Grid.Column="1"
+                                           Text="{Binding Level, Converter={conv:EnumToBool}, ConverterParameter='High'}" />
+                            </Grid>
+                        </Border>
+
+                        <TextBlock Classes="muted" Text="{Binding Log}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

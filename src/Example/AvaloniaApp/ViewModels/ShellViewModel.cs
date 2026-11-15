@@ -38,6 +38,7 @@ public partial class ShellViewModel : ViewModel
             new("Список и деталь", "detail", Open),
             new("Оверлеи", "overlays", Open),
             new("Диалоги и окна", "dialogs", Open),
+            new("Поведения", "behaviors", Open),
             new("Уведомления", "notifications", Open),
             new("Раскладка", "layout", Open),
         ];
