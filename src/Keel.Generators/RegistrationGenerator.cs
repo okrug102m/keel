@@ -30,6 +30,7 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
     private const string RouteTableInterfaceName = "Keel.Abstractions.IRouteTable";
     private const string RouteTableClassName = "KeelRoutes";
     private const string DialogAttributeName = "Keel.Attributes.DialogAttribute";
+    private const string ViewAttributeName = "Keel.Attributes.ViewAttribute";
     private const string DialogTableInterfaceName = "Keel.Abstractions.IDialogTable";
     private const string DialogTableClassName = "KeelDialogs";
     private const string DialogViewModelName = "Keel.ViewModels.DialogViewModel`1";
@@ -78,6 +79,16 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
             CollectRoutes(compilation.Assembly.GlobalNamespace, dialogViewModel, dialogAttribute, dialogs);
         }
 
+        // A view is created by its type through the factory, which a trimmer cannot see; the dependency makes the
+        // constructors of every declared view part of the registration, so a trimmed or AOT build keeps them.
+        List<string> views = [];
+        var viewAttribute = compilation.GetTypeByMetadataName(ViewAttributeName);
+
+        if (viewAttribute is not null)
+        {
+            CollectViews(compilation.Assembly.GlobalNamespace, viewAttribute, views);
+        }
+
         ReportRepeated(routes, Diagnostics.RouteIsRepeated);
 
         ReportRepeated(dialogs, Diagnostics.DialogRouteIsRepeated);
@@ -85,7 +96,8 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
         return new RegistrationModel(
           types.OrderBy(type => type.Name, StringComparer.Ordinal).ToImmutableArray(),
           routes.OrderBy(route => route.Route, StringComparer.Ordinal).ToImmutableArray(),
-          dialogs.OrderBy(dialog => dialog.Route, StringComparer.Ordinal).ToImmutableArray());
+          dialogs.OrderBy(dialog => dialog.Route, StringComparer.Ordinal).ToImmutableArray(),
+          [.. views.Distinct(StringComparer.Ordinal).OrderBy(view => view, StringComparer.Ordinal)]);
     }
 
     private static void CollectNamespace(
@@ -268,6 +280,50 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
         return false;
     }
 
+    /// <summary>Collects the views the assembly declares, as the names a dependency attribute uses.</summary>
+    private static void CollectViews(
+      INamespaceSymbol @namespace,
+      INamedTypeSymbol viewAttribute,
+      List<string> views)
+    {
+        foreach (var member in @namespace.GetMembers())
+        {
+            switch (member)
+            {
+                case INamespaceSymbol child:
+                    CollectViews(child, viewAttribute, views);
+                    break;
+                case INamedTypeSymbol type:
+                    CollectViews(type, viewAttribute, views);
+                    break;
+            }
+        }
+    }
+
+    private static void CollectViews(
+      INamedTypeSymbol type,
+      INamedTypeSymbol viewAttribute,
+      List<string> views)
+    {
+        foreach (var attribute in type.GetAttributes())
+        {
+            if (!SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, viewAttribute)
+              || attribute.ConstructorArguments.Length != 1
+              || attribute.ConstructorArguments[0].Value is not INamedTypeSymbol view
+              || view.TypeKind == TypeKind.Error)
+            {
+                continue;
+            }
+
+            views.Add(view.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
+        }
+
+        foreach (var nested in type.GetTypeMembers())
+        {
+            CollectViews(nested, viewAttribute, views);
+        }
+    }
+
     private static void Emit(SourceProductionContext context, RegistrationModel? model)
     {
         if (model is null)
@@ -293,6 +349,14 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
         source.Append("    public static ").Append(ClassName).AppendLine(" Instance { get; } = new();");
         source.AppendLine();
         source.AppendLine("    /// <inheritdoc />");
+
+        foreach (var view in model.ViewTypes)
+        {
+            source.Append("    [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors, typeof(")
+              .Append(view)
+              .AppendLine("))]");
+        }
+
         source.AppendLine("    public global::System.Collections.Generic.IReadOnlyList<global::System.Type> Register(");
         source.AppendLine("      global::Microsoft.Extensions.DependencyInjection.IServiceCollection services)");
         source.AppendLine("    {");
@@ -409,7 +473,11 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
         source.Append("        public static ").Append(className).AppendLine(" Instance { get; } = new();");
         source.AppendLine();
         source.AppendLine("        /// <inheritdoc />");
-        source.AppendLine("        public bool TryResolve(string route, out global::System.Type viewModelType)");
+        source.AppendLine("        public bool TryResolve(");
+        source.AppendLine("            string route,");
+        source.AppendLine("            [global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(");
+        source.AppendLine("                global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors)]");
+        source.AppendLine("            out global::System.Type viewModelType)");
         source.AppendLine("        {");
         source.AppendLine("            switch (route)");
         source.AppendLine("            {");
@@ -496,7 +564,8 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
     private sealed record RegistrationModel(
       ImmutableArray<RegisteredType> Types,
       ImmutableArray<RegisteredRoute> Routes,
-      ImmutableArray<RegisteredRoute> Dialogs);
+      ImmutableArray<RegisteredRoute> Dialogs,
+      ImmutableArray<string> ViewTypes);
 
     /// <summary>One <c>[Route]</c> of the assembly, or the reason it cannot be used.</summary>
     private sealed record RegisteredRoute(

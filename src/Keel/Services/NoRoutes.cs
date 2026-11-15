@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Keel.Abstractions;
 
 namespace Keel.Services;
@@ -14,7 +15,9 @@ internal sealed class NoRoutes : IRouteTable
     {
     }
 
-    public bool TryResolve(string route, out Type viewModelType)
+    public bool TryResolve(
+      string route,
+      [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] out Type viewModelType)
     {
         viewModelType = null!;
 

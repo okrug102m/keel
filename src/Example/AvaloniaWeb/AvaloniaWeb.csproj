@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <PropertyGroup>
+    <TargetFramework>net10.0-browser</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>AvaloniaApp</RootNamespace>
+    <AssemblyName>AvaloniaWeb</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Browser" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.6" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../Keel.Avalonia.Web/Keel.Avalonia.Web.csproj" />
+    <ProjectReference Include="../../Keel.Avalonia/Keel.Avalonia.csproj" />
+    <!-- Keel.Avalonia embeds the core in its package, so the core is not a transitive reference. -->
+    <ProjectReference Include="../../Keel/Keel.csproj" />
+    <ProjectReference Include="../../Keel.Generators/Keel.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../../Keel.Avalonia.Generators/Keel.Avalonia.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <!--
+    The screens and the view models are compiled here from the files of the desktop demo: the head runs exactly
+    the same application, so a change of a screen reaches both. Only the entry point and the window of the
+    desktop head are left out; this head has a single view instead.
+  -->
+  <ItemGroup>
+    <Compile Include="../AvaloniaApp/**/*.cs"
+             Exclude="../AvaloniaApp/App.axaml.cs;../AvaloniaApp/Program.cs;../AvaloniaApp/MainWindow.axaml.cs;../AvaloniaApp/MainWindowViewModel.cs;../AvaloniaApp/bin/**;../AvaloniaApp/obj/**"
+             Link="%(RecursiveDir)%(Filename)%(Extension)" />
+    <!--
+      AvaloniaXaml, not AvaloniaResource: the item is what the XAML compiler sees, so a file outside the project
+      still gets its InitializeComponent. The resource path is the Link, which keeps avares://AvaloniaWeb/Views/...
+      exactly as in the desktop head.
+    -->
+    <AvaloniaXaml Include="../AvaloniaApp/**/*.axaml"
+                  Exclude="../AvaloniaApp/App.axaml;../AvaloniaApp/MainWindow.axaml;../AvaloniaApp/bin/**;../AvaloniaApp/obj/**"
+                  Link="%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

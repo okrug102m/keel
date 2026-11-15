@@ -44,8 +44,9 @@ Keel — MVVM-фреймворк для Avalonia. Вы пишете модель
 24. [Тестирование](#тестирование)
 25. [Trimming и NativeAOT](#trimming-и-nativeaot)
 26. [Android и iOS](#android-и-ios)
-27. [Примеры и сборка](#примеры-и-сборка)
-28. [Лицензия](#лицензия)
+27. [Веб](#веб)
+28. [Примеры и сборка](#примеры-и-сборка)
+29. [Лицензия](#лицензия)
 
 ## Установка
 
@@ -54,6 +55,7 @@ Keel — MVVM-фреймворк для Avalonia. Вы пишете модель
 | `Keel.Avalonia` | `net10.0` | ядро, генераторы `[Observable]`/`[Command]` и `[StyledProperty]`/`[DirectProperty]`/`[AttachedProperty]`, `ConfigurableApplication`, привязка модели к вьюхе, контролы, поведения, триггеры, конвертеры |
 | `Keel.Avalonia.Android` | `net10.0-android` | системный picture-in-picture и уведомления Android; зависимость на `Keel.Avalonia` |
 | `Keel.Avalonia.iOS` | `net10.0-ios` | системный picture-in-picture и уведомления iOS; зависимость на `Keel.Avalonia` |
+| `Keel.Avalonia.Web` | `net10.0-browser` | диалоги оверлеями, возможности браузера, `localStorage`, кнопка «назад» вкладки и Web Notifications; зависимость на `Keel.Avalonia` |
 
 ```bash
 # источник пакетов — реестр Forgejo владельца репозитория
@@ -62,10 +64,11 @@ dotnet nuget add source http://192.168.31.136:3000/api/packages/rustam/nuget/ind
 dotnet add package Keel.Avalonia
 dotnet add package Keel.Avalonia.Android   # мобильные порты: только для головы на Android
 dotnet add package Keel.Avalonia.iOS       # или для головы на iOS
+dotnet add package Keel.Avalonia.Web       # или для головы на WebAssembly
 ```
 
-Нужен .NET 10. Мобильные пакеты требуют рабочих нагрузок `android`/`ios`. Остальные зависимости
-подтягиваются сами: `Avalonia` и `Microsoft.Extensions.DependencyInjection`.
+Нужен .NET 10. Мобильные пакеты требуют рабочих нагрузок `android`/`ios`, веб-пакет — `wasm-tools`. Остальные
+зависимости подтягиваются сами: `Avalonia` и `Microsoft.Extensions.DependencyInjection`.
 
 ## Первый экран
 
@@ -1449,9 +1452,10 @@ dispatcher.RunPending();   // выполняет то, что модель от�
 Ядро помечено как AOT-совместимое: `[Observable]`, `[Command]`, `[DependsOn]`, `[View]`, `[DesignData]`, а
 также `[Accessible]`, `[Route]` и `[Dialog]` работают на компиляции, план проверки формы генерируется как
 делегаты и экземпляры атрибутов, таблицы маршрутов и диалогов — `switch` по литералам. Слабые подписки шины
-переходят с `Expression.Compile` на `MethodInfo.CreateDelegate`, когда динамический код недоступен. Единственное место, где фреймворк
-рефлексит по чужим типам, — сканирование сборок в `AddKeel`; приложение с триммингом использует
-регистрацию генератора и держит модели укоренёнными.
+переходят с `Expression.Compile` на `MethodInfo.CreateDelegate`, когда динамический код недоступен. Генератор
+пишет `DynamicDependency` для каждого типа с `[View]`, поэтому триммингованная сборка сохраняет конструкторы,
+которыми фабрика создаёт вьюхи. Единственное место, где фреймворк рефлексит по чужим типам, — сканирование
+сборок в `AddKeel`; приложение с триммингом использует регистрацию генератора и держит модели укоренёнными.
 
 Обе сборки помечены как совместимые с триммингом и AOT, анализаторы запускаются на каждой сборке.
 Единственное исключение — `EventToCommand` и `EventTrigger`: событие и тип его аргументов известны только
@@ -1579,6 +1583,87 @@ public partial class App : Keel.ConfigurableApplication
 Android 9 и новее запрещает незашифрованный HTTP: для локального сервера добавьте
 `android:usesCleartextTraffic="true"` в манифест или `network_security_config`. Это касается и gRPC по h2c.
 
+## Веб
+
+Приложение в браузере — то же приложение Keel на браузерном лайфтайме: модели, навигация, части, оверлеи и
+валидация не меняются; меняются точка входа, корень и порты.
+
+### Вход
+
+Голова — проект `Microsoft.NET.Sdk.WebAssembly` под `net10.0-browser`:
+
+```csharp
+internal static class Program
+{
+    private static Task Main(string[] args) => AppBuilder.Configure<App>()
+      .WithInterFont()
+      .StartBrowserAppAsync("out");
+}
+```
+
+`App` — обычный `ConfigurableApplication`; отличаются только регистрация портов и лайфтайм:
+
+```csharp
+public partial class App : Keel.ConfigurableApplication
+{
+    public override void OnFrameworkInitializationCompleted()
+    {
+        base.OnFrameworkInitializationCompleted();
+        this.UseKeelDataTemplates();
+
+        // Подписка на стек живёт в конструкторе, поэтому корень создаётся до первой навигации.
+        var root = AppContainer!.GetRequiredService<WebRootViewModel>();
+        AppContainer!.GetRequiredService<INavigationService>().NavigateTo<ShellViewModel>();
+
+        if (ApplicationLifetime is ISingleViewApplicationLifetime single)
+        {
+            single.MainView = new MainView { DataContext = root };
+        }
+    }
+
+    protected override IReadOnlyList<Type> RegisterServices(IServiceCollection services) =>
+      services.AddKeelWeb(Registration!, PluginAssemblies);
+}
+```
+
+`AddKeelWeb` — это `AddKeelAvalonia` плюс порты страницы:
+
+* `IDialogHost` — `OverlayDialogHost`, потому что окон у страницы нет;
+* `ICapabilityService` — `OpenLink`, `Clipboard`, `PickFiles` и `Notifications`;
+* `INotificationService` — `WebNotificationService` поверх Notification API браузера;
+* `IWindowPlacementStore` — `WebWindowPlacementStore` поверх `localStorage`;
+* `IBackRouter` — `WebBackRouter`: та же цепочка, подключённая к кнопке «назад» вкладки;
+* `IWebStorage` — `localStorage` как хранилище «ключ-значение» для приложения.
+
+### Корень
+
+Тот же `ApplicationRoot`, что на десктопе и на телефоне: экран, оверлеи, системный back и safe area. Единое
+представление — одна строка:
+
+```xml
+<views:ApplicationRoot Content="{Binding Current}" />
+```
+
+### Что у страницы есть, а чего нет
+
+| На десктопе | В странице |
+|---|---|
+| `IWindowService` | `IsSupported` = `false`, вызов бросает `NotSupportedException`; окно заменяет оверлей |
+| уведомление закрытого приложения | уведомление живёт, пока открыта вкладка; тап возвращает вкладку |
+| папка для настроек | `IWebStorage` и `IWindowPlacementStore` используют `localStorage` |
+| системный жест «назад» | кнопка «назад» вкладки проходит ту же цепочку: верхний оверлей, вложенный стек, корневой стек |
+| файловая система | нет; выбранный файл приходит из файлового диалога браузера |
+
+Модуль моста скомпилирован в пакет и импортируется как `data:`-URL: голове не нужен файл рядом с `index.html`,
+а сборка не переименовывает его в хэш. Странице, чья политика содержимого запрещает `data:` в `script-src`,
+нужно зарегистрировать свой мост.
+
+### Настройки и сеть
+
+`localStorage` переживает перезагрузку вкладки и исчезает вместе с профилем браузера. Страница по HTTPS не
+может обращаться к сервису по обычному HTTP: смешанное содержимое блокируется, поэтому API — либо HTTPS, либо
+того же источника. gRPC поверх h2c требует терминатора TLS перед ним.
+
 ## Примеры и сборка
 
 * `src/Example/AvaloniaApp` — демонстрационное приложение: рейл из четырнадцати разделов, светлая и тёмная темы
@@ -1591,6 +1676,9 @@ Android 9 и новее запрещает незашифрованный HTTP: 
   `--smoke` — первый.
 * `src/Example/AvaloniaMobile` — голова Android на тех же контролах: `ApplicationRoot`, диалог оверлеем,
   уведомление и PiP. В решение не входит, чтобы сборка десктопа не требовала Android SDK.
+* `src/Example/AvaloniaWeb` — та же галерея головой на WebAssembly: экраны и модели десктопного демо
+  компилируются из его файлов, поэтому изменение доходит до обеих голов, плюс свой раздел — порты страницы.
+  `dotnet run --project src/Example/AvaloniaWeb` поднимает её, а `?smoke=web` открывает веб-раздел сразу.
 
 ```bash
 dotnet build
@@ -1605,7 +1693,14 @@ dotnet test tests/Keel.Avalonia.Generators.Tests/Keel.Avalonia.Generators.Tests.
 
 ```bash
 dotnet build src/Example/AvaloniaMobile/AvaloniaMobile.csproj -c Release
-# готовый пакет: bin/Release/net10.0-android/com.example.keelmobile-Signed.apk
+# пакет ложится в bin/Release/net10.0-android/com.example.keelmobile-Signed.apk
+```
+
+Веб-голове нужна рабочая нагрузка `wasm-tools`:
+
+```bash
+dotnet publish src/Example/AvaloniaWeb/AvaloniaWeb.csproj -c Release
+# приложение ложится в bin/Release/net10.0-browser/publish/wwwroot
 ```
 
 ## Лицензия

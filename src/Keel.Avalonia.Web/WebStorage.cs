@@ -1,0 +1,45 @@
+using Keel.Abstractions;
+using Keel.Web;
+
+namespace Keel.Services;
+
+/// <summary>
+/// <see cref="IWebStorage"/> over localStorage of the page: the first call imports the module of the bridge and
+/// every later call reuses it.
+/// </summary>
+public sealed class WebStorage : IWebStorage
+{
+    /// <inheritdoc />
+    public async ValueTask<string?> GetAsync(string key, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+
+        await WebInterop.Ready.ConfigureAwait(true);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        return WebInterop.GetItem(key);
+    }
+
+    /// <inheritdoc />
+    public async ValueTask SetAsync(string key, string value, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+        ArgumentNullException.ThrowIfNull(value);
+
+        await WebInterop.Ready.ConfigureAwait(true);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        WebInterop.SetItem(key, value);
+    }
+
+    /// <inheritdoc />
+    public async ValueTask RemoveAsync(string key, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+
+        await WebInterop.Ready.ConfigureAwait(true);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        WebInterop.RemoveItem(key);
+    }
+}

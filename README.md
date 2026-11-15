@@ -44,8 +44,9 @@ and the generators travel inside it, there is no separate core package.
 24. [Testing](#testing)
 25. [Trimming and NativeAOT](#trimming-and-nativeaot)
 26. [Android and iOS](#android-and-ios)
-27. [Samples and building](#samples-and-building)
-28. [License](#license)
+27. [Web](#web)
+28. [Samples and building](#samples-and-building)
+29. [License](#license)
 
 ## Install
 
@@ -54,6 +55,7 @@ and the generators travel inside it, there is no separate core package.
 | `Keel.Avalonia` | `net10.0` | the core, the `[Observable]`/`[Command]` and `[StyledProperty]`/`[DirectProperty]`/`[AttachedProperty]` generators, `ConfigurableApplication`, view model ↔ view binding, controls, behaviors, triggers, converters |
 | `Keel.Avalonia.Android` | `net10.0-android` | system picture-in-picture and notifications on Android; depends on `Keel.Avalonia` |
 | `Keel.Avalonia.iOS` | `net10.0-ios` | system picture-in-picture and notifications on iOS; depends on `Keel.Avalonia` |
+| `Keel.Avalonia.Web` | `net10.0-browser` | dialogs as overlays, browser capabilities, `localStorage`, the back button of the tab and Web Notifications; depends on `Keel.Avalonia` |
 
 ```bash
 # package source: the Forgejo registry of the repository owner
@@ -62,10 +64,11 @@ dotnet nuget add source http://192.168.31.136:3000/api/packages/rustam/nuget/ind
 dotnet add package Keel.Avalonia
 dotnet add package Keel.Avalonia.Android   # mobile ports: only for an Android head
 dotnet add package Keel.Avalonia.iOS       # or for an iOS head
+dotnet add package Keel.Avalonia.Web       # or for a WebAssembly head
 ```
 
-The requirement is .NET 10. The mobile packages need the `android`/`ios` workloads. The rest comes along:
-`Avalonia` and `Microsoft.Extensions.DependencyInjection`.
+The requirement is .NET 10. The mobile packages need the `android`/`ios` workloads, the web one needs
+`wasm-tools`. The rest comes along: `Avalonia` and `Microsoft.Extensions.DependencyInjection`.
 
 ## First screen
 
@@ -1516,9 +1519,10 @@ model fails the test instead of leaking until the process ends.
 The core is marked as AOT compatible: `[Observable]`, `[Command]`, `[DependsOn]`, `[View]`, `[DesignData]` and
 `[Accessible]`, `[Route]`, `[Dialog]` work at compile time, the validation plan of a form is generated as
 delegates and attribute instances over its members, the route and dialog tables are `switch` over literals, weak channel subscriptions fall back from `Expression.Compile` to
-`MethodInfo.CreateDelegate` when dynamic code is unavailable. The only place where the framework reflects over
-types it did not create is the assembly scan in `AddKeel`; a trimmed application uses the generated
-registration and keeps its models rooted.
+`MethodInfo.CreateDelegate` when dynamic code is unavailable. The generator writes a `DynamicDependency` for
+every `[View]` type, so a trimmed build keeps the constructors the view factory creates views with. The only
+place where the framework reflects over types it did not create is the assembly scan in `AddKeel`; a trimmed
+application uses the generated registration and keeps its models rooted.
 
 Both assemblies are marked as trimming and AOT compatible, and the analyzers run on every build. The one
 exception is `EventToCommand` and `EventTrigger`: the event and the type of its arguments are only known from
@@ -1646,6 +1650,87 @@ framework does not replace them.
 Android 9 and newer forbid plain HTTP: for a local server add `android:usesCleartextTraffic="true"` to the
 manifest or a `network_security_config`. The same applies to gRPC over h2c.
 
+## Web
+
+A web application is the same Keel application on the browser lifetime: view models, navigation, parts, overlays
+and validation do not change; the entry point, the root and the ports do.
+
+### Entry
+
+The head is a `Microsoft.NET.Sdk.WebAssembly` project targeting `net10.0-browser`:
+
+```csharp
+internal static class Program
+{
+    private static Task Main(string[] args) => AppBuilder.Configure<App>()
+      .WithInterFont()
+      .StartBrowserAppAsync("out");
+}
+```
+
+`App` is the usual `ConfigurableApplication`; only the registration of the ports and the lifetime differ:
+
+```csharp
+public partial class App : Keel.ConfigurableApplication
+{
+    public override void OnFrameworkInitializationCompleted()
+    {
+        base.OnFrameworkInitializationCompleted();
+        this.UseKeelDataTemplates();
+
+        // Подписка на стек живёт в конструкторе, поэтому корень создаётся до первой навигации.
+        var root = AppContainer!.GetRequiredService<WebRootViewModel>();
+        AppContainer!.GetRequiredService<INavigationService>().NavigateTo<ShellViewModel>();
+
+        if (ApplicationLifetime is ISingleViewApplicationLifetime single)
+        {
+            single.MainView = new MainView { DataContext = root };
+        }
+    }
+
+    protected override IReadOnlyList<Type> RegisterServices(IServiceCollection services) =>
+      services.AddKeelWeb(Registration!, PluginAssemblies);
+}
+```
+
+`AddKeelWeb` is `AddKeelAvalonia` plus the ports of a page:
+
+* `IDialogHost` — `OverlayDialogHost`, because a page has no windows;
+* `ICapabilityService` — `OpenLink`, `Clipboard`, `PickFiles` and `Notifications`;
+* `INotificationService` — `WebNotificationService` over the notification API of the browser;
+* `IWindowPlacementStore` — `WebWindowPlacementStore` over `localStorage`;
+* `IBackRouter` — `WebBackRouter`, the same chain connected to the back button of the tab;
+* `IWebStorage` — `localStorage` as a key-value store for the application.
+
+### Root
+
+The same `ApplicationRoot` as on the desktop and on a phone: the screen, the overlays, the system back and the
+safe area. The single view is one line:
+
+```xml
+<views:ApplicationRoot Content="{Binding Current}" />
+```
+
+### What a page has and has not
+
+| On the desktop | In a page |
+|---|---|
+| `IWindowService` | `IsSupported` = `false`, the call throws `NotSupportedException`; an overlay replaces the window |
+| a notification of a closed application | the notification lives while the tab is open; a tap brings the tab back |
+| a folder for settings | `IWebStorage` and `IWindowPlacementStore` use `localStorage` |
+| the system back gesture | the back button of the tab walks the same chain: the top overlay, the nested stack, the root stack |
+| a file system | no; a picked file comes from the file dialog of the browser |
+
+The module of the bridge is compiled into the package and imported as a `data:` URL, so the head needs no file
+next to `index.html` and the build does not hash it. A page whose content policy forbids `data:` in `script-src`
+registers its own bridge instead.
+
+### Settings and network
+
+`localStorage` survives a reload of the tab and dies with the browser profile. A page served over HTTPS cannot
+call a plain HTTP service: mixed content is blocked, so the API is either HTTPS or same-origin. gRPC over h2c
+needs a TLS terminator in front.
+
 ## Samples and building
 
 * `src/Example/AvaloniaApp` — the demo application: a rail of fourteen sections, light and dark themes and a
@@ -1658,6 +1743,9 @@ manifest or a `network_security_config`. The same applies to gRPC over h2c.
   directly and `--smoke` opens the first one.
 * `src/Example/AvaloniaMobile` — an Android head on the same controls: `ApplicationRoot`, a dialog as an
   overlay, a notification and PiP. It is not part of the solution, so the desktop build needs no Android SDK.
+* `src/Example/AvaloniaWeb` — the same gallery as a WebAssembly head: it compiles the screens and models of the
+  desktop demo from their files, so a change reaches both, and adds a section of its own — the ports of the page.
+  `dotnet run --project src/Example/AvaloniaWeb` serves it, and `?smoke=web` opens the web section directly.
 
 ```bash
 dotnet build
@@ -1673,6 +1761,13 @@ workload expects (`ANDROID_HOME`):
 ```bash
 dotnet build src/Example/AvaloniaMobile/AvaloniaMobile.csproj -c Release
 # the package lands in bin/Release/net10.0-android/com.example.keelmobile-Signed.apk
+```
+
+The web head needs the `wasm-tools` workload:
+
+```bash
+dotnet publish src/Example/AvaloniaWeb/AvaloniaWeb.csproj -c Release
+# the application lands in bin/Release/net10.0-browser/publish/wwwroot
 ```
 
 ## License

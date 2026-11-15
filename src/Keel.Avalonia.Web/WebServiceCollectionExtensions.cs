@@ -1,0 +1,91 @@
+using System.Reflection;
+using Keel.Abstractions;
+using Keel.Services;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace Keel.Extensions;
+
+/// <summary>
+/// Composition of the web layer: everything the Avalonia package registers plus the ports a page has — dialogs as
+/// overlays, the capabilities of the browser, storage in localStorage, the back button of the tab and Web
+/// Notifications.
+/// </summary>
+public static class WebServiceCollectionExtensions
+{
+    /// <summary>
+    /// Registers the framework, the Avalonia layer and the web ports.
+    /// </summary>
+    /// <param name="services">The container.</param>
+    /// <param name="assemblies">Assemblies to scan; the default is the entry assembly and its Keel users.</param>
+    /// <returns>The view model and fragment types found by the scan, used to build data templates.</returns>
+    public static IReadOnlyList<Type> AddKeelWeb(this IServiceCollection services, params Assembly[] assemblies)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        return RegisterPorts(services, services.AddKeelAvalonia(assemblies));
+    }
+
+    /// <summary>
+    /// Same as <see cref="AddKeelWeb(IServiceCollection, Assembly[])"/> and applies the runtime settings the
+    /// application names once at startup.
+    /// </summary>
+    /// <param name="services">The container.</param>
+    /// <param name="configure">Fills the values that are copied into <see cref="KeelRuntime"/>.</param>
+    /// <param name="assemblies">Assemblies to scan; the default is the entry assembly and its Keel users.</param>
+    /// <returns>The view model and fragment types found by the scan, used to build data templates.</returns>
+    public static IReadOnlyList<Type> AddKeelWeb(
+      this IServiceCollection services,
+      Action<KeelOptions> configure,
+      params Assembly[] assemblies)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configure);
+
+        return RegisterPorts(services, services.AddKeelAvalonia(configure, assemblies));
+    }
+
+    /// <summary>
+    /// Same as <see cref="AddKeelWeb(IServiceCollection, Assembly[])"/> and takes the application types from the
+    /// registration the generator wrote at compile time instead of scanning for them.
+    /// </summary>
+    /// <param name="services">The container.</param>
+    /// <param name="registration">Tables the generator wrote for the assembly of the application.</param>
+    /// <param name="assemblies">Additional assemblies to scan for plugins; empty by default.</param>
+    /// <returns>The view model and fragment types the registration declares.</returns>
+    public static IReadOnlyList<Type> AddKeelWeb(
+      this IServiceCollection services,
+      IKeelRegistration registration,
+      params Assembly[] assemblies)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(registration);
+
+        return RegisterPorts(services, services.AddKeelAvalonia(registration, assemblies));
+    }
+
+    private static IReadOnlyList<Type> RegisterPorts(IServiceCollection services, IReadOnlyList<Type> types)
+    {
+        // A page has no separate windows: a dialog is an overlay in the root of the application.
+        services.Replace(ServiceDescriptor.Singleton<IDialogHost, OverlayDialogHost>());
+
+        // The notification port of the browser; the stub of the desktop package is replaced, not wrapped.
+        services.Replace(ServiceDescriptor.Singleton<INotificationService, WebNotificationService>());
+
+        // Sizes and positions live in localStorage instead of a file folder that a page does not have.
+        services.Replace(ServiceDescriptor.Singleton<IWindowPlacementStore, WebWindowPlacementStore>());
+
+        // A link, the clipboard, a picked file and a notification are what the page can do.
+        services.Replace(ServiceDescriptor.Singleton<ICapabilityService, WebCapabilities>());
+
+        services.TryAddSingleton<IWebStorage, WebStorage>();
+
+        // The chain stays the same; the wrapper adds the back button of the tab to it.
+        services.TryAddSingleton<BackRouter>();
+        services.TryAddSingleton<WebBackRouter>();
+        services.Replace(ServiceDescriptor.Singleton<IBackRouter>(provider =>
+          provider.GetRequiredService<WebBackRouter>()));
+
+        return types;
+    }
+}

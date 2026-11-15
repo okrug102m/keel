@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-browser</TargetFramework>
+    <RootNamespace>Keel</RootNamespace>
+    <AssemblyName>Keel.Avalonia.Web</AssemblyName>
+    <Description>Web ports of Keel for an Avalonia WebAssembly application: a dialog as an overlay, the capabilities of the browser, settings in localStorage, the back button of the tab over the Keel chain and Web Notifications. Built for the browser target only, so the desktop packages stay free of JavaScript interop.</Description>
+    <PackageTags>web;browser;wasm;notifications;mvvm</PackageTags>
+    <!-- Ships to the registry with the other packages: one version for everything. -->
+    <IsPackable>true</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- The interop is declared, not reflected: the trimming and AOT analyzers run on every build. -->
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The core is compiled but not packed: Keel.Avalonia brings it. -->
+    <ProjectReference Include="../Keel/Keel.csproj" PrivateAssets="all" />
+    <!-- Package dependency: an application gets Avalonia, the generators and the core through it. -->
+    <ProjectReference Include="../Keel.Avalonia/Keel.Avalonia.csproj" />
+  </ItemGroup>
+</Project>

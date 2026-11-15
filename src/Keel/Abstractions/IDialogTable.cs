@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Keel.Abstractions;
 
 /// <summary>
@@ -15,5 +17,7 @@ public interface IDialogTable
     /// <param name="route">Route text, compared exactly.</param>
     /// <param name="dialogType">Dialog behind the route, valid only when the method returns <c>true</c>.</param>
     /// <returns><c>true</c> when the route is known.</returns>
-    bool TryResolve(string route, out Type dialogType);
+    bool TryResolve(
+      string route,
+      [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] out Type dialogType);
 }

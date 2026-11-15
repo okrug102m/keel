@@ -3,8 +3,8 @@
 # Usage: ./scripts/pack.sh [Configuration] [--desktop-only] (default Release)
 #
 # The mobile packages need the android and ios workloads; the Android one also needs an SDK with the
-# platform the workload targets, named by ANDROID_HOME. A machine without the workloads — a CI runner,
-# for one — packs the desktop package alone with --desktop-only.
+# platform the workload targets, named by ANDROID_HOME. The web package needs wasm-tools. A machine without
+# the workloads — a CI runner, for one — packs the desktop package alone with --desktop-only.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -31,6 +31,7 @@ if (( ! desktop_only )); then
   projects+=(
     "src/Keel.Avalonia.Android/Keel.Avalonia.Android.csproj"
     "src/Keel.Avalonia.iOS/Keel.Avalonia.iOS.csproj"
+    "src/Keel.Avalonia.Web/Keel.Avalonia.Web.csproj"
   )
 fi
 
@@ -116,6 +117,12 @@ if (( ! desktop_only )); then
   verify_pattern "Keel.Avalonia.iOS" \
     '^lib/net10\.0-ios[0-9.]*/Keel\.Avalonia\.iOS\.dll$' \
     '^lib/net10\.0-ios[0-9.]*/Keel\.Avalonia\.iOS\.xml$' \
+    '^README\.md$' \
+    '^icon\.png$'
+
+  verify_pattern "Keel.Avalonia.Web" \
+    '^lib/net10\.0-browser[0-9.]*/Keel\.Avalonia\.Web\.dll$' \
+    '^lib/net10\.0-browser[0-9.]*/Keel\.Avalonia\.Web\.xml$' \
     '^README\.md$' \
     '^icon\.png$'
 fi

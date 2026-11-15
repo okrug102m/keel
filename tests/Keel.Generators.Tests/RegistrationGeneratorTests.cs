@@ -70,6 +70,30 @@ public class RegistrationGeneratorTests
     }
 
     [Fact]
+    public void Registration_KeepsTheConstructorsOfDeclaredViews()
+    {
+        const string source = """
+            namespace Sample;
+
+            [Keel.Attributes.View(typeof(Sample.ScreenView))]
+            public sealed class Screen : Keel.ViewModels.ViewModel
+            {
+            }
+
+            public sealed class ScreenView
+            {
+            }
+            """;
+
+        var text = GeneratorHarness.Generate(source, new RegistrationGenerator());
+
+        Assert.Contains(
+          "DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors, typeof(global::Sample.ScreenView))",
+          text,
+          StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Registration_GeneratesCodeThatCompiles()
     {
         var diagnostics = GeneratorHarness.Compile(Source, new RegistrationGenerator());

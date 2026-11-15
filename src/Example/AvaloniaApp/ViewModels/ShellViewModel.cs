@@ -20,10 +20,15 @@ public partial class ShellViewModel : ViewModel
     /// <summary>Creates the shell and its rail.</summary>
     /// <param name="navigation">Root stack; the shell takes a nested one for the work area.</param>
     /// <param name="theme">Light and dark switch of the application.</param>
-    public ShellViewModel(INavigationService navigation, ThemeService theme)
+    /// <param name="extraSections">Sections a platform head adds; empty on the desktop.</param>
+    public ShellViewModel(
+      INavigationService navigation,
+      ThemeService theme,
+      IEnumerable<IShellSection> extraSections)
     {
         ArgumentNullException.ThrowIfNull(navigation);
         ArgumentNullException.ThrowIfNull(theme);
+        ArgumentNullException.ThrowIfNull(extraSections);
 
         _theme = theme;
         Workspace = navigation.CreateScope();
@@ -47,6 +52,12 @@ public partial class ShellViewModel : ViewModel
             new("L0219", "layout", Open),
             new("L0354", "code", Open),
         ];
+
+        // Секции головы идут после общих: на десктопе коллекция пуста и рейл не меняется.
+        foreach (var section in extraSections)
+        {
+            Sections.Add(new ShellSection(section.TitleKey, section.Route, Open));
+        }
     }
 
     /// <summary>Nested stack of the work area.</summary>

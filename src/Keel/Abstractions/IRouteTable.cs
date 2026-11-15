@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Keel.Abstractions;
 
 /// <summary>
@@ -14,5 +16,7 @@ public interface IRouteTable
     /// <param name="route">Route text, compared exactly.</param>
     /// <param name="viewModelType">Screen behind the route, valid only when the method returns <c>true</c>.</param>
     /// <returns><c>true</c> when the route is known.</returns>
-    bool TryResolve(string route, out Type viewModelType);
+    bool TryResolve(
+      string route,
+      [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] out Type viewModelType);
 }

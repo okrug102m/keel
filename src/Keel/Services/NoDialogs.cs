@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Keel.Abstractions;
 
 namespace Keel.Services;
@@ -14,7 +15,9 @@ internal sealed class NoDialogs : IDialogTable
     {
     }
 
-    public bool TryResolve(string route, out Type dialogType)
+    public bool TryResolve(
+      string route,
+      [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] out Type dialogType)
     {
         dialogType = null!;
 

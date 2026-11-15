@@ -1,0 +1,86 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:AvaloniaApp.ViewModels"
+             x:Class="AvaloniaApp.Views.WebView"
+             x:DataType="vm:WebViewModel">
+    <ScrollViewer>
+        <StackPanel Margin="{StaticResource PagePadding}" Spacing="{StaticResource GapLarge}">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="h1" Text="{DynamicResource L0360}" />
+                <TextBlock Classes="muted" MaxWidth="780" Text="{DynamicResource L0361}" />
+            </StackPanel>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="{StaticResource GapLarge}" RowDefinitions="Auto,Auto" RowSpacing="{StaticResource GapLarge}">
+                <Border Grid.Row="0" Grid.Column="0" Classes="card">
+                    <StackPanel Spacing="12">
+                        <TextBlock Classes="h2" Text="{DynamicResource L0362}" />
+                        <TextBlock Classes="muted" TextWrapping="Wrap" Text="{DynamicResource L0363}" />
+
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <Border Classes="pill positive">
+                                <TextBlock Text="{Binding Visits}" />
+                            </Border>
+                            <Button Classes="ghost"
+                                    Content="{DynamicResource L0378}"
+                                    Command="{Binding ResetVisitsCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Row="0" Grid.Column="1" Classes="card">
+                    <StackPanel Spacing="12">
+                        <TextBlock Classes="h2" Text="{DynamicResource L0364}" />
+                        <TextBlock Classes="muted" TextWrapping="Wrap" Text="{DynamicResource L0365}" />
+
+                        <Button Classes="primary"
+                                HorizontalAlignment="Left"
+                                Content="{DynamicResource L0377}"
+                                IsEnabled="{Binding HasNotifications}"
+                                Command="{Binding NotifyCommand}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Row="1" Grid.Column="0" Classes="card">
+                    <StackPanel Spacing="12">
+                        <TextBlock Classes="h2" Text="{DynamicResource L0366}" />
+                        <TextBlock Classes="muted" TextWrapping="Wrap" Text="{DynamicResource L0367}" />
+
+                        <Button Classes="ghost"
+                                HorizontalAlignment="Left"
+                                Content="{DynamicResource L0376}"
+                                Command="{Binding OpenOverlayCommand}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Row="1" Grid.Column="1" Classes="card">
+                    <StackPanel Spacing="12">
+                        <TextBlock Classes="h2" Text="{DynamicResource L0368}" />
+                        <TextBlock Classes="muted" TextWrapping="Wrap" Text="{DynamicResource L0369}" />
+
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Classes="ghost"
+                                    Content="{DynamicResource L0379}"
+                                    Command="{Binding TryWindowCommand}" />
+                            <Button Classes="primary"
+                                    Content="{DynamicResource L0380}"
+                                    Command="{Binding ShowDialogCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Border Classes="card">
+                <StackPanel Spacing="10">
+                    <TextBlock Classes="h2" Text="{DynamicResource L0370}" />
+                    <Border Classes="pill accent" HorizontalAlignment="Left">
+                        <TextBlock Text="{Binding Capabilities}" />
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="pill accent" HorizontalAlignment="Left">
+                <TextBlock Text="{Binding Status}" TextWrapping="Wrap" />
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

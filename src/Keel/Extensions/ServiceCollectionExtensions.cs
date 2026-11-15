@@ -136,6 +136,10 @@ public static class ServiceCollectionExtensions
       "Trimming",
       "IL2072",
       Justification = "The type comes from the assembly scan; a trimmed app uses the generated registration instead.")]
+    [UnconditionalSuppressMessage(
+      "Trimming",
+      "IL2062",
+      Justification = "The type comes from the assembly scan; a trimmed app uses the generated registration instead, and the factories of the scan are never reached there.")]
     private static void RegisterScannedTypes(IServiceCollection services, Type[] types, List<Type> collected)
     {
         foreach (var type in types)

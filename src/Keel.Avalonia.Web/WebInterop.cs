@@ -1,0 +1,98 @@
+using System.Runtime.InteropServices.JavaScript;
+using System.Text;
+
+namespace Keel.Web;
+
+/// <summary>
+/// The bridge between the framework and the page: storage, the history of the tab and Web Notifications.
+/// </summary>
+/// <remarks>
+/// <para>
+/// The module is imported once, on the first call, and every member waits for it through <see cref="Ready"/>.
+/// A call made before the module is there does not fail and does not block the UI thread: it waits for the same
+/// import the first one started.
+/// </para>
+/// <para>
+/// The delegates passed to the page are kept alive by the services that own them; the page holds a reference to
+/// the .NET function, so the object must stay reachable for the lifetime of the application.
+/// </para>
+/// </remarks>
+internal static partial class WebInterop
+{
+    private const string ModuleName = "keel";
+
+    /// <summary>Address of the module: the source compiled into the assembly, as a data URL.</summary>
+    private static readonly string ModuleUrl =
+      "data:text/javascript;base64," + Convert.ToBase64String(Encoding.UTF8.GetBytes(WebModule.Source));
+
+    private static readonly object Gate = new();
+    private static Task? _module;
+
+    /// <summary>Completes when the module of the page is imported; the first call starts the import.</summary>
+    internal static Task Ready
+    {
+        get
+        {
+            lock (Gate)
+            {
+                return _module ??= JSHost.ImportAsync(ModuleName, ModuleUrl);
+            }
+        }
+    }
+
+    /// <summary>Value stored under the key, or <c>null</c> when the page has none.</summary>
+    internal static string? GetItem(string key) => GetItemCore(key);
+
+    /// <summary>Stores the value under the key.</summary>
+    internal static void SetItem(string key, string value) => SetItemCore(key, value);
+
+    /// <summary>Removes the value stored under the key.</summary>
+    internal static void RemoveItem(string key) => RemoveItemCore(key);
+
+    /// <summary>Asks the page for permission to show notifications; a refusal is an answer, not an error.</summary>
+    internal static Task<bool> RequestNotificationPermission() => RequestPermissionCore();
+
+    /// <summary>Shows the notification through the page; a page without support ignores the call.</summary>
+    internal static void ShowNotification(string id, string title, string? body, string? payload, bool silent) =>
+      ShowNotificationCore(id, title, body, payload, silent);
+
+    /// <summary>Closes the notification with the identifier; an unknown one is ignored.</summary>
+    internal static void CloseNotification(string id) => CloseNotificationCore(id);
+
+    /// <summary>Closes every notification the application has shown.</summary>
+    internal static void CloseAllNotifications() => CloseAllNotificationsCore();
+
+    /// <summary>Starts listening to the back button of the tab; the page decides what a step means.</summary>
+    internal static void EnableBack(Func<bool> handler) => EnableBackCore(handler);
+
+    /// <summary>Receives the tap on a notification: identifier first, payload second.</summary>
+    internal static void SetNotificationHandler(Action<string, string?> handler) => SetNotificationHandlerCore(handler);
+
+    [JSImport("getItem", ModuleName)]
+    private static partial string? GetItemCore(string key);
+
+    [JSImport("setItem", ModuleName)]
+    private static partial void SetItemCore(string key, string value);
+
+    [JSImport("removeItem", ModuleName)]
+    private static partial void RemoveItemCore(string key);
+
+    [JSImport("requestNotificationPermission", ModuleName)]
+    private static partial Task<bool> RequestPermissionCore();
+
+    [JSImport("showNotification", ModuleName)]
+    private static partial void ShowNotificationCore(string id, string title, string? body, string? payload, bool silent);
+
+    [JSImport("closeNotification", ModuleName)]
+    private static partial void CloseNotificationCore(string id);
+
+    [JSImport("closeAllNotifications", ModuleName)]
+    private static partial void CloseAllNotificationsCore();
+
+    [JSImport("enableBack", ModuleName)]
+    private static partial void EnableBackCore([JSMarshalAs<JSType.Function<JSType.Boolean>>] Func<bool> handler);
+
+    [JSImport("setNotificationHandler", ModuleName)]
+    private static partial void SetNotificationHandlerCore(
+      [JSMarshalAs<JSType.Function<JSType.String, JSType.String>>] Action<string, string?> handler);
+}
