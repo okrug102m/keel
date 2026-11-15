@@ -3,7 +3,7 @@
 *.user
 *.userosscache
 *.sln.docstates
-# Артефакты сборки; исходные файлы правил, версии и иконки лежат здесь же и обязаны быть в репозитории.
+# Build artefacts; the rule sources, the version and the icons live right here and must stay tracked.
 build/*
 !build/Style.props
 !build/Version.props

@@ -1,5 +1,5 @@
-# Нормализация переводов строк делает git, а не редактор: без этого файла
-# `end_of_line = lf` в .editorconfig действует только на машине, где его прочитали.
+# Line ending normalisation is done by git, not by the editor: without this file
+# `end_of_line = lf` in .editorconfig only affects the machine that read it.
 * text=auto eol=lf
 
 *.sln text eol=crlf

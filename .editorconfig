@@ -1,21 +1,21 @@
-# Правила C# — канонический .editorconfig.
+# C# rules — the canonical .editorconfig.
 #
-# Кладётся В КОРЕНЬ репозитория: EditorConfig действует на свою папку и все вложенные,
-# из подпапки его подключить нельзя.
+# It goes IN THE ROOT of the repository: EditorConfig applies to its own folder and everything
+# below it, and cannot be included from a subfolder.
 #
-# Что здесь есть:
-#   1) форматирование (то, что правит `dotnet format`);
-#   2) стилевые предпочтения Roslyn (IDE0xxx);
-#   3) правила именования (IDE1006).
-# Соглашения, которые нельзя выразить конфигом (async-суффикс, Result вместо исключений,
-# запрет .Result), живут в docs/csharp.md и проверяются ревью.
+# What is here:
+#   1) formatting (what `dotnet format` fixes);
+#   2) Roslyn style preferences (IDE0xxx);
+#   3) naming rules (IDE1006).
+# Conventions a config cannot express (the async suffix, Result instead of exceptions,
+# the ban on .Result) live in docs/csharp.md and are checked by review.
 #
-# Уровни серьёзности: warning — сборка падает при TreatWarningsAsErrors, suggestion —
-# только подсветка. Всё, что правится автоматически (`dotnet format`), держим warning.
+# Severity levels: warning fails the build under TreatWarningsAsErrors, suggestion only
+# highlights. Everything `dotnet format` can fix stays a warning.
 
 root = true
 
-# ─────────────────────────────── общее для всех файлов ───────────────────────────────
+# ─────────────────────────────── shared by all files ───────────────────────────────
 [*]
 charset = utf-8
 end_of_line = lf
@@ -33,25 +33,25 @@ trim_trailing_whitespace = false
 [*.sln]
 indent_style = tab
 
-# Сгенерированный код не наш: EF-миграции пишутся с BOM и своим форматированием,
-# клиенты gRPC генерируются Grpc.Tools. Их не форматируем и не воспитываем.
+# Generated code is not ours: EF migrations are written with a BOM and their own formatting,
+# gRPC clients come from Grpc.Tools. We neither format them nor lecture them.
 [**/Migrations/*.cs]
 generated_code = true
 
 # ───────────────────────────────────── C# ─────────────────────────────────────
 [*.cs]
 
-# --- Форматирование: база ---
+# --- Formatting: base ---
 indent_size = 4
 tab_width = 4
 end_of_line = lf
 insert_final_newline = true
 
-# `using` вне namespace, System первым, без пустой строки между группами.
+# `using` outside the namespace, System first, no blank line between groups.
 dotnet_sort_system_directives_first = true
 dotnet_separate_import_directive_groups = false
 
-# Allman: открывающая скобка на новой строке везде.
+# Allman: the opening brace goes on its own line everywhere.
 csharp_new_line_before_open_brace = all
 csharp_new_line_before_else = true
 csharp_new_line_before_catch = true
@@ -60,7 +60,7 @@ csharp_new_line_before_members_in_object_initializers = true
 csharp_new_line_before_members_in_anonymous_types = true
 csharp_new_line_between_query_expression_clauses = true
 
-# Отступы.
+# Indentation.
 csharp_indent_case_contents = true
 csharp_indent_case_contents_when_block = true
 csharp_indent_switch_labels = true
@@ -68,7 +68,7 @@ csharp_indent_labels = one_less_than_current
 csharp_indent_block_contents = true
 csharp_indent_braces = false
 
-# Пробелы.
+# Spacing.
 csharp_space_after_cast = false
 csharp_space_after_keywords_in_control_flow_statements = true
 csharp_space_before_colon_in_inheritance_clause = true
@@ -84,11 +84,11 @@ csharp_space_between_square_brackets = false
 csharp_space_around_binary_operators = before_and_after
 csharp_space_around_declaration_statements = false
 
-# Однострочные блоки не разворачиваем, но и не склеиваем операторы.
+# Single-line blocks are not expanded, but statements are not glued together either.
 csharp_preserve_single_line_statements = false
 csharp_preserve_single_line_blocks = true
 
-# --- Стилевые предпочтения: общие ---
+# --- Style preferences: general ---
 dotnet_style_qualification_for_field = false
 dotnet_style_qualification_for_property = false
 dotnet_style_qualification_for_method = false
@@ -113,13 +113,13 @@ dotnet_style_namespace_match_folder = true
 dotnet_style_allow_multiple_blank_lines_experimental = false
 dotnet_style_allow_statement_immediately_after_block_experimental = false
 
-# Скобки для ясности в арифметике и логике, но без лишних в простых выражениях.
+# Parentheses for clarity in arithmetic and logic, never extra ones in simple expressions.
 dotnet_style_parentheses_in_arithmetic_binary_operators = always_for_clarity
 dotnet_style_parentheses_in_relational_binary_operators = always_for_clarity
 dotnet_style_parentheses_in_other_binary_operators = always_for_clarity
 dotnet_style_parentheses_in_other_operators = never_if_unnecessary
 
-# --- Стилевые предпочтения: C# ---
+# --- Style preferences: C# ---
 csharp_style_var_for_built_in_types = true:suggestion
 csharp_style_var_when_type_is_apparent = true:suggestion
 csharp_style_var_elsewhere = false:suggestion
@@ -157,7 +157,7 @@ csharp_style_unused_value_assignment_preference = discard_variable:suggestion
 csharp_style_prefer_readonly_struct = true:suggestion
 csharp_style_prefer_readonly_struct_member = true:suggestion
 
-# Структурные правила — то, что отличает современный C# от «как в 2015».
+# Structural rules — what separates modern C# from the 2015 way of writing it.
 csharp_style_namespace_declarations = file_scoped:warning
 csharp_using_directive_placement = outside_namespace:warning
 csharp_prefer_braces = true:warning
@@ -172,7 +172,7 @@ csharp_style_allow_blank_lines_between_consecutive_using_directives_experimental
 
 csharp_preferred_modifier_order = public,private,protected,internal,file,static,extern,new,virtual,abstract,sealed,override,readonly,unsafe,required,volatile,async
 
-# --- Именование ---
+# --- Naming ---
 # interfaces: IPlayerRepository
 dotnet_naming_rule.interfaces_start_with_i.symbols = interfaces
 dotnet_naming_rule.interfaces_start_with_i.style = i_prefix
@@ -193,24 +193,24 @@ dotnet_naming_symbols.type_parameters.applicable_kinds = type_parameter
 dotnet_naming_style.t_prefix.required_prefix = T
 dotnet_naming_style.t_prefix.capitalization = pascal_case
 
-# типы: PascalCase
+# types: PascalCase
 dotnet_naming_rule.types_are_pascal_case.symbols = types
 dotnet_naming_rule.types_are_pascal_case.style = pascal_case
 dotnet_naming_rule.types_are_pascal_case.severity = warning
 
 dotnet_naming_symbols.types.applicable_kinds = class,struct,enum,delegate
 
-# Именование полей намеренно НЕ автоматизировано.
-# Проверено на SDK 10.0.401: правило с required_modifiers = const (или static) не
-# применяется вовсе, а без модификаторов правило на field ловит и константы, и
-# static readonly — и требует у них префикс «_». Разделить «instance» и «static»
-# в EditorConfig нельзя: у символа нет «отрицательных» модификаторов, а приоритет
-# пересекающихся правил непредсказуем.
-# Поэтому соглашение (CS-303) держится ревью:
+# Field naming is deliberately NOT automated.
+# Checked on SDK 10.0.401: a rule with required_modifiers = const (or static) is not
+# applied at all, and without modifiers the field rule catches constants as well as
+# static readonly — and demands the "_" prefix from them. Splitting "instance" from "static"
+# is impossible in EditorConfig: a symbol has no negative modifiers, and the precedence of
+# overlapping rules is unpredictable.
+# That is why the convention (CS-303) is kept by review:
 #   private const / private static readonly -> PascalCase
-#   остальные private-поля                  -> _camelCase
+#   other private fields                     -> _camelCase
 
-# параметры, локальные переменные, локальные функции: camelCase
+# parameters, local variables, local functions: camelCase
 dotnet_naming_rule.locals_are_camel_case.symbols = locals
 dotnet_naming_rule.locals_are_camel_case.style = camel_case
 dotnet_naming_rule.locals_are_camel_case.severity = suggestion
@@ -219,10 +219,10 @@ dotnet_naming_symbols.locals.applicable_kinds = parameter,local,local_function
 
 dotnet_naming_style.camel_case.capitalization = camel_case
 
-# --- Серьёзность диагностик ---
-# Форматирование: warning, иначе `dotnet format --verify-no-changes` бессмыслен.
+# --- Diagnostic severity ---
+# Formatting: warning, otherwise `dotnet format --verify-no-changes` is pointless.
 dotnet_diagnostic.IDE0055.severity = warning
-# Лишние using — warning (нужен GenerateDocumentationFile, см. Style.props).
+# Unused usings are a warning (needs GenerateDocumentationFile, see Style.props).
 dotnet_diagnostic.IDE0005.severity = warning
 dotnet_diagnostic.IDE0001.severity = suggestion
 dotnet_diagnostic.IDE0002.severity = suggestion
@@ -245,19 +245,19 @@ dotnet_diagnostic.IDE0300.severity = suggestion
 dotnet_diagnostic.IDE0305.severity = suggestion
 dotnet_diagnostic.IDE1006.severity = warning
 
-# Строки и локализация (CS-413, CS-414) машинно не проверяются: правила CA1300-серии
-# в SDK 10 не срабатывают (проверено с AnalysisMode=All и EnableGlobalizationAnalyzers),
-# поэтому эти настройки здесь не держим — ресурсы и константы держатся ревью.
+# Strings and localisation (CS-413, CS-414) are not checked mechanically: the CA1300 series
+# does not fire in SDK 10 (checked with AnalysisMode=All and EnableGlobalizationAnalyzers),
+# so these settings are not kept here — resources and constants are kept by review.
 
-# Имена тестов по CS-1201: Method_Scenario_Expectation. CA1707 про эту конвенцию не знает.
+# Test names follow CS-1201: Method_Scenario_Expectation. CA1707 knows nothing of it.
 [tests/**/*.cs]
 dotnet_diagnostic.CA1707.severity = none
-# Литеральный массив внутри Assert читается лучше, чем поле, заведённое ради анализатора.
+# A literal array inside Assert reads better than a field kept only for an analyzer.
 dotnet_diagnostic.CA1861.severity = none
-# [RelayCommand] превращает приватный метод в свойство на этапе генерации; форматтер
-# генераторы не запускает и видит такой метод неиспользуемым.
+# [RelayCommand] turns a private method into a property during generation; the formatter
+# does not run generators and sees such a method as unused.
 dotnet_diagnostic.IDE0051.severity = none
 
-# То же для примеров: все команды объявлены приватными и используются генератором.
+# The same for the examples: every command is declared private and used by the generator.
 [src/Example/**/*.cs]
 dotnet_diagnostic.IDE0051.severity = none
