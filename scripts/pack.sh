@@ -96,6 +96,7 @@ verify_pattern() {
 verify "Keel.Avalonia" \
   "lib/net10.0/Keel.dll" \
   "lib/net10.0/Keel.xml" \
+  "lib/net10.0/ru/Keel.resources.dll" \
   "lib/net10.0/Keel.Avalonia.dll" \
   "lib/net10.0/Keel.Avalonia.xml" \
   "analyzers/dotnet/cs/Keel.Generators.dll" \

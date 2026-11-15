@@ -115,14 +115,31 @@ file sealed class StyleForwarder<TArgs> : StyleForwarderBase
 
         TriggerSupport.Apply(_control, _style, active: true);
 
-        _timer?.Stop();
-        _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(Math.Max(EventTrigger.GetDuration(_control), 1)) };
-        _timer.Tick += (_, _) =>
+        // One timer per forwarder: an event that comes often must not allocate a timer per event.
+        _timer ??= CreateTimer();
+
+        var duration = TimeSpan.FromMilliseconds(Math.Max(EventTrigger.GetDuration(_control), 1));
+
+        if (_timer.Interval != duration)
         {
-            _timer?.Stop();
+            _timer.Interval = duration;
+        }
+
+        // Restarting is what keeps the style while the events keep coming.
+        _timer.Stop();
+        _timer.Start();
+    }
+
+    private DispatcherTimer CreateTimer()
+    {
+        var timer = new DispatcherTimer();
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
             TriggerSupport.Apply(_control, _style, active: false);
         };
-        _timer.Start();
+
+        return timer;
     }
 
     public override void Stop()

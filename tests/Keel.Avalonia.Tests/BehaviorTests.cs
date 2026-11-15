@@ -100,6 +100,28 @@ public class BehaviorTests
         });
     }
 
+    [Fact]
+    public void EventTrigger_KeepsOneStyleWhileTheEventsRepeat()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var button = new Button();
+            var style = new Style();
+
+            EventTrigger.SetEvent(button, "Click");
+            EventTrigger.SetStyle(button, style);
+
+            for (var index = 0; index < 20; index++)
+            {
+                // A changing duration used to allocate a timer per event; the style must stay single.
+                EventTrigger.SetDuration(button, 5 + index % 3);
+                button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+                Assert.Single(button.Styles, candidate => ReferenceEquals(candidate, style));
+            }
+        });
+    }
+
     private sealed class CountingCommand : ICommand
     {
         public int Executions { get; private set; }

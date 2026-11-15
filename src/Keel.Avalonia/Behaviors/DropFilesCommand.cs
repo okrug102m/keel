@@ -87,7 +87,8 @@ public static class DropFilesCommand
         });
     }
 
-    private static bool HasFiles(DragEventArgs args) => args.DataTransfer?.TryGetFiles()?.Length > 0;
+    // Asked on every pointer move, so the paths themselves are read only on the drop.
+    private static bool HasFiles(DragEventArgs args) => args.DataTransfer?.Contains(DataFormat.File) == true;
 
     private static string[] Paths(DragEventArgs args)
     {

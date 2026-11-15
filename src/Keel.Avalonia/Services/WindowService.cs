@@ -344,7 +344,11 @@ public sealed class WindowService : IWindowService
 
         window.WindowStartupLocation = WindowStartupLocation.Manual;
 
-        var scale = Scaling(owner);
+        // The saved point decides which monitor the window belongs to, and that monitor decides the scale:
+        // a dialog the user moved to a screen with another DPI comes back there instead of on the owner.
+        var screen = ScreenFor(owner, state) ?? Screen(owner);
+        var scale = ScaleOf(screen, owner);
+
         SetPosition(window, state.Left, state.Top, scale);
 
         if (!options.SizeToContent)
@@ -353,7 +357,41 @@ public sealed class WindowService : IWindowService
             window.Height = state.Height;
         }
 
-        Clamp(window, owner, scale);
+        Clamp(window, screen, scale);
+    }
+
+    /// <summary>
+    /// Finds the monitor the saved state belongs to: the coordinates are logical, so each screen is tried
+    /// with its own scale, and the one that contains the resulting point wins.
+    /// </summary>
+    private static Screen? ScreenFor(Window? owner, WindowPlacementState state)
+    {
+        var screens = owner?.Screens;
+
+        if (screens is null)
+        {
+            return null;
+        }
+
+        foreach (var screen in screens.All)
+        {
+            var scale = screen.Scaling > 0 ? screen.Scaling : 1;
+            var point = new PixelPoint((int)Math.Round(state.Left * scale), (int)Math.Round(state.Top * scale));
+
+            if (screen.Bounds.Contains(point) || screen.WorkingArea.Contains(point))
+            {
+                return screen;
+            }
+        }
+
+        return null;
+    }
+
+    private static double ScaleOf(Screen? screen, Window? owner)
+    {
+        var chosen = screen ?? Screen(owner);
+
+        return chosen is { Scaling: > 0 } ? chosen.Scaling : 1;
     }
 
     private static double Scaling(Window? owner)
@@ -382,10 +420,8 @@ public sealed class WindowService : IWindowService
           (int)Math.Round(top * scale));
     }
 
-    private static void Clamp(Window window, Window? owner, double scale)
+    private static void Clamp(Window window, Screen? screen, double scale)
     {
-        var screen = Screen(owner);
-
         if (screen is null)
         {
             return;
@@ -429,12 +465,16 @@ public sealed class WindowService : IWindowService
             return;
         }
 
+        // The position of the window is physical, its screen owns the scale that turns it into the logical
+        // values the store keeps: the main window may sit on a monitor with another DPI.
+        var scale = Scaling(window);
+
         _placements.Save(
           options.Id,
           new WindowPlacementState
           {
-              Left = window.Position.X / Scaling(MainWindow),
-              Top = window.Position.Y / Scaling(MainWindow),
+              Left = window.Position.X / scale,
+              Top = window.Position.Y / scale,
               Width = window.Width,
               Height = window.Height,
           });

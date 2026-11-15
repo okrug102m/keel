@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Styling;
@@ -119,9 +120,19 @@ public static class PropertyTrigger
 
         public void OnCompleted() { }
 
-        // The stream of a property ends here only when the framework itself failed: that error must reach the
-        // receiver the application configured instead of disappearing.
-        public void OnError(Exception error) => KeelRuntime.UnhandledError?.Invoke(error);
+        // The stream of a property ends here only when the framework itself failed, so the error reaches the
+        // receiver the application configured; without one it still shows up in the debug output instead of
+        // looking like a trigger that simply never fires.
+        public void OnError(Exception error)
+        {
+            if (KeelRuntime.UnhandledError is { } receiver)
+            {
+                receiver(error);
+                return;
+            }
+
+            Trace.TraceError($"PropertyTrigger stopped following a property: {error}");
+        }
 
         public void OnNext(object? value) => _onNext(value);
     }

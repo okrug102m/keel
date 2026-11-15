@@ -148,8 +148,39 @@ public class BusyHost : Decorator
         set => SetValue(HideContentWhileBusyProperty, value);
     }
 
+    /// <inheritdoc />
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+
+        // The state may have changed while the control was out of the tree: it followed nothing then.
+        Subscribe(State);
+        Refresh();
+    }
+
+    /// <inheritdoc />
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        // The state usually outlives the control (a cached view model, a dialog drawn again), so the
+        // subscription would keep the control and its layers alive. The state is read again on attach.
+        Subscribe(null);
+
+        base.OnDetachedFromVisualTree(e);
+    }
+
     private void OnStateChanged(BusyState? state)
     {
+        Subscribe(state);
+        Refresh();
+    }
+
+    private void Subscribe(BusyState? state)
+    {
+        if (ReferenceEquals(_observed, state))
+        {
+            return;
+        }
+
         if (_observed is not null)
         {
             _observed.PropertyChanged -= OnStatePropertyChanged;
@@ -161,8 +192,6 @@ public class BusyHost : Decorator
         {
             _observed.PropertyChanged += OnStatePropertyChanged;
         }
-
-        Refresh();
     }
 
     private void OnStatePropertyChanged(object? sender, PropertyChangedEventArgs args)

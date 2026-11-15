@@ -124,6 +124,39 @@ public class ViewLayerTests
     });
 
     [Fact]
+    public void BusyHost_StopsFollowingTheStateOutOfTheTree() => AvaloniaTestHost.Run(() =>
+    {
+        var gate = new TaskCompletionSource();
+        var busy = new BusyState();
+        var host = new BusyHost { State = busy };
+        var panel = new Panel { Children = { host } };
+        var window = AvaloniaTestHost.Show(panel);
+
+        try
+        {
+            var busyLayer = ((Panel)host.Child!).Children.OfType<ContentControl>().First();
+
+            _ = busy.RunAsync(() => gate.Task);
+            AvaloniaTestHost.Relay();
+            Assert.True(busyLayer.IsVisible);
+
+            // The state outlives the control often enough, so a detached one must not keep its handler.
+            panel.Children.Remove(host);
+            gate.SetResult();
+            AvaloniaTestHost.Relay();
+            Assert.True(busyLayer.IsVisible);
+
+            panel.Children.Add(host);
+            AvaloniaTestHost.Relay();
+            Assert.False(busyLayer.IsVisible);
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
+    [Fact]
     public void BusyHost_KeepsTheContentInstanceWhileShowingLayers() => AvaloniaTestHost.Run(() =>
     {
         var busy = new BusyState();
