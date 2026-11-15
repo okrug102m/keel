@@ -3,7 +3,7 @@ using Keel.Models;
 
 namespace Keel.Tests;
 
-[Collection("KeelRuntime")]
+[Collection(KeelRuntimeSharedState.Name)]
 public class UiThreadGuardTests
 {
     [Fact]

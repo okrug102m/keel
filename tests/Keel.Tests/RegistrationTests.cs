@@ -7,7 +7,7 @@ namespace Keel.Tests;
 /// <summary>
 /// Registration paths: the compile-time one the generator writes, and the assembly scan kept for plugins.
 /// </summary>
-[Collection("KeelRuntime")]
+[Collection(KeelRuntimeSharedState.Name)]
 public class RegistrationTests
 {
     [Fact]

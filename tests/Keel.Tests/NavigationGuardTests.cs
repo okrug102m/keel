@@ -130,7 +130,9 @@ public class NavigationGuardTests
         Assert.Same(slow, navigation.Current);
 
         slow.Answer.SetResult(true);
-        await WaitUntilAsync(() => navigation.Current is PlainScreen);
+
+        // The screen becomes current first and is destroyed on the same continuation, so wait for both.
+        await WaitUntilAsync(() => navigation.Current is PlainScreen && slow.Destroyed == 1);
 
         Assert.Equal(1, slow.Destroyed);
     }

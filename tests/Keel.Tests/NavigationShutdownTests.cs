@@ -8,7 +8,7 @@ namespace Keel.Tests;
 /// Shutting a navigation stack down after its container is gone must not throw: the screens still have to be
 /// paused and destroyed, and no failure may reach the application receiver.
 /// </summary>
-[Collection("KeelRuntime")]
+[Collection(KeelRuntimeSharedState.Name)]
 public class NavigationShutdownTests
 {
     [Fact]

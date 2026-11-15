@@ -2,7 +2,7 @@ using Keel.Tasks;
 
 namespace Keel.Tests;
 
-[Collection("KeelRuntime")]
+[Collection(KeelRuntimeSharedState.Name)]
 public class TaskExtensionsTests
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);

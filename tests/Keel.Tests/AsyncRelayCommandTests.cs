@@ -2,7 +2,7 @@ using Keel.Commands;
 
 namespace Keel.Tests;
 
-[Collection("KeelRuntime")]
+[Collection(KeelRuntimeSharedState.Name)]
 public class AsyncRelayCommandTests
 {
     private static Task WaitUntilIdle(AsyncRelayCommand command)

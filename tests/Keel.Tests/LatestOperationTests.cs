@@ -2,7 +2,7 @@ using Keel.Services;
 
 namespace Keel.Tests;
 
-[Collection("KeelRuntime")]
+[Collection(KeelRuntimeSharedState.Name)]
 public class LatestOperationTests
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);

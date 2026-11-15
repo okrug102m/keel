@@ -9,7 +9,7 @@ namespace Keel.Tests;
 
 // A failed asynchronous command goes to KeelRuntime.UnhandledError, and the tests change that
 // setting in a collection: without one they would run in parallel and interfere with each other.
-[Collection("KeelRuntime")]
+[Collection(KeelRuntimeSharedState.Name)]
 public class PublishesCommandTests
 {
     private static ServiceProvider BuildContainer()
