@@ -3,6 +3,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>Keel</RootNamespace>
     <AssemblyName>Keel</AssemblyName>
+    <!-- The neutral resources are English, so an untranslated culture falls back to them. -->
+    <NeutralLanguage>en</NeutralLanguage>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
     <Description>MVVM primitives for Avalonia. The assembly and its [Observable]/[RelayCommand] generator are embedded into the Keel.Avalonia package; this project is not published on its own.</Description>

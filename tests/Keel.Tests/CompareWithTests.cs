@@ -68,6 +68,8 @@ public partial class CompareWithTests
     [Fact]
     public void WithoutAMessage_NamesBothMembers()
     {
+        // The default message comes from the resources, so the culture decides the words.
+        using var culture = CultureScope.Use("en");
         var form = new SilentForm { First = "a", Second = "b" };
 
         Assert.Contains("'Second' must match 'First'.", Messages(form, nameof(SilentForm.Second)));

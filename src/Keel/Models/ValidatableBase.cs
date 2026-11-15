@@ -4,6 +4,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Keel.Abstractions;
+using Keel.Localization;
 
 namespace Keel.Models;
 
@@ -63,7 +64,7 @@ public abstract class ValidatableBase : BindableBase, INotifyDataErrorInfo, IVal
         }
 
         var messages = results
-          .Select(result => result.ErrorMessage ?? $"{propertyName} is invalid.")
+          .Select(result => result.ErrorMessage ?? KeelResources.FieldInvalid(propertyName))
           .ToArray();
 
         SetErrors(propertyName, messages);

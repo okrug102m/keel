@@ -36,6 +36,11 @@
           Pack="true"
           PackagePath="lib/net10.0"
           Visible="false" />
+    <!-- The Russian text of the framework is a satellite assembly: it has to travel next to Keel.dll. -->
+    <None Include="$(MSBuildThisFileDirectory)../Keel/bin/$(Configuration)/net10.0/ru/Keel.resources.dll"
+          Pack="true"
+          PackagePath="lib/net10.0/ru"
+          Visible="false" />
   </ItemGroup>
   <ItemGroup>
     <!-- The overlay layout is internal: the tests exercise it directly instead of through pointer input. -->

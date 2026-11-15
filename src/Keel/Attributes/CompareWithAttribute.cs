@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using Keel.Localization;
 
 namespace Keel.Attributes;
 
@@ -102,6 +103,6 @@ public sealed class CompareWithAttribute : ValidationAttribute
 
         return configured
           ? FormatErrorMessage(validationContext.DisplayName)
-          : $"'{validationContext.DisplayName}' must match '{OtherProperty}'.";
+          : KeelResources.CompareWith(validationContext.DisplayName, OtherProperty);
     }
 }
