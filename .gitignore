@@ -179,12 +179,6 @@ csx/
 ecf/
 rcf/
 
-# Windows Store app package directories and files
-AppPackages/
-BundleArtifacts/
-Package.StoreAssociation.xml
-_pkginfo.txt
-
 # Visual Studio cache files
 # files ending in .cache can be ignored
 *.[Cc]ache
