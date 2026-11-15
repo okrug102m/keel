@@ -73,6 +73,8 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<IViewFactory, ViewFactory>();
         services.TryAddSingleton<IWindowService, WindowService>();
         services.TryAddSingleton<IDialogService, DialogService>();
+        // What this build can do; a platform head replaces it with its own set.
+        services.TryAddSingleton<ICapabilityService, DesktopCapabilities>();
         // The chain a system back request walks: overlay, nested stack, root stack.
         services.TryAddSingleton<IBackRouter, BackRouter>();
 

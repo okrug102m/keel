@@ -133,6 +133,11 @@ public class ApplicationRoot : Panel
         {
             _back.Attach(router);
         }
+
+        if (services.GetService(typeof(ICapabilityService)) is ICapabilityService capabilities)
+        {
+            Capabilities.SetSupported(this, capabilities.Supported);
+        }
     }
 
     /// <inheritdoc />
