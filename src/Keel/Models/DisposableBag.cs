@@ -1,3 +1,5 @@
+using Keel.Diagnostics;
+
 namespace Keel.Models;
 
 /// <summary>
@@ -76,7 +78,7 @@ public sealed class DisposableBag : IDisposable
 
         if (errors is not null)
         {
-            throw new AggregateException("One or more disposables failed.", errors);
+            throw new AggregateException(ErrorMessages.DisposablesFailed, errors);
         }
     }
 }

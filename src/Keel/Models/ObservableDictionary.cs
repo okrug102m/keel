@@ -1,6 +1,8 @@
 using System.Collections;
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.Globalization;
+using Keel.Diagnostics;
 
 namespace Keel.Models;
 
@@ -94,7 +96,8 @@ public sealed class ObservableDictionary<TKey, TValue> :
         {
             if (_dictionary.ContainsKey(key))
             {
-                throw new ArgumentException($"An item with the key '{key}' has already been added.", nameof(items));
+                throw new ArgumentException(
+                  string.Format(CultureInfo.InvariantCulture, ErrorMessages.DuplicateKey, key), nameof(items));
             }
         }
 
@@ -178,7 +181,8 @@ public sealed class ObservableDictionary<TKey, TValue> :
         {
             if (add)
             {
-                throw new ArgumentException($"An item with the key '{key}' has already been added.", nameof(key));
+                throw new ArgumentException(
+                  string.Format(CultureInfo.InvariantCulture, ErrorMessages.DuplicateKey, key), nameof(key));
             }
 
             if (EqualityComparer<TValue>.Default.Equals(current, value))

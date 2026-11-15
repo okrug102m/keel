@@ -4,6 +4,7 @@ using System.Linq.Expressions;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using Keel.Abstractions;
+using Keel.Diagnostics;
 
 namespace Keel.Services;
 
@@ -330,7 +331,7 @@ public sealed class MessageService : IMessengerService, IApplicationMessenger
 
         if (errors is not null)
         {
-            throw new AggregateException("One or more message handlers failed.", errors);
+            throw new AggregateException(ErrorMessages.HandlersFailed, errors);
         }
     }
 
@@ -378,7 +379,7 @@ public sealed class MessageService : IMessengerService, IApplicationMessenger
 
         if (errors is not null)
         {
-            throw new AggregateException("One or more message handlers failed.", errors);
+            throw new AggregateException(ErrorMessages.HandlersFailed, errors);
         }
     }
 
@@ -607,7 +608,7 @@ public sealed class MessageService : IMessengerService, IApplicationMessenger
 
         public override bool Invoke(T message, CancellationToken cancellationToken)
         {
-            throw new InvalidOperationException("An asynchronous subscription is delivered through InvokeAsync.");
+            throw new InvalidOperationException(ErrorMessages.AsyncSubscriptionNeedsInvokeAsync);
         }
 
         public override Task<bool> InvokeAsync(T message, IUiDispatcher dispatcher, CancellationToken cancellationToken)

@@ -1,6 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using Keel.Abstractions;
+using Keel.Diagnostics;
 using Keel.Models;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -63,7 +65,9 @@ public sealed class FragmentService : IFragmentService, ITypedFragments, IFragme
 
         return _byType.TryGetValue(typeof(T), out var fragment)
           ? (T)fragment
-          : throw new KeyNotFoundException($"Fragment '{typeof(T)}' has not been created yet. Use {nameof(GetOrCreate)}<T>().");
+          : throw new KeyNotFoundException(
+            string.Format(
+              CultureInfo.InvariantCulture, ErrorMessages.FragmentNotCreated, typeof(T), nameof(GetOrCreate)));
     }
 
     public bool TryGet<T>(out T? fragment) where T : IFragment
@@ -111,7 +115,8 @@ public sealed class FragmentService : IFragmentService, ITypedFragments, IFragme
     {
         return Find(key) is T fragment
           ? fragment
-          : throw new KeyNotFoundException($"Fragment '{typeof(T)}' is not cached under key '{key}'.");
+          : throw new KeyNotFoundException(
+            string.Format(CultureInfo.InvariantCulture, ErrorMessages.FragmentNotCached, typeof(T), key));
     }
 
     public bool TryGet<T>(string key, out T? fragment) where T : IFragment
@@ -323,21 +328,25 @@ public sealed class FragmentService : IFragmentService, ITypedFragments, IFragme
         instance ??= ActivatorUtilities.CreateInstance(_provider, type, arguments!);
 
         return instance as IFragment
-          ?? throw new InvalidOperationException($"The resolved instance of '{type}' is not an {nameof(IFragment)}.");
+          ?? throw new InvalidOperationException(
+            string.Format(CultureInfo.InvariantCulture, ErrorMessages.NotAFragment, type, nameof(IFragment)));
     }
 
     private static void EnsureFragmentType(Type type)
     {
         if (!typeof(IFragment).IsAssignableFrom(type))
         {
-            throw new ArgumentException($"Type '{type}' does not implement {nameof(IFragment)}.", nameof(type));
+            throw new ArgumentException(
+              string.Format(
+                CultureInfo.InvariantCulture, ErrorMessages.NotAFragmentType, type, nameof(IFragment)),
+              nameof(type));
         }
     }
 
     private static string EnsureKey(string key)
     {
         return string.IsNullOrWhiteSpace(key)
-          ? throw new ArgumentException("A fragment key must not be empty.", nameof(key))
+          ? throw new ArgumentException(ErrorMessages.FragmentKeyEmpty, nameof(key))
           : key;
     }
 

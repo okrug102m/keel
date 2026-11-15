@@ -1,4 +1,5 @@
 using Keel.Abstractions;
+using Keel.Diagnostics;
 using Keel.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -217,7 +218,7 @@ public sealed class NavigationService : INavigationService, IDisposable
     {
         if (!CanGoBack)
         {
-            throw new InvalidOperationException("There is no previous screen in the navigation history.");
+            throw new InvalidOperationException(ErrorMessages.NoPreviousScreen);
         }
 
         // Cancellation must not destroy the screen the caller is still looking at.

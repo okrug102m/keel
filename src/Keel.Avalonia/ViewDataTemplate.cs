@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 
@@ -9,6 +11,8 @@ namespace Keel;
 /// </summary>
 public sealed class ViewDataTemplate : IDataTemplate
 {
+    private static readonly CompositeFormat NotAControl = CompositeFormat.Parse("'{0}' is not an Avalonia control.");
+
     public ViewDataTemplate(Type viewModelType, Type viewType)
     {
         ViewModelType = viewModelType ?? throw new ArgumentNullException(nameof(viewModelType));
@@ -25,7 +29,7 @@ public sealed class ViewDataTemplate : IDataTemplate
     {
         if (Activator.CreateInstance(ViewType) is not Control control)
         {
-            throw new InvalidOperationException($"'{ViewType}' is not an Avalonia control.");
+            throw new InvalidOperationException(string.Format(CultureInfo.InvariantCulture, NotAControl, ViewType));
         }
 
         control.DataContext = param;

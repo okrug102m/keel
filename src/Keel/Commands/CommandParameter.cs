@@ -1,3 +1,6 @@
+using System.Globalization;
+using Keel.Diagnostics;
+
 namespace Keel.Commands;
 
 /// <summary>
@@ -21,6 +24,8 @@ internal static class CommandParameter
             return default;
         }
 
-        throw new ArgumentException($"Command parameter must be of type {typeof(T)}.", nameof(parameter));
+        throw new ArgumentException(
+          string.Format(CultureInfo.InvariantCulture, ErrorMessages.WrongCommandParameter, typeof(T)),
+          nameof(parameter));
     }
 }
