@@ -1241,11 +1241,13 @@ public partial class InboxViewModel : ViewModel
 | Поведения | `EventToCommand`, `DoubleClickCommand`, `LongPressCommand`, `EnterKeyCommand`, `DropFilesCommand`, `PasteFiles`, `HoldCommand`, `DismissOnClick`, `ScrollToItem`, `HorizontalScroll`, `FocusTrigger`, `KeyBinding`, `KeyGesture`, `Focus`, `FocusWhen` (+ `SelectAll`), `SelectAllOnFocus`, `ScrollToEnd`, `VisibleWhen`, `CollapsedWhen` |
 | Триггеры | `When`, `DataTrigger`, `MultiDataTrigger`, `PropertyTrigger`, `EventTrigger`, `ConditionalStyle` |
 | Конвертеры | `InverseBool`, `BoolToVisibility`, `NullToBool`, `NullToVisibility`, `StringEmptyToBool`, `EnumToBool`, `Compare`, `ByteSize`; в XAML — разметкой `{conv:InverseBool}` |
-| Свойства контрола | `[StyledProperty]`, `[DirectProperty]`, `[AttachedProperty]` — по `partial`-члену |
+| Свойства контрола | `[StyledProperty]`, `[DirectProperty]`, `[AttachedProperty]` — по `partial`-члену; `Host` у attached выбирает тип, к которому свойство крепится |
 
 Все поведения снимают подписки, когда элемент уходит из дерева, и собирают заново, когда он возвращается (смена
 вкладки, пересборка шаблона, виртуализированная строка), и не запускают таймеров. Триггеры построены на
-привязках: никакого вычисления кода на каждое изменение.
+привязках: никакого вычисления кода на каждое изменение. Опечатка в `PropertyTrigger.Property`,
+`KeyGesture.Key` или `KeyGesture.Modifiers` — исключение на объявлении, а не элемент, который молча ждёт того,
+чего не случится.
 
 ## Адаптивная раскладка
 

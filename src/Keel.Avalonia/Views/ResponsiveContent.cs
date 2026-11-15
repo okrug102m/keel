@@ -77,8 +77,19 @@ public class ResponsiveContent : ContentControl
     }
 
     /// <inheritdoc />
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        // The body depends on the width, so it is chosen before the children are measured: a write during
+        // arrange would leave the new body unmeasured and cost another pass.
+        Apply(double.IsInfinity(availableSize.Width) ? Bounds.Width : availableSize.Width);
+
+        return base.MeasureOverride(availableSize);
+    }
+
+    /// <inheritdoc />
     protected override Size ArrangeOverride(Size finalSize)
     {
+        // The arranged width is the authority; after the measure above this is a comparison, not a write.
         Apply(finalSize.Width);
 
         return base.ArrangeOverride(finalSize);

@@ -45,7 +45,7 @@ public sealed class DialogHost : IDialogHost
 
         if (dialog is IDialogResultSource source)
         {
-            _ = CloseWhenResultIsSetAsync(source, window);
+            _ = CloseWhenResultIsSetAsync(source, window, closed.Task);
         }
 
         var owner = (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
@@ -61,9 +61,13 @@ public sealed class DialogHost : IDialogHost
         }
     }
 
-    private static async Task CloseWhenResultIsSetAsync(IDialogResultSource source, Window window)
+    private static async Task CloseWhenResultIsSetAsync(IDialogResultSource source, Window window, Task closed)
     {
-        await source.Result.ConfigureAwait(true);
-        WindowCloser.Close(window);
+        // Whichever comes first: a set result closes the window, and a window the user closed ends the wait
+        // instead of keeping the dialog and its window alive until the process ends.
+        if (await Task.WhenAny(source.Result, closed).ConfigureAwait(true) == source.Result)
+        {
+            WindowCloser.Close(window);
+        }
     }
 }

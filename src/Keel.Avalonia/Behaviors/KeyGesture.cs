@@ -118,10 +118,15 @@ public static class KeyGesture
 
     private static Gesture? Parse(Control control)
     {
-        if (GetKey(control) is not { Length: > 0 } name
-          || !Enum.TryParse<Key>(name, ignoreCase: true, out var key))
+        if (GetKey(control) is not { Length: > 0 } name)
         {
             return null;
+        }
+
+        if (!Enum.TryParse<Key>(name, ignoreCase: true, out var key) || !Enum.IsDefined(key))
+        {
+            throw new InvalidOperationException(
+              $"'{name}' is not a key: KeyGesture.Key takes a name of Avalonia.Input.Key, for example 'F5' or 'Left'.");
         }
 
         return new Gesture(key, ParseModifiers(GetModifiers(control)));
@@ -146,7 +151,8 @@ public static class KeyGesture
                 "SHIFT" => KeyModifiers.Shift,
                 "ALT" => KeyModifiers.Alt,
                 "WIN" or "META" => KeyModifiers.Meta,
-                _ => KeyModifiers.None,
+                _ => throw new InvalidOperationException(
+                  $"'{part}' is not a modifier: KeyGesture.Modifiers takes Ctrl, Shift, Alt or Win."),
             };
         }
 

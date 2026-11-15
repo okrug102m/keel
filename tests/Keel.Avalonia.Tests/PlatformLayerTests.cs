@@ -82,6 +82,25 @@ public class PlatformLayerTests
     });
 
     [Fact]
+    public void FallbackView_NamesTheMissingViewInTheCurrentLanguage()
+    {
+        var culture = CultureInfo.CurrentUICulture;
+
+        try
+        {
+            CultureInfo.CurrentUICulture = new CultureInfo("ru");
+
+            var view = new FallbackView(typeof(WithoutView));
+
+            Assert.Equal("Нет вида для Keel.Avalonia.Tests.WithoutView.", view.Content);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = culture;
+        }
+    }
+
+    [Fact]
     public void ViewDataTemplate_CreatesTheViewThroughTheContainer() => AvaloniaTestHost.Run(() =>
     {
         var services = new ServiceCollection();

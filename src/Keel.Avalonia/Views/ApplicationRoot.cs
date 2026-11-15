@@ -158,10 +158,12 @@ public class ApplicationRoot : Panel
     }
 
     /// <inheritdoc />
-    protected override Size ArrangeOverride(Size finalSize)
+    protected override Size MeasureOverride(Size availableSize)
     {
+        // The insets change what the screen measures, so they are applied before the children are measured:
+        // writing them during arrange would invalidate the measure that has just finished.
         _content.Padding = SafeArea ? SafeAreaPadding : default;
 
-        return base.ArrangeOverride(finalSize);
+        return base.MeasureOverride(availableSize);
     }
 }

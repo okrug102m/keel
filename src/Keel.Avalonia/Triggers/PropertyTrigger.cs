@@ -100,9 +100,15 @@ public static class PropertyTrigger
 
     private static AvaloniaProperty? FindProperty(Control control)
     {
-        return GetProperty(control) is { Length: > 0 } propertyName
-          ? AvaloniaPropertyRegistry.Instance.FindRegistered(control.GetType(), propertyName)
-          : null;
+        if (GetProperty(control) is not { Length: > 0 } propertyName)
+        {
+            return null;
+        }
+
+        // A misspelt name would leave the trigger watching nothing at all, so it is an error, not a no-op.
+        return AvaloniaPropertyRegistry.Instance.FindRegistered(control.GetType(), propertyName)
+          ?? throw new InvalidOperationException(
+            $"{control.GetType().Name} has no property named '{propertyName}': PropertyTrigger would never apply.");
     }
 
     private sealed class Observer : IObserver<object?>
@@ -113,7 +119,9 @@ public static class PropertyTrigger
 
         public void OnCompleted() { }
 
-        public void OnError(Exception error) { }
+        // The stream of a property ends here only when the framework itself failed: that error must reach the
+        // receiver the application configured instead of disappearing.
+        public void OnError(Exception error) => KeelRuntime.UnhandledError?.Invoke(error);
 
         public void OnNext(object? value) => _onNext(value);
     }

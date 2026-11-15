@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Keel.Localization;
 
 namespace Keel.Views;
 
@@ -44,6 +45,6 @@ public sealed class FallbackView : ContentControl
     {
         var type = ViewModelType ?? DataContext?.GetType();
 
-        Content = type is null ? "No view" : $"No view for {type.FullName}";
+        Content = type is null ? KeelResources.ViewMissingAny() : KeelResources.ViewMissing(type.FullName ?? type.Name);
     }
 }

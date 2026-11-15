@@ -33,6 +33,7 @@ public class PropertyGeneratorTests
                 public object? DefaultValue { get; set; }
                 public bool Inherits { get; set; }
                 public string? Changed { get; set; }
+                public System.Type? Host { get; set; }
             }
         }
         """;
@@ -99,6 +100,43 @@ public class PropertyGeneratorTests
         Assert.Contains("\"IsPinned\"", text);
         Assert.Contains("public static partial bool GetIsPinned(global::Avalonia.AvaloniaObject target)", text);
         Assert.Contains("public static void SetIsPinned(global::Avalonia.AvaloniaObject target, bool value)", text);
+    }
+
+    [Fact]
+    public void AttachedProperty_RegistersOnTheGivenHost()
+    {
+        const string source = """
+            public class Canvas
+            {
+            }
+
+            public static partial class Hooks
+            {
+                [Keel.Attributes.AttachedProperty(Host = typeof(Canvas))]
+                public static partial bool GetIsPinned(object target);
+            }
+            """;
+
+        var text = Generate(source);
+
+        Assert.Contains("RegisterAttached<global::Avalonia.Controls.Control, global::Canvas, bool>(", text);
+    }
+
+    [Fact]
+    public void StructOwner_ReportsKeel202()
+    {
+        const string source = """
+            public partial struct Badge
+            {
+                [Keel.Attributes.StyledProperty]
+                public partial double Size { get; set; }
+            }
+            """;
+
+        var result = Run(source);
+
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Id == "KEEL202");
+        Assert.Empty(result.Results.Single().GeneratedSources);
     }
 
     [Fact]

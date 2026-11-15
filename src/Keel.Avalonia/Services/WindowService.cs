@@ -202,7 +202,7 @@ public sealed class WindowService : IWindowService
         }).ConfigureAwait(true);
 
         using var registration = cancellationToken.Register(() => WindowCloser.Close(entry.Window));
-        CloseWhenResultIsSet(viewModel, entry.Window);
+        CloseWhenResultIsSet(viewModel, entry.Window, entry.Closed.Task);
 
         try
         {
@@ -239,19 +239,23 @@ public sealed class WindowService : IWindowService
     private static Window? MainWindow =>
       (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
 
-    private static void CloseWhenResultIsSet(object viewModel, Window window)
+    private static void CloseWhenResultIsSet(object viewModel, Window window, Task closed)
     {
         if (viewModel is not IDialogResultSource source)
         {
             return;
         }
 
-        _ = closeAsync(source.Result, window);
+        _ = closeAsync(source.Result, window, closed);
 
-        static async Task closeAsync(Task result, Window window)
+        static async Task closeAsync(Task result, Window window, Task closed)
         {
-            await result.ConfigureAwait(true);
-            WindowCloser.Close(window);
+            // Whichever comes first: a set result closes the window, and a window the user closed ends the wait
+            // instead of keeping the window and its view model alive until the process ends.
+            if (await Task.WhenAny(result, closed).ConfigureAwait(true) == result)
+            {
+                WindowCloser.Close(window);
+            }
         }
     }
 

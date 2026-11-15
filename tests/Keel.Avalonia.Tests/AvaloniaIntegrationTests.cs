@@ -55,6 +55,19 @@ public class AvaloniaIntegrationTests
     }
 
     [Fact]
+    public void Container_RejectsAScopedServiceAskedFromTheRoot()
+    {
+        Run(() =>
+        {
+            var app = (TestApp)Application.Current!;
+
+            // The application root is not a scope: a scoped service reached from it would live as long as the
+            // application, so the container says so instead of handing out the root instance.
+            Assert.Throws<InvalidOperationException>(() => app.AppContainer!.GetRequiredService<DetailsViewModel>());
+        });
+    }
+
+    [Fact]
     public void Navigation_RendersTheScreenWithItsView()
     {
         Run(() =>

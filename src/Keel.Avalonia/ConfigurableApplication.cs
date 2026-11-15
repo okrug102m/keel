@@ -23,6 +23,8 @@ public abstract class ConfigurableApplication : Application, IKeelApplication
     /// </summary>
     public IServiceProvider? AppContainer { get; private set; }
 
+    private EventHandler? _processExit;
+
     IServiceProvider? IKeelApplication.Services => AppContainer;
 
     /// <summary>
@@ -75,6 +77,11 @@ public abstract class ConfigurableApplication : Application, IKeelApplication
             lifetime.Exit += (_, _) => DisposeContainer();
         }
 
+        // A phone has no exit event: the lifetime of a single view lives as long as the process, so the end of
+        // the process is the only place where the container can still be disposed.
+        _processExit = (_, _) => DisposeContainer();
+        AppDomain.CurrentDomain.ProcessExit += _processExit;
+
         base.OnFrameworkInitializationCompleted();
     }
 
@@ -95,11 +102,24 @@ public abstract class ConfigurableApplication : Application, IKeelApplication
         // AddKeelAvalonia registers the core plus the dispatcher, the view factory, the dialog host and
         // the window service that need an Avalonia application.
         ViewModels = RegisterServices(services);
-        AppContainer = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
+        // Scopes are validated too: a view is created once from the root provider, so a scoped dependency of a
+        // view would silently live as long as the application instead of failing here.
+        AppContainer = services.BuildServiceProvider(
+          new ServiceProviderOptions
+          {
+              ValidateOnBuild = true,
+              ValidateScopes = true,
+          });
     }
 
     private void DisposeContainer()
     {
+        if (_processExit is not null)
+        {
+            AppDomain.CurrentDomain.ProcessExit -= _processExit;
+            _processExit = null;
+        }
+
         (AppContainer as IDisposable)?.Dispose();
         AppContainer = null;
     }

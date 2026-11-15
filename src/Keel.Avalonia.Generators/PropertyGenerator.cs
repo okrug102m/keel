@@ -29,6 +29,16 @@ public sealed class PropertyGenerator : IIncrementalGenerator
       defaultSeverity: DiagnosticSeverity.Error,
       isEnabledByDefault: true);
 
+    private static readonly DiagnosticDescriptor UnsupportedOwner = new(
+      id: "KEEL202",
+      title: "Property generator supports plain classes only",
+      messageFormat: "'{0}' must be a non-generic class: the generated part is written as a partial class",
+      category: "Keel.Avalonia",
+      defaultSeverity: DiagnosticSeverity.Error,
+      isEnabledByDefault: true);
+
+    private const string DefaultHost = "global::Avalonia.Controls.Control";
+
     private static readonly DiagnosticDescriptor BadDefault = new(
       id: "KEEL201",
       title: "Default value cannot be written in generated code",
@@ -90,6 +100,13 @@ public sealed class PropertyGenerator : IIncrementalGenerator
         if (!IsPartial(owner))
         {
             return [PropertyModel.Failed(NeedsPartial, location, owner.Name)];
+        }
+
+        // A struct, a record or a generic owner would need a different declaration: without the check the
+        // generator writes "partial class" and the application stops compiling without a word about why.
+        if (owner.TypeKind != TypeKind.Class || owner.IsRecord || owner.TypeParameters.Length > 0)
+        {
+            return [PropertyModel.Failed(UnsupportedOwner, location, owner.Name)];
         }
 
         var defaults = attribute.NamedArguments
@@ -172,6 +189,7 @@ public sealed class PropertyGenerator : IIncrementalGenerator
             DefaultLiteral = literal,
             Inherits = inherits,
             Changed = changed,
+            HostType = HostType(defaults),
             Location = location,
         };
     }
@@ -320,7 +338,7 @@ public sealed class PropertyGenerator : IIncrementalGenerator
                 source.Append("    public static readonly global::Avalonia.AttachedProperty<").Append(type)
                   .Append("> ").Append(name).AppendLine("Property =");
                 source.Append("        global::Avalonia.AvaloniaProperty.RegisterAttached<")
-                  .Append("global::Avalonia.Controls.Control, global::Avalonia.Controls.Control, ")
+                  .Append("global::Avalonia.Controls.Control, ").Append(model.HostType).Append(", ")
                   .Append(type).AppendLine(">(");
                 source.Append("            \"").Append(name).AppendLine("\",");
                 source.Append("            defaultValue: ").Append(model.DefaultLiteral).AppendLine(",");
@@ -341,7 +359,7 @@ public sealed class PropertyGenerator : IIncrementalGenerator
 
                 if (model.Changed is { Length: > 0 } attachedChanged)
                 {
-                    hooks.Add($"global::Avalonia.AvaloniaObjectExtensions.AddClassHandler<global::Avalonia.Controls.Control>(" +
+                    hooks.Add($"global::Avalonia.AvaloniaObjectExtensions.AddClassHandler<{model.HostType}>(" +
             $"((global::Avalonia.AvaloniaProperty){name}Property).Changed, (control, args) => {attachedChanged}(control, args));");
                 }
 
@@ -397,6 +415,13 @@ public sealed class PropertyGenerator : IIncrementalGenerator
         return values.TryGetValue(name, out var value) && value.Value is true;
     }
 
+    private static string HostType(ImmutableDictionary<string, TypedConstant> values)
+    {
+        return values.TryGetValue("Host", out var value) && value.Value is INamedTypeSymbol host
+          ? host.ToDisplayString(Formats.FullyQualified)
+          : DefaultHost;
+    }
+
     private static string? Text(ImmutableDictionary<string, TypedConstant> values, string name)
     {
         return values.TryGetValue(name, out var value) && value.Value is string text && text.Length > 0 ? text : null;
@@ -430,6 +455,8 @@ public sealed class PropertyGenerator : IIncrementalGenerator
         public string? Changed { get; init; }
 
         public string? Coerce { get; init; }
+
+        public string HostType { get; init; } = DefaultHost;
 
         public bool AffectsRender { get; init; }
 

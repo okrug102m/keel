@@ -20,4 +20,12 @@
     <value>{0} is invalid.</value>
     <comment>A validator rejected the member without a message of its own: {0} is the member.</comment>
   </data>
+  <data name="View.Missing" xml:space="preserve">
+    <value>No view for {0}.</value>
+    <comment>The fallback view of a view model without a view: {0} is the full name of its type.</comment>
+  </data>
+  <data name="View.MissingAny" xml:space="preserve">
+    <value>No view.</value>
+    <comment>The fallback view of a control that has no type and no data context yet.</comment>
+  </data>
 </root>

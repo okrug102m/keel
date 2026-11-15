@@ -1240,11 +1240,13 @@ built-in texts or icons: everything comes from properties and a template.
 | Behaviors | `EventToCommand`, `DoubleClickCommand`, `LongPressCommand`, `EnterKeyCommand`, `DropFilesCommand`, `PasteFiles`, `HoldCommand`, `DismissOnClick`, `ScrollToItem`, `HorizontalScroll`, `FocusTrigger`, `KeyBinding`, `KeyGesture`, `Focus`, `FocusWhen` (+ `SelectAll`), `SelectAllOnFocus`, `ScrollToEnd`, `VisibleWhen`, `CollapsedWhen` |
 | Triggers | `When`, `DataTrigger`, `MultiDataTrigger`, `PropertyTrigger`, `EventTrigger`, `ConditionalStyle` |
 | Converters | `InverseBool`, `BoolToVisibility`, `NullToBool`, `NullToVisibility`, `StringEmptyToBool`, `EnumToBool`, `Compare`, `ByteSize`; in XAML as markup, `{conv:InverseBool}` |
-| Control properties | `[StyledProperty]`, `[DirectProperty]`, `[AttachedProperty]` — all over a `partial` member |
+| Control properties | `[StyledProperty]`, `[DirectProperty]`, `[AttachedProperty]` — all over a `partial` member; `Host` of the attached one selects the type it is attached to |
 
 Every behavior releases its subscriptions when the element leaves the tree, builds them again when it returns
 — a tab switch, a rebuilt template or a virtualized row — and starts no timers. Triggers are built on
-bindings: no code is evaluated on every change.
+bindings: no code is evaluated on every change. A name spelled wrong in `PropertyTrigger.Property`,
+`KeyGesture.Key` or `KeyGesture.Modifiers` throws at the declaration instead of leaving an element that quietly
+waits for something that never comes.
 
 ## Adaptive layout
 

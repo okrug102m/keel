@@ -20,6 +20,12 @@ internal static class KeelResources
     /// <summary>A member a validator rejected without a message of its own.</summary>
     private const string FieldInvalidKey = "Validation.FieldInvalid";
 
+    /// <summary>A view model the locator could not map to a view.</summary>
+    private const string ViewMissingKey = "View.Missing";
+
+    /// <summary>The fallback view of a control that has neither a type nor a data context yet.</summary>
+    private const string ViewMissingAnyKey = "View.MissingAny";
+
     private static readonly ResourceManager Manager =
       new("Keel.Localization.KeelResources", typeof(KeelResources).Assembly);
 
@@ -32,6 +38,12 @@ internal static class KeelResources
 
     /// <summary>The message of a member the validators rejected without giving their own text.</summary>
     internal static string FieldInvalid(string propertyName) => Format(FieldInvalidKey, propertyName);
+
+    /// <summary>The text of the fallback view: the type that has no view is part of it.</summary>
+    internal static string ViewMissing(string viewModelType) => Format(ViewMissingKey, viewModelType);
+
+    /// <summary>The text of a fallback view that does not know its type yet.</summary>
+    internal static string ViewMissingAny() => Text(ViewMissingAnyKey);
 
     private static string Format(string key, object argument) =>
       string.Format(CultureInfo.CurrentCulture, Text(key), argument);

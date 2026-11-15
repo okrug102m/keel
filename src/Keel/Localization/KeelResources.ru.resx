@@ -19,4 +19,11 @@
   <data name="Validation.FieldInvalid" xml:space="preserve">
     <value>Значение «{0}» некорректно.</value>
   </data>
+  <data name="View.Missing" xml:space="preserve">
+    <value>Нет вида для {0}.</value>
+    <comment>Ключ тот же, что в нейтральном файле; {0} — полное имя типа модели.</comment>
+  </data>
+  <data name="View.MissingAny" xml:space="preserve">
+    <value>Нет вида.</value>
+  </data>
 </root>

@@ -63,6 +63,27 @@ public class BehaviorTests
     }
 
     [Fact]
+    public void PropertyTrigger_RejectsAMisspeltPropertyName() => AvaloniaTestHost.Run(() =>
+    {
+        var border = new Border();
+
+        var error = Assert.Throws<InvalidOperationException>(() => PropertyTrigger.SetProperty(border, "IsHoverd"));
+
+        Assert.Contains("IsHoverd", error.Message);
+    });
+
+    [Fact]
+    public void KeyGesture_RejectsAMisspeltKeyOrModifier() => AvaloniaTestHost.Run(() =>
+    {
+        var key = new Border();
+        Assert.Throws<InvalidOperationException>(() => KeyGesture.SetKey(key, "NotAKey"));
+
+        var modifiers = new Border();
+        KeyGesture.SetKey(modifiers, "F5");
+        Assert.Throws<InvalidOperationException>(() => KeyGesture.SetModifiers(modifiers, "Ctrl+Hyper"));
+    });
+
+    [Fact]
     public void EventTrigger_HandlesAGenericEvent()
     {
         AvaloniaTestHost.Run(() =>

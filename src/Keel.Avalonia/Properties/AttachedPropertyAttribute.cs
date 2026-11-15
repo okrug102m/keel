@@ -22,4 +22,10 @@ public sealed class AttachedPropertyAttribute : Attribute
     /// <c>AvaloniaObject</c>, the old and the new value.
     /// </summary>
     public string? Changed { get; set; }
+
+    /// <summary>
+    /// Type the property is attached to; <c>Control</c> by default. Set it to
+    /// <c>typeof(Visual)</c> or <c>typeof(AvaloniaObject)</c> when every element can carry the property.
+    /// </summary>
+    public Type? Host { get; set; }
 }
