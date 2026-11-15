@@ -248,6 +248,17 @@ public sealed class ObservableRangeCollection<T> : ObservableCollection<T>, IIte
             }
         }
 
+        // A list that is almost completely reordered would cost one scan of the list per move, so it is
+        // rebuilt with a single reset instead: the view loses its scroll for a moment, but a reversed
+        // list of a thousand rows stops making a million comparisons.
+        if (KeptOrder(Items, target) is { } order && Displaced(order) is var displaced
+          && displaced > 16 && displaced > target.Count / 2)
+        {
+            ReplaceAll(target);
+
+            return;
+        }
+
         for (var index = 0; index < target.Count; index++)
         {
             var wanted = target[index];
@@ -272,6 +283,68 @@ public sealed class ObservableRangeCollection<T> : ObservableCollection<T>, IIte
         {
             RemoveAt(Items.Count - 1);
         }
+    }
+
+    /// <summary>
+    /// Reads where every item the collection holds sits in the target order, or <c>null</c> when the
+    /// order cannot be read (an item the target does not contain).
+    /// </summary>
+    private static int[]? KeptOrder(IList<T> items, List<T> target)
+    {
+        // A value type is copied on the way into the dictionary, so the instances could not be followed.
+        if (items.Count == 0 || typeof(T).IsValueType)
+        {
+            return null;
+        }
+
+        var positions = new Dictionary<object, int>(target.Count, ReferenceEqualityComparer.Instance);
+
+        for (var index = 0; index < target.Count; index++)
+        {
+            positions[target[index]!] = index;
+        }
+
+        var order = new int[items.Count];
+
+        for (var index = 0; index < items.Count; index++)
+        {
+            if (!positions.TryGetValue(items[index]!, out var position))
+            {
+                return null;
+            }
+
+            order[index] = position;
+        }
+
+        return order;
+    }
+
+    /// <summary>
+    /// Number of items that have to move: everything outside the longest run that is already in order.
+    /// </summary>
+    private static int Displaced(int[] order)
+    {
+        var tails = new int[order.Length];
+        var length = 0;
+
+        foreach (var position in order)
+        {
+            var index = Array.BinarySearch(tails, 0, length, position);
+
+            if (index < 0)
+            {
+                index = ~index;
+            }
+
+            tails[index] = position;
+
+            if (index == length)
+            {
+                length++;
+            }
+        }
+
+        return order.Length - length;
     }
 
     private int IndexOfReference(T item)

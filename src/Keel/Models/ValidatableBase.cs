@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using Keel.Abstractions;
 using Keel.Localization;
 
@@ -26,6 +27,10 @@ namespace Keel.Models;
 /// </example>
 public abstract class ValidatableBase : BindableBase, INotifyDataErrorInfo, IValidatable
 {
+    // The annotated properties of a type never change, so the reflection runs once per type instead of
+    // once per validation of the whole object.
+    private static readonly ConditionalWeakTable<Type, PropertyInfo[]> ValidatedProperties = new();
+
     private readonly Dictionary<string, string[]> _errors = new(StringComparer.Ordinal);
 
     /// <inheritdoc />
@@ -77,13 +82,8 @@ public abstract class ValidatableBase : BindableBase, INotifyDataErrorInfo, IVal
       Justification = "The properties of the validated type are reflected over on purpose; the type is the application's own view model.")]
     public void ValidateAllProperties()
     {
-        foreach (var property in GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
+        foreach (var property in ValidatedProperties.GetValue(GetType(), static type => AnnotatedProperties(type)))
         {
-            if (property.GetIndexParameters().Length > 0 || !HasValidationAttribute(property))
-            {
-                continue;
-            }
-
             ValidateProperty(property.GetValue(this), property.Name);
         }
     }
@@ -97,6 +97,19 @@ public abstract class ValidatableBase : BindableBase, INotifyDataErrorInfo, IVal
         {
             RemoveErrors(propertyName);
         }
+    }
+
+    [UnconditionalSuppressMessage(
+      "Trimming",
+      "IL2070",
+      Justification = "The properties of the validated type are reflected over on purpose; the type is the application's own view model.")]
+    private static PropertyInfo[] AnnotatedProperties(Type type)
+    {
+        return
+        [
+          .. type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Where(property => property.GetIndexParameters().Length == 0 && HasValidationAttribute(property)),
+        ];
     }
 
     private static bool HasValidationAttribute(PropertyInfo property)

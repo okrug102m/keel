@@ -1,4 +1,5 @@
 using System.Collections.Specialized;
+using System.Globalization;
 using Keel.Collections;
 
 namespace Keel.Tests;
@@ -89,6 +90,39 @@ public class ObservableRangeCollectionSyncTests
 
         Assert.Same(first, collection[0]);
         Assert.Equal("one", first.Text);
+    }
+
+    [Fact]
+    public void SyncBy_RebuildsAReversedSourceWithOneReset()
+    {
+        var rows = Enumerable.Range(0, 40).Select(index => Make(index, index.ToString(CultureInfo.InvariantCulture))).ToList();
+        var collection = new ObservableRangeCollection<Row>();
+        collection.AddRange(rows);
+        var actions = RecordActions(collection);
+
+        collection.SyncBy(Enumerable.Reverse(rows), row => row.Id);
+
+        Assert.Equal(Enumerable.Reverse(rows), collection);
+        Assert.Equal([NotifyCollectionChangedAction.Reset], actions);
+    }
+
+    [Fact]
+    public void SyncBy_KeepsTheMovesWhenOnlyAFewRowsChangedPlace()
+    {
+        var rows = Enumerable.Range(0, 40).Select(index => Make(index, index.ToString(CultureInfo.InvariantCulture))).ToList();
+        var collection = new ObservableRangeCollection<Row>();
+        collection.AddRange(rows);
+        var reordered = rows.ToList();
+        var moved = reordered[^1];
+        reordered.RemoveAt(reordered.Count - 1);
+        reordered.Insert(0, moved);
+        var actions = RecordActions(collection);
+
+        collection.SyncBy(reordered, row => row.Id);
+
+        Assert.Equal(reordered, collection);
+        Assert.DoesNotContain(NotifyCollectionChangedAction.Reset, actions);
+        Assert.Contains(NotifyCollectionChangedAction.Move, actions);
     }
 
     [Fact]
