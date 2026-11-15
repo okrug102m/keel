@@ -1,0 +1,145 @@
+using System.ComponentModel.DataAnnotations;
+using Avalonia.Controls;
+using Keel.Models;
+using Keel.Views;
+
+namespace Keel.Avalonia.Tests;
+
+/// <summary>
+/// One form row draws the caption, the editor and the message of the view model, so the screen does not repeat
+/// the same three controls and the same copy of the error text.
+/// </summary>
+public class FieldTests
+{
+    [Fact]
+    public void ShowsTheMessageOfItsMember() => AvaloniaTestHost.Run(() =>
+    {
+        var model = new FieldViewModel();
+        var field = new Field
+        {
+            Member = nameof(FieldViewModel.Number),
+            Label = "Number",
+            Editor = new TextBox(),
+            DataContext = model,
+        };
+
+        var window = AvaloniaTestHost.Show(field, 400, 300);
+
+        model.Number = "ab";
+
+        Assert.True(field.HasError);
+        Assert.NotNull(field.Error);
+        Assert.True(field.Children[2].IsVisible);
+
+        model.Number = "ABC-1";
+
+        Assert.False(field.HasError);
+        Assert.Null(field.Error);
+        Assert.False(field.Children[2].IsVisible);
+
+        window.Close();
+    });
+
+    [Fact]
+    public void FollowsTheDataContextItGets() => AvaloniaTestHost.Run(() =>
+    {
+        var first = new FieldViewModel { Number = "ab" };
+        var second = new FieldViewModel { Number = "ABC-1" };
+        var field = new Field { Member = nameof(FieldViewModel.Number), Editor = new TextBox(), DataContext = first };
+
+        var window = AvaloniaTestHost.Show(field, 400, 300);
+
+        Assert.True(field.HasError);
+
+        field.DataContext = second;
+
+        Assert.False(field.HasError);
+
+        window.Close();
+    });
+
+    [Fact]
+    public void Required_MarksTheCaption() => AvaloniaTestHost.Run(() =>
+    {
+        var field = new Field { Label = "Number", Required = true };
+
+        Assert.Equal("Number *", ((TextBlock)field.Children[0]).Text);
+
+        field.Required = false;
+
+        Assert.Equal("Number", ((TextBlock)field.Children[0]).Text);
+    });
+
+    [Fact]
+    public void FocusFirstInvalid_TakesTheFirstRowWithAMessage() => AvaloniaTestHost.Run(() =>
+    {
+        var model = new FieldViewModel { Number = "ab", Quantity = -5 };
+        var first = new TextBox();
+        var second = new TextBox();
+        var panel = new StackPanel { DataContext = model };
+
+        panel.Children.Add(new Field { Member = nameof(FieldViewModel.Number), Editor = first });
+        panel.Children.Add(new Field { Member = nameof(FieldViewModel.Quantity), Editor = second });
+
+        var window = AvaloniaTestHost.Show(panel, 400, 300);
+
+        Assert.True(Field.FocusFirstInvalid(panel));
+        Assert.True(first.IsFocused);
+
+        window.Close();
+    });
+
+    [Fact]
+    public void FocusFirstInvalid_LeavesAValidFormAlone() => AvaloniaTestHost.Run(() =>
+    {
+        var model = new FieldViewModel { Number = "ABC-1", Quantity = 5 };
+        var editor = new TextBox();
+        var panel = new StackPanel { DataContext = model };
+
+        panel.Children.Add(new Field { Member = nameof(FieldViewModel.Number), Editor = editor });
+
+        var window = AvaloniaTestHost.Show(panel, 400, 300);
+
+        Assert.False(Field.FocusFirstInvalid(panel));
+        Assert.False(editor.IsFocused);
+
+        window.Close();
+    });
+
+    /// <summary>
+    /// View model of the rows; the setters validate the way the generated ones do, so the test does not depend
+    /// on the property generator of the core package.
+    /// </summary>
+    public class FieldViewModel : ValidatableBase
+    {
+        private string? _number;
+        private int _quantity;
+
+        [Required]
+        [StringLength(20, MinimumLength = 3)]
+        public string? Number
+        {
+            get => _number;
+            set
+            {
+                if (SetProperty(ref _number, value))
+                {
+                    ValidateProperty(value, nameof(Number));
+                }
+            }
+        }
+
+        [Range(1, 100)]
+        public int Quantity
+        {
+            get => _quantity;
+            set
+            {
+                if (SetProperty(ref _quantity, value))
+                {
+                    ValidateProperty(value, nameof(Quantity));
+                }
+            }
+        }
+    }
+}
