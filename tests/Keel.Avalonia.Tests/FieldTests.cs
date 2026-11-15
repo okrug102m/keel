@@ -1,5 +1,7 @@
 using System.ComponentModel.DataAnnotations;
+using Avalonia.Automation;
 using Avalonia.Controls;
+using Keel.Abstractions;
 using Keel.Models;
 using Keel.Testing;
 using Keel.Views;
@@ -130,11 +132,62 @@ public class FieldTests
     /// on the property generator of the core package.
     /// </summary>
     [Fact]
+    public void ANamedMember_IsWhatTheScreenReaderAnnounces()
+    {
+        var (name, help, labeled) = AvaloniaTestHost.Run(() =>
+        {
+            var field = new Field { Member = nameof(NamedViewModel.Number), Label = "Number", Editor = new TextBox() };
+            var window = AvaloniaTestHost.Show(field, 400, 300);
+            var model = new NamedViewModel();
+
+            field.DataContext = model;
+            model.Number = "ab";
+
+            var announced = (AutomationProperties.GetName(field), AutomationProperties.GetHelpText(field));
+            var labeledBy = AutomationProperties.GetLabeledBy(field);
+
+            window.Close();
+
+            return (announced.Item1, announced.Item2, labeledBy);
+        });
+
+        Assert.Equal("Order number", name);
+        Assert.NotNull(help);
+        Assert.NotNull(labeled);
+    }
+
+    [Fact]
+    public void AViewModelWithoutNames_ShowsTheCaptionToTheScreenReader()
+    {
+        var name = AvaloniaTestHost.Run(() =>
+        {
+            var field = new Field { Member = nameof(FieldViewModel.Number), Label = "Number", Editor = new TextBox() };
+            var window = AvaloniaTestHost.Show(field, 400, 300);
+
+            field.DataContext = new FieldViewModel();
+
+            var announced = AutomationProperties.GetName(field);
+
+            window.Close();
+
+            return announced;
+        });
+
+        Assert.Equal("Number", name);
+    }
+
+    [Fact]
     public void ADetachedRow_LetsGoOfItsViewModel()
     {
         var reference = FillAndRelease();
 
         WeakReferenceAssert.AssertCollected(reference, "after the row left the tree");
+    }
+
+    public sealed class NamedViewModel : FieldViewModel, IAccessibleNames
+    {
+        /// <inheritdoc />
+        public string? NameFor(string member) => member == nameof(Number) ? "Order number" : null;
     }
 
     public class FieldViewModel : ValidatableBase

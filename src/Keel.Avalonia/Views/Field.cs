@@ -1,9 +1,11 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Input;
 using Avalonia.Metadata;
 using Avalonia.VisualTree;
+using Keel.Abstractions;
 
 namespace Keel.Views;
 
@@ -72,6 +74,9 @@ public class Field : Panel
         Children.Add(_label);
         Children.Add(_presenter);
         Children.Add(_error);
+
+        // The caption labels the row: a screen reader announces the caption of the group it enters.
+        AutomationProperties.SetLabeledBy(this, _label);
     }
 
     /// <summary>The editor of the row: the control the user types into.</summary>
@@ -267,7 +272,23 @@ public class Field : Panel
         HasError = Error is not null;
         _error.Text = Error;
         _error.IsVisible = HasError;
+        Announce();
         InvalidateMeasure();
+    }
+
+    private void Announce()
+    {
+        // The view model may name the member for a screen reader; otherwise the caption is the name, and the
+        // message the data context reports becomes the help text, so the two never drift apart.
+        AutomationProperties.SetName(this, AccessibleName() ?? Label);
+        AutomationProperties.SetHelpText(this, Error);
+    }
+
+    private string? AccessibleName()
+    {
+        return DataContext is IAccessibleNames names && !string.IsNullOrEmpty(Member)
+          ? names.NameFor(Member)
+          : null;
     }
 
     private string? FirstMessage()

@@ -594,6 +594,26 @@ public partial class OrderViewModel : ValidatableBase
 Available from outside: `HasErrors`, `GetErrors("Quantity")`, the `ErrorsChanged` event,
 `ValidateAllProperties()` for a check before saving and `ClearErrors()` after a reset.
 
+The plan of a form — which members carry an attribute and how to read them — is written at compile time for every
+`partial` view model, so checking a whole form before saving does not reflect over its type. A class declared
+without `partial`, or one that overrides `ValidationMembers` itself, keeps the reflected plan; nothing has to be
+opted into either way.
+
+### The name a screen reader announces
+
+A caption in the markup and an automation name are two copies of one text, and they drift. Name the member once:
+
+```csharp
+[Observable]
+[Accessible("Order number")]
+[Required]
+public partial string? Number { get; set; }
+```
+
+The generator implements `IAccessibleNames` on the view model, `Field` asks its data context and the row carries
+that name; the message the model reports becomes the help text. A view model without `[Accessible]` falls back to
+the caption, so an existing screen gains accessibility by declaring nothing.
+
 ### Localized messages
 
 A message is localized the way `DataAnnotations` always does it: a resource class and `nameof`. The IDE
@@ -1445,8 +1465,8 @@ model fails the test instead of leaking until the process ends.
 
 ## Trimming and NativeAOT
 
-The core is marked as AOT compatible: `[Observable]`, `[Command]`, `[DependsOn]`, `[View]` and `[DesignData]`
-work at compile time, weak channel subscriptions fall back from `Expression.Compile` to
+The core is marked as AOT compatible: `[Observable]`, `[Command]`, `[DependsOn]`, `[View]`, `[DesignData]` and
+`[Accessible]` work at compile time, the validation plan of a form is generated as delegates over its members, weak channel subscriptions fall back from `Expression.Compile` to
 `MethodInfo.CreateDelegate` when dynamic code is unavailable. The only place where the framework reflects over
 types it did not create is the assembly scan in `AddKeel`; a trimmed application uses the generated
 registration and keeps its models rooted.
