@@ -180,11 +180,16 @@
                         </Border>
 
                         <Button Classes="ghost"
-                                Content="Ctrl+R"
+                                Content="Ctrl+R (KeyGesture)"
                                 behaviors:KeyGesture.Key="R"
                                 behaviors:KeyGesture.Modifiers="Ctrl"
                                 behaviors:KeyGesture.Scope="Window"
                                 behaviors:KeyGesture.Command="{Binding ShortcutCommand}" />
+
+                        <Button Classes="ghost"
+                                Content="Ctrl+S (KeyBinding)"
+                                behaviors:KeyBinding.Gesture="Ctrl+S"
+                                behaviors:KeyBinding.Command="{Binding ShortcutCommand}" />
 
                         <Border Classes="row"
                                 DragDrop.AllowDrop="True"
