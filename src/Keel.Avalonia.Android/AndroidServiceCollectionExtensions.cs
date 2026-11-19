@@ -32,16 +32,21 @@ public static class AndroidServiceCollectionExtensions
         services.AddAndroidPictureInPicture(activity);
         var notifications = new AndroidNotificationService(activity);
         services.Replace(ServiceDescriptor.Singleton<INotificationService>(notifications));
-        services.Replace(ServiceDescriptor.Singleton<IBackgroundSession>(
-          new AndroidBackgroundSession(activity, notifications)));
+        services.Replace(ServiceDescriptor.Singleton<IBackgroundSession>(provider =>
+          new AndroidBackgroundSession(
+            activity,
+            notifications,
+            provider.GetRequiredService<IUiDispatcher>())));
 
         // The set is a property of the head: a phone shows notifications, so the desktop set has to go.
         services.AddKeelMobileCapabilities(new AndroidCapabilities(notifications));
 
         // The runtime permissions of the phone; the activity forwards the answer to HandleResult.
         services.Replace(ServiceDescriptor.Singleton<IPermissionService>(new AndroidPermissionService(activity)));
-        services.Replace(ServiceDescriptor.Singleton<IConnectivityService>(
-          new Keel.Android.ConnectivityService(activity)));
+        services.Replace(ServiceDescriptor.Singleton<IConnectivityService>(provider =>
+          new Keel.Android.ConnectivityService(
+            activity,
+            provider.GetRequiredService<IUiDispatcher>())));
 
         // Files of the application live in the private folders of the package: FilesDir survives an update,
         // CacheDir may be cleared by the system, and both are readable only by this application.

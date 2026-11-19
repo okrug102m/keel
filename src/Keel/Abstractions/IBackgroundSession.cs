@@ -55,7 +55,9 @@ public interface IBackgroundSession
     Task StopAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Raised when the platform ended a running session on its own, with the reason. Not raised for
+    /// Raised when the platform ended a running session on its own, with the reason, on the UI thread: a report
+    /// from another thread is marshalled through <see cref="IUiDispatcher"/> unless
+    /// <see cref="KeelRuntime.RaisePortEventsOnUiThread"/> is <c>false</c>. Not raised for
     /// <see cref="StopAsync"/>: that stop is the caller's own.
     /// </summary>
     event EventHandler<BackgroundSessionStoppedEventArgs>? Stopped;

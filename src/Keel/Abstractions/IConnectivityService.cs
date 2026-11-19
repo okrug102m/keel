@@ -32,7 +32,9 @@ public interface IConnectivityService
     bool IsOnline { get; }
 
     /// <summary>
-    /// Raised after the state really changed, once per change, on the thread of the platform callback.
+    /// Raised after the state really changed, once per change, on the UI thread: when the platform calls back on
+    /// another thread, the implementation marshals the event through <see cref="IUiDispatcher"/> unless
+    /// <see cref="KeelRuntime.RaisePortEventsOnUiThread"/> is <c>false</c>.
     /// </summary>
     event EventHandler<ConnectivityChangedEventArgs>? ConnectivityChanged;
 }

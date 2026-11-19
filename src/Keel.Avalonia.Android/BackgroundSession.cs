@@ -21,8 +21,9 @@ namespace Keel.Services;
 /// <para>
 /// The system, not the application, may end the service: the manifest may be missing, starting from the
 /// background may be restricted, the time limit of the type may be reached. Such a stop reaches the
-/// application through <see cref="IBackgroundSession.Stopped"/> with its reason; a refusal to start reports
-/// <c>false</c> from <see cref="IBackgroundSession.StartAsync"/> and never throws.
+/// application through <see cref="IBackgroundSession.Stopped"/> with its reason, on the UI thread when the
+/// head registered a dispatcher; a refusal to start reports <c>false</c> from
+/// <see cref="IBackgroundSession.StartAsync"/> and never throws.
 /// </para>
 /// </remarks>
 public sealed class AndroidBackgroundSession : BackgroundSessionBase
@@ -37,6 +38,22 @@ public sealed class AndroidBackgroundSession : BackgroundSessionBase
     /// <param name="context">Context that starts the foreground service, usually the activity.</param>
     /// <param name="notifications">Notification port of the head.</param>
     public AndroidBackgroundSession(Context context, INotificationService notifications)
+      : this(context, notifications, null)
+    {
+    }
+
+    /// <summary>
+    /// Creates the session over the context, the notification port and the dispatcher that raises the stop on
+    /// the UI thread when the system reports it from another thread.
+    /// </summary>
+    /// <param name="context">Context that starts the foreground service, usually the activity.</param>
+    /// <param name="notifications">Notification port of the head.</param>
+    /// <param name="dispatcher">Dispatcher of the head; <c>null</c> keeps the thread of the system.</param>
+    public AndroidBackgroundSession(
+      Context context,
+      INotificationService notifications,
+      IUiDispatcher? dispatcher)
+      : base(dispatcher)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(notifications);

@@ -23,8 +23,9 @@ namespace Keel.Android;
 /// A device with no connectivity service reports <see cref="IConnectivityService.IsSupported"/> = <c>false</c>.
 /// </para>
 /// <para>
-/// The callback runs on a thread of the system, so a handler that touches the UI marshals through
-/// <see cref="IUiDispatcher"/> itself, like with every other platform event of Keel.
+/// The callback runs on a thread of the system; the class hands it to <see cref="IUiDispatcher"/> through the
+/// base class, so a handler runs on the UI thread and may change the view model directly. A head without a UI
+/// in the process sets <c>KeelOptions.RaisePortEventsOnUiThread = false</c> to keep the thread of the system.
 /// </para>
 /// </remarks>
 public sealed class ConnectivityService : ConnectivityServiceBase
@@ -37,7 +38,18 @@ public sealed class ConnectivityService : ConnectivityServiceBase
     /// </summary>
     /// <param name="context">Context that provides the system service.</param>
     public ConnectivityService(Context context)
-      : base(Query(context))
+      : this(context, null)
+    {
+    }
+
+    /// <summary>
+    /// Creates the service over the connectivity manager of the context and raises the event on the UI thread
+    /// of <paramref name="dispatcher"/> when the system calls back elsewhere.
+    /// </summary>
+    /// <param name="context">Context that provides the system service.</param>
+    /// <param name="dispatcher">Dispatcher of the head; <c>null</c> keeps the thread of the system.</param>
+    public ConnectivityService(Context context, IUiDispatcher? dispatcher)
+      : base(Query(context), dispatcher)
     {
         ArgumentNullException.ThrowIfNull(context);
 

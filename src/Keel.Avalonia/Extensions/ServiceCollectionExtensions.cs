@@ -84,7 +84,10 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<IMediaBlobStore, FileMediaBlobStore>();
 
         // The network of the desktop: NetworkChange plus NetworkInterface; the mobile and web heads replace it.
-        services.Replace(ServiceDescriptor.Singleton<IConnectivityService, ConnectivityService>());
+        // The dispatcher is passed explicitly, so the event reaches a handler on the UI thread even though
+        // NetworkChange raises it on a thread of the system.
+        services.Replace(ServiceDescriptor.Singleton<IConnectivityService>(
+          provider => new ConnectivityService(provider.GetRequiredService<IUiDispatcher>())));
 
         // Files and settings of the application: the platform package is the one that knows where its folders
         // are, so the core stays free of a file system.
