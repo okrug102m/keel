@@ -1127,7 +1127,7 @@ A screen rarely starts from nothing: it reads a file, keeps a setting or fills a
 and the head decides where the bytes really land:
 
 * `IAppStorage` — files under three roots, `AppData`, `Cache` and `Temporary`, by a relative key:
-  `ReadTextAsync`, `WriteTextAsync`, `ExistsAsync`, `DeleteAsync` and `ListAsync`;
+  `ReadTextAsync`, `WriteTextAsync`, `TryWriteAsync`, `ExistsAsync`, `DeleteAsync` and `ListAsync`;
 * `ISettingsStore` — a value of any type as JSON under a key: `GetAsync<T>`, `SetAsync<T>` and `RemoveAsync`,
   with the schema version of the store next to the value.
 
@@ -1148,10 +1148,22 @@ public partial class EditorViewModel(IAppStorage storage, ISettingsStore setting
 ```
 
 Neither port throws because a file is absent, unreadable or read-only: a read answers `null` (`default` for a
-setting), a delete answers `false`, and a write completes and loses the value. The file implementation writes a
-temporary file next to the target and renames it over the target, so a reader never sees half a document, and
-on Unix the file gets the `0600` mode. The web implementation keeps the same documents in `localStorage`, so a
-setting written on the desktop has the same shape in a page.
+setting), a delete answers `false`, and a write completes. `TryWriteAsync` is what tells a caller that nothing
+was saved — a read-only folder, a full disk and a private window answer `false`:
+
+```csharp
+if (!await storage.TryWriteAsync(AppStorageRoot.AppData, "drafts/one.txt", text, cancellationToken))
+{
+    Status = "The draft was not saved: the folder is read-only or the disk is full.";
+}
+```
+
+`WriteTextAsync` stays and delegates to `TryWriteAsync`, ignoring the answer, so an application written before
+`TryWriteAsync` keeps compiling and keeps its old behavior. The file implementation writes a temporary file next
+to the target and renames it over the target, so a reader never sees half a document, and on Unix the file gets
+the `0600` mode; a refused create or rename is the `false` of `TryWriteAsync`. The web implementation keeps the
+same documents in `localStorage`, and a full quota or a private window is `false` there as well, so a setting
+written on the desktop has the same shape in a page.
 
 | | Desktop | Android | iOS | Web |
 |---|---|---|---|---|
@@ -1195,7 +1207,21 @@ public sealed partial class SignInViewModel(ISecureStore secrets, IAuthApi api) 
 Every member answers the same way on every platform: a missing value is `null`, a broken payload and a refusal
 of the platform are `null` too, and only a cancelled call and an invalid key raise. A head without a mechanism
 reports `IsSupported = false` and keeps nothing, so an application is not broken by the absence of a secure
-store. This is not the system settings of a platform (`NSUserDefaults`, `Preferences`) and not a general
+store. `TrySetAsync` reports whether the secret was really kept — a head without a mechanism, a protector that
+answered `null` and a platform that refused the write answer `false`:
+
+```csharp
+var kept = await secrets.TrySetAsync("session", token, cancellationToken);
+
+if (!kept)
+{
+    // The next launch will not have the token: say so instead of promising a remembered session.
+    Status = "The session cannot be remembered on this device.";
+}
+```
+
+`SetAsync` stays and delegates to `TrySetAsync`, ignoring the answer, so a store written before `TrySetAsync`
+keeps working. This is not the system settings of a platform (`NSUserDefaults`, `Preferences`) and not a general
 key-value store: settings belong to `ISettingsStore`.
 
 | Head | Mechanism | Where the value lives | Limitation |
