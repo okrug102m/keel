@@ -34,6 +34,9 @@ public sealed class ConnectivityService : ConnectivityServiceBase
       : base(true)
     {
         _change = OnChange;
+
+        // The first answer of the page arrives before the first read when the application is far enough along.
+        _ = RefreshAsync();
     }
 
     /// <inheritdoc />
@@ -41,6 +44,19 @@ public sealed class ConnectivityService : ConnectivityServiceBase
 
     /// <inheritdoc />
     protected override void StopListening() => _ = ApplyAsync(false, Interlocked.Increment(ref _generation));
+
+    private async Task RefreshAsync()
+    {
+        try
+        {
+            await WebInterop.Ready.ConfigureAwait(true);
+            Update(WebInterop.IsOnline());
+        }
+        catch
+        {
+            // A page policy that forbids the module keeps the last known state: the application still runs.
+        }
+    }
 
     private async Task ApplyAsync(bool listen, int generation)
     {
