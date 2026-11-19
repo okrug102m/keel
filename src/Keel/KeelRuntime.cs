@@ -1,3 +1,5 @@
+using System.Reflection;
+
 namespace Keel;
 
 /// <summary>
@@ -21,6 +23,35 @@ public static class KeelRuntime
     /// belongs; <c>null</c> means the error is observed and dropped.
     /// </summary>
     public static Action<Exception>? UnhandledError { get; set; }
+
+    /// <summary>
+    /// Name of the application, used as the folder Keel keeps its files in; the name of the entry assembly
+    /// unless the application names another one, so two applications on one machine do not share settings.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The default is the name of the entry assembly (<see cref="Assembly.GetEntryAssembly"/>) and <c>"Keel"</c>
+    /// when even that is empty, which a test host, a container or a trimmed single file may report. Naming the
+    /// assembly rather than a fixed <c>"Keel"</c> keeps the applications apart without a line of startup code.
+    /// </para>
+    /// <para>
+    /// The default folder builders read this value when they are called, so the name has to be assigned before
+    /// the first window: <c>AddKeel(options =&gt; options.ApplicationName = "Knot")</c> and
+    /// <c>ConfigureKeel</c> do it for the application.
+    /// </para>
+    /// </remarks>
+    /// <exception cref="ArgumentException">
+    /// The value is empty, surrounded by whitespace, a path separator or a character that a folder name cannot
+    /// contain.
+    /// </exception>
+    public static string ApplicationName
+    {
+        get => _applicationName ??= ApplicationNameRules.ResolveEntryAssembly();
+        set => _applicationName = ApplicationNameRules.Validate(value, nameof(value));
+    }
+
+    /// <summary>Forgets an explicit name so the next read resolves the entry assembly again.</summary>
+    internal static void ResetApplicationName() => _applicationName = null;
 
     /// <summary>
     /// Clock of every wait and timestamp the framework takes, so a test drives them instead of sleeping; the
@@ -48,5 +79,6 @@ public static class KeelRuntime
     /// </remarks>
     public static bool RaisePortEventsOnUiThread { get; set; } = true;
 
+    private static string? _applicationName;
     private static TimeProvider _timeProvider = TimeProvider.System;
 }

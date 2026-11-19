@@ -10,6 +10,7 @@ internal sealed class RuntimeScope : IDisposable
     private readonly Action<Exception>? _unhandledError;
     private readonly TimeProvider _timeProvider;
     private readonly bool _raisePortEventsOnUiThread;
+    private readonly string _applicationName;
 
     private RuntimeScope()
     {
@@ -17,6 +18,7 @@ internal sealed class RuntimeScope : IDisposable
         _unhandledError = KeelRuntime.UnhandledError;
         _timeProvider = KeelRuntime.TimeProvider;
         _raisePortEventsOnUiThread = KeelRuntime.RaisePortEventsOnUiThread;
+        _applicationName = KeelRuntime.ApplicationName;
     }
 
     public static RuntimeScope With(
@@ -41,5 +43,6 @@ internal sealed class RuntimeScope : IDisposable
         KeelRuntime.UnhandledError = _unhandledError;
         KeelRuntime.TimeProvider = _timeProvider;
         KeelRuntime.RaisePortEventsOnUiThread = _raisePortEventsOnUiThread;
+        KeelRuntime.ApplicationName = _applicationName;
     }
 }

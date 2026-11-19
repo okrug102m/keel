@@ -159,4 +159,46 @@ public class FileAppStorageTests : AppStorageBehaviorTests
         Assert.Empty(await storage.ListAsync(AppStorageRoot.Cache));
         Assert.False(Directory.Exists(folder));
     }
+
+    [Fact]
+    public void CreateDefault_UsesTheApplicationNameUnderEachPlatformFolder()
+    {
+        var storage = FileAppStorage.CreateDefault("KeelProbe");
+
+        var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        if (string.IsNullOrEmpty(appData))
+        {
+            appData = Path.GetTempPath();
+        }
+
+        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var cache = string.IsNullOrEmpty(local)
+          ? Path.Combine(appData, "KeelProbe", "Cache")
+          : Path.Combine(local, "KeelProbe", "Cache");
+
+        Assert.Equal(Path.GetFullPath(Path.Combine(appData, "KeelProbe")), storage.AppDataFolder);
+        Assert.Equal(Path.GetFullPath(cache), storage.CacheFolder);
+        Assert.Equal(
+          Path.GetFullPath(Path.Combine(Path.GetTempPath(), "KeelProbe", "Temporary")),
+          storage.TemporaryFolder);
+    }
+
+    [Fact]
+    public void CreateDefault_TwoNames_DoNotShareAFolder()
+    {
+        var first = FileAppStorage.CreateDefault("KeelOne");
+        var second = FileAppStorage.CreateDefault("KeelTwo");
+
+        Assert.NotEqual(first.AppDataFolder, second.AppDataFolder);
+        Assert.NotEqual(first.CacheFolder, second.CacheFolder);
+        Assert.NotEqual(first.TemporaryFolder, second.TemporaryFolder);
+    }
+
+    [Fact]
+    public void CreateDefault_InvalidName_Throws()
+    {
+        var exception = Assert.Throws<ArgumentException>(() => FileAppStorage.CreateDefault("bad/name"));
+
+        Assert.Contains("application name", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
 }
