@@ -41,15 +41,23 @@ public sealed class MacKeychainSecretStore : SecureStoreBase
     }
 
     /// <inheritdoc />
-    protected override ValueTask WriteSecretAsync(
+    protected override async ValueTask WriteSecretAsync(
+      string key,
+      ReadOnlyMemory<byte> secret,
+      CancellationToken cancellationToken)
+    {
+        _ = await TryWriteSecretAsync(key, secret, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    protected override ValueTask<bool> TryWriteSecretAsync(
       string key,
       ReadOnlyMemory<byte> secret,
       CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        MacKeychain.Write(Service, key, secret.ToArray());
 
-        return ValueTask.CompletedTask;
+        return new ValueTask<bool>(MacKeychain.Write(Service, key, secret.ToArray()));
     }
 
     /// <inheritdoc />
@@ -120,7 +128,11 @@ internal static class MacKeychain
     }
 
     /// <summary>Adds the password for the service and account, or replaces the one already there.</summary>
-    internal static void Write(string service, string account, byte[] secret)
+    /// <param name="service">Service of the item.</param>
+    /// <param name="account">Account of the item.</param>
+    /// <param name="secret">Bytes of the password.</param>
+    /// <returns><c>true</c> when the Keychain keeps the value; <c>false</c> when it refused.</returns>
+    internal static bool Write(string service, string account, byte[] secret)
     {
         var native = Native.Value;
         var query = native.CreateQuery(service, account, withData: false);
@@ -130,19 +142,29 @@ internal static class MacKeychain
 
         try
         {
-            if (SecItemUpdate(query, update) == ErrSecItemNotFound)
-            {
-                var attributes = native.CreateQuery(service, account, withData: false);
-                CFDictionaryAddValue(attributes, native.ValueData, value);
+            var status = SecItemUpdate(query, update);
 
-                try
-                {
-                    _ = SecItemAdd(attributes, IntPtr.Zero);
-                }
-                finally
-                {
-                    CFRelease(attributes);
-                }
+            if (status == ErrSecSuccess)
+            {
+                return true;
+            }
+
+            if (status != ErrSecItemNotFound)
+            {
+                // A locked keychain or a refused access: the previous value stays and the caller learns it.
+                return false;
+            }
+
+            var attributes = native.CreateQuery(service, account, withData: false);
+            CFDictionaryAddValue(attributes, native.ValueData, value);
+
+            try
+            {
+                return SecItemAdd(attributes, IntPtr.Zero) == ErrSecSuccess;
+            }
+            finally
+            {
+                CFRelease(attributes);
             }
         }
         finally

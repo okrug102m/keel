@@ -8,6 +8,8 @@ namespace Keel.Abstractions;
 /// <remarks>
 /// A page in a private window may refuse to store anything; the calls then complete without an error and the
 /// answer of <see cref="GetAsync"/> is <c>null</c>, so an application that only keeps a setting keeps working.
+/// <see cref="TrySetAsync"/> reports the refusal instead of hiding it, and a page that keeps the value answers
+/// <c>true</c>.
 /// </remarks>
 public interface IWebStorage
 {
@@ -21,6 +23,26 @@ public interface IWebStorage
     /// <param name="value">Value to keep.</param>
     /// <param name="cancellationToken">Cancels the call before it reaches the page.</param>
     ValueTask SetAsync(string key, string value, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Stores the value under the key and reports whether the page kept it.
+    /// </summary>
+    /// <remarks>
+    /// A full quota, a private window and a page without <c>localStorage</c> answer <c>false</c> instead of being
+    /// swallowed: the application can then tell the user that the value was not saved. The default implementation
+    /// calls <see cref="SetAsync"/> and answers <c>true</c>, so a store written before this member existed keeps
+    /// working.
+    /// </remarks>
+    /// <param name="key">Key the application chose.</param>
+    /// <param name="value">Value to keep.</param>
+    /// <param name="cancellationToken">Cancels the call before it reaches the page.</param>
+    /// <returns><c>true</c> when the page kept the value; <c>false</c> when it refused.</returns>
+    async ValueTask<bool> TrySetAsync(string key, string value, CancellationToken cancellationToken = default)
+    {
+        await SetAsync(key, value, cancellationToken).ConfigureAwait(false);
+
+        return true;
+    }
 
     /// <summary>Removes the value stored under the key; an unknown key is ignored.</summary>
     /// <param name="key">Key the application chose.</param>

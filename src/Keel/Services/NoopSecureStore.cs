@@ -26,13 +26,20 @@ public sealed class NoopSecureStore : ISecureStore
     }
 
     /// <inheritdoc />
-    public ValueTask SetAsync(string key, string value, CancellationToken cancellationToken = default)
+    public async ValueTask SetAsync(string key, string value, CancellationToken cancellationToken = default)
+    {
+        _ = await TrySetAsync(key, value, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public ValueTask<bool> TrySetAsync(string key, string value, CancellationToken cancellationToken = default)
     {
         _ = AppStorageKey.Normalize(key);
         ArgumentNullException.ThrowIfNull(value);
         cancellationToken.ThrowIfCancellationRequested();
 
-        return ValueTask.CompletedTask;
+        // Nothing is kept here, so the honest answer is “not saved” rather than the default “saved”.
+        return new ValueTask<bool>(false);
     }
 
     /// <inheritdoc />

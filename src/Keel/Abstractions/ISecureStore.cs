@@ -9,8 +9,9 @@ namespace Keel.Abstractions;
 /// The contract has no platform type in it: a key is a name the application chose, a value is a string, and the
 /// answer to “which mechanism keeps it” is <see cref="IsSupported"/> rather than a cast. A platform that cannot
 /// protect anything answers <c>false</c>, and every call then completes without an error: reading gives
-/// <c>null</c>, writing only loses the value. An application therefore keeps working on a head without a secure
-/// store instead of asking which platform it was built for.
+/// <c>null</c>, writing only loses the value and <see cref="TrySetAsync"/> answers <c>false</c>. An application
+/// therefore keeps working on a head without a secure store instead of asking which platform it was built for,
+/// and a “remember me” screen can tell the user that the token was not kept.
 /// </para>
 /// <para>
 /// A missing entry, an entry written by another machine account, a corrupted payload and a refusal of the
@@ -47,6 +48,26 @@ public interface ISecureStore
     /// <param name="value">Secret to keep.</param>
     /// <param name="cancellationToken">Cancels the call.</param>
     ValueTask SetAsync(string key, string value, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Stores the secret under the key and reports whether it was kept, so a “remember me” screen does not promise
+    /// a session the next launch will not have.
+    /// </summary>
+    /// <remarks>
+    /// A head without a mechanism, a protector that answered <c>null</c> and a platform that refused the write all
+    /// answer <c>false</c> instead of raising. The default implementation calls <see cref="SetAsync"/> and answers
+    /// <c>true</c>, so a store written before this member existed keeps compiling and keeps its old behavior.
+    /// </remarks>
+    /// <param name="key">Key the application chose.</param>
+    /// <param name="value">Secret to keep.</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    /// <returns><c>true</c> when the secret was kept; <c>false</c> when it was not.</returns>
+    async ValueTask<bool> TrySetAsync(string key, string value, CancellationToken cancellationToken = default)
+    {
+        await SetAsync(key, value, cancellationToken).ConfigureAwait(false);
+
+        return true;
+    }
 
     /// <summary>
     /// Removes the secret stored under the key; an unknown key is not an error.

@@ -15,7 +15,8 @@ namespace Keel.Services;
 /// </para>
 /// <para>
 /// A locked device, an item of another application and a refusal of the system all read as <c>null</c>, and a
-/// write the system declines keeps nothing — the application then treats the secret as absent.
+/// write the system declines keeps nothing and makes <c>TrySetAsync</c> answer <c>false</c> — the application then
+/// treats the secret as absent.
 /// </para>
 /// </remarks>
 public sealed class IosKeychainSecretStore : SecureStoreBase
@@ -39,7 +40,16 @@ public sealed class IosKeychainSecretStore : SecureStoreBase
     }
 
     /// <inheritdoc />
-    protected override ValueTask WriteSecretAsync(
+    protected override async ValueTask WriteSecretAsync(
+      string key,
+      ReadOnlyMemory<byte> secret,
+      CancellationToken cancellationToken)
+    {
+        _ = await TryWriteSecretAsync(key, secret, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    protected override ValueTask<bool> TryWriteSecretAsync(
       string key,
       ReadOnlyMemory<byte> secret,
       CancellationToken cancellationToken)
@@ -49,14 +59,16 @@ public sealed class IosKeychainSecretStore : SecureStoreBase
         var record = QueryFor(key);
         record.ValueData = NSData.FromArray(secret.ToArray());
 
+        var status = SecKeyChain.Add(record);
+
         // The Keychain has no “replace”: an existing item is removed and added again with the new data.
-        if (SecKeyChain.Add(record) == SecStatusCode.DuplicateItem)
+        if (status == SecStatusCode.DuplicateItem)
         {
             _ = SecKeyChain.Remove(QueryFor(key));
-            _ = SecKeyChain.Add(record);
+            status = SecKeyChain.Add(record);
         }
 
-        return ValueTask.CompletedTask;
+        return new ValueTask<bool>(status == SecStatusCode.Success);
     }
 
     /// <inheritdoc />
