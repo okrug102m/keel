@@ -222,6 +222,16 @@ internal static class WebModule
             return bytes;
         }
 
+        // crypto.subtle существует только в защищённом контексте: HTTPS или http://localhost. На http:// по адресу
+        // сети его нет, encryptSecret тогда возвращает null, и приложение обязано узнать это до записи, а не после.
+        export function hasSubtleCrypto() {
+            try {
+                return globalThis.crypto?.subtle != null;
+            } catch {
+                return false;
+            }
+        }
+
         export async function encryptSecret(key, text) {
             try {
                 const master = await getSecretKey();

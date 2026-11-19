@@ -25,11 +25,70 @@ namespace Keel.Services;
 /// A page without <c>crypto.subtle</c> — an insecure context, an old browser, a private window that refused
 /// IndexedDB — answers <c>null</c> for every operation, and the store then keeps nothing.
 /// </para>
+/// <para>
+/// <c>crypto.subtle</c> exists only in a secure context: a page served over <c>http://</c> from a host other than
+/// <c>localhost</c> has none, and there is no point in reporting a store that would lose every value. So
+/// <see cref="IsSupported"/> asks the page instead of answering from the platform alone: until the module of the
+/// bridge is imported the answer is the conservative <c>false</c>, and the first answer that arrives is kept.
+/// </para>
 /// </remarks>
 public sealed class WebCryptoSecretProtector : ISecretProtector
 {
+    private readonly Func<bool> _isBrowser;
+    private readonly IWebCryptoPage _page;
+    private volatile bool _answered;
+    private volatile bool _supported;
+
+    /// <summary>Creates the protector over the bridge of the page.</summary>
+    public WebCryptoSecretProtector()
+      : this(OperatingSystem.IsBrowser, InteropWebCryptoPage.Instance)
+    {
+    }
+
+    /// <summary>Creates the protector over the parts a test replaces.</summary>
+    /// <param name="isBrowser">Whether the process is a page.</param>
+    /// <param name="page">Page the answers about WebCrypto come from.</param>
+    internal WebCryptoSecretProtector(Func<bool> isBrowser, IWebCryptoPage page)
+    {
+        ArgumentNullException.ThrowIfNull(isBrowser);
+        ArgumentNullException.ThrowIfNull(page);
+
+        _isBrowser = isBrowser;
+        _page = page;
+    }
+
     /// <inheritdoc />
-    public bool IsSupported => OperatingSystem.IsBrowser();
+    public bool IsSupported
+    {
+        get
+        {
+            if (_answered)
+            {
+                return _supported;
+            }
+
+            // Before the module is imported there is nothing to ask, and a head that is not a page has no
+            // WebCrypto at all: the conservative answer keeps an application from promising a store it lacks.
+            if (!_isBrowser() || !_page.Ready.IsCompletedSuccessfully)
+            {
+                return false;
+            }
+
+            try
+            {
+                _supported = _page.HasSubtleCrypto();
+            }
+            catch
+            {
+                // The bridge finished but the call failed: the answer is not cached, the next call asks again.
+                return false;
+            }
+
+            _answered = true;
+
+            return _supported;
+        }
+    }
 
     /// <inheritdoc />
     public async ValueTask<byte[]?> ProtectAsync(
@@ -82,4 +141,31 @@ public sealed class WebCryptoSecretProtector : ISecretProtector
             return null;
         }
     }
+}
+
+/// <summary>
+/// The part of the page the protector asks before it promises a store: whether the module of the bridge is
+/// imported and whether the page exposes <c>crypto.subtle</c>.
+/// </summary>
+internal interface IWebCryptoPage
+{
+    /// <summary>Completes when the module of the bridge is imported.</summary>
+    Task Ready { get; }
+
+    /// <summary>Whether the page exposes <c>crypto.subtle</c>; asked only after <see cref="Ready"/>.</summary>
+    /// <returns><c>true</c> when the page can encrypt with WebCrypto.</returns>
+    bool HasSubtleCrypto();
+}
+
+/// <summary>The bridge of the real page.</summary>
+internal sealed class InteropWebCryptoPage : IWebCryptoPage
+{
+    /// <summary>The one page of the process.</summary>
+    internal static InteropWebCryptoPage Instance { get; } = new();
+
+    /// <inheritdoc />
+    public Task Ready => WebInterop.Ready;
+
+    /// <inheritdoc />
+    public bool HasSubtleCrypto() => WebInterop.HasSubtleCrypto();
 }
