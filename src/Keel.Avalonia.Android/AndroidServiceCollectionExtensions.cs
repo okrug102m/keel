@@ -6,16 +6,18 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Keel.Extensions;
 
 /// <summary>
-/// Registers the Android implementations of the mobile ports: picture-in-picture and system notifications.
+/// Registers the Android implementations of the mobile ports: picture-in-picture, system notifications and the
+/// state of the network.
 /// </summary>
 /// <remarks>
-/// Call it from the activity, because both implementations need the running activity. Everything the desktop
-/// package registered keeps working: the calls only replace the stubs.
+/// Call it from the activity, because the implementations need the running one. Everything the desktop package
+/// registered keeps working: the calls only replace the stubs.
 /// </remarks>
 public static class AndroidServiceCollectionExtensions
 {
     /// <summary>
-    /// Replaces the unsupported picture-in-picture host and the no-op notification service with the Android ones.
+    /// Replaces the unsupported picture-in-picture host, the no-op notification service and the desktop network
+    /// state with the Android ones.
     /// </summary>
     /// <param name="services">The container.</param>
     /// <param name="activity">Running activity of the application.</param>
@@ -27,6 +29,8 @@ public static class AndroidServiceCollectionExtensions
 
         services.AddAndroidPictureInPicture(activity);
         services.Replace(ServiceDescriptor.Singleton<INotificationService>(new AndroidNotificationService(activity)));
+        services.Replace(ServiceDescriptor.Singleton<IConnectivityService>(
+          new Keel.Android.ConnectivityService(activity)));
 
         return services;
     }
