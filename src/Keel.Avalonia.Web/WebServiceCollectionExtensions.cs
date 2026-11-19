@@ -92,6 +92,13 @@ public static class WebServiceCollectionExtensions
         services.Replace(ServiceDescriptor.Singleton<ISettingsStore>(
           provider => new WebSettingsStore(provider.GetRequiredService<IAppStorage>())));
 
+        // A secret is encrypted with WebCrypto before it reaches localStorage; the non-extractable key lives in
+        // IndexedDB, so a copy of the storage alone does not open a value.
+        services.Replace(ServiceDescriptor.Singleton<ISecureStore>(provider =>
+          new ProtectedSecretStore(
+            provider.GetRequiredService<IAppStorage>(),
+            new WebCryptoSecretProtector())));
+
         // The chain stays the same; the wrapper adds the back button of the tab to it.
         services.TryAddSingleton<BackRouter>();
         services.TryAddSingleton<WebBackRouter>();

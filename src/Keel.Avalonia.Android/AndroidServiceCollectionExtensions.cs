@@ -46,6 +46,12 @@ public static class AndroidServiceCollectionExtensions
           cache,
           new Java.IO.File(cache, "Temporary").AbsolutePath!)));
 
+        // Secrets are encrypted with a key of the Android Keystore and the payload lives in the private files.
+        services.Replace(ServiceDescriptor.Singleton<ISecureStore>(provider =>
+          new ProtectedSecretStore(
+            provider.GetRequiredService<IAppStorage>(),
+            new AndroidSecretProtector())));
+
         return services;
     }
 }
