@@ -34,19 +34,20 @@ and the generators travel inside it, there is no separate core package.
 14. [Windows](#windows)
 15. [Overlays](#overlays)
 16. [Notifications](#notifications)
-17. [Controls](#controls)
-18. [Behaviors, triggers, converters](#behaviors-triggers-converters)
-19. [Adaptive layout](#adaptive-layout)
-20. [Threading](#threading)
-21. [Dependency injection](#dependency-injection)
-22. [Startup settings](#startup-settings)
-23. [Design-time data](#design-time-data)
-24. [Testing](#testing)
-25. [Trimming and NativeAOT](#trimming-and-nativeaot)
-26. [Android and iOS](#android-and-ios)
-27. [Web](#web)
-28. [Samples and building](#samples-and-building)
-29. [License](#license)
+17. [Connectivity](#connectivity)
+18. [Controls](#controls)
+19. [Behaviors, triggers, converters](#behaviors-triggers-converters)
+20. [Adaptive layout](#adaptive-layout)
+21. [Threading](#threading)
+22. [Dependency injection](#dependency-injection)
+23. [Startup settings](#startup-settings)
+24. [Design-time data](#design-time-data)
+25. [Testing](#testing)
+26. [Trimming and NativeAOT](#trimming-and-nativeaot)
+27. [Android and iOS](#android-and-ios)
+28. [Web](#web)
+29. [Samples and building](#samples-and-building)
+30. [License](#license)
 
 ## Install
 
@@ -1239,6 +1240,65 @@ and `ApplicationRoot` publishes it, so a view asks the question it already has:
 A part that needs a feature nobody declared stays hidden, which is better than a button that does nothing. A
 platform head replaces the service with its own set and the markup does not change.
 
+## Connectivity
+
+A request that failed is a late answer to "is there a network", and a socket that is still open is a wrong one:
+the Wi-Fi is gone, the connection is not. `IConnectivityService` answers the question before the request and
+tells when the answer changes:
+
+```csharp
+public partial class OfflineBarViewModel : ViewModel
+{
+    private readonly IConnectivityService _network;
+
+    public OfflineBarViewModel(IConnectivityService network)
+    {
+        _network = network;
+        _network.ConnectivityChanged += OnConnectivityChanged;
+    }
+
+    public bool IsVisible => _network.IsSupported && !_network.IsOnline;
+
+    public override void OnDestroy()
+    {
+        _network.ConnectivityChanged -= OnConnectivityChanged;
+        base.OnDestroy();
+    }
+
+    private void OnConnectivityChanged(object? sender, ConnectivityChangedEventArgs e) =>
+      OnPropertyChanged(nameof(IsVisible));
+}
+```
+
+| Member | Meaning |
+|---|---|
+| `IsSupported` | whether the platform has a notion of a network at all; `false` means the other two mean nothing |
+| `IsOnline` | the state the platform reported last; a snapshot of the current state, not a request |
+| `ConnectivityChanged` | raised after a real change, once per change; the arguments carry the new state |
+
+What counts as online differs by platform, because the platforms measure different things:
+
+| Platform | Online when |
+|---|---|
+| desktop | any interface is up with an address that is not the loopback one — `NetworkInterface.GetIsNetworkAvailable`, followed through `NetworkChange.NetworkAddressChanged` |
+| Android | the default network is validated, that is `NET_CAPABILITY_VALIDATED` is set: a Wi-Fi behind a sign-in page is offline |
+| web | `navigator.onLine` is true; the `online` and `offline` events of the page are the subscription |
+| iOS | the desktop implementation: the platform reports the link, and the address event tells when it changed |
+
+"Online" never means "the server is reachable": a captive portal, an API that is down and a request the system
+blocked are all online. A screen that needs a particular host still checks the result of its request; the state
+here is what tells it whether asking makes sense at all.
+
+The event comes from the subscription of the platform — nothing is polled on a timer — and it is raised on the
+thread the platform calls back on. On Android that is a thread of the system, so a handler that touches the UI
+passes through `IUiDispatcher`; the desktop and the page call back on the UI thread already.
+
+`AddKeelAvalonia` registers the desktop implementation, `AddKeelWeb` and `AddKeelAndroid` replace it with their
+own; the interface, not the class, is what the heads have in common. The core alone registers
+`NoopConnectivityService`: `IsSupported` is `false` and `IsOnline` stays `true`, so a screen that ignores the flag
+does not block itself. An application with a better source of the truth — a health check of its own API, say —
+registers its own `IConnectivityService` after `AddKeel*`.
+
 ## Controls
 
 | Control | What it does |
@@ -1630,7 +1690,9 @@ overlays, keeps the safe area and sends the system back gesture into `IBackRoute
 * back — the gesture and the system button go to `BackRequestHandler`: the top overlay closes first, then the
   nested stack, then the root one;
 * PiP — `IPictureInPictureHost.TryEnter(viewModel)` when `IsSupported`;
-* notifications — `INotificationService`, see the "Notifications" section.
+* notifications — `INotificationService`, see the "Notifications" section;
+* network — `IConnectivityService` over `ConnectivityManager` with `NET_CAPABILITY_VALIDATED`, see the
+  "Connectivity" section.
 
 ### What a phone does not have
 
@@ -1730,6 +1792,9 @@ registers its own bridge instead.
 `localStorage` survives a reload of the tab and dies with the browser profile. A page served over HTTPS cannot
 call a plain HTTP service: mixed content is blocked, so the API is either HTTPS or same-origin. gRPC over h2c
 needs a TLS terminator in front.
+
+The network of the page is `IConnectivityService` over `navigator.onLine` and its `online` and `offline` events:
+the browser reports that it has a network stack, not that the server answers — see the "Connectivity" section.
 
 ## Samples and building
 
