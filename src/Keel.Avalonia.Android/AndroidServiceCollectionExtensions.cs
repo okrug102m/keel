@@ -7,7 +7,8 @@ namespace Keel.Extensions;
 
 /// <summary>
 /// Registers the Android implementations of the mobile ports: picture-in-picture, system notifications, the
-/// capability set of the head, the state of the network and the private folders of the application.
+/// capability set of the head, the runtime permissions, the state of the network and the private folders of the
+/// application.
 /// </summary>
 /// <remarks>
 /// Call it from the activity, because the implementations need the running one. Everything the desktop package
@@ -16,8 +17,9 @@ namespace Keel.Extensions;
 public static class AndroidServiceCollectionExtensions
 {
     /// <summary>
-    /// Replaces the unsupported picture-in-picture host, the no-op notification service and the desktop network
-    /// state with the Android ones, and the desktop capability set with <see cref="AndroidCapabilities"/>.
+    /// Replaces the unsupported picture-in-picture host, the no-op notification service, the desktop network
+    /// state and the desktop permission service with the Android ones, and the desktop capability set with
+    /// <see cref="AndroidCapabilities"/>.
     /// </summary>
     /// <param name="services">The container.</param>
     /// <param name="activity">Running activity of the application.</param>
@@ -33,6 +35,9 @@ public static class AndroidServiceCollectionExtensions
 
         // The set is a property of the head: a phone shows notifications, so the desktop set has to go.
         services.AddKeelMobileCapabilities(new AndroidCapabilities(notifications));
+
+        // The runtime permissions of the phone; the activity forwards the answer to HandleResult.
+        services.Replace(ServiceDescriptor.Singleton<IPermissionService>(new AndroidPermissionService(activity)));
         services.Replace(ServiceDescriptor.Singleton<IConnectivityService>(
           new Keel.Android.ConnectivityService(activity)));
 

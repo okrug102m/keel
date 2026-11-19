@@ -5,9 +5,18 @@ namespace Keel.Abstractions;
 /// it was built for.
 /// </summary>
 /// <remarks>
+/// <para>
 /// The set is a declaration of the platform heads, not a guess of the view: a desktop application opens links
 /// and shares nothing, a phone shares and asks for a photo. A view that needs a feature nobody declared keeps
 /// it hidden, so a button that would do nothing is not drawn.
+/// </para>
+/// <para>
+/// The same values name what <see cref="IPermissionService"/> asks the user for, and the two questions stay
+/// apart: a declaration answers what the build can do, a permission answers what the user allows.
+/// <see cref="Microphone"/> and <see cref="Camera"/> are request targets as much as declarations — an
+/// application whose own screen uses the recorder or the camera asks for them even when the head declares no
+/// framework action behind them, because the request is about the device, not about a Keel control.
+/// </para>
 /// </remarks>
 [Flags]
 public enum Capability
@@ -32,4 +41,10 @@ public enum Capability
 
     /// <summary>Takes a picture with the camera of the device.</summary>
     TakePhoto = 1 << 5,
+
+    /// <summary>Records sound with the microphone of the device.</summary>
+    Microphone = 1 << 6,
+
+    /// <summary>Reads the camera of the device, for a video call as much as for a photo.</summary>
+    Camera = 1 << 7,
 }

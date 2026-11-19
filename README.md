@@ -1347,6 +1347,101 @@ does nothing. The mobile packages replace it with the real implementation; your 
 The payload is your string and the framework does not parse it. The usual link is a route in `Payload` plus a
 navigation on `TakeActivation` from the screen or from the application start.
 
+### Permissions
+
+A notification is one permission among several, and `RequestPermissionAsync` answers it with one boolean. A
+screen that uses the microphone or the camera, and a screen that has to tell "refused, you may retry" from
+"refused for good", asks `IPermissionService` instead:
+
+```csharp
+public partial class CallViewModel : ViewModel
+{
+    private readonly IPermissionService _permissions;
+
+    public CallViewModel(IPermissionService permissions) => _permissions = permissions;
+
+    [Command]
+    private async Task CallAsync(CancellationToken token)
+    {
+        switch (await _permissions.RequestAsync(Capability.Microphone | Capability.Camera, token))
+        {
+            case PermissionResult.Granted:
+                break;
+            case PermissionResult.Denied:
+                // the dialog can be shown again: explain what the call needs and ask once more
+                break;
+            case PermissionResult.PermanentlyDenied:
+                // the system will not ask again: send the user to the settings of the application
+                break;
+            case PermissionResult.NotSupported:
+                // nothing to ask here: the browser asks while getUserMedia runs, or the platform has no request
+                break;
+        }
+    }
+}
+```
+
+| Result | Meaning |
+|---|---|
+| `Granted` | the platform allows it now |
+| `Denied` | refused; asking again may show the dialog of the system |
+| `PermanentlyDenied` | refused for good; only the settings of the system change it |
+| `NotSupported` | the platform has no such request, and this answer cannot become a permission |
+
+A request for several flags reports the worst answer of them — a granted microphone does not make up for a
+refused camera — and stops at `PermanentlyDenied` and `NotSupported`, because neither can improve.
+
+| Platform | Notifications | Camera, microphone | Anything else |
+|---|---|---|---|
+| Desktop (`AddKeelAvalonia`) | `Granted` | `Granted` | `Granted`: nothing is asked before use |
+| Android (`AddKeelAndroid`) | runtime permission since Android 13, `Granted` below | runtime permission | `Granted`: no runtime permission exists |
+| iOS (`AddKeelIos`) | `UNUserNotificationCenter` | AVFoundation | `Granted`: no runtime authorization exists |
+| Web (`AddKeelWeb`) | Permissions API of the page | `NotSupported`: the browser asks while `getUserMedia` runs | `Granted` |
+| Core alone | `NotSupported` | `NotSupported` | `NotSupported` |
+
+`Denied` appears where the system allows a second dialog — Android while
+`ShouldShowRequestPermissionRationale` is true. iOS and a page report every refusal as `PermanentlyDenied`,
+because neither asks twice.
+
+`INotificationService.RequestPermissionAsync` stays: it is the same question about notifications only, in one
+boolean, and a screen that already calls it keeps working. The two answers cannot disagree — both end in the same
+setting of the system.
+
+**Android.** Declare the permissions in the manifest and forward the answer of the dialog from the activity:
+
+```xml
+<uses-permission android:name="android.permission.RECORD_AUDIO" />
+<uses-permission android:name="android.permission.CAMERA" />
+<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+```
+
+```csharp
+public override void OnRequestPermissionsResult(int requestCode, string[] permissions, Permission[] grantResults)
+{
+    base.OnRequestPermissionsResult(requestCode, permissions, grantResults);
+
+    if (_permissions?.HandleResult(requestCode, grantResults) != true)
+    {
+        _notifications?.OnPermissionResult(grantResults.Length > 0 && grantResults[0] == Permission.Granted);
+    }
+}
+```
+
+`AndroidPermissionService` waits for `HandleResult`, and each port recognizes its own request code, so one
+answer reaches exactly one service.
+
+**iOS.** `NSMicrophoneUsageDescription` and `NSCameraUsageDescription` are required in `Info.plist`: without the
+text the application terminates at the first request. A refusal on this head is always `PermanentlyDenied`.
+
+**Web.** Notifications are asked through the Permissions API of the page: a state of `denied` is
+`PermanentlyDenied`, because the browser shows the dialog again only after the user changes the setting of the
+site. The camera and the microphone are `NotSupported`: the dialog appears while `getUserMedia` runs, so its
+answer is the stream or the exception of that call.
+
+A permission is not a declaration: `ICapabilityService` may declare no camera action at all while
+`RequestAsync(Capability.Camera)` still asks the user, because the question is about the device, not about a
+Keel control.
+
 ### What the application can do
 
 A desktop build opens a link and cannot share; a phone shares and asks for a photo. `ICapabilityService`
@@ -1746,6 +1841,7 @@ public class MainActivity : AvaloniaMainActivity
         if (Avalonia.Application.Current is App { AppContainer: { } services })
         {
             _notifications = services.GetService(typeof(INotificationService)) as AndroidNotificationService;
+            _permissions = services.GetService(typeof(IPermissionService)) as AndroidPermissionService;
             _notifications?.HandleIntent(Intent);   // launched by a tap on a notification
         }
     }
@@ -1759,7 +1855,11 @@ public class MainActivity : AvaloniaMainActivity
     public override void OnRequestPermissionsResult(int code, string[] permissions, Permission[] results)
     {
         base.OnRequestPermissionsResult(code, permissions, results);
-        _notifications?.OnPermissionResult(results.Length > 0 && results[0] == Permission.Granted);
+
+        if (_permissions?.HandleResult(code, results) != true)
+        {
+            _notifications?.OnPermissionResult(results.Length > 0 && results[0] == Permission.Granted);
+        }
     }
 }
 ```
@@ -1791,9 +1891,9 @@ public partial class App : Keel.ConfigurableApplication
 }
 ```
 
-`AddKeelAndroid` replaces two ports — `IPictureInPictureHost` and `INotificationService` — and swaps the desktop
-capability set for `AndroidCapabilities`; `AddKeelIos(layer)` replaces the ports and takes the player layer for
-PiP. Everything else comes from `AddKeelAvalonia`.
+`AddKeelAndroid` replaces three ports — `IPictureInPictureHost`, `INotificationService` and
+`IPermissionService` — and swaps the desktop capability set for `AndroidCapabilities`; `AddKeelIos(layer)`
+replaces the ports and takes the player layer for PiP. Everything else comes from `AddKeelAvalonia`.
 
 ### Root
 
@@ -1814,6 +1914,8 @@ overlays, keeps the safe area and sends the system back gesture into `IBackRoute
   nested stack, then the root one;
 * PiP — `IPictureInPictureHost.TryEnter(viewModel)` when `IsSupported`;
 * notifications — `INotificationService`, see the "Notifications" section;
+* permissions — `IPermissionService` for the camera, the microphone and notifications, see the "Permissions"
+  subsection;
 * network — `IConnectivityService` over `ConnectivityManager` with `NET_CAPABILITY_VALIDATED`, see the
   "Connectivity" section.
 
@@ -1834,6 +1936,10 @@ hidden, so a head declares only what it really does:
 disagree. `Share` and `TakePhoto` are not declared: the framework has no Android action behind them yet, and a
 flag without an action is a button that does nothing; they will appear together with the actions. The iOS head
 keeps the desktop set for now — its notification port is there, the declaration is not.
+
+Permissions are a separate port: `IPermissionService` asks for the camera, the microphone and notifications at
+runtime, and the manifest entries with the forwarding of `OnRequestPermissionsResult` are described in the
+"Permissions" subsection.
 
 ### What a phone does not have
 
@@ -1901,6 +2007,8 @@ public partial class App : Keel.ConfigurableApplication
 * `IDialogHost` — `OverlayDialogHost`, because a page has no windows;
 * `ICapabilityService` — `OpenLink`, `Clipboard`, `PickFiles` and `Notifications`;
 * `INotificationService` — `WebNotificationService` over the notification API of the browser;
+* `IPermissionService` — `WebPermissionService`: notifications through the Permissions API of the page, the
+  camera and the microphone `NotSupported`, see the "Permissions" subsection;
 * `IWindowPlacementStore` — `WebWindowPlacementStore` over `localStorage`;
 * `IBackRouter` — `WebBackRouter`, the same chain connected to the back button of the tab;
 * `IWebStorage` — `localStorage` as a key-value store for the application.

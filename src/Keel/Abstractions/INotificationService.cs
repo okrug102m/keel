@@ -11,6 +11,15 @@ namespace Keel.Abstractions;
 /// mobile packages replace it with the platform implementation.
 /// </para>
 /// <para>
+/// <see cref="RequestPermissionAsync"/> is the shortcut of this port: one boolean about notifications only. It
+/// stays for the screens that already call it, and it answers the same question as
+/// <see cref="IPermissionService.RequestAsync"/> with <see cref="Capability.Notifications"/> — the difference is
+/// that the permission service separates a refusal that can be retried from one the system remembers, and asks
+/// for the microphone and the camera as well. A screen that wants the three states asks the permission service
+/// instead; a notification refused through one is refused through the other, because both end in the same
+/// setting of the system.
+/// </para>
+/// <para>
 /// A tap has two paths, because the application may not be running when it happens. While it is alive the
 /// activation arrives through <see cref="Activated"/>; a tap that started the application from scratch is
 /// kept until somebody asks for it through <see cref="TakeActivation"/>. Both are raised on the UI thread.
