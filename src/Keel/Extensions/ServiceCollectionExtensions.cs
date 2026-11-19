@@ -132,6 +132,9 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<INotificationService, NoopNotificationService>();
         // Replaced by every platform head: the core has no notion of a network, and IsSupported = false says so.
         services.TryAddSingleton<IConnectivityService, NoopConnectivityService>();
+        // Replaced by the Android package: a desktop window and a page end with the work, so the same screen
+        // keeps working and answers IsSupported = false.
+        services.TryAddSingleton<IBackgroundSession, NoopBackgroundSession>();
     }
 
     [UnconditionalSuppressMessage(
