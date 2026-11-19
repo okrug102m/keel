@@ -97,9 +97,13 @@ public static class WebServiceCollectionExtensions
 
         services.TryAddSingleton<IWebStorage, WebStorage>();
 
-        // A page has no file folder, so the byte cache of the desktop package is not registered at all: the
-        // application asks the container for IMediaBlobStore and downloads again when it is absent.
-        services.RemoveAll<IMediaBlobStore>();
+        // A page has no file folder, so the byte cache of the desktop package gives way to the no-op: the port
+        // stays in the container, IsSupported answers false and a write answers false. Only a registration Keel
+        // made is replaced; a cache the application registered before AddKeelWeb is what answers.
+        WebMediaBlobStoreRegistration.ReplaceKeelStore(
+          services,
+          typeof(NoopMediaBlobStore),
+          typeof(FileMediaBlobStore));
 
         // A page has no folders: the same files and settings live in localStorage, one prefix per root.
         services.Replace(ServiceDescriptor.Singleton<IAppStorage, WebAppStorage>());

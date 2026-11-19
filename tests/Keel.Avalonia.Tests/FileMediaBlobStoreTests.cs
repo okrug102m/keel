@@ -307,6 +307,20 @@ public class FileMediaBlobStoreTests : IDisposable
         Assert.Same(store, provider.GetRequiredService<IMediaBlobStore>());
     }
 
+    [Fact]
+    public void AddKeelAvalonia_KeepsTheStoreOfTheApplication()
+    {
+        var services = new ServiceCollection();
+        var own = new FileMediaBlobStore(_folder);
+        services.AddSingleton<IMediaBlobStore>(own);
+
+        _ = services.AddKeelAvalonia(typeof(FileMediaBlobStoreTests).Assembly);
+
+        using var provider = services.BuildServiceProvider();
+
+        Assert.Same(own, provider.GetRequiredService<IMediaBlobStore>());
+    }
+
     public void Dispose()
     {
         GC.SuppressFinalize(this);

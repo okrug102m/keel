@@ -80,9 +80,10 @@ public static class ServiceCollectionExtensions
         // Nothing on the desktop is asked before use, so every capability is granted; a head replaces it.
         services.Replace(ServiceDescriptor.Singleton<IPermissionService, DesktopPermissionService>());
         // Bytes of downloaded media survive a restart in the local cache folder of the application name; a
-        // roaming profile does not carry them. A page has no file system, so the web package removes this
-        // registration instead of replacing it.
-        services.TryAddSingleton<IMediaBlobStore>(_ => FileMediaBlobStore.CreateDefault());
+        // roaming profile does not carry them. The core registers a no-op because it has no file system, so
+        // that stub gives way to the file store. A registration of the application is never touched: it is
+        // what answers, whether it was made before or after this call.
+        ReplaceCoreMediaStore(services);
 
         // The network of the desktop: NetworkChange plus NetworkInterface; the mobile and web heads replace it.
         // The dispatcher is passed explicitly, so the event reaches a handler on the UI thread even though
@@ -108,5 +109,28 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<IBackRouter, BackRouter>();
 
         return types;
+    }
+
+    /// <summary>
+    /// Puts <see cref="FileMediaBlobStore"/> in place of the no-op the core registered. A store the application
+    /// registered is left alone: its descriptor is not the stub, so the container keeps answering through it.
+    /// </summary>
+    /// <param name="services">The container.</param>
+    private static void ReplaceCoreMediaStore(IServiceCollection services)
+    {
+        for (var index = 0; index < services.Count; index++)
+        {
+            ServiceDescriptor descriptor = services[index];
+
+            if (descriptor.ServiceType != typeof(IMediaBlobStore)
+                || descriptor.ImplementationType != typeof(NoopMediaBlobStore))
+            {
+                continue;
+            }
+
+            services[index] = ServiceDescriptor.Singleton<IMediaBlobStore, FileMediaBlobStore>();
+
+            return;
+        }
     }
 }
