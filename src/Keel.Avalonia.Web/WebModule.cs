@@ -444,5 +444,110 @@ internal static class WebModule
 
             notifications.clear();
         }
+
+        // Системный лист «поделиться»: только защищённый контекст и жест пользователя. Статус — строка,
+        // чтобы C# не разбирал исключения браузера: "shared", "cancelled" или "declined".
+        export async function share(text, title, link, fileName, contentType, bytesBase64) {
+            const navigator = globalThis.navigator;
+
+            if (globalThis.isSecureContext !== true
+                || !navigator
+                || typeof navigator.share !== "function") {
+                return "declined";
+            }
+
+            const data = {};
+
+            if (text) {
+                data.text = text;
+            }
+
+            if (title) {
+                data.title = title;
+            }
+
+            if (link) {
+                data.url = link;
+            }
+
+            if (fileName && bytesBase64) {
+                try {
+                    const binary = globalThis.atob(bytesBase64);
+                    const bytes = new Uint8Array(binary.length);
+
+                    for (let index = 0; index < binary.length; index++) {
+                        bytes[index] = binary.charCodeAt(index);
+                    }
+
+                    const file = new File([bytes], fileName, { type: contentType || "application/octet-stream" });
+
+                    if (typeof navigator.canShare !== "function" || !navigator.canShare({ files: [file] })) {
+                        return "declined";
+                    }
+
+                    data.files = [file];
+                } catch {
+                    return "declined";
+                }
+            }
+
+            try {
+                await navigator.share(data);
+
+                return "shared";
+            } catch (error) {
+                return error?.name === "AbortError" ? "cancelled" : "declined";
+            }
+        }
+
+        // Фото через <input type="file" accept="image/*" capture>: браузер открывает камеру телефона или
+        // выбор файла. Пустая строка — отмена; иначе data URL снимка.
+        export function takePhoto() {
+            return new Promise(resolve => {
+                if (typeof globalThis.document === "undefined") {
+                    resolve("");
+                    return;
+                }
+
+                const input = globalThis.document.createElement("input");
+
+                input.type = "file";
+                input.accept = "image/*";
+                input.capture = "environment";
+                input.style.display = "none";
+
+                let settled = false;
+
+                const finish = value => {
+                    if (settled) {
+                        return;
+                    }
+
+                    settled = true;
+                    input.remove();
+                    resolve(value);
+                };
+
+                input.addEventListener("change", () => {
+                    const file = input.files?.[0];
+
+                    if (!file) {
+                        finish("");
+                        return;
+                    }
+
+                    const reader = new FileReader();
+
+                    reader.onload = () => finish(typeof reader.result === "string" ? reader.result : "");
+                    reader.onerror = () => finish("");
+                    reader.readAsDataURL(file);
+                });
+
+                input.addEventListener("cancel", () => finish(""));
+
+                globalThis.document.body.appendChild(input);
+                input.click();
+            });
+        }
         """;
 }

@@ -115,6 +115,19 @@ internal static partial class WebInterop
     /// <summary>Stops listening: the page keeps no reference to the .NET handler.</summary>
     internal static void DisableConnectivity() => DisableConnectivityCore();
 
+    /// <summary>Shows the share action of the page; the status is <c>shared</c>, <c>cancelled</c> or <c>declined</c>.</summary>
+    internal static Task<string> Share(
+      string? text,
+      string? title,
+      string? link,
+      string? fileName,
+      string? contentType,
+      string? bytesBase64) =>
+      ShareCore(text, title, link, fileName, contentType, bytesBase64);
+
+    /// <summary>Opens the camera input of the page; a data URL of the picture, or an empty string when cancelled.</summary>
+    internal static Task<string> TakePhoto() => TakePhotoCore();
+
     [JSImport("getItem", ModuleName)]
     private static partial string? GetItemCore(string key);
 
@@ -164,4 +177,16 @@ internal static partial class WebInterop
 
     [JSImport("disableConnectivity", ModuleName)]
     private static partial void DisableConnectivityCore();
+
+    [JSImport("share", ModuleName)]
+    private static partial Task<string> ShareCore(
+      string? text,
+      string? title,
+      string? link,
+      string? fileName,
+      string? contentType,
+      string? bytesBase64);
+
+    [JSImport("takePhoto", ModuleName)]
+    private static partial Task<string> TakePhotoCore();
 }
