@@ -30,6 +30,7 @@ projects=(
 if (( ! desktop_only )); then
   projects+=(
     "src/Keel.Avalonia.Android/Keel.Avalonia.Android.csproj"
+    "src/Keel.Notifications.Android/Keel.Notifications.Android.csproj"
     "src/Keel.Avalonia.iOS/Keel.Avalonia.iOS.csproj"
     "src/Keel.Avalonia.Web/Keel.Avalonia.Web.csproj"
   )
@@ -111,6 +112,12 @@ if (( ! desktop_only )); then
   verify_pattern "Keel.Avalonia.Android" \
     '^lib/net10\.0-android[0-9.]*/Keel\.Avalonia\.Android\.dll$' \
     '^lib/net10\.0-android[0-9.]*/Keel\.Avalonia\.Android\.xml$' \
+    '^README\.md$' \
+    '^icon\.png$'
+
+  verify_pattern "Keel.Notifications.Android" \
+    '^lib/net10\.0-android[0-9.]*/Keel\.Notifications\.Android\.dll$' \
+    '^lib/net10\.0-android[0-9.]*/Keel\.Notifications\.Android\.xml$' \
     '^README\.md$' \
     '^icon\.png$'
 

@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>26.0</SupportedOSPlatformVersion>
+    <RootNamespace>Keel.Notifications</RootNamespace>
+    <AssemblyName>Keel.Notifications.Android</AssemblyName>
+    <Description>Rich Android notifications: channels, MessagingStyle, actions and the inline reply over NotificationCompat. A platform package on top of the INotificationService port, so the core stays free of the model of one operating system.</Description>
+    <PackageTags>android;notifications;messaging-style;remote-input;mvvm</PackageTags>
+    <!-- Ships to the registry with the other packages: one version for everything. -->
+    <IsPackable>true</IsPackable>
+    <!-- The family leaves CS1591 to review; this package documents every public member, so the rule is
+         enforced here only. -->
+    <NoWarn></NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- NotificationCompat, NotificationManagerCompat, Person, RemoteInput and the channel helpers. -->
+    <PackageReference Include="Xamarin.AndroidX.Core" Version="1.19.1" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.14" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The core is compiled into the head but not packed: Keel.Avalonia brings it. -->
+    <ProjectReference Include="../Keel/Keel.csproj" PrivateAssets="all" />
+    <!-- Package dependency: the Android head is the application of this package, and it brings Avalonia
+         and the core along. -->
+    <ProjectReference Include="../Keel.Avalonia.Android/Keel.Avalonia.Android.csproj" />
+  </ItemGroup>
+</Project>
