@@ -4,7 +4,7 @@
     <RootNamespace>Keel</RootNamespace>
     <AssemblyName>Keel.Avalonia</AssemblyName>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <Description>Self-contained Avalonia package: the Keel core assembly, [Observable]/[RelayCommand], ConfigurableApplication, view model-view binding, the TypeContent and KeyContent controls, converters, behaviors, triggers and the [StyledProperty]/[DirectProperty]/[AttachedProperty] generator. The only package dependencies are Avalonia and Microsoft.Extensions.DependencyInjection.</Description>
+    <Description>Self-contained Avalonia package: the Keel core assembly, [Observable]/[RelayCommand], ConfigurableApplication, view model-view binding, the TypeContent and KeyContent controls, converters, behaviors, triggers and the [StyledProperty]/[DirectProperty]/[AttachedProperty] generator. The only package dependencies are Avalonia, Microsoft.Extensions.DependencyInjection and the DPAPI assembly.</Description>
     <PackageTags>avalonia;mvvm;navigation;fragments;events;source-generator</PackageTags>
     <!-- The trimming and AOT analyzers run on every build: a reflection path has to declare itself. -->
     <IsAotCompatible>true</IsAotCompatible>
@@ -12,6 +12,8 @@
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="12.1.6" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.14" />
+    <!-- DPAPI of Windows for the secure store; on other systems the API is present but refuses to run. -->
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.14" />
   </ItemGroup>
   <ItemGroup>
     <!-- The core is compiled against but embedded into this package: there is no Keel package to depend on. -->

@@ -90,6 +90,11 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<ISettingsStore>(
           provider => new FileSettingsStore(provider.GetRequiredService<IAppStorage>()));
 
+        // Secrets: DPAPI on Windows, the Keychain on macOS and an owned 0600 file elsewhere. A head replaces
+        // this registration with its own mechanism, because only the head knows what the platform proposes.
+        services.Replace(ServiceDescriptor.Singleton<ISecureStore>(provider =>
+          PlatformSecretStore.CreateDefault(provider.GetRequiredService<IAppStorage>())));
+
         // The core cannot know what a UI thread is, so the guard learns it where the dispatcher lives.
         UiThreadGuard.IsUiThread ??= static () => Dispatcher.UIThread.CheckAccess();
         // The chain a system back request walks: overlay, nested stack, root stack.
