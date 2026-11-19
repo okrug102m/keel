@@ -1339,6 +1339,101 @@ public partial class InboxViewModel : ViewModel
 Полезная нагрузка — ваша строка, фреймворк её не разбирает. Обычная связка: положить в `Payload` маршрут и
 перейти по нему при `TakeActivation` из `OnCreated` экрана или из старта приложения.
 
+### Разрешения
+
+Уведомление — лишь одно из разрешений, и `RequestPermissionAsync` отвечает на вопрос о нём одним `bool`.
+Экран, который пользуется микрофоном или камерой, и экран, которому важно отличить «отказали, можно
+попросить ещё раз» от «отказали навсегда», спрашивает `IPermissionService`:
+
+```csharp
+public partial class CallViewModel : ViewModel
+{
+    private readonly IPermissionService _permissions;
+
+    public CallViewModel(IPermissionService permissions) => _permissions = permissions;
+
+    [Command]
+    private async Task CallAsync(CancellationToken token)
+    {
+        switch (await _permissions.RequestAsync(Capability.Microphone | Capability.Camera, token))
+        {
+            case PermissionResult.Granted:
+                break;
+            case PermissionResult.Denied:
+                // диалог можно показать снова: объяснить, зачем звонку микрофон, и спросить ещё раз
+                break;
+            case PermissionResult.PermanentlyDenied:
+                // система больше не спросит: отправить пользователя в настройки приложения
+                break;
+            case PermissionResult.NotSupported:
+                // спрашивать нечего: браузер спросит при вызове getUserMedia, или у платформы нет запроса
+                break;
+        }
+    }
+}
+```
+
+| Результат | Смысл |
+|---|---|
+| `Granted` | платформа разрешает сейчас |
+| `Denied` | отказали; повторный запрос может показать диалог системы |
+| `PermanentlyDenied` | отказали навсегда; меняют только настройки системы |
+| `NotSupported` | у платформы нет такого запроса, и этот ответ разрешением не станет |
+
+Запрос нескольких флагов отвечает худшим из ответов — выданный микрофон не искупает отказанную камеру — и
+останавливается на `PermanentlyDenied` и `NotSupported`: хуже них уже не будет.
+
+| Платформа | Уведомления | Камера, микрофон | Остальное |
+|---|---|---|---|
+| Десктоп (`AddKeelAvalonia`) | `Granted` | `Granted` | `Granted`: до использования ничего не спрашивается |
+| Android (`AddKeelAndroid`) | runtime-разрешение с Android 13, ниже — `Granted` | runtime-разрешение | `Granted`: runtime-разрешения нет |
+| iOS (`AddKeelIos`) | `UNUserNotificationCenter` | AVFoundation | `Granted`: runtime-авторизации нет |
+| Веб (`AddKeelWeb`) | Permissions API страницы | `NotSupported`: браузер спрашивает при вызове `getUserMedia` | `Granted` |
+| Только ядро | `NotSupported` | `NotSupported` | `NotSupported` |
+
+`Denied` появляется там, где система разрешает второй диалог, — на Android, пока
+`ShouldShowRequestPermissionRationale` равно `true`. iOS и страница сообщают любой отказ как
+`PermanentlyDenied`: ни та, ни другая дважды не спрашивают.
+
+`INotificationService.RequestPermissionAsync` остаётся: это тот же вопрос только об уведомлениях, одним
+`bool`, и уже написанный экран работает как раньше. Разойтись ответы не могут — оба ведут к одной настройке
+системы.
+
+**Android.** Объявите разрешения в манифесте и передайте ответ диалога из активити:
+
+```xml
+<uses-permission android:name="android.permission.RECORD_AUDIO" />
+<uses-permission android:name="android.permission.CAMERA" />
+<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+```
+
+```csharp
+public override void OnRequestPermissionsResult(int requestCode, string[] permissions, Permission[] grantResults)
+{
+    base.OnRequestPermissionsResult(requestCode, permissions, grantResults);
+
+    if (_permissions?.HandleResult(requestCode, grantResults) != true)
+    {
+        _notifications?.OnPermissionResult(grantResults.Length > 0 && grantResults[0] == Permission.Granted);
+    }
+}
+```
+
+`AndroidPermissionService` ждёт `HandleResult`, и каждый порт узнаёт свой код запроса, поэтому один ответ
+попадает ровно в один сервис.
+
+**iOS.** В `Info.plist` обязательны `NSMicrophoneUsageDescription` и `NSCameraUsageDescription`: без текста
+приложение завершается на первом запросе. Отказ на этой голове — всегда `PermanentlyDenied`.
+
+**Веб.** Уведомления спрашиваются через Permissions API страницы: состояние `denied` — это
+`PermanentlyDenied`, потому что браузер покажет диалог снова только после того, как пользователь изменит
+настройку сайта. Камера и микрофон — `NotSupported`: диалог появляется во время `getUserMedia`, и его ответ —
+это поток или исключение того же вызова.
+
+Разрешение — не объявление: `ICapabilityService` может не объявлять камеру вовсе, а
+`RequestAsync(Capability.Camera)` всё равно спросит пользователя, потому что вопрос о железе, а не о контроле
+Keel.
+
 ## Состояние сети
 
 Упавший запрос — поздний ответ на вопрос «есть ли сеть», а живой сокет — неверный: Wi-Fi пропал, а соединение
@@ -1678,6 +1773,7 @@ public class MainActivity : AvaloniaMainActivity
         if (Avalonia.Application.Current is App { AppContainer: { } services })
         {
             _notifications = services.GetService(typeof(INotificationService)) as AndroidNotificationService;
+            _permissions = services.GetService(typeof(IPermissionService)) as AndroidPermissionService;
             _notifications?.HandleIntent(Intent);   // запуск по нажатию на уведомление
         }
     }
@@ -1691,7 +1787,11 @@ public class MainActivity : AvaloniaMainActivity
     public override void OnRequestPermissionsResult(int code, string[] permissions, Permission[] results)
     {
         base.OnRequestPermissionsResult(code, permissions, results);
-        _notifications?.OnPermissionResult(results.Length > 0 && results[0] == Permission.Granted);
+
+        if (_permissions?.HandleResult(code, results) != true)
+        {
+            _notifications?.OnPermissionResult(results.Length > 0 && results[0] == Permission.Granted);
+        }
     }
 }
 ```
@@ -1723,9 +1823,9 @@ public partial class App : Keel.ConfigurableApplication
 }
 ```
 
-`AddKeelAndroid` подменяет два порта — `IPictureInPictureHost` и `INotificationService` — и меняет
-десктопный набор возможностей на `AndroidCapabilities`; `AddKeelIos(layer)` подменяет порты и принимает слой
-плеера для PiP. Остальное регистрирует `AddKeelAvalonia`.
+`AddKeelAndroid` подменяет три порта — `IPictureInPictureHost`, `INotificationService` и `IPermissionService` —
+и меняет десктопный набор возможностей на `AndroidCapabilities`; `AddKeelIos(layer)` подменяет порты и
+принимает слой плеера для PiP. Остальное регистрирует `AddKeelAvalonia`.
 
 ### Корень
 
@@ -1746,6 +1846,7 @@ public partial class App : Keel.ConfigurableApplication
   вложенный стек, затем корневой;
 * PiP — `IPictureInPictureHost.TryEnter(viewModel)`, при `IsSupported`;
 * уведомления — `INotificationService`, см. раздел «Уведомления»;
+* разрешения — `IPermissionService` для камеры, микрофона и уведомлений, см. подраздел «Разрешения»;
 * сеть — `IConnectivityService` поверх `ConnectivityManager` с `NET_CAPABILITY_VALIDATED`, см. раздел
   «Состояние сети».
 
@@ -1766,6 +1867,9 @@ public partial class App : Keel.ConfigurableApplication
 разойтись. `Share` и `TakePhoto` не объявлены: во фреймворке за ними пока нет действия на Android, а флаг без
 действия — это кнопка, которая ничего не делает; они появятся вместе с действиями. Голова iOS пока держит
 десктопный набор: порт уведомлений у неё есть, объявления ещё нет.
+
+Разрешения — отдельный порт: `IPermissionService` спрашивает камеру, микрофон и уведомления во время работы, а
+записи манифеста и передача `OnRequestPermissionsResult` описаны в подразделе «Разрешения».
 
 ### Чего на телефоне нет
 
@@ -1833,6 +1937,8 @@ public partial class App : Keel.ConfigurableApplication
 * `IDialogHost` — `OverlayDialogHost`, потому что окон у страницы нет;
 * `ICapabilityService` — `OpenLink`, `Clipboard`, `PickFiles` и `Notifications`;
 * `INotificationService` — `WebNotificationService` поверх Notification API браузера;
+* `IPermissionService` — `WebPermissionService`: уведомления через Permissions API страницы, камера и микрофон
+  — `NotSupported`, см. подраздел «Разрешения»;
 * `IWindowPlacementStore` — `WebWindowPlacementStore` поверх `localStorage`;
 * `IBackRouter` — `WebBackRouter`: та же цепочка, подключённая к кнопке «назад» вкладки;
 * `IWebStorage` — `localStorage` как хранилище «ключ-значение» для приложения.
