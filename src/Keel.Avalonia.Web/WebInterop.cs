@@ -81,6 +81,9 @@ internal static partial class WebInterop
     /// <summary>Asks the page for permission to show notifications; a refusal is an answer, not an error.</summary>
     internal static Task<bool> RequestNotificationPermission() => RequestPermissionCore();
 
+    /// <summary>State of the notification permission before the dialog; empty when the page has no such API.</summary>
+    internal static Task<string> NotificationPermissionState() => NotificationPermissionStateCore();
+
     /// <summary>Shows the notification through the page; a page without support ignores the call.</summary>
     internal static void ShowNotification(string id, string title, string? body, string? payload, bool silent) =>
       ShowNotificationCore(id, title, body, payload, silent);
@@ -120,6 +123,9 @@ internal static partial class WebInterop
 
     [JSImport("requestNotificationPermission", ModuleName)]
     private static partial Task<bool> RequestPermissionCore();
+
+    [JSImport("notificationPermissionState", ModuleName)]
+    private static partial Task<string> NotificationPermissionStateCore();
 
     [JSImport("showNotification", ModuleName)]
     private static partial void ShowNotificationCore(string id, string title, string? body, string? payload, bool silent);

@@ -77,6 +77,8 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<IDialogService, DialogService>();
         // What this build can do; a platform head replaces it with its own set.
         services.TryAddSingleton<ICapabilityService, DesktopCapabilities>();
+        // Nothing on the desktop is asked before use, so every capability is granted; a head replaces it.
+        services.Replace(ServiceDescriptor.Singleton<IPermissionService, DesktopPermissionService>());
         // Bytes of downloaded media survive a restart in the application data folder. A page has no file
         // system, so the web package removes this registration instead of replacing it.
         services.TryAddSingleton<IMediaBlobStore, FileMediaBlobStore>();

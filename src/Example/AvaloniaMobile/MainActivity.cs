@@ -7,8 +7,8 @@ using Keel.Services;
 namespace AvaloniaMobile;
 
 /// <summary>
-/// The only activity of the head: it starts the Avalonia single view and forwards what the notification port
-/// needs — the intent the application was opened with and the answer to the permission dialog.
+/// The only activity of the head: it starts the Avalonia single view and forwards what the notification and
+/// permission ports need — the intent the application was opened with and the answer to the permission dialog.
 /// </summary>
 [Activity(
   Label = "Keel",
@@ -18,6 +18,7 @@ namespace AvaloniaMobile;
 public class MainActivity : AvaloniaMainActivity
 {
     private AndroidNotificationService? _notifications;
+    private AndroidPermissionService? _permissions;
 
     /// <summary>
     /// Activity that is running now; the container of the application is built inside <c>OnCreate</c> and the
@@ -35,6 +36,7 @@ public class MainActivity : AvaloniaMainActivity
         if (Avalonia.Application.Current is App { AppContainer: { } services })
         {
             _notifications = services.GetService(typeof(INotificationService)) as AndroidNotificationService;
+            _permissions = services.GetService(typeof(IPermissionService)) as AndroidPermissionService;
             _notifications?.HandleIntent(Intent);
         }
     }
@@ -55,6 +57,10 @@ public class MainActivity : AvaloniaMainActivity
     {
         base.OnRequestPermissionsResult(requestCode, permissions, grantResults);
 
-        _notifications?.OnPermissionResult(grantResults.Length > 0 && grantResults[0] == Permission.Granted);
+        // Each port recognizes its own request code, so one answer reaches exactly one of them.
+        if (_permissions?.HandleResult(requestCode, grantResults) != true)
+        {
+            _notifications?.OnPermissionResult(grantResults.Length > 0 && grantResults[0] == Permission.Granted);
+        }
     }
 }

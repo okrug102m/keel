@@ -181,6 +181,31 @@ internal static class WebModule
             }
         }
 
+        // Состояние разрешения до диалога: Permissions API отвечает "granted" | "denied" | "prompt",
+        // а страница без неё — Notification.permission со значением "default" вместо "prompt".
+        // Пустая строка — у страницы нет ни того, ни другого.
+        export async function notificationPermissionState() {
+            try {
+                if ("permissions" in globalThis.navigator) {
+                    const status = await globalThis.navigator.permissions.query({ name: "notifications" });
+
+                    if (typeof status?.state === "string") {
+                        return status.state;
+                    }
+                }
+            } catch {
+            }
+
+            try {
+                if ("Notification" in globalThis) {
+                    return globalThis.Notification.permission;
+                }
+            } catch {
+            }
+
+            return "";
+        }
+
         export function showNotification(id, title, body, payload, silent) {
             if (!("Notification" in globalThis) || globalThis.Notification.permission !== "granted") {
                 return;

@@ -15,7 +15,8 @@ namespace Keel.Extensions;
 public static class IosServiceCollectionExtensions
 {
     /// <summary>
-    /// Replaces the no-op notification service with the iOS one.
+    /// Replaces the no-op notification service with the iOS one and the desktop permission service with the one
+    /// over AVFoundation and the notification center.
     /// </summary>
     /// <param name="services">The container.</param>
     /// <returns>The same container, for chaining.</returns>
@@ -23,7 +24,9 @@ public static class IosServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        services.Replace(ServiceDescriptor.Singleton<INotificationService>(new IosNotificationService()));
+        var notifications = new IosNotificationService();
+        services.Replace(ServiceDescriptor.Singleton<INotificationService>(notifications));
+        services.Replace(ServiceDescriptor.Singleton<IPermissionService>(new IosPermissionService(notifications)));
 
         return services;
     }
