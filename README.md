@@ -32,21 +32,22 @@ and the generators travel inside it, there is no separate core package.
 12. [Message channel](#message-channel)
 13. [Dialogs](#dialogs)
 14. [Windows](#windows)
-15. [Overlays](#overlays)
-16. [Notifications](#notifications)
-17. [Controls](#controls)
-18. [Behaviors, triggers, converters](#behaviors-triggers-converters)
-19. [Adaptive layout](#adaptive-layout)
-20. [Threading](#threading)
-21. [Dependency injection](#dependency-injection)
-22. [Startup settings](#startup-settings)
-23. [Design-time data](#design-time-data)
-24. [Testing](#testing)
-25. [Trimming and NativeAOT](#trimming-and-nativeaot)
-26. [Android and iOS](#android-and-ios)
-27. [Web](#web)
-28. [Samples and building](#samples-and-building)
-29. [License](#license)
+15. [Storage and settings](#storage-and-settings)
+16. [Overlays](#overlays)
+17. [Notifications](#notifications)
+18. [Controls](#controls)
+19. [Behaviors, triggers, converters](#behaviors-triggers-converters)
+20. [Adaptive layout](#adaptive-layout)
+21. [Threading](#threading)
+22. [Dependency injection](#dependency-injection)
+23. [Startup settings](#startup-settings)
+24. [Design-time data](#design-time-data)
+25. [Testing](#testing)
+26. [Trimming and NativeAOT](#trimming-and-nativeaot)
+27. [Android and iOS](#android-and-ios)
+28. [Web](#web)
+29. [Samples and building](#samples-and-building)
+30. [License](#license)
 
 ## Install
 
@@ -1117,6 +1118,55 @@ else
 }
 ```
 
+## Storage and settings
+
+A screen rarely starts from nothing: it reads a file, keeps a setting or fills a cache. Two ports cover that,
+and the head decides where the bytes really land:
+
+* `IAppStorage` — files under three roots, `AppData`, `Cache` and `Temporary`, by a relative key:
+  `ReadTextAsync`, `WriteTextAsync`, `ExistsAsync`, `DeleteAsync` and `ListAsync`;
+* `ISettingsStore` — a value of any type as JSON under a key: `GetAsync<T>`, `SetAsync<T>` and `RemoveAsync`,
+  with the schema version of the store next to the value.
+
+```csharp
+public sealed record Draft(string Text, int Caret);
+
+public partial class EditorViewModel(IAppStorage storage, ISettingsStore settings) : ViewModel
+{
+    public async Task OpenAsync(CancellationToken cancellationToken)
+    {
+        // A key is relative and may contain folders; a missing file is null, not an exception.
+        var text = await storage.ReadTextAsync(AppStorageRoot.AppData, "drafts/one.txt", cancellationToken);
+
+        // A missing document, a broken one and a document of another version all give default.
+        var draft = await settings.GetAsync<Draft>("editor/draft", cancellationToken);
+    }
+}
+```
+
+Neither port throws because a file is absent, unreadable or read-only: a read answers `null` (`default` for a
+setting), a delete answers `false`, and a write completes and loses the value. The file implementation writes a
+temporary file next to the target and renames it over the target, so a reader never sees half a document, and
+on Unix the file gets the `0600` mode. The web implementation keeps the same documents in `localStorage`, so a
+setting written on the desktop has the same shape in a page.
+
+| | Desktop | Android | iOS | Web |
+|---|---|---|---|---|
+| Folders | application data, local cache, temporary | `FilesDir`, `CacheDir` | sandbox folders of the application | `localStorage`; a root is a prefix of the key |
+| `AddKeelAvalonia` / `AddKeelAndroid` | `FileAppStorage`, `FileSettingsStore` | the same over the folders of the activity | the same | — |
+| `AddKeelWeb` | — | — | — | `WebAppStorage`, `WebSettingsStore` over `IWebStorage` |
+
+A trimmed or NativeAOT application passes the context of its own types, so the store needs no reflection:
+
+```csharp
+services.AddSingleton<ISettingsStore>(provider =>
+  new FileSettingsStore(provider.GetRequiredService<IAppStorage>(), AppJsonContext.Default));
+```
+
+The version of the store is the version of the shape: raise it when a setting changes, and the old documents
+are read as absent instead of as half-correct values. Window positions are not a setting of this store: they
+keep their own `IWindowPlacementStore`, which is synchronous because a window is placed while it is created.
+
 ## Overlays
 
 An overlay is a model on top of the content of `OverlayHost`, a panel in the root of a window or of the single
@@ -1433,6 +1483,7 @@ on the UI thread, and collections must be changed there.
 |---|---|
 | `INavigationService` | singleton (the root stack) |
 | `IWindowService`, `IDialogService`, `IOverlayService`, `IViewFactory`, `IUiDispatcher` | singleton |
+| `IAppStorage`, `ISettingsStore` | singleton |
 | `IFragmentService` (also `ITypedFragments`, `IFragmentSlots`, `IFragmentStore`) | scoped, one per screen |
 | `IMessengerService` | scoped, one per screen |
 | `ViewModel` | scoped |
@@ -1643,9 +1694,11 @@ overlays, keeps the safe area and sends the system back gesture into `IBackRoute
 
 ### Settings and network
 
-`JsonWindowPlacementStore` and file settings in general work: on Android and iOS they land in the folder of the
-application. For system settings (`NSUserDefaults`, `Preferences`) register a service of your own — the
-framework does not replace them.
+`AddKeelAndroid` points `IAppStorage` at the private folders of the package: `FilesDir` for application data,
+`CacheDir` for the cache and temporary files. `FileSettingsStore` and `JsonWindowPlacementStore` keep their
+documents there; on iOS and on the desktop the same classes use the folders of the platform. For system
+settings (`NSUserDefaults`, `Preferences`) register a service of your own — the framework does not replace
+them.
 
 Android 9 and newer forbid plain HTTP: for a local server add `android:usesCleartextTraffic="true"` to the
 manifest or a `network_security_config`. The same applies to gRPC over h2c.
@@ -1700,7 +1753,9 @@ public partial class App : Keel.ConfigurableApplication
 * `INotificationService` — `WebNotificationService` over the notification API of the browser;
 * `IWindowPlacementStore` — `WebWindowPlacementStore` over `localStorage`;
 * `IBackRouter` — `WebBackRouter`, the same chain connected to the back button of the tab;
-* `IWebStorage` — `localStorage` as a key-value store for the application.
+* `IWebStorage` — `localStorage` as a key-value store for the application, with the list of its keys;
+* `IAppStorage` — `WebAppStorage`, the three roots as prefixes of a key in `localStorage`;
+* `ISettingsStore` — `WebSettingsStore` over that storage, with the same documents as on the desktop.
 
 ### Root
 
@@ -1717,7 +1772,7 @@ safe area. The single view is one line:
 |---|---|
 | `IWindowService` | `IsSupported` = `false`, the call throws `NotSupportedException`; an overlay replaces the window |
 | a notification of a closed application | the notification lives while the tab is open; a tap brings the tab back |
-| a folder for settings | `IWebStorage` and `IWindowPlacementStore` use `localStorage` |
+| a folder for files and settings | `IAppStorage`, `ISettingsStore` and `IWindowPlacementStore` use `localStorage` |
 | the system back gesture | the back button of the tab walks the same chain: the top overlay, the nested stack, the root stack |
 | a file system | no; a picked file comes from the file dialog of the browser |
 

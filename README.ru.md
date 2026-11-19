@@ -32,21 +32,22 @@ Keel — MVVM-фреймворк для Avalonia. Вы пишете модель
 12. [Шина сообщений](#шина-сообщений)
 13. [Диалоги](#диалоги)
 14. [Окна](#окна)
-15. [Оверлеи](#оверлеи)
-16. [Уведомления](#уведомления)
-17. [Контролы](#контролы)
-18. [Поведения, триггеры, конвертеры](#поведения-триггеры-конвертеры)
-19. [Адаптивная раскладка](#адаптивная-раскладка)
-20. [Потоки](#потоки)
-21. [Внедрение зависимостей](#внедрение-зависимостей)
-22. [Настройки на старте](#настройки-на-старте)
-23. [Данные для дизайнера](#данные-для-дизайнера)
-24. [Тестирование](#тестирование)
-25. [Trimming и NativeAOT](#trimming-и-nativeaot)
-26. [Android и iOS](#android-и-ios)
-27. [Веб](#веб)
-28. [Примеры и сборка](#примеры-и-сборка)
-29. [Лицензия](#лицензия)
+15. [Хранилище и настройки](#хранилище-и-настройки)
+16. [Оверлеи](#оверлеи)
+17. [Уведомления](#уведомления)
+18. [Контролы](#контролы)
+19. [Поведения, триггеры, конвертеры](#поведения-триггеры-конвертеры)
+20. [Адаптивная раскладка](#адаптивная-раскладка)
+21. [Потоки](#потоки)
+22. [Внедрение зависимостей](#внедрение-зависимостей)
+23. [Настройки на старте](#настройки-на-старте)
+24. [Данные для дизайнера](#данные-для-дизайнера)
+25. [Тестирование](#тестирование)
+26. [Trimming и NativeAOT](#trimming-и-nativeaot)
+27. [Android и iOS](#android-и-ios)
+28. [Веб](#веб)
+29. [Примеры и сборка](#примеры-и-сборка)
+30. [Лицензия](#лицензия)
 
 ## Установка
 
@@ -1110,6 +1111,55 @@ else
 }
 ```
 
+## Хранилище и настройки
+
+Экран редко начинается с пустого места: он читает файл, держит настройку или наполняет кэш. Это закрывают
+два порта, а где на самом деле лежат байты, решает голова:
+
+* `IAppStorage` — файлы в трёх корнях, `AppData`, `Cache` и `Temporary`, по относительному ключу:
+  `ReadTextAsync`, `WriteTextAsync`, `ExistsAsync`, `DeleteAsync` и `ListAsync`;
+* `ISettingsStore` — значение любого типа как JSON по ключу: `GetAsync<T>`, `SetAsync<T>` и `RemoveAsync`,
+  а рядом со значением лежит версия схемы хранилища.
+
+```csharp
+public sealed record Draft(string Text, int Caret);
+
+public partial class EditorViewModel(IAppStorage storage, ISettingsStore settings) : ViewModel
+{
+    public async Task OpenAsync(CancellationToken cancellationToken)
+    {
+        // Ключ относительный и может содержать папки; отсутствующий файл — это null, не исключение.
+        var text = await storage.ReadTextAsync(AppStorageRoot.AppData, "drafts/one.txt", cancellationToken);
+
+        // Нет документа, документ битый или другой версии — во всех случаях default.
+        var draft = await settings.GetAsync<Draft>("editor/draft", cancellationToken);
+    }
+}
+```
+
+Ни один из портов не бросает из-за отсутствующего, недоступного или доступного только на чтение файла:
+чтение отвечает `null` (`default` для настройки), удаление — `false`, а запись просто завершается, теряя
+значение. Файловая реализация пишет временный файл рядом с целевым и переименовывает его поверх, поэтому
+читатель никогда не видит половину документа, а на Unix файл получает режим `0600`. Веб-реализация держит
+те же документы в `localStorage`, поэтому настройка, записанная на десктопе, имеет ту же форму на странице.
+
+| | Десктоп | Android | iOS | Веб |
+|---|---|---|---|---|
+| Папки | каталог приложения, локальный кэш, временные файлы | `FilesDir`, `CacheDir` | песочница приложения | `localStorage`; корень — это префикс ключа |
+| `AddKeelAvalonia` / `AddKeelAndroid` | `FileAppStorage`, `FileSettingsStore` | те же поверх папок активити | те же | — |
+| `AddKeelWeb` | — | — | — | `WebAppStorage`, `WebSettingsStore` поверх `IWebStorage` |
+
+Приложению с trimming или NativeAOT нужен контекст своих типов, и тогда рефлексия хранилищу не нужна:
+
+```csharp
+services.AddSingleton<ISettingsStore>(provider =>
+  new FileSettingsStore(provider.GetRequiredService<IAppStorage>(), AppJsonContext.Default));
+```
+
+Версия хранилища — это версия формы: поднимите её, когда меняется настройка, и старые документы будут
+прочитаны как отсутствующие, а не как наполовину верные. Позиции окон — не настройка этого хранилища: у них
+свой `IWindowPlacementStore`, синхронный, потому что окно размещается в момент создания.
+
 ## Оверлеи
 
 Оверлей — модель поверх содержимого `OverlayHost`, панели в корне окна или единственной вьюхи. Тот же
@@ -1369,6 +1419,7 @@ UI-поток, а коллекции нужно менять там.
 |---|---|
 | `INavigationService` | singleton (корневой стек) |
 | `IWindowService`, `IDialogService`, `IOverlayService`, `IViewFactory`, `IUiDispatcher` | singleton |
+| `IAppStorage`, `ISettingsStore` | singleton |
 | `IFragmentService` (он же `ITypedFragments`, `IFragmentSlots`, `IFragmentStore`) | scoped, один на экран |
 | `IMessengerService` | scoped, один на экран |
 | `ViewModel` | scoped |
@@ -1576,9 +1627,10 @@ public partial class App : Keel.ConfigurableApplication
 
 ### Настройки и сеть
 
-`JsonWindowPlacementStore` и вообще файловые настройки работают: на Android и iOS это каталог самого
-приложения. Для системных настроек (например, `NSUserDefaults` или `Preferences`) зарегистрируйте свой сервис
-— фреймворк их не подменяет.
+`AddKeelAndroid` направляет `IAppStorage` в приватные папки пакета: `FilesDir` для данных приложения,
+`CacheDir` для кэша и временных файлов. `FileSettingsStore` и `JsonWindowPlacementStore` держат свои
+документы там; на iOS и на десктопе те же классы берут папки платформы. Для системных настроек (например,
+`NSUserDefaults` или `Preferences`) зарегистрируйте свой сервис — фреймворк их не подменяет.
 
 Android 9 и новее запрещает незашифрованный HTTP: для локального сервера добавьте
 `android:usesCleartextTraffic="true"` в манифест или `network_security_config`. Это касается и gRPC по h2c.
@@ -1633,7 +1685,9 @@ public partial class App : Keel.ConfigurableApplication
 * `INotificationService` — `WebNotificationService` поверх Notification API браузера;
 * `IWindowPlacementStore` — `WebWindowPlacementStore` поверх `localStorage`;
 * `IBackRouter` — `WebBackRouter`: та же цепочка, подключённая к кнопке «назад» вкладки;
-* `IWebStorage` — `localStorage` как хранилище «ключ-значение» для приложения.
+* `IWebStorage` — `localStorage` как хранилище «ключ-значение» для приложения, со списком своих ключей;
+* `IAppStorage` — `WebAppStorage`: три корня как префиксы ключа в `localStorage`;
+* `ISettingsStore` — `WebSettingsStore` поверх этого хранилища, с теми же документами, что на десктопе.
 
 ### Корень
 
@@ -1650,7 +1704,7 @@ public partial class App : Keel.ConfigurableApplication
 |---|---|
 | `IWindowService` | `IsSupported` = `false`, вызов бросает `NotSupportedException`; окно заменяет оверлей |
 | уведомление закрытого приложения | уведомление живёт, пока открыта вкладка; тап возвращает вкладку |
-| папка для настроек | `IWebStorage` и `IWindowPlacementStore` используют `localStorage` |
+| папка для файлов и настроек | `IAppStorage`, `ISettingsStore` и `IWindowPlacementStore` используют `localStorage` |
 | системный жест «назад» | кнопка «назад» вкладки проходит ту же цепочку: верхний оверлей, вложенный стек, корневой стек |
 | файловая система | нет; выбранный файл приходит из файлового диалога браузера |
 
