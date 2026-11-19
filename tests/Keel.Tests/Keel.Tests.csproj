@@ -31,6 +31,9 @@
     <Compile Include="../../src/Keel.Avalonia/Services/FileSettingsStore.cs" Link="Storage/FileSettingsStore.cs" />
     <Compile Include="../../src/Keel.Avalonia.Web/WebAppStorage.cs" Link="Storage/WebAppStorage.cs" />
     <Compile Include="../../src/Keel.Avalonia.Web/WebSettingsStore.cs" Link="Storage/WebSettingsStore.cs" />
+    <!-- The media port of the web head is the same code on every head; the registration file is linked here
+         because Keel.Avalonia.Web is built for the browser target only. -->
+    <Compile Include="../../src/Keel.Avalonia.Web/WebMediaBlobStoreRegistration.cs" Link="Services/WebMediaBlobStoreRegistration.cs" />
     <!-- The tap on a notification is the same class on every head; the test drives it through the stub of the
          page bridge below, since the real bridge exists only in a browser. -->
     <Compile Include="../../src/Keel.Avalonia.Web/WebNotificationService.cs" Link="Services/WebNotificationService.cs" />

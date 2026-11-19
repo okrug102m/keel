@@ -1313,13 +1313,17 @@ public sealed partial class FeedViewModel(IMediaBlobStore blobs, IMediaApi api) 
 
 | Member | Meaning |
 |---|---|
+| `IsSupported` | whether the head keeps the bytes at all; `false` on a page and in the bare core |
 | `GetAsync` | the bytes of the key, or `null` when nothing is stored or the record cannot be read |
 | `SetAsync` | stores the bytes, replacing the previous record; an empty key or empty bytes are ignored |
+| `TryWriteAsync` | stores the bytes and answers whether they were kept; `false` when nothing was stored |
 | `RemoveAsync`, `ClearAsync` | drops one record or every record |
 | `GetSizeAsync` | occupied bytes, answered from the index without reading the records |
 
-`AddKeelAvalonia` registers `FileMediaBlobStore` as a singleton; another folder or budget goes in through
-`services.Replace`, and the desktop and the phone get the same implementation:
+The core registers `NoopMediaBlobStore`, so the port is present on every head. `AddKeelAvalonia` puts
+`FileMediaBlobStore` in place of that stub as a singleton; another folder or budget goes in through
+`services.Replace`, and the desktop and the phone get the same implementation. A registration the application
+made itself is not touched by the framework:
 
 ```csharp
 services.Replace(ServiceDescriptor.Singleton<IMediaBlobStore>(
@@ -1346,12 +1350,19 @@ services.Replace(ServiceDescriptor.Singleton<IMediaBlobStore>(
   one-off service answers and everything the server marks as private do not go there: the choice belongs to
   the application, the store has no policy of its own.
 
-A page has no file system, so `AddKeelWeb` does not register `IMediaBlobStore` at all. Ask the container and
-fall back to the network rather than assuming the service exists:
+A page has no file system: `AddKeelWeb` leaves `NoopMediaBlobStore` in the container, so `IsSupported` is
+`false`, a read answers `null` and a write answers `false`. That is a normal answer, not an error — take the
+port as a required dependency and check the flag instead of asking for the service:
 
 ```csharp
-var blobs = provider.GetService<IMediaBlobStore>();   // null in a page
+if (!blobs.IsSupported || !await blobs.TryWriteAsync(key, bytes, token))
+{
+    // nothing was kept: the next start downloads again
+}
 ```
+
+A cache the application registers before `AddKeelWeb` — an IndexedDB one, for example — stays: the head
+replaces only the registration Keel itself made, never a registration of the application.
 
 ## Overlays
 
@@ -1986,7 +1997,7 @@ on the UI thread, and collections must be changed there.
 |---|---|
 | `INavigationService` | singleton (the root stack) |
 | `IWindowService`, `IDialogService`, `IOverlayService`, `IViewFactory`, `IUiDispatcher` | singleton |
-| `IMediaBlobStore` (the file cache of media bytes) | singleton; the web package does not register it |
+| `IMediaBlobStore` (the file cache of media bytes) | singleton; the core and the web package register the no-op with `IsSupported` = `false` |
 | `IAppStorage`, `ISettingsStore` | singleton |
 | `IBackgroundSession` (the process stays alive while the work runs) | singleton |
 | `IFragmentService` (also `ITypedFragments`, `IFragmentSlots`, `IFragmentStore`) | scoped, one per screen |
@@ -2298,7 +2309,9 @@ public partial class App : Keel.ConfigurableApplication
   camera and the microphone `NotSupported`, see the "Permissions" subsection;
 * `IWindowPlacementStore` — `WebWindowPlacementStore` over `localStorage`;
 * `IBackRouter` — `WebBackRouter`, the same chain connected to the back button of the tab;
-* `IWebStorage` — `localStorage` as a key-value store for the application.
+* `IWebStorage` — `localStorage` as a key-value store for the application;
+* `IMediaBlobStore` — `NoopMediaBlobStore`: the port is in the container, `IsSupported` is `false` and a write
+  answers `false`, so a page downloads the bytes again instead of keeping them.
 
 ### Root
 
@@ -2318,7 +2331,7 @@ safe area. The single view is one line:
 | a folder for settings | `IWebStorage` and `IWindowPlacementStore` use `localStorage` |
 | the system back gesture | the back button of the tab walks the same chain: the top overlay, the nested stack, the root stack |
 | a file system | no; a picked file comes from the file dialog of the browser |
-| a disk cache of media bytes | no `IMediaBlobStore`: the application asks the container and downloads again |
+| a disk cache of media bytes | `IsSupported` = `false` and a write answers `false`: the application downloads again |
 | a background session | `IsSupported` = `false`: a tab lives while it is open, and a service worker is outside Keel |
 
 The module of the bridge is compiled into the package and imported as a `data:` URL, so the head needs no file

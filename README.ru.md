@@ -1306,13 +1306,17 @@ public sealed partial class FeedViewModel(IMediaBlobStore blobs, IMediaApi api) 
 
 | Член | Смысл |
 |---|---|
+| `IsSupported` | хранит ли голова байты вообще; `false` на странице и в голом ядре |
 | `GetAsync` | байты ключа или `null`, если записи нет либо её нельзя прочитать |
 | `SetAsync` | кладёт байты вместо прежней записи; пустой ключ и пустые байты игнорируются |
+| `TryWriteAsync` | кладёт байты и отвечает, сохранились ли они; `false`, если ничего не сохранено |
 | `RemoveAsync`, `ClearAsync` | удаляют одну запись или все |
 | `GetSizeAsync` | занятые байты; ответ берётся из индекса, файлы не читаются |
 
-`AddKeelAvalonia` регистрирует `FileMediaBlobStore` синглтоном; другая папка или бюджет задаются через
-`services.Replace`, и на десктопе с телефоном работает одна и та же реализация:
+Ядро регистрирует `NoopMediaBlobStore`, поэтому порт есть на каждой голове. `AddKeelAvalonia` ставит на
+место заглушки `FileMediaBlobStore` синглтоном; другая папка или бюджет задаются через `services.Replace`,
+и на десктопе с телефоном работает одна и та же реализация. Регистрацию, которую приложение сделало само,
+фреймворк не трогает:
 
 ```csharp
 services.Replace(ServiceDescriptor.Singleton<IMediaBlobStore>(
@@ -1340,12 +1344,19 @@ services.Replace(ServiceDescriptor.Singleton<IMediaBlobStore>(
   одноразовые ответы служб и всё, что сервер помечает как приватное, сюда не попадают: выбор за
   приложением, своей политики у кэша нет.
 
-У страницы нет файловой системы, поэтому `AddKeelWeb` вовсе не регистрирует `IMediaBlobStore`. Спрашивайте
-контейнер и качайте заново вместо того, чтобы рассчитывать на службу:
+У страницы нет файловой системы: `AddKeelWeb` оставляет в контейнере `NoopMediaBlobStore`, поэтому
+`IsSupported` равно `false`, чтение отвечает `null`, а запись — `false`. Это нормальный ответ, а не ошибка:
+берите порт обязательной зависимостью и проверяйте флаг, а не спрашивайте контейнер через `GetService`:
 
 ```csharp
-var blobs = provider.GetService<IMediaBlobStore>();   // в странице null
+if (!blobs.IsSupported || !await blobs.TryWriteAsync(key, bytes, token))
+{
+    // ничего не сохранено: следующий запуск скачает заново
+}
 ```
+
+Кэш, который приложение зарегистрировало до `AddKeelWeb` (например, на IndexedDB), остаётся: голова
+заменяет только регистрацию самого Keel, но не регистрацию приложения.
 
 ## Оверлеи
 
@@ -1920,7 +1931,7 @@ UI-поток, а коллекции нужно менять там.
 |---|---|
 | `INavigationService` | singleton (корневой стек) |
 | `IWindowService`, `IDialogService`, `IOverlayService`, `IViewFactory`, `IUiDispatcher` | singleton |
-| `IMediaBlobStore` (файловый кэш байтов медиа) | singleton; веб-пакет его не регистрирует |
+| `IMediaBlobStore` (файловый кэш байтов медиа) | singleton; ядро и веб-пакет регистрируют заглушку с `IsSupported` = `false` |
 | `IAppStorage`, `ISettingsStore` | singleton |
 | `IBackgroundSession` (процесс живёт, пока идёт работа) | singleton |
 | `IFragmentService` (он же `ITypedFragments`, `IFragmentSlots`, `IFragmentStore`) | scoped, один на экран |
@@ -2227,7 +2238,9 @@ public partial class App : Keel.ConfigurableApplication
   — `NotSupported`, см. подраздел «Разрешения»;
 * `IWindowPlacementStore` — `WebWindowPlacementStore` поверх `localStorage`;
 * `IBackRouter` — `WebBackRouter`: та же цепочка, подключённая к кнопке «назад» вкладки;
-* `IWebStorage` — `localStorage` как хранилище «ключ-значение» для приложения.
+* `IWebStorage` — `localStorage` как хранилище «ключ-значение» для приложения;
+* `IMediaBlobStore` — `NoopMediaBlobStore`: порт есть в контейнере, `IsSupported` равен `false`, а запись
+  отвечает `false`, поэтому страница качает байты заново, а не хранит их.
 
 ### Корень
 
@@ -2247,7 +2260,7 @@ public partial class App : Keel.ConfigurableApplication
 | папка для настроек | `IWebStorage` и `IWindowPlacementStore` используют `localStorage` |
 | системный жест «назад» | кнопка «назад» вкладки проходит ту же цепочку: верхний оверлей, вложенный стек, корневой стек |
 | файловая система | нет; выбранный файл приходит из файлового диалога браузера |
-| дисковый кэш байтов медиа | `IMediaBlobStore` нет: приложение спрашивает контейнер и качает заново |
+| дисковый кэш байтов медиа | `IsSupported` = `false`, запись отвечает `false`: приложение качает заново |
 
 Модуль моста скомпилирован в пакет и импортируется как `data:`-URL: голове не нужен файл рядом с `index.html`,
 а сборка не переименовывает его в хэш. Странице, чья политика содержимого запрещает `data:` в `script-src`,
