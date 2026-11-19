@@ -1266,6 +1266,11 @@ if (!kept)
 keeps working. This is not the system settings of a platform (`NSUserDefaults`, `Preferences`) and not a general
 key-value store: settings belong to `ISettingsStore`.
 
+A page has one more condition than a head: `crypto.subtle` exists only in a secure context, so a page served over
+`http://` from a host other than `localhost` has no WebCrypto. `WebCryptoSecretProtector.IsSupported` asks the
+page and answers `false` until the bridge is imported — there is no secure store in an insecure context, and
+`TrySetAsync` reports that the value was not kept instead of promising a token the next launch will not have.
+
 | Head | Mechanism | Where the value lives | Limitation |
 |---|---|---|---|
 | Windows | DPAPI, `CurrentUser` | a file under `<application data>/<application name>/secrets` | a payload of another account or machine is unreadable |

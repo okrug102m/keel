@@ -34,6 +34,9 @@
     <!-- The tap on a notification is the same class on every head; the test drives it through the stub of the
          page bridge below, since the real bridge exists only in a browser. -->
     <Compile Include="../../src/Keel.Avalonia.Web/WebNotificationService.cs" Link="Services/WebNotificationService.cs" />
+    <!-- The answer about crypto.subtle is plain .NET: only the bridge is a browser API, and the stub stands in
+         for it here as it does for the notification tap. -->
+    <Compile Include="../../src/Keel.Avalonia.Web/WebCryptoSecretProtector.cs" Link="Services/WebCryptoSecretProtector.cs" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

@@ -46,4 +46,26 @@ public class WebSecureStoreTests : SecureStoreBehaviorTests
 
         Assert.False(await store.TrySetAsync("session", "token"));
     }
+
+    [Fact]
+    public async Task PageWithoutSubtleCrypto_AnswersFalseOnTrySet()
+    {
+        var store = CreateStore(new WebCryptoSecretProtector(
+          () => true,
+          new WebCryptoPageStub { HasSubtle = false }));
+
+        Assert.False(store.IsSupported);
+        Assert.False(await store.TrySetAsync("session", "token"));
+        Assert.Empty(Web.Items);
+    }
+
+    [Fact]
+    public async Task ProtectorThatCannotEncrypt_AnswersFalseOnTrySet()
+    {
+        var store = CreateStore(new SecretProtectorStub { RefusesProtect = true });
+
+        Assert.True(store.IsSupported);
+        Assert.False(await store.TrySetAsync("session", "token"));
+        Assert.Empty(Web.Items);
+    }
 }

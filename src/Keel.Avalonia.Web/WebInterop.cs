@@ -51,6 +51,9 @@ internal static partial class WebInterop
     /// <summary>Removes the value stored under the key.</summary>
     internal static void RemoveItem(string key) => RemoveItemCore(key);
 
+    /// <summary>Whether the page exposes <c>crypto.subtle</c>; call it after <see cref="Ready"/>.</summary>
+    internal static bool HasSubtleCrypto() => HasSubtleCryptoCore();
+
     /// <summary>Encrypts the text for the key with WebCrypto; <c>null</c> when the page cannot protect it.</summary>
     internal static Task<string?> EncryptSecret(string key, string text) => EncryptSecretCore(key, text);
 
@@ -139,6 +142,9 @@ internal static partial class WebInterop
 
     [JSImport("keys", ModuleName)]
     private static partial string KeysCore();
+
+    [JSImport("hasSubtleCrypto", ModuleName)]
+    private static partial bool HasSubtleCryptoCore();
 
     [JSImport("encryptSecret", ModuleName)]
     private static partial Task<string?> EncryptSecretCore(string key, string text);

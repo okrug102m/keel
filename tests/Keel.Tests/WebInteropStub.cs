@@ -1,8 +1,8 @@
 namespace Keel.Web;
 
 /// <summary>
-/// The part of the page bridge that <see cref="Keel.Services.WebNotificationService"/> uses. The real bridge is
-/// generated JavaScript interop and exists only in a browser; the test needs the same calls to drive a tap.
+/// The part of the page bridge the tested web services use. The real bridge is generated JavaScript interop and
+/// exists only in a browser; the test needs the same calls to drive a tap and to answer about WebCrypto.
 /// </summary>
 internal static class WebInterop
 {
@@ -11,6 +11,22 @@ internal static class WebInterop
 
     /// <summary>The page is always ready: there is no module to import in the test host.</summary>
     public static Task Ready => Task.CompletedTask;
+
+    /// <summary>Whether the page has WebCrypto; the stub reports the one a secure context has.</summary>
+    /// <returns>Always <c>true</c>; tests that need another answer replace the page of the protector.</returns>
+    public static bool HasSubtleCrypto() => true;
+
+    /// <summary>Stands in for WebCrypto and protects nothing.</summary>
+    /// <param name="key">Key of the secret.</param>
+    /// <param name="text">Secret to encrypt.</param>
+    /// <returns>Always <c>null</c>: the stub cannot encrypt.</returns>
+    public static Task<string?> EncryptSecret(string key, string text) => Task.FromResult<string?>(null);
+
+    /// <summary>Stands in for WebCrypto and recovers nothing.</summary>
+    /// <param name="key">Key of the secret.</param>
+    /// <param name="payload">Payload to decrypt.</param>
+    /// <returns>Always <c>null</c>: the stub cannot decrypt.</returns>
+    public static Task<string?> DecryptSecret(string key, string payload) => Task.FromResult<string?>(null);
 
     /// <summary>Asks the page for permission; the stub grants it.</summary>
     /// <returns>Always <c>true</c>.</returns>
