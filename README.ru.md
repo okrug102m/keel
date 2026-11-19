@@ -36,20 +36,21 @@ Keel — MVVM-фреймворк для Avalonia. Вы пишете модель
 16. [Кэш медиа](#кэш-медиа)
 17. [Оверлеи](#оверлеи)
 18. [Уведомления](#уведомления)
-19. [Состояние сети](#состояние-сети)
-20. [Контролы](#контролы)
-21. [Поведения, триггеры, конвертеры](#поведения-триггеры-конвертеры)
-22. [Адаптивная раскладка](#адаптивная-раскладка)
-23. [Потоки](#потоки)
-24. [Внедрение зависимостей](#внедрение-зависимостей)
-25. [Настройки на старте](#настройки-на-старте)
-26. [Данные для дизайнера](#данные-для-дизайнера)
-27. [Тестирование](#тестирование)
-28. [Trimming и NativeAOT](#trimming-и-nativeaot)
-29. [Android и iOS](#android-и-ios)
-30. [Веб](#веб)
-31. [Примеры и сборка](#примеры-и-сборка)
-32. [Лицензия](#лицензия)
+19. [Фоновая сессия](#фоновая-сессия)
+20. [Состояние сети](#состояние-сети)
+21. [Контролы](#контролы)
+22. [Поведения, триггеры, конвертеры](#поведения-триггеры-конвертеры)
+23. [Адаптивная раскладка](#адаптивная-раскладка)
+24. [Потоки](#потоки)
+25. [Внедрение зависимостей](#внедрение-зависимостей)
+26. [Настройки на старте](#настройки-на-старте)
+27. [Данные для дизайнера](#данные-для-дизайнера)
+28. [Тестирование](#тестирование)
+29. [Trimming и NativeAOT](#trimming-и-nativeaot)
+30. [Android и iOS](#android-и-ios)
+31. [Веб](#веб)
+32. [Примеры и сборка](#примеры-и-сборка)
+33. [Лицензия](#лицензия)
 
 ## Установка
 
@@ -1339,6 +1340,165 @@ public partial class InboxViewModel : ViewModel
 Полезная нагрузка — ваша строка, фреймворк её не разбирает. Обычная связка: положить в `Payload` маршрут и
 перейти по нему при `TakeActivation` из `OnCreated` экрана или из старта приложения.
 
+## Фоновая сессия
+
+Телефон усыпляет процесс без видимого окна, поэтому звонку, синхронизации или отправке очереди сообщений
+нужно попросить платформу не делать этого. Контракт — одна фраза: «не спи, пока идёт эта работа», — и о самой
+работе он ничего не знает, поэтому один и тот же экран работает на всех головах:
+
+```csharp
+public partial class UploadViewModel : ViewModel
+{
+    private readonly IBackgroundSession _session;
+
+    public UploadViewModel(IBackgroundSession session)
+    {
+        _session = session;
+        _session.Stopped += OnStopped;
+    }
+
+    [Command]
+    private async Task UploadAsync(CancellationToken token)
+    {
+        if (!await _session.StartAsync(
+              new BackgroundSessionRequest("upload", "Отправляю фото", "Нажмите, чтобы вернуться"), token))
+        {
+            return;   // отказ — не ошибка: доделайте на переднем плане или спросите позже
+        }
+
+        try
+        {
+            await _queue.FlushAsync(token);
+        }
+        finally
+        {
+            await _session.StopAsync(CancellationToken.None);
+        }
+    }
+
+    private void OnStopped(object? sender, BackgroundSessionStoppedEventArgs e) => OnPropertyChanged(nameof(Notice));
+
+    public override void OnDestroy()
+    {
+        _session.Stopped -= OnStopped;
+        base.OnDestroy();
+    }
+}
+```
+
+| Член | Смысл |
+|---|---|
+| `IsSupported` | умеет ли платформа держать процесс; `false` делает все вызовы пустыми |
+| `IsRunning` | идёт ли сессия сейчас |
+| `StartAsync` | попросить сессию; `false`, если платформа этого не умеет или отказала |
+| `StopAsync` | завершить сессию; безопасно без запуска |
+| `Stopped` | платформа сама завершила идущую сессию — с причиной |
+
+Одной сессии за раз хватает всем платформам, которые поддерживает Keel: у телефона одно постоянное
+уведомление foreground-службы. Повторный `StartAsync`, пока сессия идёт, обновляет запрос той же сессии и
+сообщает успех; `StopAsync` без запуска ничего не делает. Свой `StopAsync` событие `Stopped` не поднимает —
+вызывающий и так знает, — а приходит оно в потоке платформы, поэтому обработчик, трогающий UI, проходит через
+`IUiDispatcher` там, где платформа уже не в UI-потоке.
+
+| Голова | `IsSupported` | Что происходит |
+|---|:-:|---|
+| Десктоп (`AddKeelAvalonia`) | `false` | `NoopBackgroundSession`: видимое окно система не усыпляет |
+| Веб (`AddKeelWeb`) | `false` | та же заглушка: вкладка живёт, пока открыта, а service worker — вне Keel |
+| Android (`AddKeelAndroid`) | `true` | foreground-служба с постоянным уведомлением низкой важности |
+| iOS | `false` | реализации пока нет: остаётся заглушка, background task — кандидат на следующую версию |
+
+В ядре зарегистрирован `NoopBackgroundSession`; голова его подменяет, как и любой другой порт. Приложение со
+своей платформой регистрирует свою реализацию после `AddKeel*`.
+
+### Android: манифест
+
+Службой владеет фреймворк, но **тип foreground-службы задаёт приложение**: звонку, синхронизации и
+воспроизведению нужны разные типы, разные разрешения и разные ограничения системы. Объявите службу и тип
+работы в `AndroidManifest.xml`:
+
+```xml
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+  <application>
+    <service
+        android:name="Keel.Services.KeelBackgroundService"
+        android:exported="false"
+        android:foregroundServiceType="dataSync" />
+  </application>
+</manifest>
+```
+
+Тип выбирается один раз, то есть сессия — это один вид работы. По умолчанию служба переживает задачу: она
+продолжает работать, когда пользователь убирает приложение из недавних. Добавьте `android:stopWithTask="true"`,
+чтобы завершать её вместе с задачей, — сессия сообщит об этом как `Interrupted`. Частые типы:
+
+| `foregroundServiceType` | Разрешение | Для чего |
+|---|---|---|
+| `dataSync` | `FOREGROUND_SERVICE_DATA_SYNC` | отправка, синхронизация, очередь сообщений |
+| `mediaPlayback` | `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | звук или видео, которое продолжает играть |
+| `phoneCall` | `FOREGROUND_SERVICE_PHONE_CALL` | звонок, который система показывает как звонок |
+| `microphone`, `camera` | `FOREGROUND_SERVICE_MICROPHONE`, `FOREGROUND_SERVICE_CAMERA` | запись, продолжающаяся в фоне |
+| `location` | `FOREGROUND_SERVICE_LOCATION` | отслеживание с разрешением на геолокацию |
+| `connectedDevice` | `FOREGROUND_SERVICE_CONNECTED_DEVICE` | связь с часами, машиной или другим устройством |
+| `shortService` | нет | минута работы, которую надо быстро закончить |
+| `specialUse` | `FOREGROUND_SERVICE_SPECIAL_USE` | случай вне списка, с объявленным подтипом |
+
+Android 14 и новее требуют тип и разрешение этого типа. Без разрешения приложение получит `PermissionDenied`,
+с типом, который система не принимает, — `SystemRestricted`, и ни то, ни другое не является исключением для
+вызывающего. Постоянное уведомление показывается через порт уведомлений: фреймворк один раз спрашивает
+`POST_NOTIFICATIONS` перед первым запуском, и отказ не останавливает службу — Android держит её с уведомлением,
+которого пользователь может не видеть, поэтому приложению, которому сообщение важно, стоит само проверить
+ответ `RequestPermissionAsync`.
+
+### Android: что отказывает система
+
+Правила foreground-служб меняются с каждой версией, и ответ «не сейчас» — не ошибка приложения:
+
+* **Android 12 и новее** запрещают запускать foreground-службу из фона без исключения. Запускайте сессию, пока
+  приложение видно, или из действия уведомления, точного таймера и другого разрешённого случая; иначе
+  `StartAsync` вернёт `false` с `SystemRestricted`.
+* **Android 14 и новее** проверяют объявленный тип и разрешение этого типа; без объявления будет
+  `PermissionDenied`.
+* **Android 15 и новее** ограничивают `dataSync` и `mediaProcessing` шестью часами за сутки; система завершает
+  службу, и сессия сообщает `ServiceLimit`.
+* Система может завершить службу и сама — нехватка памяти, обновление приложения, убранная задача — тогда
+  сессия сообщает `Interrupted`. Если процесс убили мгновенно, не сообщается ничего: состояние живёт в памяти,
+  и после перезапуска приложение начинает новую сессию, когда возвращается к работе.
+
+| `BackgroundSessionStopReason` | Что делает приложение |
+|---|---|
+| `PermissionDenied` | попросить разрешение на уведомления или службу либо доделать на переднем плане |
+| `SystemRestricted` | дождаться, пока приложение станет видимым, и попросить снова; это «не сейчас», а не сбой |
+| `ServiceLimit` | продолжить новой сессией или доделать на переднем плане до лимита |
+| `Interrupted` | возобновить работу при следующем запуске приложения |
+| `Unknown` | считать `Interrupted`; в `Message` — текст платформы для журнала |
+
+`StartAsync` возвращает `false`, когда платформа отказалась запускать; если отказ случился в самом вызове, та же
+причина приходит через `Stopped` ещё до возврата. Сбой после запуска — нет записи в манифесте, тип, который
+система не принимает, — доходит до `Stopped` мгновением позже, и тогда же `IsRunning` становится `false`. Ни
+один путь не бросает исключений: платформа без фоновых сессий отвечает `false` и не делает ничего.
+
+### Проверка службы на устройстве
+
+Модульные тесты покрывают автомат состояний и заглушку; саму foreground-службу проверяют на телефоне:
+
+1. Объявите службу с типом работы (см. выше), установите приложение и разрешите `POST_NOTIFICATIONS`, когда
+   система спросит.
+2. Запустите сессию с видимого экрана: появляется постоянное уведомление, а
+   `adb shell dumpsys activity services Keel.Services.KeelBackgroundService` показывает службу на переднем
+   плане.
+3. Нажмите Home и оставьте приложение на несколько минут: работа продолжается, уведомление остаётся.
+4. Остановите сессию: уведомление исчезает, `dumpsys` не показывает службу, а `Stopped` не поднимается.
+5. Отзовите разрешение на уведомления в настройках системы (`adb shell pm revoke <package>
+   android.permission.POST_NOTIFICATIONS`) и запустите снова: служба всё равно работает, поэтому приложение
+   само решает, продолжать ли без видимого уведомления.
+6. Запустите сессию из фона — например, через `adb shell am start-foreground-service`, пока приложение не
+   видно, — и убедитесь, что `StartAsync` вернул `false`, а `Stopped` принёс `SystemRestricted`, а не
+   исключение.
+
 ## Состояние сети
 
 Упавший запрос — поздний ответ на вопрос «есть ли сеть», а живой сокет — неверный: Wi-Fi пропал, а соединение
@@ -1550,6 +1710,7 @@ UI-поток, а коллекции нужно менять там.
 | `IWindowService`, `IDialogService`, `IOverlayService`, `IViewFactory`, `IUiDispatcher` | singleton |
 | `IMediaBlobStore` (файловый кэш байтов медиа) | singleton; веб-пакет его не регистрирует |
 | `IAppStorage`, `ISettingsStore` | singleton |
+| `IBackgroundSession` (процесс живёт, пока идёт работа) | singleton |
 | `IFragmentService` (он же `ITypedFragments`, `IFragmentSlots`, `IFragmentStore`) | scoped, один на экран |
 | `IMessengerService` | scoped, один на экран |
 | `ViewModel` | scoped |
@@ -1723,9 +1884,9 @@ public partial class App : Keel.ConfigurableApplication
 }
 ```
 
-`AddKeelAndroid` подменяет два порта — `IPictureInPictureHost` и `INotificationService` — и меняет
-десктопный набор возможностей на `AndroidCapabilities`; `AddKeelIos(layer)` подменяет порты и принимает слой
-плеера для PiP. Остальное регистрирует `AddKeelAvalonia`.
+`AddKeelAndroid` подменяет три порта — `IPictureInPictureHost`, `INotificationService` и
+`IBackgroundSession` — и меняет десктопный набор возможностей на `AndroidCapabilities`; `AddKeelIos(layer)`
+подменяет порты и принимает слой плеера для PiP. Остальное регистрирует `AddKeelAvalonia`.
 
 ### Корень
 
@@ -1746,6 +1907,8 @@ public partial class App : Keel.ConfigurableApplication
   вложенный стек, затем корневой;
 * PiP — `IPictureInPictureHost.TryEnter(viewModel)`, при `IsSupported`;
 * уведомления — `INotificationService`, см. раздел «Уведомления»;
+* фоновая работа — `IBackgroundSession` поверх foreground-службы; манифест объявляет службу и её тип, см.
+  раздел «Фоновая сессия»;
 * сеть — `IConnectivityService` поверх `ConnectivityManager` с `NET_CAPABILITY_VALIDATED`, см. раздел
   «Состояние сети».
 
@@ -1856,6 +2019,7 @@ public partial class App : Keel.ConfigurableApplication
 | системный жест «назад» | кнопка «назад» вкладки проходит ту же цепочку: верхний оверлей, вложенный стек, корневой стек |
 | файловая система | нет; выбранный файл приходит из файлового диалога браузера |
 | дисковый кэш байтов медиа | `IMediaBlobStore` нет: приложение спрашивает контейнер и качает заново |
+| фоновая сессия | `IsSupported` = `false`: вкладка живёт, пока открыта, а service worker — вне Keel |
 
 Модуль моста скомпилирован в пакет и импортируется как `data:`-URL: голове не нужен файл рядом с `index.html`,
 а сборка не переименовывает его в хэш. Странице, чья политика содержимого запрещает `data:` в `script-src`,
