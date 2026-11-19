@@ -8,8 +8,8 @@ namespace Keel.Extensions;
 
 /// <summary>
 /// Composition of the web layer: everything the Avalonia package registers plus the ports a page has — dialogs as
-/// overlays, the capabilities of the browser, storage in localStorage, the back button of the tab and Web
-/// Notifications.
+/// overlays, the capabilities of the browser, the network of the page, storage in localStorage, the back button
+/// of the tab and Web Notifications.
 /// </summary>
 public static class WebServiceCollectionExtensions
 {
@@ -77,6 +77,9 @@ public static class WebServiceCollectionExtensions
 
         // A link, the clipboard, a picked file and a notification are what the page can do.
         services.Replace(ServiceDescriptor.Singleton<ICapabilityService, WebCapabilities>());
+
+        // The network of the page: navigator.onLine and its online/offline events, not the desktop interfaces.
+        services.Replace(ServiceDescriptor.Singleton<IConnectivityService, Keel.Web.ConnectivityService>());
 
         services.TryAddSingleton<IWebStorage, WebStorage>();
 

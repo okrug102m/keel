@@ -4,7 +4,8 @@ using System.Text;
 namespace Keel.Web;
 
 /// <summary>
-/// The bridge between the framework and the page: storage, the history of the tab and Web Notifications.
+/// The bridge between the framework and the page: storage, the history of the tab, the network state and Web
+/// Notifications.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -68,6 +69,15 @@ internal static partial class WebInterop
     /// <summary>Receives the tap on a notification: identifier first, payload second.</summary>
     internal static void SetNotificationHandler(Action<string, string?> handler) => SetNotificationHandlerCore(handler);
 
+    /// <summary>Whether the page has a network; call it after <see cref="Ready"/>, because the module answers.</summary>
+    internal static bool IsOnline() => IsOnlineCore();
+
+    /// <summary>Starts listening to the <c>online</c> and <c>offline</c> events of the page.</summary>
+    internal static void EnableConnectivity(Action<bool> handler) => EnableConnectivityCore(handler);
+
+    /// <summary>Stops listening: the page keeps no reference to the .NET handler.</summary>
+    internal static void DisableConnectivity() => DisableConnectivityCore();
+
     [JSImport("getItem", ModuleName)]
     private static partial string? GetItemCore(string key);
 
@@ -95,4 +105,14 @@ internal static partial class WebInterop
     [JSImport("setNotificationHandler", ModuleName)]
     private static partial void SetNotificationHandlerCore(
       [JSMarshalAs<JSType.Function<JSType.String, JSType.String>>] Action<string, string?> handler);
+
+    [JSImport("isOnline", ModuleName)]
+    private static partial bool IsOnlineCore();
+
+    [JSImport("enableConnectivity", ModuleName)]
+    private static partial void EnableConnectivityCore(
+      [JSMarshalAs<JSType.Function<JSType.Boolean>>] Action<bool> handler);
+
+    [JSImport("disableConnectivity", ModuleName)]
+    private static partial void DisableConnectivityCore();
 }

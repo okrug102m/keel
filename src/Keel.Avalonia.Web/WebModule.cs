@@ -97,6 +97,42 @@ internal static class WebModule
             });
         }
 
+        let connectivityHandler = null;
+
+        // Сеть страницы: navigator.onLine и события online/offline. Браузер сообщает, есть ли у него сеть,
+        // а не доступен ли конкретный сервер, поэтому captive portal и упавший бэкенд остаются «онлайн».
+        export function isOnline() {
+            try {
+                return globalThis.navigator?.onLine === true;
+            } catch {
+                return true;
+            }
+        }
+
+        export function enableConnectivity(handler) {
+            connectivityHandler = handler;
+
+            if (globalThis.__keelConnectivityInstalled) {
+                return;
+            }
+
+            globalThis.__keelConnectivityInstalled = true;
+
+            const report = () => {
+                try {
+                    connectivityHandler?.(isOnline());
+                } catch {
+                }
+            };
+
+            globalThis.addEventListener("online", report);
+            globalThis.addEventListener("offline", report);
+        }
+
+        export function disableConnectivity() {
+            connectivityHandler = null;
+        }
+
         export function setNotificationHandler(handler) {
             notificationHandler = handler;
         }
