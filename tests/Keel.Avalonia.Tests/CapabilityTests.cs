@@ -79,6 +79,7 @@ public class CapabilityTests
         Assert.True(desktop.IsAvailable(Capability.Clipboard));
         Assert.True(desktop.IsAvailable(Capability.OpenLink | Capability.Clipboard));
         Assert.False(desktop.IsAvailable(Capability.Share));
+        Assert.False(desktop.IsAvailable(Capability.TakePhoto));
         Assert.False(desktop.IsAvailable(Capability.OpenLink | Capability.Share));
         Assert.True(desktop.IsAvailable(Capability.None));
     }

@@ -9,7 +9,7 @@ namespace Keel.Extensions;
 /// <summary>
 /// Composition of the web layer: everything the Avalonia package registers plus the ports a page has — dialogs as
 /// overlays, the capabilities of the browser, the permissions of the page, the network of the page, storage in
-/// localStorage, the back button of the tab and Web Notifications.
+/// localStorage, the back button of the tab, Web Notifications, the share sheet and the camera input.
 /// </summary>
 public static class WebServiceCollectionExtensions
 {
@@ -75,8 +75,17 @@ public static class WebServiceCollectionExtensions
         // Sizes and positions live in localStorage instead of a file folder that a page does not have.
         services.Replace(ServiceDescriptor.Singleton<IWindowPlacementStore, WebWindowPlacementStore>());
 
-        // A link, the clipboard, a picked file and a notification are what the page can do.
-        services.Replace(ServiceDescriptor.Singleton<ICapabilityService, WebCapabilities>());
+        // The share sheet and the camera input of the page; IsSupported of each one is the honest answer of the
+        // browser, and the set below only declares what they answer.
+        services.Replace(ServiceDescriptor.Singleton<IShareService, WebShareService>());
+        services.Replace(ServiceDescriptor.Singleton<IPhotoService, WebPhotoService>());
+
+        // A link, the clipboard, a picked file, a notification, a share and a photo are what the page can do;
+        // the set binds every flag to the port registered above.
+        services.Replace(ServiceDescriptor.Singleton<ICapabilityService>(provider => new WebCapabilities(
+          provider.GetRequiredService<INotificationService>(),
+          provider.GetRequiredService<IShareService>(),
+          provider.GetRequiredService<IPhotoService>())));
 
         // Notifications are asked through the Permissions API of the page; the camera and the microphone are
         // asked by the browser itself while getUserMedia runs, so this service reports them as not supported.

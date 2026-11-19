@@ -6,9 +6,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Keel.Avalonia.Tests;
 
 /// <summary>
-/// The capability set of a phone head. The Android head derives <c>AndroidCapabilities</c> from
-/// <see cref="MobileCapabilities"/> and takes the notification flag from the port it registered, so the set
-/// tested here is the one <c>AddKeelAndroid</c> puts into the container.
+/// The capability set of a head. The Android head derives <c>AndroidCapabilities</c> and the web head derives
+/// <c>WebCapabilities</c> from <see cref="MobileCapabilities"/> and take every flag from the port they
+/// registered, so the set tested here is the one both packages put into the container.
 /// </summary>
 public class MobileCapabilityTests
 {
@@ -28,6 +28,28 @@ public class MobileCapabilityTests
     }
 
     [Fact]
+    public void APhoneWithThePorts_DeclaresShareAndCamera()
+    {
+        ICapabilityService phone = new MobileCapabilities(notifications: true, share: true, takePhoto: true);
+
+        Assert.Equal(
+          Capability.OpenLink | Capability.Clipboard | Capability.PickFiles
+          | Capability.Notifications | Capability.Share | Capability.TakePhoto,
+          phone.Supported);
+        Assert.True(phone.IsAvailable(Capability.Share));
+        Assert.True(phone.IsAvailable(Capability.TakePhoto));
+    }
+
+    [Fact]
+    public void APhoneWithoutThePorts_DeclaresNeither()
+    {
+        ICapabilityService phone = new MobileCapabilities(notifications: true, share: false, takePhoto: false);
+
+        Assert.False(phone.IsAvailable(Capability.Share));
+        Assert.False(phone.IsAvailable(Capability.TakePhoto));
+    }
+
+    [Fact]
     public void Notifications_FollowThePort()
     {
         ICapabilityService silent = new MobileCapabilities(notifications: false);
@@ -42,8 +64,8 @@ public class MobileCapabilityTests
         var services = new ServiceCollection();
         services.AddKeelAvalonia();
 
-        // What AddKeelAndroid does, minus the activity the Android port needs.
-        services.AddKeelMobileCapabilities(new MobileCapabilities(notifications: true));
+        // What AddKeelAndroid and AddKeelWeb do, minus the platform ports they bind.
+        services.AddKeelMobileCapabilities(new MobileCapabilities(notifications: true, share: true, takePhoto: true));
 
         using var provider = services.BuildServiceProvider();
 
@@ -54,5 +76,24 @@ public class MobileCapabilityTests
 
         Assert.IsType<MobileCapabilities>(capabilities);
         Assert.True(capabilities.IsAvailable(Capability.Notifications));
+        Assert.True(capabilities.IsAvailable(Capability.Share | Capability.TakePhoto));
+    }
+
+    [Fact]
+    public void Desktop_KeepsTheStubsAndHidesShareAndCamera()
+    {
+        var services = new ServiceCollection();
+        services.AddKeelAvalonia();
+
+        using var provider = services.BuildServiceProvider();
+
+        Assert.IsType<NoopShareService>(provider.GetRequiredService<IShareService>());
+        Assert.IsType<NoopPhotoService>(provider.GetRequiredService<IPhotoService>());
+
+        ICapabilityService capabilities = provider.GetRequiredService<ICapabilityService>();
+
+        Assert.IsType<DesktopCapabilities>(capabilities);
+        Assert.False(capabilities.IsAvailable(Capability.Share));
+        Assert.False(capabilities.IsAvailable(Capability.TakePhoto));
     }
 }

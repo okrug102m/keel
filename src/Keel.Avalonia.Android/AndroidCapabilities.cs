@@ -3,28 +3,29 @@ using Keel.Abstractions;
 namespace Keel.Services;
 
 /// <summary>
-/// <see cref="ICapabilityService"/> of the Android head: the phone opens links, uses the system clipboard and
-/// picks files, and declares notifications exactly while the port of the head shows them.
+/// <see cref="ICapabilityService"/> of the Android head: the phone opens links, uses the system clipboard, picks
+/// files, shares, takes photos and declares notifications exactly while the ports of the head do it.
 /// </summary>
 /// <remarks>
-/// <para>
 /// The set itself is <see cref="MobileCapabilities"/>: it lives in the Avalonia package and is compiled and
-/// tested without the Android target. This type only binds the notification flag to
-/// <see cref="INotificationService.IsSupported"/>, so the declaration and <c>AndroidNotificationService</c>
-/// cannot disagree.
-/// </para>
-/// <para>
-/// <see cref="Capability.Share"/> and <see cref="Capability.TakePhoto"/> stay out of the set: the framework has
-/// no Android action behind them yet, and a view that asks for them keeps the button hidden instead of drawing
-/// one that does nothing.
-/// </para>
+/// tested without the Android target. This type only binds every flag to the port registered by
+/// <c>AddKeelAndroid</c> — <see cref="INotificationService.IsSupported"/>, <see cref="IShareService.IsSupported"/>
+/// and <see cref="IPhotoService.IsSupported"/> — so the declaration and the implementations cannot disagree.
 /// </remarks>
 public sealed class AndroidCapabilities : MobileCapabilities
 {
-    /// <summary>Creates the set over the notification port of the head.</summary>
+    /// <summary>Creates the set over the ports of the head.</summary>
     /// <param name="notifications">Notification port registered by <c>AddKeelAndroid</c>.</param>
-    public AndroidCapabilities(INotificationService notifications)
-      : base(ShowsNotifications(notifications))
+    /// <param name="share">Share port registered by <c>AddKeelAndroid</c>.</param>
+    /// <param name="photo">Camera port registered by <c>AddKeelAndroid</c>.</param>
+    public AndroidCapabilities(
+      INotificationService notifications,
+      IShareService share,
+      IPhotoService photo)
+      : base(
+          ShowsNotifications(notifications),
+          ShowsShare(share),
+          TakesPhotos(photo))
     {
     }
 
@@ -33,5 +34,19 @@ public sealed class AndroidCapabilities : MobileCapabilities
         ArgumentNullException.ThrowIfNull(notifications);
 
         return notifications.IsSupported;
+    }
+
+    private static bool ShowsShare(IShareService share)
+    {
+        ArgumentNullException.ThrowIfNull(share);
+
+        return share.IsSupported;
+    }
+
+    private static bool TakesPhotos(IPhotoService photo)
+    {
+        ArgumentNullException.ThrowIfNull(photo);
+
+        return photo.IsSupported;
     }
 }
