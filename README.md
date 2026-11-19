@@ -36,20 +36,21 @@ and the generators travel inside it, there is no separate core package.
 16. [Media cache](#media-cache)
 17. [Overlays](#overlays)
 18. [Notifications](#notifications)
-19. [Connectivity](#connectivity)
-20. [Controls](#controls)
-21. [Behaviors, triggers, converters](#behaviors-triggers-converters)
-22. [Adaptive layout](#adaptive-layout)
-23. [Threading](#threading)
-24. [Dependency injection](#dependency-injection)
-25. [Startup settings](#startup-settings)
-26. [Design-time data](#design-time-data)
-27. [Testing](#testing)
-28. [Trimming and NativeAOT](#trimming-and-nativeaot)
-29. [Android and iOS](#android-and-ios)
-30. [Web](#web)
-31. [Samples and building](#samples-and-building)
-32. [License](#license)
+19. [Background session](#background-session)
+20. [Connectivity](#connectivity)
+21. [Controls](#controls)
+22. [Behaviors, triggers, converters](#behaviors-triggers-converters)
+23. [Adaptive layout](#adaptive-layout)
+24. [Threading](#threading)
+25. [Dependency injection](#dependency-injection)
+26. [Startup settings](#startup-settings)
+27. [Design-time data](#design-time-data)
+28. [Testing](#testing)
+29. [Trimming and NativeAOT](#trimming-and-nativeaot)
+30. [Android and iOS](#android-and-ios)
+31. [Web](#web)
+32. [Samples and building](#samples-and-building)
+33. [License](#license)
 
 ## Install
 
@@ -1501,6 +1502,166 @@ and `ApplicationRoot` publishes it, so a view asks the question it already has:
 A part that needs a feature nobody declared stays hidden, which is better than a button that does nothing. A
 platform head replaces the service with its own set and the markup does not change.
 
+## Background session
+
+A phone sleeps a process that has no visible window, so a call, a sync or the upload of a queued message needs
+to ask the platform to keep it alive. The contract is one sentence — "do not sleep while this work runs" — and
+says nothing about the work, so the same screen runs on every head:
+
+```csharp
+public partial class UploadViewModel : ViewModel
+{
+    private readonly IBackgroundSession _session;
+
+    public UploadViewModel(IBackgroundSession session)
+    {
+        _session = session;
+        _session.Stopped += OnStopped;
+    }
+
+    [Command]
+    private async Task UploadAsync(CancellationToken token)
+    {
+        if (!await _session.StartAsync(
+              new BackgroundSessionRequest("upload", "Sending photos", "Tap to return"), token))
+        {
+            return;   // a refusal is not an error: finish in the foreground or ask again later
+        }
+
+        try
+        {
+            await _queue.FlushAsync(token);
+        }
+        finally
+        {
+            await _session.StopAsync(CancellationToken.None);
+        }
+    }
+
+    private void OnStopped(object? sender, BackgroundSessionStoppedEventArgs e) => OnPropertyChanged(nameof(Notice));
+
+    public override void OnDestroy()
+    {
+        _session.Stopped -= OnStopped;
+        base.OnDestroy();
+    }
+}
+```
+
+| Member | Meaning |
+|---|---|
+| `IsSupported` | whether the platform can keep the process alive; `false` makes every call a no-op |
+| `IsRunning` | whether a session is running now |
+| `StartAsync` | asks for a session; `false` when the platform has no such notion or refused |
+| `StopAsync` | ends the session; safe without a start |
+| `Stopped` | raised when the platform ended a running session, with the reason |
+
+One session at a time is enough for every platform Keel supports: a phone has a single permanent notification
+of a foreground service. A second `StartAsync` while the session is running updates the request of the same
+session and reports success; `StopAsync` without a start does nothing. `Stopped` is not raised for your own
+`StopAsync` — the caller already knows — and it comes on the thread the platform reports on, so a handler that
+touches the UI passes through `IUiDispatcher` where the platform is not already on the UI thread.
+
+| Head | `IsSupported` | What happens |
+|---|:-:|---|
+| Desktop (`AddKeelAvalonia`) | `false` | `NoopBackgroundSession`: a visible window is not slept by the system |
+| Web (`AddKeelWeb`) | `false` | the same no-op: a tab lives while it is open, and a service worker is outside Keel |
+| Android (`AddKeelAndroid`) | `true` | a foreground service with a permanent low-importance notification |
+| iOS | `false` | no implementation yet: the no-op stays, and a background task is a candidate for a later release |
+
+The core registers `NoopBackgroundSession`; a head replaces it, like every other port. An application with a
+platform of its own registers its own implementation after `AddKeel*`.
+
+### Android: the manifest
+
+The framework owns the service, but the **foreground service type belongs to the application**: a call, a sync
+and a playback need different types, different permissions and different system limits. Declare the service and
+the type of the work in `AndroidManifest.xml`:
+
+```xml
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+  <application>
+    <service
+        android:name="Keel.Services.KeelBackgroundService"
+        android:exported="false"
+        android:foregroundServiceType="dataSync" />
+  </application>
+</manifest>
+```
+
+The type is chosen once, so a session is one kind of work. By default the service outlives the task: it keeps
+running when the user removes the application from the recents. Add `android:stopWithTask="true"` to end it with
+the task, which the session reports as `Interrupted`. Common types:
+
+| `foregroundServiceType` | Permission | For |
+|---|---|---|
+| `dataSync` | `FOREGROUND_SERVICE_DATA_SYNC` | an upload, a sync, a queue of messages |
+| `mediaPlayback` | `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | audio or video that keeps playing |
+| `phoneCall` | `FOREGROUND_SERVICE_PHONE_CALL` | a call the system shows as a call |
+| `microphone`, `camera` | `FOREGROUND_SERVICE_MICROPHONE`, `FOREGROUND_SERVICE_CAMERA` | recording that continues in the background |
+| `location` | `FOREGROUND_SERVICE_LOCATION` | tracking with the location permission |
+| `connectedDevice` | `FOREGROUND_SERVICE_CONNECTED_DEVICE` | a link to a watch, a car or another device |
+| `shortService` | none | a minute of work that must finish quickly |
+| `specialUse` | `FOREGROUND_SERVICE_SPECIAL_USE` | a case the list does not cover, with a declared subtype |
+
+Android 14 and newer require the type and the permission of that type. A missing permission reaches the
+application as `PermissionDenied`, a type the system does not accept as `SystemRestricted`, and neither is an
+exception of the caller. The permanent notification is shown through the notification port: the framework asks
+`POST_NOTIFICATIONS` once before the first start, and a refusal does not stop the service — Android keeps it
+running with a notification the user may not see, so an application that needs the message checks the answer of
+`RequestPermissionAsync` itself.
+
+### Android: what the system refuses
+
+The rules of a foreground service changed with every release and the answer may be "not now", which is not an
+error of the application:
+
+* **Android 12 and newer** forbid starting a foreground service from the background without an exemption.
+  Start the session while the application is visible, or from a notification action, an exact alarm or another
+  allowed case; `StartAsync` answers `false` with `SystemRestricted` otherwise.
+* **Android 14 and newer** check the declared type and the permission of that type; a missing declaration ends
+  in `PermissionDenied`.
+* **Android 15 and newer** limit `dataSync` and `mediaProcessing` to six hours in twenty-four; the system ends
+  the service and the session reports `ServiceLimit`.
+* The system may end the service for its own reasons — memory pressure, an application update, a removed task —
+  and the session reports `Interrupted`. A process killed outright reports nothing: the state lives in memory,
+  and after a restart the application starts a new session when it resumes the work.
+
+| `BackgroundSessionStopReason` | What the application does |
+|---|---|
+| `PermissionDenied` | ask the user for the notification or service permission, or finish in the foreground |
+| `SystemRestricted` | wait until the application is visible and ask again; a "not now", not a failure |
+| `ServiceLimit` | continue in a new session or finish in the foreground before the limit is reached |
+| `Interrupted` | resume the work when the application starts again |
+| `Unknown` | treat as `Interrupted`; `Message` carries the text of the platform for the log |
+
+`StartAsync` returns `false` when the platform refuses to start; when the refusal happens at the call itself, the
+same reason arrives through `Stopped` before the call returns. A failure after the start — a missing manifest
+entry, a type the system does not accept — reaches `Stopped` a moment later, and `IsRunning` turns `false` then.
+Neither path throws: a platform without background sessions answers `false` and does nothing at all.
+
+### Checking the service on a device
+
+The unit tests cover the state machine and the no-op; the foreground service itself is checked on a phone:
+
+1. Declare the service with the type of the work (above), install the application and grant
+   `POST_NOTIFICATIONS` when asked.
+2. Start a session from a visible screen; the permanent notification appears and
+   `adb shell dumpsys activity services Keel.Services.KeelBackgroundService` shows the service in the
+   foreground.
+3. Press Home and leave the application for a few minutes; the work continues and the notification stays.
+4. Stop the session; the notification goes away, `dumpsys` shows no service, and `Stopped` was not raised.
+5. Revoke the notification permission in the system settings (`adb shell pm revoke <package>
+   android.permission.POST_NOTIFICATIONS`), start again: the service still runs, so the application has to
+   decide whether to continue without the visible notification.
+6. Start a session from the background — for example, from `adb shell am start-foreground-service` before the
+   application becomes visible — and check that `StartAsync` answers `false` and `Stopped` carries
+   `SystemRestricted` instead of an exception.
+
 ## Connectivity
 
 A request that failed is a late answer to "is there a network", and a socket that is still open is a wrong one:
@@ -1756,6 +1917,7 @@ on the UI thread, and collections must be changed there.
 | `IWindowService`, `IDialogService`, `IOverlayService`, `IViewFactory`, `IUiDispatcher` | singleton |
 | `IMediaBlobStore` (the file cache of media bytes) | singleton; the web package does not register it |
 | `IAppStorage`, `ISettingsStore` | singleton |
+| `IBackgroundSession` (the process stays alive while the work runs) | singleton |
 | `IFragmentService` (also `ITypedFragments`, `IFragmentSlots`, `IFragmentStore`) | scoped, one per screen |
 | `IMessengerService` | scoped, one per screen |
 | `ViewModel` | scoped |
@@ -1938,7 +2100,8 @@ public partial class App : Keel.ConfigurableApplication
 ```
 
 `AddKeelAndroid` replaces three ports — `IPictureInPictureHost`, `INotificationService` and
-`IPermissionService` — and swaps the desktop capability set for `AndroidCapabilities`; `AddKeelIos(layer)`
+`IPermissionService` and `IBackgroundSession` — and swaps the desktop capability set for
+`AndroidCapabilities`; `AddKeelIos(layer)`
 replaces the ports and takes the player layer for PiP. Everything else comes from `AddKeelAvalonia`.
 
 ### Root
@@ -1962,6 +2125,8 @@ overlays, keeps the safe area and sends the system back gesture into `IBackRoute
 * notifications — `INotificationService`, see the "Notifications" section;
 * permissions — `IPermissionService` for the camera, the microphone and notifications, see the "Permissions"
   subsection;
+* background work — `IBackgroundSession` over a foreground service; the manifest declares the service and its
+  type, see the "Background session" section;
 * network — `IConnectivityService` over `ConnectivityManager` with `NET_CAPABILITY_VALIDATED`, see the
   "Connectivity" section.
 
@@ -2079,6 +2244,7 @@ safe area. The single view is one line:
 | the system back gesture | the back button of the tab walks the same chain: the top overlay, the nested stack, the root stack |
 | a file system | no; a picked file comes from the file dialog of the browser |
 | a disk cache of media bytes | no `IMediaBlobStore`: the application asks the container and downloads again |
+| a background session | `IsSupported` = `false`: a tab lives while it is open, and a service worker is outside Keel |
 
 The module of the bridge is compiled into the package and imported as a `data:` URL, so the head needs no file
 next to `index.html` and the build does not hash it. A page whose content policy forbids `data:` in `script-src`
