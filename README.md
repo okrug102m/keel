@@ -1169,6 +1169,52 @@ The version of the store is the version of the shape: raise it when a setting ch
 are read as absent instead of as half-correct values. Window positions are not a setting of this store: they
 keep their own `IWindowPlacementStore`, which is synchronous because a window is placed while it is created.
 
+### Secrets
+
+A session token, a refresh key and a password are not settings: `ISecureStore` keeps them in the place the
+platform protects, and the contract has no platform type in it:
+
+```csharp
+public sealed partial class SignInViewModel(ISecureStore secrets, IAuthApi api) : ViewModel
+{
+    public async Task SignInAsync(string login, string password, CancellationToken cancellationToken)
+    {
+        if (!secrets.IsSupported)
+        {
+            // This head cannot protect a value; keep it in memory and ask again next time.
+            return;
+        }
+
+        var token = await api.SignInAsync(login, password, cancellationToken);
+        await secrets.SetAsync("session", token, cancellationToken);
+    }
+}
+```
+
+Every member answers the same way on every platform: a missing value is `null`, a broken payload and a refusal
+of the platform are `null` too, and only a cancelled call and an invalid key raise. A head without a mechanism
+reports `IsSupported = false` and keeps nothing, so an application is not broken by the absence of a secure
+store. This is not the system settings of a platform (`NSUserDefaults`, `Preferences`) and not a general
+key-value store: settings belong to `ISettingsStore`.
+
+| Head | Mechanism | Where the value lives | Limitation |
+|---|---|---|---|
+| Windows | DPAPI, `CurrentUser` | a file under `<application data>/Keel/secrets` | a payload of another account or machine is unreadable |
+| macOS | Keychain, generic password | the login Keychain, one item per key | a locked Keychain reads as absent |
+| Linux | no encryption | a file under `<application data>/Keel/secrets` with the `0600` mode | a disk image, a root shell or a backup of the home folder contains the secret |
+| Android | Keystore, AES-GCM | the private folder of the application | a Keystore entry removed by the user loses the value |
+| iOS | Keychain, generic password | the Keychain | a locked device reads as absent |
+| Web | WebCrypto, AES-GCM | `localStorage`; a non-extractable key in IndexedDB | a script of the same origin owns the key; a copy of the storage alone opens nothing |
+
+`AddKeelAvalonia`, `AddKeelAndroid`, `AddKeelIos` and `AddKeelWeb` register the store of the head. The
+mechanisms that encrypt the bytes are `ISecretProtector` implementations over `ProtectedSecretStore`; the two
+Keychain heads implement `ISecureStore` directly, because the system keeps the value itself. A head that needs
+another mechanism — `libsecret` on Linux, a hardware token, a vault of the company — registers its own:
+
+```csharp
+services.Replace(ServiceDescriptor.Singleton<ISecureStore>(new LibsecretSecureStore()));
+```
+
 ## Media cache
 
 The bytes of downloaded media — a preview, an original, an animation — are kept on disk by
@@ -1848,7 +1894,8 @@ keeps the desktop set for now — its notification port is there, the declaratio
 
 `JsonWindowPlacementStore` and file settings in general work: on Android and iOS they land in the folder of the
 application. For system settings (`NSUserDefaults`, `Preferences`) register a service of your own — the
-framework does not replace them.
+framework does not replace them. A session token and a key belong to `ISecureStore`: the Keystore on Android and
+the Keychain on iOS — see "Secrets" in "Storage and settings".
 
 Android 9 and newer forbid plain HTTP: for a local server add `android:usesCleartextTraffic="true"` to the
 manifest or a `network_security_config`. The same applies to gRPC over h2c.
@@ -1931,9 +1978,11 @@ registers its own bridge instead.
 
 ### Settings and network
 
-`localStorage` survives a reload of the tab and dies with the browser profile. A page served over HTTPS cannot
-call a plain HTTP service: mixed content is blocked, so the API is either HTTPS or same-origin. gRPC over h2c
-needs a TLS terminator in front.
+`localStorage` survives a reload of the tab and dies with the browser profile. A secret is kept by
+`ISecureStore`: WebCrypto encrypts it and the non-extractable key lives in IndexedDB, so a copy of `localStorage`
+alone opens nothing — see "Secrets" in "Storage and settings". A page served over HTTPS cannot call a plain HTTP
+service: mixed content is blocked, so the API is either HTTPS or same-origin. gRPC over h2c needs a TLS
+terminator in front.
 
 The network of the page is `IConnectivityService` over `navigator.onLine` and its `online` and `offline` events:
 the browser reports that it has a network stack, not that the server answers — see the "Connectivity" section.

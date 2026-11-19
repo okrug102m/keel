@@ -1162,6 +1162,52 @@ services.AddSingleton<ISettingsStore>(provider =>
 прочитаны как отсутствующие, а не как наполовину верные. Позиции окон — не настройка этого хранилища: у них
 свой `IWindowPlacementStore`, синхронный, потому что окно размещается в момент создания.
 
+### Секреты
+
+Токен сессии, ключ обновления и пароль — не настройки: их держит `ISecureStore` там, где защищает платформа,
+и платформенных типов в контракте нет:
+
+```csharp
+public sealed partial class SignInViewModel(ISecureStore secrets, IAuthApi api) : ViewModel
+{
+    public async Task SignInAsync(string login, string password, CancellationToken cancellationToken)
+    {
+        if (!secrets.IsSupported)
+        {
+            // Эта голова не умеет защищать значение; держим его в памяти и спросим снова в следующий раз.
+            return;
+        }
+
+        var token = await api.SignInAsync(login, password, cancellationToken);
+        await secrets.SetAsync("session", token, cancellationToken);
+    }
+}
+```
+
+Члены отвечают одинаково на всех платформах: отсутствующее значение — `null`, битые данные и отказ платформы
+— тоже `null`, и бросают только отменённый вызов и неверный ключ. Голова без механизма объявляет
+`IsSupported = false` и ничего не хранит, поэтому приложение не ломается от отсутствия защищённого
+хранилища. Это не системные настройки платформы (`NSUserDefaults`, `Preferences`) и не универсальное
+хранилище «ключ-значение»: настройкам место в `ISettingsStore`.
+
+| Голова | Механизм | Где лежит значение | Ограничение |
+|---|---|---|---|
+| Windows | DPAPI, `CurrentUser` | файл в `<каталог приложения>/Keel/secrets` | данные другой учётной записи или машины не читаются |
+| macOS | Keychain, generic password | связка ключей входа, по элементу на ключ | заблокированная связка читается как отсутствие |
+| Linux | без шифрования | файл в `<каталог приложения>/Keel/secrets` с режимом `0600` | образ диска, root-шелл или резервная копия домашнего каталога содержат секрет |
+| Android | Keystore, AES-GCM | приватный каталог приложения | удалённая пользователем запись Keystore теряет значение |
+| iOS | Keychain, generic password | связка ключей | заблокированное устройство читается как отсутствие |
+| Веб | WebCrypto, AES-GCM | `localStorage`; неизвлекаемый ключ в IndexedDB | скрипт того же origin владеет ключом; копия хранилища без базы браузера не открывает ничего |
+
+`AddKeelAvalonia`, `AddKeelAndroid`, `AddKeelIos` и `AddKeelWeb` регистрируют хранилище головы. Механизмы,
+которые шифруют байты, — это реализации `ISecretProtector` поверх `ProtectedSecretStore`; обе головы на
+Keychain реализуют `ISecureStore` напрямую, потому что значение хранит сама система. Голова, которой нужен
+другой механизм — `libsecret` на Linux, аппаратный токен, хранилище компании, — регистрирует своё:
+
+```csharp
+services.Replace(ServiceDescriptor.Singleton<ISecureStore>(new LibsecretSecureStore()));
+```
+
 ## Кэш медиа
 
 Байты скачанного медиа — превью, оригинал, анимация — лежат на диске через `IMediaBlobStore`, поэтому после
@@ -1780,7 +1826,8 @@ public partial class App : Keel.ConfigurableApplication
 
 `JsonWindowPlacementStore` и вообще файловые настройки работают: на Android и iOS это каталог самого
 приложения. Для системных настроек (например, `NSUserDefaults` или `Preferences`) зарегистрируйте свой сервис
-— фреймворк их не подменяет.
+— фреймворк их не подменяет. Токен сессии и ключ держит `ISecureStore`: Keystore на Android и Keychain на iOS
+— см. «Секреты» в разделе «Хранилище и настройки».
 
 Android 9 и новее запрещает незашифрованный HTTP: для локального сервера добавьте
 `android:usesCleartextTraffic="true"` в манифест или `network_security_config`. Это касается и gRPC по h2c.
@@ -1863,9 +1910,11 @@ public partial class App : Keel.ConfigurableApplication
 
 ### Настройки и сеть
 
-`localStorage` переживает перезагрузку вкладки и исчезает вместе с профилем браузера. Страница по HTTPS не
-может обращаться к сервису по обычному HTTP: смешанное содержимое блокируется, поэтому API — либо HTTPS, либо
-того же источника. gRPC поверх h2c требует терминатора TLS перед ним.
+`localStorage` переживает перезагрузку вкладки и исчезает вместе с профилем браузера. Секрет держит
+`ISecureStore`: WebCrypto шифрует его, а неизвлекаемый ключ живёт в IndexedDB, поэтому копия `localStorage`
+без базы браузера не открывает ничего — см. «Секреты» в разделе «Хранилище и настройки». Страница по HTTPS
+не может обращаться к сервису по обычному HTTP: смешанное содержимое блокируется, поэтому API — либо HTTPS,
+либо того же источника. gRPC поверх h2c требует терминатора TLS перед ним.
 
 Сеть страницы — `IConnectivityService` поверх `navigator.onLine` и его событий `online` и `offline`: браузер
 сообщает, что у него есть сетевой стек, а не что сервер отвечает — см. раздел «Состояние сети».
