@@ -58,6 +58,7 @@ and the generators travel inside it, there is no separate core package.
 |---|---|---|
 | `Keel.Avalonia` | `net10.0` | the core, the `[Observable]`/`[Command]` and `[StyledProperty]`/`[DirectProperty]`/`[AttachedProperty]` generators, `ConfigurableApplication`, view model ↔ view binding, controls, behaviors, triggers, converters |
 | `Keel.Avalonia.Android` | `net10.0-android` | system picture-in-picture and notifications on Android; depends on `Keel.Avalonia` |
+| `Keel.Notifications.Android` | `net10.0-android` | rich notifications: channels, the conversation layout, buttons, the inline reply, progress and a full-screen intent; depends on `Keel.Avalonia.Android` |
 | `Keel.Avalonia.iOS` | `net10.0-ios` | system picture-in-picture and notifications on iOS; depends on `Keel.Avalonia` |
 | `Keel.Avalonia.Web` | `net10.0-browser` | dialogs as overlays, browser capabilities, `localStorage`, the back button of the tab and Web Notifications; depends on `Keel.Avalonia` |
 
@@ -67,6 +68,7 @@ dotnet nuget add source http://192.168.31.136:3000/api/packages/rustam/nuget/ind
 
 dotnet add package Keel.Avalonia
 dotnet add package Keel.Avalonia.Android   # mobile ports: only for an Android head
+dotnet add package Keel.Notifications.Android   # rich notifications on top of the Android head
 dotnet add package Keel.Avalonia.iOS       # or for an iOS head
 dotnet add package Keel.Avalonia.Web       # or for a WebAssembly head
 ```
@@ -1573,6 +1575,138 @@ A permission is not a declaration: `ICapabilityService` may declare no camera ac
 `RequestAsync(Capability.Camera)` still asks the user, because the question is about the device, not about a
 Keel control.
 
+### Rich notifications on Android
+
+The core port carries a title, a body, a payload and a silence flag — nothing else, because it has to mean the
+same on every platform. Channels, buttons, an inline reply, an avatar, grouping, a progress bar and a
+full-screen intent are the model of Android, so they live in `Keel.Notifications.Android` and cost nothing to an
+application that never asks for them:
+
+* the core port is enough for "show this and bring the user back": a chat message, a finished download, a
+  reminder;
+* the package is needed when the notification is a conversation (`MessagingStyle`), when it carries buttons the
+  user taps without opening the application, a reply field inside the shade, a progress bar, a group or a
+  full-screen notification of a call.
+
+The package is registered next to the Android head, with the activity both of them are bound to:
+
+```csharp
+protected override void ConfigureServices(IServiceCollection services)
+{
+    services.AddKeelAndroid(MainActivity.Current!);
+    services.AddKeelRichNotifications(MainActivity.Current!);
+}
+```
+
+`AddKeelRichNotifications` leaves a registration of `IRichNotificationService` the application made itself in
+place, before or after the call, like every port of Keel.
+
+```csharp
+public partial class ChatViewModel : ViewModel
+{
+    private readonly IRichNotificationService _rich;
+
+    public ChatViewModel(IRichNotificationService rich) => _rich = rich;
+
+    [Command]
+    private async Task NotifyAsync(CancellationToken token)
+    {
+        await _rich.ShowAsync(
+            new RichNotification(
+                "chat.42",
+                new RichNotificationChannel("chat", "Chat", "Messages of the team", RichNotificationImportance.High),
+                Title: "Ann",
+                Text: "Are you there?",
+                SubText: "2 unread",
+                Person: new RichNotificationPerson("Ann"),
+                GroupKey: "chat",
+                Actions:
+                [
+                    new RichNotificationAction("open", "Open"),
+                    new RichNotificationAction("mute", "Mute", Payload: "chat/42/mute"),
+                ],
+                ReplyAction: new RichNotificationReply("chat-reply", "Reply"),
+                OnlyAlertOnce: true,
+                TimeoutAfter: TimeSpan.FromMinutes(30),
+                Payload: "chat/42"),
+            token);
+    }
+}
+```
+
+| Part of the model | What Android does with it |
+|---|---|
+| `Channel` | one setting in the system settings, created on the first notification and never lowered |
+| `Person` | switches the layout to `MessagingStyle`: the name heads the message, the avatar stands beside it |
+| `Avatar`, `SubText`, `GroupKey` | the large icon, the third line and the group of the shade |
+| `Actions` | buttons; three at most, and the reply takes one of the places |
+| `ReplyAction` | a `RemoteInput` with a text field inside the shade |
+| `FullScreenIntent` | opens the activity over the lock screen, like a call |
+| `Progress` | a progress bar; `Current` is clamped into `0..Max` |
+| `OnlyAlertOnce`, `TimeoutAfter` | an update without a second sound, and a notification that removes itself |
+| `Payload` | comes back through `TakeActivation` and `Activated` of `INotificationService` |
+
+A tap on the notification goes through the same route as a plain one: the intent carries the extras
+`AndroidNotificationService.HandleIntent` reads, so the navigation of the application is written once for both
+ports. A tap on a button is also a way back in — the same activation — and additionally raises
+`IRichNotificationService.ActionInvoked` with the action identifier, its payload and the payload of the
+notification. A button of a cold start is not lost either: the tap is kept and `ActionInvoked` hands it to the
+first subscriber, while the core keeps the same tap as an activation. The inline reply never opens the activity:
+it raises `ReplyReceived` with the text and the key of `RichNotificationReply`.
+
+Android 13 asks for `POST_NOTIFICATIONS`, and `INotificationService.RequestPermissionAsync` or
+`IPermissionService.RequestAsync(Capability.Notifications)` already answers that question. A full-screen
+notification needs `USE_FULL_SCREEN_INTENT`; on Android 14 the system grants it by default only to calling and
+alarm applications, so a notification of another kind needs the special access of the application
+(Settings → Apps → Special access → Full screen notifications). Both permissions are declared by the
+application, not by the package:
+
+```xml
+<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+<uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+```
+
+The limits are the ones of the platform, applied before anything reaches it:
+
+* a channel is created once. Android does not let an application lower its importance afterwards, and raising it
+  works only while the user has not changed the channel, so a new loudness usually means a new channel
+  identifier;
+* three buttons at most; the reply occupies one place, so a notification with a reply shows two actions;
+* the inline reply is delivered while the process of the application is alive, because its receiver is
+  registered at run time. A notification that should survive a restart of the process offers an action with a
+  payload instead;
+* grouping draws the notifications together but the summary is the application's own notification with the same
+  `GroupKey`: the package does not invent one.
+
+The tap arrives at the activity, so forward it from `OnCreate` and `OnNewIntent` next to the one of the core:
+
+```csharp
+_rich = services.GetService(typeof(IRichNotificationService)) as AndroidRichNotificationService;
+_notifications?.HandleIntent(Intent);   // activation: TakeActivation and Activated
+_rich?.HandleIntent(Intent);            // the button of a rich notification: ActionInvoked
+```
+
+**Manual check on a device.** The steps in the order the feature was accepted:
+
+1. Run the application on an Android 13 or later device and grant `POST_NOTIFICATIONS` on the screen that
+   raises the notification.
+2. Raise a notification with a `Person` and a `ReplyAction`: it appears as a conversation with the avatar, the
+   name of the author and a reply field in the shade.
+3. Open Settings → Apps → the application → Notifications: the channel is listed with its name, description and
+   importance. Change the importance there and raise the notification again with the importance of the model:
+   the setting does not go back down (`adb shell dumpsys notification --noredact` shows the channel).
+4. Tap the body: the application opens and the payload arrives from `TakeActivation` after a cold start or from
+   `Activated` while it runs.
+5. Tap a button: `ActionInvoked` reports its identifier and both payloads.
+6. Swipe the notification down, type into the reply field and send: `ReplyReceived` reports the text and the
+   activity is not opened.
+7. Raise a notification with `FullScreenIntent: true` and lock the screen. On Android 14 check the special
+   access of the permission section first: without it the system shows a heads-up notification instead.
+8. Raise a notification with `Progress` and update it with `OnlyAlertOnce: true`: the bar moves without a second
+   sound. Raise one with `TimeoutAfter` and leave it alone: it disappears by itself.
+9. `CancelAsync(id)` and `CancelAllAsync()` remove the notification; after `adb shell am force-stop` the
+   notification is gone with the process, which is also where the reply stops arriving.
+
 ### What the application can do
 
 A desktop build opens a link and cannot share; a phone shares and asks for a photo. `ICapabilityService`
@@ -2393,6 +2527,7 @@ overlays, keeps the safe area and sends the system back gesture into `IBackRoute
   nested stack, then the root one;
 * PiP — `IPictureInPictureHost.TryEnter(viewModel)` when `IsSupported`;
 * notifications — `INotificationService`, see the "Notifications" section;
+* rich notifications — `IRichNotificationService` over `NotificationCompat`, see "Rich notifications on Android";
 * permissions — `IPermissionService` for the camera, the microphone and notifications, see the "Permissions"
   subsection;
 * share and photo — `IShareService` over `ACTION_SEND` and `IPhotoService` over `ACTION_IMAGE_CAPTURE`, see
@@ -2572,6 +2707,10 @@ workload expects (`ANDROID_HOME`):
 dotnet build src/Example/AvaloniaMobile/AvaloniaMobile.csproj -c Release
 # the package lands in bin/Release/net10.0-android/com.example.keelmobile-Signed.apk
 ```
+
+The rich notification package is compiled for Android only, so it is built on its own as well, like the mobile
+head: it is not part of the solution to keep the desktop build free of the Android SDK, and `scripts/pack.sh`
+packs and verifies it together with the family. Its XML documentation is enforced by the compiler.
 
 The web head needs the `wasm-tools` workload:
 

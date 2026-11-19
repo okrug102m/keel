@@ -58,6 +58,7 @@ Keel — MVVM-фреймворк для Avalonia. Вы пишете модель
 |---|---|---|
 | `Keel.Avalonia` | `net10.0` | ядро, генераторы `[Observable]`/`[Command]` и `[StyledProperty]`/`[DirectProperty]`/`[AttachedProperty]`, `ConfigurableApplication`, привязка модели к вьюхе, контролы, поведения, триггеры, конвертеры |
 | `Keel.Avalonia.Android` | `net10.0-android` | системный picture-in-picture и уведомления Android; зависимость на `Keel.Avalonia` |
+| `Keel.Notifications.Android` | `net10.0-android` | богатые уведомления: каналы, раскладка переписки, кнопки, ответ из шторки, прогресс и уведомление на весь экран; зависимость на `Keel.Avalonia.Android` |
 | `Keel.Avalonia.iOS` | `net10.0-ios` | системный picture-in-picture и уведомления iOS; зависимость на `Keel.Avalonia` |
 | `Keel.Avalonia.Web` | `net10.0-browser` | диалоги оверлеями, возможности браузера, `localStorage`, кнопка «назад» вкладки и Web Notifications; зависимость на `Keel.Avalonia` |
 
@@ -67,6 +68,7 @@ dotnet nuget add source http://192.168.31.136:3000/api/packages/rustam/nuget/ind
 
 dotnet add package Keel.Avalonia
 dotnet add package Keel.Avalonia.Android   # мобильные порты: только для головы на Android
+dotnet add package Keel.Notifications.Android   # богатые уведомления поверх головы Android
 dotnet add package Keel.Avalonia.iOS       # или для головы на iOS
 dotnet add package Keel.Avalonia.Web       # или для головы на WebAssembly
 ```
@@ -1567,6 +1569,135 @@ public override void OnRequestPermissionsResult(int requestCode, string[] permis
 `RequestAsync(Capability.Camera)` всё равно спросит пользователя, потому что вопрос о железе, а не о контроле
 Keel.
 
+### Богатые уведомления на Android
+
+Порт ядра несёт заголовок, текст, полезную нагрузку и флаг тишины — и больше ничего, потому что на каждой
+платформе он должен значить одно и то же. Каналы, кнопки, ответ из шторки, аватар, группировка, полоса
+прогресса и уведомление на весь экран — модель Android, поэтому они живут в `Keel.Notifications.Android` и
+ничего не стоят приложению, которое их не просит:
+
+* порта ядра хватает на «показать сообщение и вернуть пользователя»: сообщение чата, докачанный файл,
+  напоминание;
+* пакет нужен, когда уведомление — переписка (`MessagingStyle`), когда в нём есть кнопки, по которым нажимают,
+  не открывая приложение, поле ответа в шторке, полоса прогресса, группа или уведомление звонка на весь экран.
+
+Пакет регистрируется рядом с головой Android, с тем же экземпляром activity:
+
+```csharp
+protected override void ConfigureServices(IServiceCollection services)
+{
+    services.AddKeelAndroid(MainActivity.Current!);
+    services.AddKeelRichNotifications(MainActivity.Current!);
+}
+```
+
+Регистрация `IRichNotificationService`, сделанная приложением, остаётся в силе — до вызова или после него,
+как и у любого порта Keel.
+
+```csharp
+public partial class ChatViewModel : ViewModel
+{
+    private readonly IRichNotificationService _rich;
+
+    public ChatViewModel(IRichNotificationService rich) => _rich = rich;
+
+    [Command]
+    private async Task NotifyAsync(CancellationToken token)
+    {
+        await _rich.ShowAsync(
+            new RichNotification(
+                "chat.42",
+                new RichNotificationChannel("chat", "Чат", "Сообщения команды", RichNotificationImportance.High),
+                Title: "Аня",
+                Text: "Ты тут?",
+                SubText: "2 непрочитанных",
+                Person: new RichNotificationPerson("Аня"),
+                GroupKey: "chat",
+                Actions:
+                [
+                    new RichNotificationAction("open", "Открыть"),
+                    new RichNotificationAction("mute", "Без звука", Payload: "chat/42/mute"),
+                ],
+                ReplyAction: new RichNotificationReply("chat-reply", "Ответить"),
+                OnlyAlertOnce: true,
+                TimeoutAfter: TimeSpan.FromMinutes(30),
+                Payload: "chat/42"),
+            token);
+    }
+}
+```
+
+| Часть модели | Что с ней делает Android |
+|---|---|
+| `Channel` | одна настройка в настройках системы: создаётся с первым уведомлением и больше не понижается |
+| `Person` | включает раскладку `MessagingStyle`: имя над сообщением, аватар рядом |
+| `Avatar`, `SubText`, `GroupKey` | большая иконка, третья строка и группа в шторке |
+| `Actions` | кнопки; не больше трёх, и ответ занимает одно из мест |
+| `ReplyAction` | `RemoteInput` с полем ввода прямо в шторке |
+| `FullScreenIntent` | открывает activity поверх заблокированного экрана, как звонок |
+| `Progress` | полоса прогресса; `Current` зажимается в `0..Max` |
+| `OnlyAlertOnce`, `TimeoutAfter` | обновление без второго звука и уведомление, которое убирает себя само |
+| `Payload` | возвращается через `TakeActivation` и `Activated` у `INotificationService` |
+
+Нажатие на уведомление идёт тем же маршрутом, что у простого: intent несёт extras, которые читает
+`AndroidNotificationService.HandleIntent`, поэтому навигация приложения пишется один раз на оба порта. Нажатие
+на кнопку — тоже путь обратно в приложение, та же активация, — и вдобавок поднимает
+`IRichNotificationService.ActionInvoked` с идентификатором действия, его нагрузкой и нагрузкой уведомления.
+Кнопка холодного старта тоже не теряется: нажатие сохраняется, и `ActionInvoked` отдаёт его первому
+подписчику, а ядро хранит то же нажатие как активацию. Ответ из шторки activity не открывает: он поднимает
+`ReplyReceived` с текстом и ключом `RichNotificationReply`.
+
+Android 13 спрашивает `POST_NOTIFICATIONS`, и на этот вопрос уже отвечает
+`INotificationService.RequestPermissionAsync` или `IPermissionService.RequestAsync(Capability.Notifications)`.
+Уведомлению на весь экран нужен `USE_FULL_SCREEN_INTENT`; на Android 14 система выдаёт его по умолчанию только
+приложениям звонков и будильников, поэтому уведомлению другого рода нужен особый доступ приложения
+(Настройки → Приложения → Особый доступ → Уведомления на весь экран). Оба разрешения объявляет приложение, а
+не пакет:
+
+```xml
+<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+<uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+```
+
+Ограничения — платформенные и применяются до того, как что-то дойдёт до системы:
+
+* канал создаётся один раз. Android не даёт приложению понизить его важность, а повысить её можно только пока
+  пользователь не трогал канал, поэтому новая громкость — обычно новый идентификатор канала;
+* кнопок не больше трёх; ответ занимает одно место, поэтому уведомление с ответом показывает две кнопки;
+* ответ из шторки доходит, пока жив процесс приложения: его приёмник регистрируется во время работы. Уведомление,
+  которое должно пережить перезапуск процесса, предлагает действие с полезной нагрузкой;
+* группировка сводит уведомления вместе, но сводку — своё уведомление с тем же `GroupKey` — приложение
+  показывает само: пакет её не придумывает.
+
+Нажатие приходит в activity, поэтому пробрасывайте его из `OnCreate` и `OnNewIntent` рядом с нажатием ядра:
+
+```csharp
+_rich = services.GetService(typeof(IRichNotificationService)) as AndroidRichNotificationService;
+_notifications?.HandleIntent(Intent);   // активация: TakeActivation и Activated
+_rich?.HandleIntent(Intent);            // кнопка богатого уведомления: ActionInvoked
+```
+
+**Ручная проверка на устройстве.** Шаги в том порядке, в котором функция принималась:
+
+1. Запустить приложение на устройстве с Android 13 или новее и выдать `POST_NOTIFICATIONS` на экране, который
+   поднимает уведомление.
+2. Показать уведомление с `Person` и `ReplyAction`: оно выглядит перепиской — аватар, имя автора и поле ответа
+   в шторке.
+3. Открыть Настройки → Приложения → приложение → Уведомления: канал есть в списке со своим именем, описанием и
+   важностью. Понизить важность там и показать уведомление снова с важностью из модели: настройка не
+   возвращается вниз (`adb shell dumpsys notification --noredact` показывает канал).
+4. Нажать на тело уведомления: приложение открывается, нагрузка приходит из `TakeActivation` после холодного
+   старта или из `Activated`, пока оно работает.
+5. Нажать на кнопку: `ActionInvoked` сообщает её идентификатор и обе нагрузки.
+6. Потянуть уведомление вниз, вписать текст в поле ответа и отправить: `ReplyReceived` сообщает текст, activity
+   не открывается.
+7. Показать уведомление с `FullScreenIntent: true` и заблокировать экран. На Android 14 сначала проверить особый
+   доступ из раздела разрешений: без него система покажет обычное уведомление поверх экрана.
+8. Показать уведомление с `Progress` и обновить его с `OnlyAlertOnce: true`: полоса двигается без второго звука.
+   Показать с `TimeoutAfter` и не трогать: оно исчезает само.
+9. `CancelAsync(id)` и `CancelAllAsync()` убирают уведомление; после `adb shell am force-stop` уведомление
+   уходит вместе с процессом, и ответ из шторки тоже перестаёт приходить.
+
 ### Поделиться и фото
 
 «Поделиться» передаёт текст, ссылку или файл другому приложению; фото приходит с камеры устройства. Оба порта
@@ -2325,6 +2456,7 @@ public partial class App : Keel.ConfigurableApplication
   вложенный стек, затем корневой;
 * PiP — `IPictureInPictureHost.TryEnter(viewModel)`, при `IsSupported`;
 * уведомления — `INotificationService`, см. раздел «Уведомления»;
+* богатые уведомления — `IRichNotificationService` поверх `NotificationCompat`, см. «Богатые уведомления на Android»;
 * разрешения — `IPermissionService` для камеры, микрофона и уведомлений, см. подраздел «Разрешения»;
 * поделиться и фото — `IShareService` поверх `ACTION_SEND` и `IPhotoService` поверх
   `ACTION_IMAGE_CAPTURE`, см. «Поделиться и фото»;
@@ -2500,6 +2632,10 @@ dotnet test tests/Keel.Avalonia.Generators.Tests/Keel.Avalonia.Generators.Tests.
 dotnet build src/Example/AvaloniaMobile/AvaloniaMobile.csproj -c Release
 # пакет ложится в bin/Release/net10.0-android/com.example.keelmobile-Signed.apk
 ```
+
+Пакет богатых уведомлений компилируется только под Android, поэтому и собирается отдельно, как мобильная
+голова: в решение он не входит, чтобы сборка десктопа не требовала Android SDK, а `scripts/pack.sh` упаковывает
+и проверяет его вместе с семейством. Его XML-документация проверяется компилятором.
 
 Веб-голове нужна рабочая нагрузка `wasm-tools`:
 
