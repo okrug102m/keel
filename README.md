@@ -1609,8 +1609,9 @@ public partial class App : Keel.ConfigurableApplication
 }
 ```
 
-`AddKeelAndroid` replaces two ports — `IPictureInPictureHost` and `INotificationService`; `AddKeelIos(layer)`
-does the same and takes the player layer for PiP. Everything else comes from `AddKeelAvalonia`.
+`AddKeelAndroid` replaces two ports — `IPictureInPictureHost` and `INotificationService` — and swaps the desktop
+capability set for `AndroidCapabilities`; `AddKeelIos(layer)` replaces the ports and takes the player layer for
+PiP. Everything else comes from `AddKeelAvalonia`.
 
 ### Root
 
@@ -1631,6 +1632,24 @@ overlays, keeps the safe area and sends the system back gesture into `IBackRoute
   nested stack, then the root one;
 * PiP — `IPictureInPictureHost.TryEnter(viewModel)` when `IsSupported`;
 * notifications — `INotificationService`, see the "Notifications" section.
+
+### What the application can do
+
+The set is a property of the head, not of the view: `ICapabilityService` answers what this build can do and
+`ApplicationRoot` publishes it to `keel:VisibleWhen.Capability`. A button whose feature nobody declared stays
+hidden, so a head declares only what it really does:
+
+| Head | `OpenLink` | `Share` | `Clipboard` | `Notifications` | `PickFiles` | `TakePhoto` |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| Desktop (`AddKeelAvalonia`) | ✓ | — | ✓ | — | ✓ | — |
+| Android (`AddKeelAndroid`) | ✓ | — | ✓ | ✓ | ✓ | — |
+| Web (`AddKeelWeb`) | ✓ | — | ✓ | ✓ | ✓ | — |
+
+`AndroidCapabilities` derives from `MobileCapabilities` and takes the notification flag from
+`INotificationService.IsSupported`, so `VisibleWhen.Capability="Notifications"` and the port of the phone cannot
+disagree. `Share` and `TakePhoto` are not declared: the framework has no Android action behind them yet, and a
+flag without an action is a button that does nothing; they will appear together with the actions. The iOS head
+keeps the desktop set for now — its notification port is there, the declaration is not.
 
 ### What a phone does not have
 

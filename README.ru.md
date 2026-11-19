@@ -1542,8 +1542,9 @@ public partial class App : Keel.ConfigurableApplication
 }
 ```
 
-`AddKeelAndroid` подменяет два порта — `IPictureInPictureHost` и `INotificationService`; `AddKeelIos(layer)`
-делает то же и принимает слой плеера для PiP. Остальное регистрирует `AddKeelAvalonia`.
+`AddKeelAndroid` подменяет два порта — `IPictureInPictureHost` и `INotificationService` — и меняет
+десктопный набор возможностей на `AndroidCapabilities`; `AddKeelIos(layer)` подменяет порты и принимает слой
+плеера для PiP. Остальное регистрирует `AddKeelAvalonia`.
 
 ### Корень
 
@@ -1564,6 +1565,24 @@ public partial class App : Keel.ConfigurableApplication
   вложенный стек, затем корневой;
 * PiP — `IPictureInPictureHost.TryEnter(viewModel)`, при `IsSupported`;
 * уведомления — `INotificationService`, см. раздел «Уведомления».
+
+### Что умеет приложение
+
+Набор — свойство головы, а не вьюхи: `ICapabilityService` отвечает, что умеет эта сборка, а `ApplicationRoot`
+публикует набор в `keel:VisibleWhen.Capability`. Кнопка, чью возможность никто не объявил, остаётся скрытой,
+поэтому голова объявляет только то, что действительно делает:
+
+| Голова | `OpenLink` | `Share` | `Clipboard` | `Notifications` | `PickFiles` | `TakePhoto` |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| Десктоп (`AddKeelAvalonia`) | ✓ | — | ✓ | — | ✓ | — |
+| Android (`AddKeelAndroid`) | ✓ | — | ✓ | ✓ | ✓ | — |
+| Веб (`AddKeelWeb`) | ✓ | — | ✓ | ✓ | ✓ | — |
+
+`AndroidCapabilities` наследует `MobileCapabilities` и берёт флаг уведомлений из
+`INotificationService.IsSupported`, поэтому `VisibleWhen.Capability="Notifications"` и порт телефона не могут
+разойтись. `Share` и `TakePhoto` не объявлены: во фреймворке за ними пока нет действия на Android, а флаг без
+действия — это кнопка, которая ничего не делает; они появятся вместе с действиями. Голова iOS пока держит
+десктопный набор: порт уведомлений у неё есть, объявления ещё нет.
 
 ### Чего на телефоне нет
 
