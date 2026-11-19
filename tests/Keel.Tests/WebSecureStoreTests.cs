@@ -37,4 +37,13 @@ public class WebSecureStoreTests : SecureStoreBehaviorTests
 
         Assert.Null(await store.GetAsync("session"));
     }
+
+    [Fact]
+    public async Task PageThatRefusesWrites_AnswersFalseOnTrySet()
+    {
+        _web = new WebStorageStub { RefusesWrites = true };
+        var store = CreateStore();
+
+        Assert.False(await store.TrySetAsync("session", "token"));
+    }
 }

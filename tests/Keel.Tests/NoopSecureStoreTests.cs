@@ -27,6 +27,15 @@ public class NoopSecureStoreTests
         Assert.Null(await store.GetAsync("session"));
     }
 
+    [Fact]
+    public async Task TrySet_AnswersFalseBecauseNothingIsKept()
+    {
+        var store = new NoopSecureStore();
+
+        Assert.False(await store.TrySetAsync("session", "token"));
+        Assert.Null(await store.GetAsync("session"));
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("../escape")]

@@ -25,16 +25,24 @@ internal sealed class WebStorageStub : IWebStorage
     }
 
     /// <inheritdoc />
-    public ValueTask SetAsync(string key, string value, CancellationToken cancellationToken = default)
+    public async ValueTask SetAsync(string key, string value, CancellationToken cancellationToken = default)
+    {
+        _ = await TrySetAsync(key, value, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public ValueTask<bool> TrySetAsync(string key, string value, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (!RefusesWrites)
+        if (RefusesWrites)
         {
-            _items[key] = value;
+            return new ValueTask<bool>(false);
         }
 
-        return ValueTask.CompletedTask;
+        _items[key] = value;
+
+        return new ValueTask<bool>(true);
     }
 
     /// <inheritdoc />
