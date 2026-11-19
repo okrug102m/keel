@@ -134,6 +134,8 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<IPermissionService, NoopPermissionService>();
         // Replaced by every platform head: the core has no notion of a network, and IsSupported = false says so.
         services.TryAddSingleton<IConnectivityService, NoopConnectivityService>();
+        // Replaced by every platform head: the core has no mechanism to protect a secret.
+        services.TryAddSingleton<ISecureStore, NoopSecureStore>();
     }
 
     [UnconditionalSuppressMessage(

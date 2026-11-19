@@ -51,6 +51,12 @@ internal static partial class WebInterop
     /// <summary>Removes the value stored under the key.</summary>
     internal static void RemoveItem(string key) => RemoveItemCore(key);
 
+    /// <summary>Encrypts the text for the key with WebCrypto; <c>null</c> when the page cannot protect it.</summary>
+    internal static Task<string?> EncryptSecret(string key, string text) => EncryptSecretCore(key, text);
+
+    /// <summary>Decrypts the payload of the key; <c>null</c> when it cannot be recovered.</summary>
+    internal static Task<string?> DecryptSecret(string key, string payload) => DecryptSecretCore(key, payload);
+
     /// <summary>Keys the page keeps for the application; a page without a store answers with none.</summary>
     internal static IReadOnlyList<string> Keys()
     {
@@ -120,6 +126,12 @@ internal static partial class WebInterop
 
     [JSImport("keys", ModuleName)]
     private static partial string KeysCore();
+
+    [JSImport("encryptSecret", ModuleName)]
+    private static partial Task<string?> EncryptSecretCore(string key, string text);
+
+    [JSImport("decryptSecret", ModuleName)]
+    private static partial Task<string?> DecryptSecretCore(string key, string payload);
 
     [JSImport("requestNotificationPermission", ModuleName)]
     private static partial Task<bool> RequestPermissionCore();

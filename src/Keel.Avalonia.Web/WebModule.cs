@@ -76,6 +76,195 @@ internal static class WebModule
             return JSON.stringify(result);
         }
 
+        // Секреты: AES-GCM ключом WebCrypto. Ключ неизвлекаемый и живёт в IndexedDB браузера, поэтому копия
+        // localStorage без профиля браузера не открывает ни одного значения. Это защита от копии хранилища,
+        // а не от скрипта того же origin: страница, владеющая ключом, расшифровывает своё.
+        const secretDatabase = "keel-secrets";
+        const secretStore = "keys";
+        const secretRecord = "master";
+        const secretIvLength = 12;
+
+        let secretKeyPromise = null;
+
+        const secretEncoder = new TextEncoder();
+        const secretDecoder = new TextDecoder();
+
+        function openSecretDatabase() {
+            return new Promise((resolve) => {
+                try {
+                    const request = globalThis.indexedDB?.open(secretDatabase, 1);
+
+                    if (!request) {
+                        resolve(null);
+                        return;
+                    }
+
+                    request.onupgradeneeded = () => {
+                        try {
+                            request.result.createObjectStore(secretStore);
+                        } catch {
+                        }
+                    };
+                    request.onerror = () => resolve(null);
+                    request.onsuccess = () => resolve(request.result);
+                } catch {
+                    resolve(null);
+                }
+            });
+        }
+
+        function readSecretKey(database) {
+            return new Promise((resolve) => {
+                try {
+                    const request = database
+                        .transaction(secretStore, "readonly")
+                        .objectStore(secretStore)
+                        .get(secretRecord);
+
+                    request.onsuccess = () => resolve(request.result ?? null);
+                    request.onerror = () => resolve(null);
+                } catch {
+                    resolve(null);
+                }
+            });
+        }
+
+        function writeSecretKey(database, key) {
+            return new Promise((resolve) => {
+                try {
+                    const request = database
+                        .transaction(secretStore, "readwrite")
+                        .objectStore(secretStore)
+                        .put(key, secretRecord);
+
+                    request.onsuccess = () => resolve(true);
+                    request.onerror = () => resolve(false);
+                } catch {
+                    resolve(false);
+                }
+            });
+        }
+
+        function getSecretKey() {
+            if (secretKeyPromise) {
+                return secretKeyPromise;
+            }
+
+            secretKeyPromise = (async () => {
+                const subtle = globalThis.crypto?.subtle;
+
+                if (!subtle) {
+                    return null;
+                }
+
+                const database = await openSecretDatabase();
+
+                if (!database) {
+                    return null;
+                }
+
+                const stored = await readSecretKey(database);
+
+                if (stored) {
+                    return stored;
+                }
+
+                const key = await subtle.generateKey(
+                    { name: "AES-GCM", length: 256 },
+                    false,
+                    ["encrypt", "decrypt"]);
+
+                await writeSecretKey(database, key);
+
+                return key;
+            })().catch(() => null);
+
+            // Неудача не залипает в кэше: следующая попытка снова спросит браузер.
+            secretKeyPromise = secretKeyPromise.then(key => {
+                if (!key) {
+                    secretKeyPromise = null;
+                }
+
+                return key;
+            });
+
+            return secretKeyPromise;
+        }
+
+        function toBase64(bytes) {
+            let binary = "";
+
+            for (const byte of bytes) {
+                binary += String.fromCharCode(byte);
+            }
+
+            return globalThis.btoa(binary);
+        }
+
+        function fromBase64(text) {
+            const binary = globalThis.atob(text);
+            const bytes = new Uint8Array(binary.length);
+
+            for (let index = 0; index < binary.length; index++) {
+                bytes[index] = binary.charCodeAt(index);
+            }
+
+            return bytes;
+        }
+
+        export async function encryptSecret(key, text) {
+            try {
+                const master = await getSecretKey();
+
+                if (!master) {
+                    return null;
+                }
+
+                const iv = globalThis.crypto.getRandomValues(new Uint8Array(secretIvLength));
+                const encrypted = await globalThis.crypto.subtle.encrypt(
+                    { name: "AES-GCM", iv, additionalData: secretEncoder.encode(key) },
+                    master,
+                    secretEncoder.encode(text));
+
+                const payload = new Uint8Array(iv.length + encrypted.byteLength);
+                payload.set(iv, 0);
+                payload.set(new Uint8Array(encrypted), iv.length);
+
+                return toBase64(payload);
+            } catch {
+                return null;
+            }
+        }
+
+        export async function decryptSecret(key, payload) {
+            try {
+                const master = await getSecretKey();
+
+                if (!master) {
+                    return null;
+                }
+
+                const bytes = fromBase64(payload);
+
+                if (bytes.length <= secretIvLength) {
+                    return null;
+                }
+
+                const plain = await globalThis.crypto.subtle.decrypt(
+                    {
+                        name: "AES-GCM",
+                        iv: bytes.subarray(0, secretIvLength),
+                        additionalData: secretEncoder.encode(key),
+                    },
+                    master,
+                    bytes.subarray(secretIvLength));
+
+                return secretDecoder.decode(plain);
+            } catch {
+                return null;
+            }
+        }
+
         // Кнопка «назад» браузера: пока приложение открыто, каждая запись истории остаётся в пределах страницы,
         // а шаг по истории отдаётся цепочке Keel — оверлей, вложенный стек, корневой стек.
         export function enableBack(handler) {

@@ -28,6 +28,9 @@ public static class IosServiceCollectionExtensions
         services.Replace(ServiceDescriptor.Singleton<INotificationService>(notifications));
         services.Replace(ServiceDescriptor.Singleton<IPermissionService>(new IosPermissionService(notifications)));
 
+        // A secret is a generic password of the Keychain: the system keeps it, the application stores nothing.
+        services.Replace(ServiceDescriptor.Singleton<ISecureStore>(new IosKeychainSecretStore()));
+
         return services;
     }
 
