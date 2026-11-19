@@ -32,7 +32,7 @@ namespace Keel.Services;
 /// <c>POST_NOTIFICATIONS</c> for Android 13 and newer.
 /// </para>
 /// </remarks>
-public sealed class AndroidPermissionService : IPermissionService
+public sealed class AndroidPermissionService : IPermissionService, IKeelDefault
 {
     // The notification port owns 0x4B4C; the range below cannot collide with it, so one activity can forward
     // every result to both services without either reading the answer of the other.

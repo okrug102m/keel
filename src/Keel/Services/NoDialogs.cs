@@ -7,7 +7,7 @@ namespace Keel.Services;
 /// Table of an assembly that declares no <c>[Dialog]</c>: the service asks it and learns that there is nothing
 /// to show, instead of requiring every application to register a table.
 /// </summary>
-internal sealed class NoDialogs : IDialogTable
+internal sealed class NoDialogs : IDialogTable, IKeelDefault
 {
     public static readonly NoDialogs Instance = new();
 

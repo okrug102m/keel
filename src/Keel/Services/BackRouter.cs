@@ -11,7 +11,7 @@ namespace Keel.Services;
 /// <see cref="INavigationService.TryGoBack"/> asks the nested stack of the current screen before its own
 /// history.
 /// </remarks>
-public sealed class BackRouter : IBackRouter
+public sealed class BackRouter : IBackRouter, IKeelDefault
 {
     private readonly IOverlayService _overlays;
     private readonly INavigationService _navigation;

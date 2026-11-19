@@ -22,7 +22,7 @@ namespace Keel.Services;
 /// localStorage.
 /// </para>
 /// </remarks>
-public sealed class JsonWindowPlacementStore : IWindowPlacementStore
+public sealed class JsonWindowPlacementStore : IWindowPlacementStore, IKeelDefault
 {
     private const string FileName = "window-placements.json";
     private const string TemporarySuffix = ".tmp";

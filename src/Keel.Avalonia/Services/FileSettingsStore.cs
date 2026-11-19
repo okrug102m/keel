@@ -11,7 +11,7 @@ namespace Keel.Services;
 /// A missing document, a document broken by a half-written disk and a document of another schema version are
 /// all read as <see cref="ISettingsStore.GetAsync{T}"/> answering <c>default</c>.
 /// </remarks>
-public sealed class FileSettingsStore : ISettingsStore
+public sealed class FileSettingsStore : ISettingsStore, IKeelDefault
 {
     private readonly JsonSettingsStore _store;
 

@@ -1,7 +1,6 @@
 using Keel.Abstractions;
 using Keel.Services;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Keel.Extensions;
 
@@ -9,14 +8,22 @@ namespace Keel.Extensions;
 /// Registers the iOS implementations of the mobile ports.
 /// </summary>
 /// <remarks>
+/// <para>
 /// Call it while the application starts: the notification service installs the delegate that receives taps, and
 /// a tap that launched the application reaches it only if it is already there.
+/// </para>
+/// <para>
+/// <see cref="INotificationService"/> is the exception to the policy of the heads and is replaced even when the
+/// application registered its own implementation: the service installs the delegate of the notification center,
+/// and the permission service is built over that same instance. The other ports are replaced only when they are
+/// still the defaults of Keel.
+/// </para>
 /// </remarks>
 public static class IosServiceCollectionExtensions
 {
     /// <summary>
-    /// Replaces the no-op notification service with the iOS one and the desktop permission service with the one
-    /// over AVFoundation and the notification center.
+    /// Puts the iOS notification service, the permission service over it and the Keychain secret store into the
+    /// container.
     /// </summary>
     /// <param name="services">The container.</param>
     /// <returns>The same container, for chaining.</returns>
@@ -25,11 +32,13 @@ public static class IosServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         var notifications = new IosNotificationService();
-        services.Replace(ServiceDescriptor.Singleton<INotificationService>(notifications));
-        services.Replace(ServiceDescriptor.Singleton<IPermissionService>(new IosPermissionService(notifications)));
 
-        // A secret is a generic password of the Keychain: the system keeps it, the application stores nothing.
-        services.Replace(ServiceDescriptor.Singleton<ISecureStore>(new IosKeychainSecretStore()));
+        IosPortRegistration.Register(services, new IosPorts(
+          Notifications: notifications,
+          // The permission request of the head is sent through the same notification service.
+          Permissions: new IosPermissionService(notifications),
+          // A secret is a generic password of the Keychain: the system keeps it, the application stores nothing.
+          SecureStore: new IosKeychainSecretStore()));
 
         return services;
     }

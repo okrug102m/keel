@@ -12,7 +12,7 @@ namespace Keel.Services;
 /// <c>AddKeelAndroid</c> — <see cref="INotificationService.IsSupported"/>, <see cref="IShareService.IsSupported"/>
 /// and <see cref="IPhotoService.IsSupported"/> — so the declaration and the implementations cannot disagree.
 /// </remarks>
-public sealed class AndroidCapabilities : MobileCapabilities
+public sealed class AndroidCapabilities : MobileCapabilities, IKeelDefault
 {
     /// <summary>Creates the set over the ports of the head.</summary>
     /// <param name="notifications">Notification port registered by <c>AddKeelAndroid</c>.</param>

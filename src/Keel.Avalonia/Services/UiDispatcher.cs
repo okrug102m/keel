@@ -6,7 +6,7 @@ namespace Keel.Services;
 /// <summary>
 /// <see cref="IUiDispatcher"/> over <see cref="Dispatcher.UIThread"/>.
 /// </summary>
-public sealed class UiDispatcher : IUiDispatcher
+public sealed class UiDispatcher : IUiDispatcher, IKeelDefault
 {
     /// <inheritdoc />
     public bool CheckAccess() => IsOnUiThread;

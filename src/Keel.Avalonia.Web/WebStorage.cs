@@ -7,7 +7,7 @@ namespace Keel.Services;
 /// <see cref="IWebStorage"/> over localStorage of the page: the first call imports the module of the bridge and
 /// every later call reuses it.
 /// </summary>
-public sealed class WebStorage : IWebStorage
+public sealed class WebStorage : IWebStorage, IKeelDefault
 {
     /// <inheritdoc />
     public async ValueTask<string?> GetAsync(string key, CancellationToken cancellationToken = default)

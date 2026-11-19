@@ -6,7 +6,7 @@ namespace Keel.Services;
 /// <see cref="IPictureInPictureHost"/> of a platform without the system mode: the desktop. The application
 /// keeps using the in-application overlay in a corner, which is the same screen and the same view model.
 /// </summary>
-public sealed class UnsupportedPictureInPictureHost : IPictureInPictureHost
+public sealed class UnsupportedPictureInPictureHost : IPictureInPictureHost, IKeelDefault
 {
     /// <inheritdoc />
     public bool IsSupported => false;

@@ -31,7 +31,7 @@ namespace Keel.Services;
 /// wait of the caller rather than the shared write or read.
 /// </para>
 /// </remarks>
-public sealed class FileMediaBlobStore : IMediaBlobStore, IDisposable
+public sealed class FileMediaBlobStore : IMediaBlobStore, IDisposable, IKeelDefault
 {
     /// <summary>Budget of the default store: several hundred previews and tens of animations.</summary>
     public const long DefaultBudgetBytes = 256L * 1024 * 1024;

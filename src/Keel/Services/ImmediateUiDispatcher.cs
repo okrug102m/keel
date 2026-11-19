@@ -6,7 +6,7 @@ namespace Keel.Services;
 /// Dispatcher for code without a UI thread: tests, a console host, a background service. Everything runs
 /// inline on the calling thread, so the ordering stays deterministic.
 /// </summary>
-public sealed class ImmediateUiDispatcher : IUiDispatcher
+public sealed class ImmediateUiDispatcher : IUiDispatcher, IKeelDefault
 {
     /// <inheritdoc />
     public bool IsOnUiThread => true;

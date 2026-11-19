@@ -13,7 +13,7 @@ namespace Keel.Services;
 /// reports <c>false</c> and the application keeps the in-application overlay in a corner, which works for audio
 /// as well. The layer is resolved on demand, so the call view can create its player after the host is built.
 /// </remarks>
-public sealed class IosPictureInPictureHost : IPictureInPictureHost, IDisposable
+public sealed class IosPictureInPictureHost : IPictureInPictureHost, IDisposable, IKeelDefault
 {
     private readonly Func<AVPlayerLayer?> _layer;
     private AVPictureInPictureControllerContentSource? _source;

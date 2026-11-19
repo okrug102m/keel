@@ -11,7 +11,7 @@ namespace Keel.Services;
 /// The core registers it, so a container always answers an <see cref="ISecureStore"/>; a screen checks
 /// <see cref="IsSupported"/> before it asks the user for a token it cannot keep.
 /// </remarks>
-public sealed class NoopSecureStore : ISecureStore
+public sealed class NoopSecureStore : ISecureStore, IKeelDefault
 {
     /// <inheritdoc />
     public bool IsSupported => false;

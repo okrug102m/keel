@@ -12,7 +12,7 @@ namespace Keel.Services;
 /// whose <c>IsSupported</c> is <c>false</c>: a screen that calls them keeps working and gets a refusal, and
 /// <c>VisibleWhen.Capability="Share"</c> or <c>"TakePhoto"</c> keeps the control hidden.
 /// </remarks>
-public sealed class DesktopCapabilities : ICapabilityService
+public sealed class DesktopCapabilities : ICapabilityService, IKeelDefault
 {
     /// <inheritdoc />
     public Capability Supported => Capability.OpenLink | Capability.Clipboard | Capability.PickFiles;

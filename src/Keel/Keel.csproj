@@ -25,8 +25,13 @@
     <InternalsVisibleTo Include="Keel.Avalonia" />
     <!-- The web head keeps settings with the same document as the file head. -->
     <InternalsVisibleTo Include="Keel.Avalonia.Web" />
+    <!-- The mobile heads mark their implementations as the defaults of Keel. -->
+    <InternalsVisibleTo Include="Keel.Avalonia.Android" />
+    <InternalsVisibleTo Include="Keel.Avalonia.iOS" />
     <!-- The mobile stub and the lifetime helper are internal: the tests check them directly. -->
     <InternalsVisibleTo Include="Keel.Avalonia.Tests" />
+    <!-- The core tests compile the storage files and check the marker of the defaults. -->
+    <InternalsVisibleTo Include="Keel.Tests" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework'">
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />

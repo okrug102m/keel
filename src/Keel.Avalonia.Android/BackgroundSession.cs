@@ -26,7 +26,7 @@ namespace Keel.Services;
 /// <see cref="IBackgroundSession.StartAsync"/> and never throws.
 /// </para>
 /// </remarks>
-public sealed class AndroidBackgroundSession : BackgroundSessionBase
+public sealed class AndroidBackgroundSession : BackgroundSessionBase, IKeelDefault
 {
     private readonly Context _context;
     private readonly INotificationService _notifications;

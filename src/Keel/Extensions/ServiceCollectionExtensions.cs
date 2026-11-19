@@ -106,10 +106,12 @@ public static class ServiceCollectionExtensions
         // [Dialog]s.
         services.TryAddSingleton<IRouteTable>(NoRoutes.Instance);
         services.TryAddSingleton<IDialogTable>(NoDialogs.Instance);
+        // Every port below is registered through the policy of the heads: a head replaces only this default, and
+        // a registration of the application — before or after the call — stays and answers.
         // Overridden by the platform packages: the core has no UI thread of its own.
-        services.TryAddSingleton<IUiDispatcher, ImmediateUiDispatcher>();
+        services.TryAddKeelDefault(ServiceDescriptor.Singleton<IUiDispatcher, ImmediateUiDispatcher>());
         // Sizes and positions of windows live outside the UI: JSON in the user's application data folder.
-        services.TryAddSingleton<IWindowPlacementStore, JsonWindowPlacementStore>();
+        services.TryAddKeelDefault(ServiceDescriptor.Singleton<IWindowPlacementStore, JsonWindowPlacementStore>());
         // One instance behind three interfaces: ownership is shared, so the type cache and the slots
         // must live in the same object.
         services.TryAddScoped<FragmentService>();
@@ -124,29 +126,29 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<WindowViewModelLifetime>();
         services.TryAddSingleton<IDialogService, DialogService>();
         // Replaced by the platform packages: the core cannot draw a window.
-        services.TryAddSingleton<IDialogHost, UnsupportedDialogHost>();
+        services.TryAddKeelDefault(ServiceDescriptor.Singleton<IDialogHost, UnsupportedDialogHost>());
         // Replaced by the mobile packages: the desktop has no system picture-in-picture.
-        services.TryAddSingleton<IPictureInPictureHost, UnsupportedPictureInPictureHost>();
+        services.TryAddKeelDefault(ServiceDescriptor.Singleton<IPictureInPictureHost, UnsupportedPictureInPictureHost>());
         // Replaced by the mobile packages: the desktop shows windows instead, so a no-op keeps the same screen
         // working and answers IsSupported = false.
-        services.TryAddSingleton<INotificationService, NoopNotificationService>();
+        services.TryAddKeelDefault(ServiceDescriptor.Singleton<INotificationService, NoopNotificationService>());
         // Replaced by every platform head: the core has no request for a permission, so it answers NotSupported.
-        services.TryAddSingleton<IPermissionService, NoopPermissionService>();
+        services.TryAddKeelDefault(ServiceDescriptor.Singleton<IPermissionService, NoopPermissionService>());
         // Replaced by every platform head: the core has no notion of a network, and IsSupported = false says so.
-        services.TryAddSingleton<IConnectivityService, NoopConnectivityService>();
+        services.TryAddKeelDefault(ServiceDescriptor.Singleton<IConnectivityService, NoopConnectivityService>());
         // Replaced by every platform head: the core has no mechanism to protect a secret.
-        services.TryAddSingleton<ISecureStore, NoopSecureStore>();
+        services.TryAddKeelDefault(ServiceDescriptor.Singleton<ISecureStore, NoopSecureStore>());
         // Replaced by the desktop package: the core has no folder for the bytes, so the port exists and keeps
         // nothing. A page leaves this stub in place, and a head that replaced nothing still resolves the port.
-        services.TryAddSingleton<IMediaBlobStore, NoopMediaBlobStore>();
+        services.TryAddKeelDefault(ServiceDescriptor.Singleton<IMediaBlobStore, NoopMediaBlobStore>());
         // Replaced by the Android and web packages: the desktop has no share action, and a stub keeps the same
         // screen working and answers ShareResult.Declined.
-        services.TryAddSingleton<IShareService, NoopShareService>();
+        services.TryAddKeelDefault(ServiceDescriptor.Singleton<IShareService, NoopShareService>());
         // Replaced by the Android and web packages: the desktop has no camera port, so a capture answers null.
-        services.TryAddSingleton<IPhotoService, NoopPhotoService>();
+        services.TryAddKeelDefault(ServiceDescriptor.Singleton<IPhotoService, NoopPhotoService>());
         // Replaced by the Android package: a desktop window and a page end with the work, so the same screen
         // keeps working and answers IsSupported = false.
-        services.TryAddSingleton<IBackgroundSession, NoopBackgroundSession>();
+        services.TryAddKeelDefault(ServiceDescriptor.Singleton<IBackgroundSession, NoopBackgroundSession>());
     }
 
     [UnconditionalSuppressMessage(

@@ -3,6 +3,9 @@
     <TargetFramework>net10.0</TargetFramework>
     <IsPackable>false</IsPackable>
     <RootNamespace>Keel.Tests</RootNamespace>
+    <!-- The generated registration of the test assembly and the internal one of Keel.dll share a full name; the
+         local type is the one the tests mean. -->
+    <NoWarn>$(NoWarn);CS0436</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="coverlet.collector" Version="6.0.4" />
@@ -31,9 +34,12 @@
     <Compile Include="../../src/Keel.Avalonia/Services/FileSettingsStore.cs" Link="Storage/FileSettingsStore.cs" />
     <Compile Include="../../src/Keel.Avalonia.Web/WebAppStorage.cs" Link="Storage/WebAppStorage.cs" />
     <Compile Include="../../src/Keel.Avalonia.Web/WebSettingsStore.cs" Link="Storage/WebSettingsStore.cs" />
-    <!-- The media port of the web head is the same code on every head; the registration file is linked here
-         because Keel.Avalonia.Web is built for the browser target only. -->
-    <Compile Include="../../src/Keel.Avalonia.Web/WebMediaBlobStoreRegistration.cs" Link="Services/WebMediaBlobStoreRegistration.cs" />
+    <!-- The registration of the ports of a head is plain .NET: the platform package is built for the browser,
+         the Android or the iOS target only, so the same file is compiled here and the order of the registrations
+         is checked with the policy of Keel. -->
+    <Compile Include="../../src/Keel.Avalonia.Web/WebPortRegistration.cs" Link="Services/WebPortRegistration.cs" />
+    <Compile Include="../../src/Keel.Avalonia.Android/AndroidPortRegistration.cs" Link="Services/AndroidPortRegistration.cs" />
+    <Compile Include="../../src/Keel.Avalonia.iOS/IosPortRegistration.cs" Link="Services/IosPortRegistration.cs" />
     <!-- The tap on a notification is the same class on every head; the test drives it through the stub of the
          page bridge below, since the real bridge exists only in a browser. -->
     <Compile Include="../../src/Keel.Avalonia.Web/WebNotificationService.cs" Link="Services/WebNotificationService.cs" />

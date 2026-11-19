@@ -1,7 +1,6 @@
 using Keel.Abstractions;
 using Keel.Services;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Keel.Extensions;
 
@@ -11,8 +10,12 @@ namespace Keel.Extensions;
 public static class PictureInPictureExtensions
 {
     /// <summary>
-    /// Replaces the unsupported host with the Android one; call it from the activity once it exists.
+    /// Replaces the host with the Android one; call it from the activity once it exists.
     /// </summary>
+    /// <remarks>
+    /// The port is registered over any implementation of the application: the host is bound to the window of
+    /// <paramref name="activity"/> and the screen of the call works with that window, not with a substitute.
+    /// </remarks>
     /// <param name="services">The container.</param>
     /// <param name="activity">Activity whose window becomes the small one.</param>
     /// <returns>The same container, for chaining.</returns>
@@ -21,7 +24,8 @@ public static class PictureInPictureExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(activity);
 
-        services.Replace(ServiceDescriptor.Singleton<IPictureInPictureHost>(new AndroidPictureInPictureHost(activity)));
+        services.ForcePlatformDefault(
+          ServiceDescriptor.Singleton<IPictureInPictureHost>(new AndroidPictureInPictureHost(activity)));
 
         return services;
     }

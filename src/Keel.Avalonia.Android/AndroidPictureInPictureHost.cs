@@ -13,7 +13,7 @@ namespace Keel.Services;
 /// switches its own view to the call screen, exactly as it does for the in-application overlay. Nothing here
 /// knows which view model that is, which is why the parameter is not used.
 /// </remarks>
-public sealed class AndroidPictureInPictureHost : IPictureInPictureHost
+public sealed class AndroidPictureInPictureHost : IPictureInPictureHost, IKeelDefault
 {
     // The system allows an aspect ratio from 1:2.39 to 2.39:1; anything else it rejects.
     private const double NarrowestRatio = 1d / 2.39d;

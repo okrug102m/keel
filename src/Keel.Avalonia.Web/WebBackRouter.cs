@@ -20,7 +20,7 @@ namespace Keel.Services;
 /// because the page keeps a reference to the .NET function.
 /// </para>
 /// </remarks>
-public sealed class WebBackRouter : IBackRouter
+public sealed class WebBackRouter : IBackRouter, IKeelDefault
 {
     private readonly BackRouter _router;
     private readonly Func<bool> _step;

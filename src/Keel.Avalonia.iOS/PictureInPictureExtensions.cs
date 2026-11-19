@@ -12,8 +12,12 @@ namespace Keel.Extensions;
 public static class PictureInPictureExtensions
 {
     /// <summary>
-    /// Replaces the unsupported host with the iOS one.
+    /// Replaces the host with the iOS one.
     /// </summary>
+    /// <remarks>
+    /// The port is registered over any implementation of the application: the host is bound to the player layer
+    /// of the call, and a substitute has no layer to show.
+    /// </remarks>
     /// <param name="services">The container.</param>
     /// <param name="layer">Returns the player layer of the call, or <c>null</c> when there is no video.</param>
     /// <returns>The same container, for chaining.</returns>
@@ -24,7 +28,8 @@ public static class PictureInPictureExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(layer);
 
-        services.Replace(ServiceDescriptor.Singleton<IPictureInPictureHost>(new IosPictureInPictureHost(layer)));
+        services.ForcePlatformDefault(
+          ServiceDescriptor.Singleton<IPictureInPictureHost>(new IosPictureInPictureHost(layer)));
 
         return services;
     }

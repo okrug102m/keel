@@ -19,7 +19,7 @@ namespace Keel.Services;
 /// chooser is on screen and <see cref="ShareResult.Declined"/> when no activity accepted it.
 /// </para>
 /// </remarks>
-public sealed class AndroidShareService : ShareServiceBase
+public sealed class AndroidShareService : ShareServiceBase, IKeelDefault
 {
     /// <summary>Suffix the default authority adds to the package name.</summary>
     public const string DefaultAuthoritySuffix = ".keel.files";

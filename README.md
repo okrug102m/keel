@@ -1366,8 +1366,8 @@ if (!blobs.IsSupported || !await blobs.TryWriteAsync(key, bytes, token))
 }
 ```
 
-A cache the application registers before `AddKeelWeb` — an IndexedDB one, for example — stays: the head
-replaces only the registration Keel itself made, never a registration of the application.
+A cache the application registers before or after `AddKeelWeb` — an IndexedDB one, for example — stays: the
+head replaces only the registration Keel itself made, never a registration of the application.
 
 ## Overlays
 
@@ -1666,7 +1666,8 @@ A control appears exactly where the head declares the capability:
 
 The core registers `NoopShareService` and `NoopPhotoService`: `IsSupported` is `false`, a share answers
 `ShareResult.Declined` and a capture answers `null`, so a desktop build and a head without a platform package
-compile and run. `AddKeelAndroid` and `AddKeelWeb` replace them with `services.Replace(...)`.
+compile and run. `AddKeelAndroid` and `AddKeelWeb` replace them with their own ports; a registration of the
+application, made before or after the call, wins.
 
 **Android: the manifest.** A shared file and a captured photo are handed to another application, so the
 application declares a `FileProvider`; the head writes the bytes into `<cache>/keel/` and builds the content URI
@@ -1811,7 +1812,8 @@ UI in the process — an Android service with no activity, say — keeps the thr
 | iOS | `false` | no implementation yet: the no-op stays, and a background task is a candidate for a later release |
 
 The core registers `NoopBackgroundSession`; a head replaces it, like every other port. An application with a
-platform of its own registers its own implementation after `AddKeel*`.
+platform of its own registers its own implementation: after `AddKeel*` it always wins, and on Android the
+foreground session is one of the ports the head replaces because the service is built around the activity.
 
 ### Android: the manifest
 
@@ -1961,7 +1963,7 @@ may change the view model directly. A head with no UI in the process keeps the t
 own; the interface, not the class, is what the heads have in common. The core alone registers
 `NoopConnectivityService`: `IsSupported` is `false` and `IsOnline` stays `true`, so a screen that ignores the flag
 does not block itself. An application with a better source of the truth — a health check of its own API, say —
-registers its own `IConnectivityService` after `AddKeel*`.
+registers its own `IConnectivityService`, before or after `AddKeel*`.
 
 ## Controls
 
@@ -2147,8 +2149,9 @@ on the UI thread, and collections must be changed there.
 
 * `ConfigureServices(IServiceCollection)` in `ConfigurableApplication` takes your registrations; they run
   before the provider is built.
-* Framework services are added with `TryAdd…`, so your implementation wins. The platform `IUiDispatcher` and
-  `IDialogHost` are swapped in with `Replace`.
+* **A registration of the application always wins, before or after `AddKeel*`.** A head replaces only the
+  descriptors Keel registered itself; when the application registers a port more than once, the ordinary rule
+  of the container applies and the last registration wins.
 * The provider is built with `ValidateOnBuild`: a missing dependency fails at startup, not at the first
   navigation.
 * `AppContainer` is a plain `IServiceProvider`; there is no container-specific API to learn.
@@ -2165,6 +2168,24 @@ on the UI thread, and collections must be changed there.
 | `ViewModel` | scoped |
 | `WindowViewModel` | singleton |
 | `Fragment` | transient, created through a factory |
+
+Three ports are the exception: a head replaces them even when the application registered its own
+implementation, because the head is built around the same object and cannot work with a substitute:
+
+| Port | Head that forces it | Why |
+|---|---|---|
+| `IPictureInPictureHost` | `AddKeelAndroid`, `AddKeelIos` | bound to the activity or to the player layer of the call |
+| `INotificationService` | `AddKeelAndroid`, `AddKeelIos` | installs the delegate that receives the tap, and the permission service is built over that instance |
+| `IBackgroundSession` | `AddKeelAndroid` | the foreground service owns the notification and the activity |
+
+A registration the application makes **after** the call is still the last descriptor of the service type and
+wins by the ordinary rule of the container; the head only replaces what it finds when it runs.
+
+Every other port follows the rule above: `IDialogHost`, `IUiDispatcher`, `IWindowService`,
+`IWindowPlacementStore`, `ICapabilityService`, `IPermissionService`, `IConnectivityService`, `ISecureStore`,
+`IMediaBlobStore`, `IAppStorage`, `ISettingsStore`, `IShareService`, `IPhotoService` and `IWebStorage`. The
+same policy is available to a head of a third party as
+`KeelDefaults.ReplaceKeelDefault`/`ForceKeelDefault`; `IKeelDefault` marks the implementations Keel ships.
 
 The screen types come from the registration the generator wrote at compile time — no reflection, so trimming
 and NativeAOT see every view model:
@@ -2345,10 +2366,13 @@ public partial class App : Keel.ConfigurableApplication
 }
 ```
 
-`AddKeelAndroid` replaces the platform ports — `IPictureInPictureHost`, `INotificationService`,
+`AddKeelAndroid` registers the platform ports — `IPictureInPictureHost`, `INotificationService`,
 `IPermissionService`, `IBackgroundSession`, `IShareService` and `IPhotoService` — and swaps the desktop
-capability set for `AndroidCapabilities`; `AddKeelIos(layer)`
-replaces the ports and takes the player layer for PiP. Everything else comes from `AddKeelAvalonia`.
+capability set for `AndroidCapabilities`; `AddKeelIos(layer)` registers the ports and takes the player layer
+for PiP. Three of them — the picture-in-picture host, the notifications and the background session — are
+replaced even when the application registered its own, because the head is built around the activity and the
+same notification instance; every other port follows the rule of the section above and a registration of the
+application wins. Everything else comes from `AddKeelAvalonia`.
 
 ### Root
 

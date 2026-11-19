@@ -11,7 +11,7 @@ namespace Keel.Services;
 /// private window may refuse to store anything: reading then answers <c>null</c> and a write is lost, exactly as
 /// with a read-only folder — <see cref="TryWriteAsync"/> is what tells the caller that nothing was kept.
 /// </remarks>
-public sealed class WebAppStorage : IAppStorage
+public sealed class WebAppStorage : IAppStorage, IKeelDefault
 {
     private const string KeyPrefix = "app/";
 

@@ -18,7 +18,7 @@ namespace Keel.Services;
 /// application learns it from the result rather than from <see cref="IsSupported"/>.
 /// </para>
 /// </remarks>
-public sealed class NoopMediaBlobStore : IMediaBlobStore
+public sealed class NoopMediaBlobStore : IMediaBlobStore, IKeelDefault
 {
     /// <inheritdoc />
     public bool IsSupported => false;

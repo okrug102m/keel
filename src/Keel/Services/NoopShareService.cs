@@ -7,7 +7,7 @@ namespace Keel.Services;
 /// <see cref="IsSupported"/> is <c>false</c> and every request answers <see cref="ShareResult.Declined"/>, so a
 /// screen keeps working and can ask whether sharing makes sense before it draws a button.
 /// </summary>
-public sealed class NoopShareService : IShareService
+public sealed class NoopShareService : IShareService, IKeelDefault
 {
     /// <inheritdoc />
     public bool IsSupported => false;

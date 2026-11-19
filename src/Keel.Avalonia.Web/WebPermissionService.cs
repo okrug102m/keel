@@ -20,7 +20,7 @@ namespace Keel.Services;
 /// exception of that call — a separate request here would promise a state the page does not have.
 /// </para>
 /// </remarks>
-public sealed class WebPermissionService : PermissionServiceBase
+public sealed class WebPermissionService : PermissionServiceBase, IKeelDefault
 {
     /// <inheritdoc />
     protected override async Task<PermissionResult> RequestOneAsync(

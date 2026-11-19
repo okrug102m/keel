@@ -22,6 +22,14 @@
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false" />
   </ItemGroup>
+  <!-- The same stand-ins the core tests register as an application: the policy of the desktop head is checked
+       against them without repeating the doubles. -->
+  <ItemGroup>
+    <Compile Include="../Keel.Tests/ApplicationPorts.cs" Link="ApplicationPorts.cs" />
+    <!-- The Android registration has no Android type in it; compiling it here checks the real order of the
+         mobile application: ConfigureServices runs before the desktop head. -->
+    <Compile Include="../../src/Keel.Avalonia.Android/AndroidPortRegistration.cs" Link="Services/AndroidPortRegistration.cs" />
+  </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>

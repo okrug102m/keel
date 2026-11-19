@@ -68,69 +68,47 @@ public static class ServiceCollectionExtensions
 
     private static IReadOnlyList<Type> RegisterPlatform(IServiceCollection services, IReadOnlyList<Type> types)
     {
-        services.Replace(ServiceDescriptor.Singleton<IUiDispatcher, UiDispatcher>());
-        services.Replace(ServiceDescriptor.Singleton<IDialogHost, DialogHost>());
+        // Every port goes through the policy of the heads: a registration of the application, before or after
+        // this call, stays and answers; only the default of Keel is replaced.
+        services.ReplaceDesktopDefault(ServiceDescriptor.Singleton<IUiDispatcher, UiDispatcher>());
+        services.ReplaceDesktopDefault(ServiceDescriptor.Singleton<IDialogHost, DialogHost>());
         services.TryAddSingleton<OverlayService>();
         services.TryAddSingleton<IOverlayService>(provider => provider.GetRequiredService<OverlayService>());
         services.TryAddSingleton<IViewFactory, ViewFactory>();
-        services.TryAddSingleton<IWindowService, WindowService>();
+        services.ReplaceDesktopDefault(ServiceDescriptor.Singleton<IWindowService, WindowService>());
         services.TryAddSingleton<IDialogService, DialogService>();
         // What this build can do; a platform head replaces it with its own set.
-        services.TryAddSingleton<ICapabilityService, DesktopCapabilities>();
+        services.ReplaceDesktopDefault(ServiceDescriptor.Singleton<ICapabilityService, DesktopCapabilities>());
         // Nothing on the desktop is asked before use, so every capability is granted; a head replaces it.
-        services.Replace(ServiceDescriptor.Singleton<IPermissionService, DesktopPermissionService>());
+        services.ReplaceDesktopDefault(ServiceDescriptor.Singleton<IPermissionService, DesktopPermissionService>());
         // Bytes of downloaded media survive a restart in the local cache folder of the application name; a
         // roaming profile does not carry them. The core registers a no-op because it has no file system, so
-        // that stub gives way to the file store. A registration of the application is never touched: it is
-        // what answers, whether it was made before or after this call.
-        ReplaceCoreMediaStore(services);
+        // that stub gives way to the file store.
+        services.ReplaceDesktopDefault(ServiceDescriptor.Singleton<IMediaBlobStore, FileMediaBlobStore>());
 
         // The network of the desktop: NetworkChange plus NetworkInterface; the mobile and web heads replace it.
         // The dispatcher is passed explicitly, so the event reaches a handler on the UI thread even though
         // NetworkChange raises it on a thread of the system.
-        services.Replace(ServiceDescriptor.Singleton<IConnectivityService>(
+        services.ReplaceDesktopDefault(ServiceDescriptor.Singleton<IConnectivityService>(
           provider => new ConnectivityService(provider.GetRequiredService<IUiDispatcher>())));
 
         // Files and settings of the application: the platform package is the one that knows where its folders
         // are, so the core stays free of a file system. Both builders take the folder name from
         // KeelRuntime.ApplicationName, which AddKeelAvalonia and ConfigureKeel fill before this runs.
-        services.TryAddSingleton<IAppStorage>(_ => FileAppStorage.CreateDefault());
-        services.TryAddSingleton<ISettingsStore>(
-          provider => new FileSettingsStore(provider.GetRequiredService<IAppStorage>()));
+        services.ReplaceDesktopDefault(ServiceDescriptor.Singleton<IAppStorage>(_ => FileAppStorage.CreateDefault()));
+        services.ReplaceDesktopDefault(ServiceDescriptor.Singleton<ISettingsStore>(
+          provider => new FileSettingsStore(provider.GetRequiredService<IAppStorage>())));
 
         // Secrets: DPAPI on Windows, the Keychain on macOS and an owned 0600 file elsewhere. A head replaces
         // this registration with its own mechanism, because only the head knows what the platform proposes.
-        services.Replace(ServiceDescriptor.Singleton<ISecureStore>(provider =>
+        services.ReplaceDesktopDefault(ServiceDescriptor.Singleton<ISecureStore>(provider =>
           PlatformSecretStore.CreateDefault(provider.GetRequiredService<IAppStorage>())));
 
         // The core cannot know what a UI thread is, so the guard learns it where the dispatcher lives.
         UiThreadGuard.IsUiThread ??= static () => Dispatcher.UIThread.CheckAccess();
         // The chain a system back request walks: overlay, nested stack, root stack.
-        services.TryAddSingleton<IBackRouter, BackRouter>();
+        services.ReplaceDesktopDefault(ServiceDescriptor.Singleton<IBackRouter, BackRouter>());
 
         return types;
-    }
-
-    /// <summary>
-    /// Puts <see cref="FileMediaBlobStore"/> in place of the no-op the core registered. A store the application
-    /// registered is left alone: its descriptor is not the stub, so the container keeps answering through it.
-    /// </summary>
-    /// <param name="services">The container.</param>
-    private static void ReplaceCoreMediaStore(IServiceCollection services)
-    {
-        for (var index = 0; index < services.Count; index++)
-        {
-            ServiceDescriptor descriptor = services[index];
-
-            if (descriptor.ServiceType != typeof(IMediaBlobStore)
-                || descriptor.ImplementationType != typeof(NoopMediaBlobStore))
-            {
-                continue;
-            }
-
-            services[index] = ServiceDescriptor.Singleton<IMediaBlobStore, FileMediaBlobStore>();
-
-            return;
-        }
     }
 }
