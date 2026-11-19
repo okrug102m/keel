@@ -1,0 +1,120 @@
+using Keel.Abstractions;
+using Keel.Services;
+
+namespace Keel.Tests;
+
+public class FileAppStorageTests : AppStorageBehaviorTests
+{
+    protected override IAppStorage CreateStorage() => new FileAppStorage(NewFolder());
+
+    [Fact]
+    public async Task Write_CreatesMissingFolders()
+    {
+        var folder = NewFolder();
+        var storage = new FileAppStorage(folder);
+
+        await storage.WriteTextAsync(AppStorageRoot.AppData, "deep/nested/file.txt", "text");
+
+        Assert.True(File.Exists(Path.Combine(folder, "deep", "nested", "file.txt")));
+    }
+
+    [Fact]
+    public async Task Write_LeavesNoTemporaryFile()
+    {
+        var folder = NewFolder();
+        var storage = new FileAppStorage(folder);
+
+        await storage.WriteTextAsync(AppStorageRoot.AppData, "settings.json", "text");
+
+        var files = Directory.GetFiles(folder, "*", SearchOption.AllDirectories);
+
+        Assert.Single(files);
+        Assert.DoesNotContain(".keel-tmp-", files[0], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task WrittenFile_IsReadableOnlyByItsOwnerOnUnix()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var folder = NewFolder();
+        var storage = new FileAppStorage(folder);
+
+        await storage.WriteTextAsync(AppStorageRoot.AppData, "secret.txt", "text");
+
+        var mode = File.GetUnixFileMode(Path.Combine(folder, "secret.txt"));
+
+        Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, mode);
+    }
+
+    [Fact]
+    public async Task FolderThatIsAFile_DoesNotThrow()
+    {
+        var blocked = Path.Combine(NewFolder(), "blocking-file");
+        _ = Directory.CreateDirectory(Path.GetDirectoryName(blocked)!);
+        await File.WriteAllTextAsync(blocked, "text");
+
+        // The temporary folder is a file, so nothing can be written there: the call still completes.
+        var storage = new FileAppStorage(NewFolder(), NewFolder(), blocked);
+
+        await storage.WriteTextAsync(AppStorageRoot.Temporary, "one.txt", "text");
+
+        Assert.Null(await storage.ReadTextAsync(AppStorageRoot.Temporary, "one.txt"));
+        Assert.False(await storage.ExistsAsync(AppStorageRoot.Temporary, "one.txt"));
+        Assert.Empty(await storage.ListAsync(AppStorageRoot.Temporary));
+    }
+
+    [Fact]
+    public async Task ReadDuringWrite_SeesAWholeDocument()
+    {
+        var folder = NewFolder();
+        var storage = new FileAppStorage(folder);
+        var first = new string('a', 100_000);
+        var second = new string('b', 100_000);
+        await storage.WriteTextAsync(AppStorageRoot.AppData, "big.txt", first);
+
+        var writing = Task.Run(async () =>
+        {
+            for (var step = 0; step < 20; step++)
+            {
+                await storage.WriteTextAsync(AppStorageRoot.AppData, "big.txt", step % 2 == 0 ? second : first);
+            }
+        });
+
+        for (var read = 0; read < 200; read++)
+        {
+            var text = await storage.ReadTextAsync(AppStorageRoot.AppData, "big.txt");
+
+            // The rename is the only change a reader can see: never the middle of a write.
+            Assert.True(text == first || text == second, "A reader saw a partial document.");
+        }
+
+        await writing;
+    }
+
+    [Fact]
+    public async Task LargeText_IsReadBackComplete()
+    {
+        var folder = NewFolder();
+        var storage = new FileAppStorage(folder);
+        var text = new string('ж', 200_000);
+
+        await storage.WriteTextAsync(AppStorageRoot.AppData, "large.txt", text);
+
+        Assert.Equal(text, await storage.ReadTextAsync(AppStorageRoot.AppData, "large.txt"));
+    }
+
+    [Fact]
+    public async Task MissingFolders_ReadAsNullAndListAsEmpty()
+    {
+        var folder = NewFolder();
+        var storage = new FileAppStorage(folder);
+
+        Assert.Null(await storage.ReadTextAsync(AppStorageRoot.Cache, "one.txt"));
+        Assert.Empty(await storage.ListAsync(AppStorageRoot.Cache));
+        Assert.False(Directory.Exists(folder));
+    }
+}
