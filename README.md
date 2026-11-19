@@ -1502,6 +1502,161 @@ and `ApplicationRoot` publishes it, so a view asks the question it already has:
 A part that needs a feature nobody declared stays hidden, which is better than a button that does nothing. A
 platform head replaces the service with its own set and the markup does not change.
 
+### Sharing and a photo
+
+A share hands text, a link or a file to another application; a photo comes back from the camera of the device.
+The two ports carry no platform types, so the same screen runs on every head:
+
+```csharp
+public partial class NoteViewModel : ViewModel
+{
+    private readonly IShareService _share;
+    private readonly IPhotoService _photo;
+
+    public NoteViewModel(IShareService share, IPhotoService photo)
+    {
+        _share = share;
+        _photo = photo;
+    }
+
+    [Command]
+    private async Task ShareAsync(CancellationToken token)
+    {
+        var result = await _share.ShareAsync(
+            new ShareRequest(
+                Text: "Look at this note",
+                Title: "A note",
+                Link: new Uri("https://example.test/notes/42")),
+            token);
+
+        switch (result)
+        {
+            case ShareResult.Shared:
+                break;
+            case ShareResult.Cancelled:
+                break;   // the user closed the sheet: nothing to report
+            case ShareResult.Declined:
+                // no target, no secure context or no user gesture: show the application's own fallback
+                break;
+        }
+    }
+
+    [Command]
+    private async Task TakePhotoAsync(CancellationToken token)
+    {
+        var photo = await _photo.TakePhotoAsync(token);
+
+        if (photo is null)
+        {
+            return;   // cancelled, refused or no camera: nothing to report
+        }
+
+        var bytes = photo.Bytes;
+        var contentType = photo.ContentType;   // image/jpeg on Android, the type of the file on the web
+    }
+}
+```
+
+| Member | Meaning |
+|---|---|
+| `IShareService.IsSupported` | whether this head has a share action |
+| `IShareService.ShareAsync` | shares; `Shared`, `Cancelled` or `Declined`, and a refusal never throws |
+| `IPhotoService.IsSupported` | whether this head has a camera behind the port |
+| `IPhotoService.TakePhotoAsync` | the picture with its content type, or `null` when cancelled or refused |
+| `ShareRequest` | `Text`, `Title`, `Link`, `File`; the constructor needs at least one of text, link and file |
+| `ShareFile` | `Name`, `ContentType`, `Bytes`; the platform copies the bytes, no folder is shared |
+| `PhotoResult` | `Bytes` and `ContentType` |
+
+A control appears exactly where the head declares the capability:
+
+```xml
+<Button Content="Share" keel:VisibleWhen.Capability="Share" .../>
+<Button Content="Take a photo" keel:VisibleWhen.Capability="TakePhoto" .../>
+```
+
+| Head | `Share` | `TakePhoto` |
+|---|:-:|:-:|
+| Desktop (`AddKeelAvalonia`) | — | — |
+| Android (`AddKeelAndroid`) | ✓ `ACTION_SEND` | ✓ `ACTION_IMAGE_CAPTURE` |
+| Web (`AddKeelWeb`) | ✓ `navigator.share` in a secure context | ✓ file input with `capture` |
+
+The core registers `NoopShareService` and `NoopPhotoService`: `IsSupported` is `false`, a share answers
+`ShareResult.Declined` and a capture answers `null`, so a desktop build and a head without a platform package
+compile and run. `AddKeelAndroid` and `AddKeelWeb` replace them with `services.Replace(...)`.
+
+**Android: the manifest.** A shared file and a captured photo are handed to another application, so the
+application declares a `FileProvider`; the head writes the bytes into `<cache>/keel/` and builds the content URI
+itself. The default authority is `{package}.keel.files`:
+
+```xml
+<manifest ...>
+  <application ...>
+    <provider
+        android:name="androidx.core.content.FileProvider"
+        android:authorities="${applicationId}.keel.files"
+        android:exported="false"
+        android:grantUriPermissions="true">
+      <meta-data
+          android:name="android.support.FILE_PROVIDER_PATHS"
+          android:resource="@xml/file_paths" />
+    </provider>
+  </application>
+
+  <!-- Android 11 and newer hide the camera from ResolveActivity without this query. -->
+  <queries>
+    <intent>
+      <action android:name="android.media.action.IMAGE_CAPTURE" />
+    </intent>
+  </queries>
+
+  <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+</manifest>
+```
+
+`FileProvider` itself comes from `Xamarin.AndroidX.Core`: add the package when the application does not
+reference it already.
+
+`Resources/xml/file_paths.xml`:
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+  <cache-path name="keel" path="keel/" />
+</paths>
+```
+
+The XML maps the cache folder the head uses; another folder means changing the provider, the XML and the
+authority together. The camera answer arrives at the activity, so forward it next to the permission answer:
+
+```csharp
+protected override void OnActivityResult(int requestCode, Result resultCode, Intent? data)
+{
+    base.OnActivityResult(requestCode, resultCode, data);
+
+    _photo?.HandleResult(requestCode, resultCode, data);
+}
+```
+
+`AndroidPhotoService.HandleResult` owns 0x4C00–0x4C3F, `AndroidPermissionService.HandleResult` owns
+0x4B60–0x4BFF and the notification port owns 0x4B4C, so one result reaches exactly one service. A user pressing
+back answers `null`, and `IsSupported` is `false` when the device has no camera or the manifest has no query.
+
+**Checking on a device.**
+
+1. Build and install the application: `dotnet build src/Example/AvaloniaMobile/AvaloniaMobile.csproj -c Release`.
+2. Open the screen with the share button: it is visible on the phone, and the same markup hides it on the
+   desktop.
+3. Share text, a link and a file: the chooser opens and the target receives all three. Android reports
+   `Shared` once the chooser is on screen, because it gives no reliable answer after it closes. On the web,
+   closing the sheet answers `Cancelled`.
+4. Take a photo: the camera opens and the screen receives the bytes. Press back: the call answers `null`.
+5. Revoke the camera permission in the settings of the application: the capture is refused and answers `null`.
+
+**Web.** `navigator.share` exists only in a secure context — HTTPS or `localhost` — and only with a transient
+user activation, so `WebShareService.IsSupported` checks the context and the function, and `ShareAsync` answers
+`Declined` when the gesture is gone. The photo is an `<input type="file" accept="image/*" capture>` created by
+the page: a phone opens the camera, a desktop opens the file dialog, and `cancel` answers `null`.
+
 ## Background session
 
 A phone sleeps a process that has no visible window, so a call, a sync or the upload of a queued message needs
@@ -2099,9 +2254,9 @@ public partial class App : Keel.ConfigurableApplication
 }
 ```
 
-`AddKeelAndroid` replaces three ports — `IPictureInPictureHost`, `INotificationService` and
-`IPermissionService` and `IBackgroundSession` — and swaps the desktop capability set for
-`AndroidCapabilities`; `AddKeelIos(layer)`
+`AddKeelAndroid` replaces the platform ports — `IPictureInPictureHost`, `INotificationService`,
+`IPermissionService`, `IBackgroundSession`, `IShareService` and `IPhotoService` — and swaps the desktop
+capability set for `AndroidCapabilities`; `AddKeelIos(layer)`
 replaces the ports and takes the player layer for PiP. Everything else comes from `AddKeelAvalonia`.
 
 ### Root
@@ -2125,6 +2280,8 @@ overlays, keeps the safe area and sends the system back gesture into `IBackRoute
 * notifications — `INotificationService`, see the "Notifications" section;
 * permissions — `IPermissionService` for the camera, the microphone and notifications, see the "Permissions"
   subsection;
+* share and photo — `IShareService` over `ACTION_SEND` and `IPhotoService` over `ACTION_IMAGE_CAPTURE`, see
+  "Sharing and a photo";
 * background work — `IBackgroundSession` over a foreground service; the manifest declares the service and its
   type, see the "Background session" section;
 * network — `IConnectivityService` over `ConnectivityManager` with `NET_CAPABILITY_VALIDATED`, see the
@@ -2139,14 +2296,15 @@ hidden, so a head declares only what it really does:
 | Head | `OpenLink` | `Share` | `Clipboard` | `Notifications` | `PickFiles` | `TakePhoto` |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
 | Desktop (`AddKeelAvalonia`) | ✓ | — | ✓ | — | ✓ | — |
-| Android (`AddKeelAndroid`) | ✓ | — | ✓ | ✓ | ✓ | — |
-| Web (`AddKeelWeb`) | ✓ | — | ✓ | ✓ | ✓ | — |
+| Android (`AddKeelAndroid`) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Web (`AddKeelWeb`) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 
-`AndroidCapabilities` derives from `MobileCapabilities` and takes the notification flag from
-`INotificationService.IsSupported`, so `VisibleWhen.Capability="Notifications"` and the port of the phone cannot
-disagree. `Share` and `TakePhoto` are not declared: the framework has no Android action behind them yet, and a
-flag without an action is a button that does nothing; they will appear together with the actions. The iOS head
-keeps the desktop set for now — its notification port is there, the declaration is not.
+`AndroidCapabilities` derives from `MobileCapabilities` and takes every flag from the port registered in the
+container — `INotificationService.IsSupported`, `IShareService.IsSupported` and `IPhotoService.IsSupported` — so
+`VisibleWhen.Capability="Notifications"`, `"Share"` and `"TakePhoto"` cannot disagree with the phone. A device
+without a camera, or a manifest without the camera query, declares no `TakePhoto` and the button stays hidden
+instead of doing nothing. The iOS head keeps the desktop set for now — its notification port is there, the
+declaration is not.
 
 Permissions are a separate port: `IPermissionService` asks for the camera, the microphone and notifications at
 runtime, and the manifest entries with the forwarding of `OnRequestPermissionsResult` are described in the
@@ -2217,8 +2375,11 @@ public partial class App : Keel.ConfigurableApplication
 `AddKeelWeb` is `AddKeelAvalonia` plus the ports of a page:
 
 * `IDialogHost` — `OverlayDialogHost`, because a page has no windows;
-* `ICapabilityService` — `OpenLink`, `Clipboard`, `PickFiles` and `Notifications`;
+* `ICapabilityService` — `OpenLink`, `Clipboard`, `PickFiles` and `Notifications`, plus `Share` and `TakePhoto`
+  when the browser has them;
 * `INotificationService` — `WebNotificationService` over the notification API of the browser;
+* `IShareService` — `WebShareService` over `navigator.share`, see "Sharing and a photo";
+* `IPhotoService` — `WebPhotoService` over `<input type="file" accept="image/*" capture>`, see the same section;
 * `IPermissionService` — `WebPermissionService`: notifications through the Permissions API of the page, the
   camera and the microphone `NotSupported`, see the "Permissions" subsection;
 * `IWindowPlacementStore` — `WebWindowPlacementStore` over `localStorage`;
@@ -2243,6 +2404,8 @@ safe area. The single view is one line:
 | a folder for settings | `IWebStorage` and `IWindowPlacementStore` use `localStorage` |
 | the system back gesture | the back button of the tab walks the same chain: the top overlay, the nested stack, the root stack |
 | a file system | no; a picked file comes from the file dialog of the browser |
+| a share action | `navigator.share` only in a secure context and with a user gesture; otherwise `Share` is undeclared |
+| a camera | `<input type="file" accept="image/*" capture>`: the camera on a phone, the file dialog on a desktop |
 | a disk cache of media bytes | no `IMediaBlobStore`: the application asks the container and downloads again |
 | a background session | `IsSupported` = `false`: a tab lives while it is open, and a service worker is outside Keel |
 

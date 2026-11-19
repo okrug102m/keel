@@ -1481,6 +1481,161 @@ public override void OnRequestPermissionsResult(int requestCode, string[] permis
 `RequestAsync(Capability.Camera)` всё равно спросит пользователя, потому что вопрос о железе, а не о контроле
 Keel.
 
+### Поделиться и фото
+
+«Поделиться» передаёт текст, ссылку или файл другому приложению; фото приходит с камеры устройства. Оба порта
+не несут платформенных типов, поэтому один и тот же экран работает на всех головах:
+
+```csharp
+public partial class NoteViewModel : ViewModel
+{
+    private readonly IShareService _share;
+    private readonly IPhotoService _photo;
+
+    public NoteViewModel(IShareService share, IPhotoService photo)
+    {
+        _share = share;
+        _photo = photo;
+    }
+
+    [Command]
+    private async Task ShareAsync(CancellationToken token)
+    {
+        var result = await _share.ShareAsync(
+            new ShareRequest(
+                Text: "Посмотрите заметку",
+                Title: "Заметка",
+                Link: new Uri("https://example.test/notes/42")),
+            token);
+
+        switch (result)
+        {
+            case ShareResult.Shared:
+                break;
+            case ShareResult.Cancelled:
+                break;   // пользователь закрыл лист: сообщать нечего
+            case ShareResult.Declined:
+                // нет получателя, нет защищённого контекста или жеста: показать свой запасной вариант
+                break;
+        }
+    }
+
+    [Command]
+    private async Task TakePhotoAsync(CancellationToken token)
+    {
+        var photo = await _photo.TakePhotoAsync(token);
+
+        if (photo is null)
+        {
+            return;   // отменили, отказали или камеры нет: сообщать нечего
+        }
+
+        var bytes = photo.Bytes;
+        var contentType = photo.ContentType;   // image/jpeg на Android, тип выбранного файла в вебе
+    }
+}
+```
+
+| Член | Смысл |
+|---|---|
+| `IShareService.IsSupported` | есть ли у головы действие «поделиться» |
+| `IShareService.ShareAsync` | делится; `Shared`, `Cancelled` или `Declined`, отказ не бросает исключение |
+| `IPhotoService.IsSupported` | есть ли у головы камера за портом |
+| `IPhotoService.TakePhotoAsync` | снимок с типом содержимого или `null` при отмене и отказе |
+| `ShareRequest` | `Text`, `Title`, `Link`, `File`; конструктору нужен хотя бы текст, ссылка или файл |
+| `ShareFile` | `Name`, `ContentType`, `Bytes`; платформа копирует байты, папка не отдаётся |
+| `PhotoResult` | `Bytes` и `ContentType` |
+
+Элемент появляется ровно там, где голова объявила возможность:
+
+```xml
+<Button Content="Поделиться" keel:VisibleWhen.Capability="Share" .../>
+<Button Content="Снять фото" keel:VisibleWhen.Capability="TakePhoto" .../>
+```
+
+| Голова | `Share` | `TakePhoto` |
+|---|:-:|:-:|
+| Десктоп (`AddKeelAvalonia`) | — | — |
+| Android (`AddKeelAndroid`) | ✓ `ACTION_SEND` | ✓ `ACTION_IMAGE_CAPTURE` |
+| Веб (`AddKeelWeb`) | ✓ `navigator.share` в защищённом контексте | ✓ файловое поле с `capture` |
+
+Ядро регистрирует `NoopShareService` и `NoopPhotoService`: `IsSupported` равно `false`, «поделиться» отвечает
+`ShareResult.Declined`, снимок — `null`, поэтому десктопная сборка и голова без платформенного пакета
+собираются и работают. `AddKeelAndroid` и `AddKeelWeb` подменяют их через `services.Replace(...)`.
+
+**Android: манифест.** Отданный файл и снимок уходят в другое приложение, поэтому приложение объявляет
+`FileProvider`; голова пишет байты в `<cache>/keel/` и сама строит content-URI. Authority по умолчанию —
+`{package}.keel.files`:
+
+```xml
+<manifest ...>
+  <application ...>
+    <provider
+        android:name="androidx.core.content.FileProvider"
+        android:authorities="${applicationId}.keel.files"
+        android:exported="false"
+        android:grantUriPermissions="true">
+      <meta-data
+          android:name="android.support.FILE_PROVIDER_PATHS"
+          android:resource="@xml/file_paths" />
+    </provider>
+  </application>
+
+  <!-- Android 11 и новее скрывает камеру от ResolveActivity без этого запроса. -->
+  <queries>
+    <intent>
+      <action android:name="android.media.action.IMAGE_CAPTURE" />
+    </intent>
+  </queries>
+
+  <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+</manifest>
+```
+
+Сам `FileProvider` приходит из `Xamarin.AndroidX.Core`: добавьте пакет, если приложение его ещё не
+подключает.
+
+`Resources/xml/file_paths.xml`:
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+  <cache-path name="keel" path="keel/" />
+</paths>
+```
+
+XML сопоставляет ту же папку кэша, что использует голова; другая папка означает правку провайдера, XML и
+authority вместе. Ответ камеры приходит в активити, поэтому передайте его рядом с ответом разрешений:
+
+```csharp
+protected override void OnActivityResult(int requestCode, Result resultCode, Intent? data)
+{
+    base.OnActivityResult(requestCode, resultCode, data);
+
+    _photo?.HandleResult(requestCode, resultCode, data);
+}
+```
+
+`AndroidPhotoService.HandleResult` владеет диапазоном 0x4C00–0x4C3F, `AndroidPermissionService.HandleResult` —
+0x4B60–0x4BFF, порт уведомлений — 0x4B4C, поэтому один ответ попадает ровно в один сервис. Нажатие «назад»
+отвечает `null`, а `IsSupported` равно `false`, когда на устройстве нет камеры или в манифесте нет запроса.
+
+**Проверка на устройстве.**
+
+1. Соберите и установите приложение: `dotnet build src/Example/AvaloniaMobile/AvaloniaMobile.csproj -c Release`.
+2. Откройте экран с кнопкой «поделиться»: на телефоне она видна, а та же разметка на десктопе её скрывает.
+3. Поделитесь текстом, ссылкой и файлом: лист открывается, получатель получает всё три. Android сообщает
+   `Shared` сразу после появления листа, потому что надёжного ответа после его закрытия нет. В вебе закрытие
+   листа отвечает `Cancelled`.
+4. Снимите фото: камера открывается, экран получает байты. Нажмите «назад»: вызов отвечает `null`.
+5. Отзовите разрешение камеры в настройках приложения: снимок отказывает и отвечает `null`.
+
+**Веб.** `navigator.share` существует только в защищённом контексте — HTTPS или `localhost` — и только при
+кратковременной активации пользователя, поэтому `WebShareService.IsSupported` проверяет контекст и функцию, а
+`ShareAsync` отвечает `Declined`, когда жест уже потерян. Фото — это `<input type="file" accept="image/*"
+capture>`, созданный страницей: на телефоне открывается камера, на десктопе — файловый диалог, а `cancel`
+отвечает `null`.
+
 ## Фоновая сессия
 
 Телефон усыпляет процесс без видимого окна, поэтому звонку, синхронизации или отправке очереди сообщений
@@ -2030,8 +2185,8 @@ public partial class App : Keel.ConfigurableApplication
 }
 ```
 
-`AddKeelAndroid` подменяет четыре порта — `IPictureInPictureHost`, `INotificationService`, `IPermissionService`
-и `IBackgroundSession` —
+`AddKeelAndroid` подменяет платформенные порты — `IPictureInPictureHost`, `INotificationService`,
+`IPermissionService`, `IBackgroundSession`, `IShareService` и `IPhotoService` —
 и меняет десктопный набор возможностей на `AndroidCapabilities`; `AddKeelIos(layer)` подменяет порты и
 принимает слой плеера для PiP. Остальное регистрирует `AddKeelAvalonia`.
 
@@ -2055,6 +2210,8 @@ public partial class App : Keel.ConfigurableApplication
 * PiP — `IPictureInPictureHost.TryEnter(viewModel)`, при `IsSupported`;
 * уведомления — `INotificationService`, см. раздел «Уведомления»;
 * разрешения — `IPermissionService` для камеры, микрофона и уведомлений, см. подраздел «Разрешения»;
+* поделиться и фото — `IShareService` поверх `ACTION_SEND` и `IPhotoService` поверх
+  `ACTION_IMAGE_CAPTURE`, см. «Поделиться и фото»;
 * фоновая работа — `IBackgroundSession` поверх foreground-службы; манифест объявляет службу и её
   тип, см. раздел «Фоновая сессия»;
 * сеть — `IConnectivityService` поверх `ConnectivityManager` с `NET_CAPABILITY_VALIDATED`, см. раздел
@@ -2069,14 +2226,14 @@ public partial class App : Keel.ConfigurableApplication
 | Голова | `OpenLink` | `Share` | `Clipboard` | `Notifications` | `PickFiles` | `TakePhoto` |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
 | Десктоп (`AddKeelAvalonia`) | ✓ | — | ✓ | — | ✓ | — |
-| Android (`AddKeelAndroid`) | ✓ | — | ✓ | ✓ | ✓ | — |
-| Веб (`AddKeelWeb`) | ✓ | — | ✓ | ✓ | ✓ | — |
+| Android (`AddKeelAndroid`) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Веб (`AddKeelWeb`) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 
-`AndroidCapabilities` наследует `MobileCapabilities` и берёт флаг уведомлений из
-`INotificationService.IsSupported`, поэтому `VisibleWhen.Capability="Notifications"` и порт телефона не могут
-разойтись. `Share` и `TakePhoto` не объявлены: во фреймворке за ними пока нет действия на Android, а флаг без
-действия — это кнопка, которая ничего не делает; они появятся вместе с действиями. Голова iOS пока держит
-десктопный набор: порт уведомлений у неё есть, объявления ещё нет.
+`AndroidCapabilities` наследует `MobileCapabilities` и берёт каждый флаг из порта, зарегистрированного в
+контейнере, — `INotificationService.IsSupported`, `IShareService.IsSupported` и `IPhotoService.IsSupported`, —
+поэтому `VisibleWhen.Capability="Notifications"`, `"Share"` и `"TakePhoto"` не могут разойтись с телефоном.
+Устройство без камеры или манифест без запроса камеры не объявляют `TakePhoto`, и кнопка остаётся скрытой,
+а не делает ничего. Голова iOS пока держит десктопный набор: порт уведомлений у неё есть, объявления ещё нет.
 
 Разрешения — отдельный порт: `IPermissionService` спрашивает камеру, микрофон и уведомления во время работы, а
 записи манифеста и передача `OnRequestPermissionsResult` описаны в подразделе «Разрешения».
@@ -2146,8 +2303,11 @@ public partial class App : Keel.ConfigurableApplication
 `AddKeelWeb` — это `AddKeelAvalonia` плюс порты страницы:
 
 * `IDialogHost` — `OverlayDialogHost`, потому что окон у страницы нет;
-* `ICapabilityService` — `OpenLink`, `Clipboard`, `PickFiles` и `Notifications`;
+* `ICapabilityService` — `OpenLink`, `Clipboard`, `PickFiles` и `Notifications`, плюс `Share` и `TakePhoto`,
+  когда они есть у браузера;
 * `INotificationService` — `WebNotificationService` поверх Notification API браузера;
+* `IShareService` — `WebShareService` поверх `navigator.share`, см. «Поделиться и фото»;
+* `IPhotoService` — `WebPhotoService` поверх `<input type="file" accept="image/*" capture>`, см. тот же раздел;
 * `IPermissionService` — `WebPermissionService`: уведомления через Permissions API страницы, камера и микрофон
   — `NotSupported`, см. подраздел «Разрешения»;
 * `IWindowPlacementStore` — `WebWindowPlacementStore` поверх `localStorage`;
@@ -2172,6 +2332,8 @@ public partial class App : Keel.ConfigurableApplication
 | папка для настроек | `IWebStorage` и `IWindowPlacementStore` используют `localStorage` |
 | системный жест «назад» | кнопка «назад» вкладки проходит ту же цепочку: верхний оверлей, вложенный стек, корневой стек |
 | файловая система | нет; выбранный файл приходит из файлового диалога браузера |
+| действие «поделиться» | `navigator.share` только в защищённом контексте и с жестом пользователя; иначе `Share` не объявлен |
+| камера | `<input type="file" accept="image/*" capture>`: на телефоне камера, на десктопе файловый диалог |
 | дисковый кэш байтов медиа | `IMediaBlobStore` нет: приложение спрашивает контейнер и качает заново |
 
 Модуль моста скомпилирован в пакет и импортируется как `data:`-URL: голове не нужен файл рядом с `index.html`,
