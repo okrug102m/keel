@@ -80,6 +80,10 @@ public static class WebServiceCollectionExtensions
 
         services.TryAddSingleton<IWebStorage, WebStorage>();
 
+        // A page has no file folder, so the byte cache of the desktop package is not registered at all: the
+        // application asks the container for IMediaBlobStore and downloads again when it is absent.
+        services.RemoveAll<IMediaBlobStore>();
+
         // The chain stays the same; the wrapper adds the back button of the tab to it.
         services.TryAddSingleton<BackRouter>();
         services.TryAddSingleton<WebBackRouter>();

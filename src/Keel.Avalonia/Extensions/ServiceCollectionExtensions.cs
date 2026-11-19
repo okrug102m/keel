@@ -77,6 +77,9 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<IDialogService, DialogService>();
         // What this build can do; a platform head replaces it with its own set.
         services.TryAddSingleton<ICapabilityService, DesktopCapabilities>();
+        // Bytes of downloaded media survive a restart in the application data folder. A page has no file
+        // system, so the web package removes this registration instead of replacing it.
+        services.TryAddSingleton<IMediaBlobStore, FileMediaBlobStore>();
 
         // The core cannot know what a UI thread is, so the guard learns it where the dispatcher lives.
         UiThreadGuard.IsUiThread ??= static () => Dispatcher.UIThread.CheckAccess();
