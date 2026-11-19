@@ -22,7 +22,6 @@ namespace Keel.Services;
 public sealed class FileAppStorage : IAppStorage
 {
     private const string TemporaryMarker = ".keel-tmp-";
-    private const string FolderName = "Keel";
 
     private readonly string _appData;
     private readonly string _cache;
@@ -61,31 +60,50 @@ public sealed class FileAppStorage : IAppStorage
     }
 
     /// <summary>
+    /// Creates the storage over the folders of the current platform under <see cref="KeelRuntime.ApplicationName"/>.
+    /// </summary>
+    /// <returns>Storage over the folders of the current platform.</returns>
+    public static FileAppStorage CreateDefault() => CreateDefault(KeelRuntime.ApplicationName);
+
+    /// <summary>
     /// Creates the storage over the folders of the current platform: application data under the per-user
     /// settings folder, cache under the per-user local folder, temporary files under the temporary folder.
     /// </summary>
+    /// <param name="appName">Application name used as the folder under each platform folder.</param>
     /// <remarks>
     /// An empty answer of the platform — a fresh container, a mode without a home folder — falls back to the
     /// temporary folder instead of writing next to the binary.
     /// </remarks>
-    /// <returns>Storage over the folders of the current platform.</returns>
-    public static FileAppStorage CreateDefault()
+    /// <returns>Storage over the folders of the application.</returns>
+    /// <exception cref="ArgumentException">The name cannot be used as a folder name.</exception>
+    public static FileAppStorage CreateDefault(string appName)
     {
+        ApplicationNameRules.Validate(appName, nameof(appName));
+
         var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
         if (string.IsNullOrEmpty(appData))
         {
             appData = Path.GetTempPath();
         }
 
-        appData = Path.Combine(appData, FolderName);
+        appData = Path.Combine(appData, appName);
 
         var cache = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         cache = string.IsNullOrEmpty(cache)
           ? Path.Combine(appData, "Cache")
-          : Path.Combine(cache, FolderName, "Cache");
+          : Path.Combine(cache, appName, "Cache");
 
-        return new FileAppStorage(appData, cache, Path.Combine(Path.GetTempPath(), FolderName, "Temporary"));
+        return new FileAppStorage(appData, cache, Path.Combine(Path.GetTempPath(), appName, "Temporary"));
     }
+
+    /// <summary>Private folder that survives every run.</summary>
+    internal string AppDataFolder => _appData;
+
+    /// <summary>Folder the platform may clear when it needs space.</summary>
+    internal string CacheFolder => _cache;
+
+    /// <summary>Folder for files that may disappear at any moment.</summary>
+    internal string TemporaryFolder => _temporary;
 
     /// <inheritdoc />
     public async ValueTask<string?> ReadTextAsync(

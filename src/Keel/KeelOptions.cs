@@ -6,6 +6,29 @@ namespace Keel;
 /// </summary>
 public sealed class KeelOptions
 {
+    private string? _applicationName;
+
+    /// <summary>
+    /// Name of the application, used as the folder Keel keeps its files in. When it is not set, the name of
+    /// the entry assembly is used, and <c>"Keel"</c> when that is empty; the full rule is on
+    /// <see cref="KeelRuntime.ApplicationName"/>.
+    /// </summary>
+    /// <remarks>
+    /// The name is a folder name, so it may not be empty, surrounded by whitespace, contain a path separator or
+    /// a character a folder name cannot contain. Two applications on one machine get separate folders by naming
+    /// different values here, for example <c>AddKeel(options =&gt; options.ApplicationName = "Knot")</c>.
+    /// </remarks>
+    /// <exception cref="ArgumentException">The value cannot be used as a folder name.</exception>
+    public string? ApplicationName
+    {
+        get => _applicationName;
+        set
+        {
+            ApplicationNameRules.Validate(value, nameof(ApplicationName));
+            _applicationName = value;
+        }
+    }
+
     /// <inheritdoc cref="KeelRuntime.ErrorText" />
     public Func<Exception, string>? ErrorText { get; set; }
 
@@ -21,6 +44,11 @@ public sealed class KeelOptions
     /// </summary>
     internal void Apply()
     {
+        if (ApplicationName is not null)
+        {
+            KeelRuntime.ApplicationName = ApplicationName;
+        }
+
         if (ErrorText is not null)
         {
             KeelRuntime.ErrorText = ErrorText;

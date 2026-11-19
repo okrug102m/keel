@@ -24,6 +24,7 @@
        them pass the same behavior tests on a plain test host, without a UI or a browser. -->
   <ItemGroup>
     <Compile Include="../../src/Keel/Services/AppStorageKey.cs" Link="Storage/AppStorageKey.cs" />
+    <Compile Include="../../src/Keel/ApplicationNameRules.cs" Link="ApplicationNameRules.cs" />
     <Compile Include="../../src/Keel/Services/SettingsJson.cs" Link="Storage/SettingsJson.cs" />
     <Compile Include="../../src/Keel/Services/JsonSettingsStore.cs" Link="Storage/JsonSettingsStore.cs" />
     <Compile Include="../../src/Keel.Avalonia/Services/FileAppStorage.cs" Link="Storage/FileAppStorage.cs" />

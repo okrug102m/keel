@@ -1153,9 +1153,51 @@ temporary file next to the target and renames it over the target, so a reader ne
 on Unix the file gets the `0600` mode. The web implementation keeps the same documents in `localStorage`, so a
 setting written on the desktop has the same shape in a page.
 
+### Application folders
+
+Every folder Keel creates starts with the application name, so two applications built on Keel on one machine
+keep their settings, window positions and cache apart. Both startup forms name it once:
+
+```csharp
+services.AddKeelAvalonia(options => options.ApplicationName = "Knot");
+
+// When the types come from the generated registration:
+services.ConfigureKeel(options => options.ApplicationName = "Knot");
+```
+
+The name is a folder name: not empty, not padded with whitespace, without path separators and without the
+characters `< > : " / \ | ? *` or control characters. A value that breaks the rule throws
+`ArgumentException` while the options are filled, so a typo fails at startup rather than deep in a write.
+
+When `ApplicationName` is not set, Keel takes the name of the entry assembly
+(`Assembly.GetEntryAssembly()?.GetName().Name`), and `"Keel"` when even that is empty — a test host, a
+container or a trimmed single file may have no name. The assembly name is the default on purpose: an
+application that names its assembly gets its own folders without a line of startup code, and one that shares
+an assembly name with another can still tell them apart through the option.
+
+| What | Root | Path |
+|---|---|---|
+| Settings and secrets | `ApplicationData` | `<application data>/<application name>/` |
+| Window positions | `ApplicationData` | `<application data>/<application name>/window-placements.json` |
+| Media cache | `LocalApplicationData` | `<local application data>/<application name>/media-cache/` |
+| Temporary files | the temporary folder | `<temp>/<application name>/Temporary/` |
+
+The media cache is in the local folder, not the roaming one: a roaming profile would copy it at every logon,
+and the bytes can be downloaded again. An empty answer of the platform falls back to the temporary folder
+instead of writing next to the binary.
+
+The default builders take the name explicitly when an application builds a path itself:
+`FileAppStorage.CreateDefault("Knot")`, `FileMediaBlobStore.CreateDefault("Knot")` and
+`JsonWindowPlacementStore.CreateDefault("Knot")`. A constructor with explicit folders or a file path stays as
+it was.
+
+There is **no migration** of the data of an earlier version: files that already sit in `%APPDATA%\Keel` or
+`%LOCALAPPDATA%\Keel` stay there, the new folders start empty, the settings fall back to their defaults and
+the media cache is downloaded again. A silent move of a user's files would be worse than a lost cache.
+
 | | Desktop | Android | iOS | Web |
 |---|---|---|---|---|
-| Folders | application data, local cache, temporary | `FilesDir`, `CacheDir` | sandbox folders of the application | `localStorage`; a root is a prefix of the key |
+| Folders | application data, local cache, temporary, all under the application name | `FilesDir`, `CacheDir` | sandbox folders of the application | `localStorage`; a root is a prefix of the key |
 | `AddKeelAvalonia` / `AddKeelAndroid` | `FileAppStorage`, `FileSettingsStore` | the same over the folders of the activity | the same | — |
 | `AddKeelWeb` | — | — | — | `WebAppStorage`, `WebSettingsStore` over `IWebStorage` |
 
@@ -1200,9 +1242,9 @@ key-value store: settings belong to `ISettingsStore`.
 
 | Head | Mechanism | Where the value lives | Limitation |
 |---|---|---|---|
-| Windows | DPAPI, `CurrentUser` | a file under `<application data>/Keel/secrets` | a payload of another account or machine is unreadable |
+| Windows | DPAPI, `CurrentUser` | a file under `<application data>/<application name>/secrets` | a payload of another account or machine is unreadable |
 | macOS | Keychain, generic password | the login Keychain, one item per key | a locked Keychain reads as absent |
-| Linux | no encryption | a file under `<application data>/Keel/secrets` with the `0600` mode | a disk image, a root shell or a backup of the home folder contains the secret |
+| Linux | no encryption | a file under `<application data>/<application name>/secrets` with the `0600` mode | a disk image, a root shell or a backup of the home folder contains the secret |
 | Android | Keystore, AES-GCM | the private folder of the application | a Keystore entry removed by the user loses the value |
 | iOS | Keychain, generic password | the Keychain | a locked device reads as absent |
 | Web | WebCrypto, AES-GCM | `localStorage`; a non-extractable key in IndexedDB | a script of the same origin owns the key; a copy of the storage alone opens nothing |
@@ -1258,7 +1300,7 @@ services.Replace(ServiceDescriptor.Singleton<IMediaBlobStore>(
     new FileMediaBlobStore(Path.Combine(root, "media"), 64L * 1024 * 1024)));
 ```
 
-* **Where.** `<application data>/Keel/media-cache`; `Folder` and `BudgetBytes` report the choice.
+* **Where.** `<local application data>/<application name>/media-cache`; `Folder` and `BudgetBytes` report the choice.
 * **Names.** The file name is the SHA-256 of the key: the key comes from the server, and a path is never
   built from a server string. The variant belongs to the key, so `fileId|preview` and `fileId|original` are
   two records and never replace each other.

@@ -79,15 +79,17 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<ICapabilityService, DesktopCapabilities>();
         // Nothing on the desktop is asked before use, so every capability is granted; a head replaces it.
         services.Replace(ServiceDescriptor.Singleton<IPermissionService, DesktopPermissionService>());
-        // Bytes of downloaded media survive a restart in the application data folder. A page has no file
-        // system, so the web package removes this registration instead of replacing it.
-        services.TryAddSingleton<IMediaBlobStore, FileMediaBlobStore>();
+        // Bytes of downloaded media survive a restart in the local cache folder of the application name; a
+        // roaming profile does not carry them. A page has no file system, so the web package removes this
+        // registration instead of replacing it.
+        services.TryAddSingleton<IMediaBlobStore>(_ => FileMediaBlobStore.CreateDefault());
 
         // The network of the desktop: NetworkChange plus NetworkInterface; the mobile and web heads replace it.
         services.Replace(ServiceDescriptor.Singleton<IConnectivityService, ConnectivityService>());
 
         // Files and settings of the application: the platform package is the one that knows where its folders
-        // are, so the core stays free of a file system.
+        // are, so the core stays free of a file system. Both builders take the folder name from
+        // KeelRuntime.ApplicationName, which AddKeelAvalonia and ConfigureKeel fill before this runs.
         services.TryAddSingleton<IAppStorage>(_ => FileAppStorage.CreateDefault());
         services.TryAddSingleton<ISettingsStore>(
           provider => new FileSettingsStore(provider.GetRequiredService<IAppStorage>()));

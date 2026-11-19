@@ -24,7 +24,6 @@ namespace Keel.Services;
 /// </remarks>
 public sealed class JsonWindowPlacementStore : IWindowPlacementStore
 {
-    private const string FolderName = "Keel";
     private const string FileName = "window-placements.json";
     private const string TemporarySuffix = ".tmp";
 
@@ -33,12 +32,21 @@ public sealed class JsonWindowPlacementStore : IWindowPlacementStore
     private Dictionary<string, WindowPlacementState>? _states;
 
     /// <summary>
-    /// Creates the store over the default file location.
+    /// Creates the store over the default file location of <see cref="KeelRuntime.ApplicationName"/>.
     /// </summary>
     public JsonWindowPlacementStore()
-        : this(DefaultPath())
+        : this(DefaultPath(KeelRuntime.ApplicationName))
     {
     }
+
+    /// <summary>
+    /// Creates the store over the default file of <paramref name="appName"/>: a JSON file under the
+    /// per-user application data folder.
+    /// </summary>
+    /// <param name="appName">Application name used as the folder under the application data folder.</param>
+    /// <returns>The store over the default file of the application.</returns>
+    /// <exception cref="ArgumentException">The name cannot be used as a folder name.</exception>
+    public static JsonWindowPlacementStore CreateDefault(string appName) => new(DefaultPath(appName));
 
     /// <summary>
     /// Creates the store over an explicit file, which is what a test uses to keep its own copy.
@@ -50,6 +58,9 @@ public sealed class JsonWindowPlacementStore : IWindowPlacementStore
 
         _path = path;
     }
+
+    /// <summary>File the states are kept in.</summary>
+    internal string FilePath => _path;
 
     /// <inheritdoc />
     public WindowPlacementState? TryGet(string id)
@@ -82,8 +93,10 @@ public sealed class JsonWindowPlacementStore : IWindowPlacementStore
         }
     }
 
-    private static string DefaultPath()
+    private static string DefaultPath(string appName)
     {
+        ApplicationNameRules.Validate(appName, nameof(appName));
+
         // ApplicationData is the per-user folder every platform has; an empty answer is normal on a fresh
         // container, so the temporary folder takes over instead of writing next to the binary.
         var folder = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
@@ -93,7 +106,7 @@ public sealed class JsonWindowPlacementStore : IWindowPlacementStore
             folder = Path.GetTempPath();
         }
 
-        return Path.Combine(folder, FolderName, FileName);
+        return Path.Combine(folder, appName, FileName);
     }
 
     private Dictionary<string, WindowPlacementState> Read()

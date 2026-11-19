@@ -42,7 +42,6 @@ public sealed class FileMediaBlobStore : IMediaBlobStore, IDisposable
     /// </summary>
     public static TimeSpan OrphanedTempFileAge { get; } = TimeSpan.FromHours(1);
 
-    private const string FolderName = "Keel";
     private const string CacheFolderName = "media-cache";
     private const string FileExtension = ".bin";
     private const string TempExtension = ".tmp";
@@ -82,13 +81,29 @@ public sealed class FileMediaBlobStore : IMediaBlobStore, IDisposable
     private long _diskWrites;
 
     /// <summary>
-    /// Creates a store in the application data folder with the default budget. The folder is created by the
-    /// first write: the application does not touch the disk until something is downloaded.
+    /// Creates a store in the local cache folder of <see cref="KeelRuntime.ApplicationName"/> with the default
+    /// budget. The folder is created by the first write: the application does not touch the disk until
+    /// something is downloaded.
     /// </summary>
     public FileMediaBlobStore()
-      : this(DefaultFolder(), DefaultBudgetBytes)
+      : this(DefaultFolder(KeelRuntime.ApplicationName), DefaultBudgetBytes)
     {
     }
+
+    /// <summary>
+    /// Creates a store in the default folder of <see cref="KeelRuntime.ApplicationName"/> with the default budget.
+    /// </summary>
+    /// <returns>Store over the default folder of the application.</returns>
+    public static FileMediaBlobStore CreateDefault() => CreateDefault(KeelRuntime.ApplicationName);
+
+    /// <summary>
+    /// Creates a store in the default folder of <paramref name="appName"/> with the default budget.
+    /// </summary>
+    /// <param name="appName">Application name used as the folder under the local application data folder.</param>
+    /// <returns>Store over the default folder of the application.</returns>
+    /// <exception cref="ArgumentException">The name cannot be used as a folder name.</exception>
+    public static FileMediaBlobStore CreateDefault(string appName) =>
+      new(DefaultFolder(appName), DefaultBudgetBytes);
 
     /// <summary>Creates a store in an explicit folder with the default budget.</summary>
     /// <param name="folder">Folder of the records; created on the first write.</param>
@@ -675,18 +690,22 @@ public sealed class FileMediaBlobStore : IMediaBlobStore, IDisposable
         }
     }
 
-    private static string DefaultFolder()
+    private static string DefaultFolder(string appName)
     {
-        // ApplicationData is the per-user folder every platform has; an empty answer is normal in a fresh
-        // container, so the temporary folder takes over instead of writing next to the binary.
-        var root = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        ApplicationNameRules.Validate(appName, nameof(appName));
+
+        // LocalApplicationData is the per-user folder a roaming profile does not carry: a media cache is
+        // downloaded again, and copying hundreds of megabytes at every logon is not worth it. An empty answer
+        // is normal in a fresh container, so the temporary folder takes over instead of writing next to the
+        // binary.
+        var root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 
         if (string.IsNullOrEmpty(root))
         {
             root = Path.GetTempPath();
         }
 
-        return Path.Combine(root, FolderName, CacheFolderName);
+        return Path.Combine(root, appName, CacheFolderName);
     }
 
     private sealed class Entry(long bytes, LinkedListNode<string> node)
