@@ -21,7 +21,7 @@ namespace Keel.Services;
 /// and a storage that refused the write make <see cref="SecureStoreBase.TrySetAsync"/> answer <c>false</c>.
 /// </para>
 /// </remarks>
-public sealed class ProtectedSecretStore : SecureStoreBase
+public sealed class ProtectedSecretStore : SecureStoreBase, IKeelDefault
 {
     private const string Folder = "secrets";
 

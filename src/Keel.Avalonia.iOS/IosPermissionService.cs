@@ -25,7 +25,7 @@ namespace Keel.Services;
 /// terminates at the first request.
 /// </para>
 /// </remarks>
-public sealed class IosPermissionService : PermissionServiceBase
+public sealed class IosPermissionService : PermissionServiceBase, IKeelDefault
 {
     private readonly INotificationService _notifications;
 

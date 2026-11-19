@@ -12,7 +12,7 @@ namespace Keel.Services;
 /// exports settings on the desktop reads them in a page. A private window answers <c>default</c> for every
 /// key and forgets every write.
 /// </remarks>
-public sealed class WebSettingsStore : ISettingsStore
+public sealed class WebSettingsStore : ISettingsStore, IKeelDefault
 {
     private readonly JsonSettingsStore _store;
 

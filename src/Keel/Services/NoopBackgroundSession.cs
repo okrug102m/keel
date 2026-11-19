@@ -11,7 +11,7 @@ namespace Keel.Services;
 /// and the system does not sleep a visible process. The no-op keeps the same screen working on every head, so
 /// the application does not branch on the platform.
 /// </remarks>
-public sealed class NoopBackgroundSession : IBackgroundSession
+public sealed class NoopBackgroundSession : IBackgroundSession, IKeelDefault
 {
     /// <inheritdoc />
     public bool IsSupported => false;

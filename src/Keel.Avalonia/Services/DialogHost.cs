@@ -11,7 +11,7 @@ namespace Keel.Services;
 /// bound to the view model, so the application data template draws the view, and the window closes itself
 /// when the view model sets its result.
 /// </summary>
-public sealed class DialogHost : IDialogHost
+public sealed class DialogHost : IDialogHost, IKeelDefault
 {
     /// <inheritdoc />
     public async Task ShowAsync(object dialog, CancellationToken cancellationToken)

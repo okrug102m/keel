@@ -24,7 +24,7 @@ namespace Keel.Web;
 /// installed once and dropped when the last handler unsubscribes.
 /// </para>
 /// </remarks>
-public sealed class ConnectivityService : ConnectivityServiceBase
+public sealed class ConnectivityService : ConnectivityServiceBase, IKeelDefault
 {
     private readonly Action<bool> _change;
     private int _generation;

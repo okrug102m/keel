@@ -11,7 +11,7 @@ namespace Keel.Services;
 /// do just because the platform cannot tell it that the network is there. <see cref="IsSupported"/> is what
 /// separates "unknown" from "offline", so a screen that hides its content when offline checks it first.
 /// </remarks>
-public sealed class NoopConnectivityService : IConnectivityService
+public sealed class NoopConnectivityService : IConnectivityService, IKeelDefault
 {
     /// <inheritdoc />
     public bool IsSupported => false;

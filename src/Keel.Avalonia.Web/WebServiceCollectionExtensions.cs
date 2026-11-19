@@ -66,62 +66,48 @@ public static class WebServiceCollectionExtensions
 
     private static IReadOnlyList<Type> RegisterPorts(IServiceCollection services, IReadOnlyList<Type> types)
     {
-        // A page has no separate windows: a dialog is an overlay in the root of the application.
-        services.Replace(ServiceDescriptor.Singleton<IDialogHost, OverlayDialogHost>());
-
-        // The notification port of the browser; the stub of the desktop package is replaced, not wrapped.
-        services.Replace(ServiceDescriptor.Singleton<INotificationService, WebNotificationService>());
-
-        // Sizes and positions live in localStorage instead of a file folder that a page does not have.
-        services.Replace(ServiceDescriptor.Singleton<IWindowPlacementStore, WebWindowPlacementStore>());
-
-        // The share sheet and the camera input of the page; IsSupported of each one is the honest answer of the
-        // browser, and the set below only declares what they answer.
-        services.Replace(ServiceDescriptor.Singleton<IShareService, WebShareService>());
-        services.Replace(ServiceDescriptor.Singleton<IPhotoService, WebPhotoService>());
-
-        // A link, the clipboard, a picked file, a notification, a share and a photo are what the page can do;
-        // the set binds every flag to the port registered above.
-        services.Replace(ServiceDescriptor.Singleton<ICapabilityService>(provider => new WebCapabilities(
-          provider.GetRequiredService<INotificationService>(),
-          provider.GetRequiredService<IShareService>(),
-          provider.GetRequiredService<IPhotoService>())));
-
-        // Notifications are asked through the Permissions API of the page; the camera and the microphone are
-        // asked by the browser itself while getUserMedia runs, so this service reports them as not supported.
-        services.Replace(ServiceDescriptor.Singleton<IPermissionService, WebPermissionService>());
-
-        // The network of the page: navigator.onLine and its online/offline events, not the desktop interfaces.
-        services.Replace(ServiceDescriptor.Singleton<IConnectivityService>(
-          provider => new Keel.Web.ConnectivityService(provider.GetRequiredService<IUiDispatcher>())));
-
-        services.TryAddSingleton<IWebStorage, WebStorage>();
-
-        // A page has no file folder, so the byte cache of the desktop package gives way to the no-op: the port
-        // stays in the container, IsSupported answers false and a write answers false. Only a registration Keel
-        // made is replaced; a cache the application registered before AddKeelWeb is what answers.
-        WebMediaBlobStoreRegistration.ReplaceKeelStore(
-          services,
-          typeof(NoopMediaBlobStore),
-          typeof(FileMediaBlobStore));
-
-        // A page has no folders: the same files and settings live in localStorage, one prefix per root.
-        services.Replace(ServiceDescriptor.Singleton<IAppStorage, WebAppStorage>());
-        services.Replace(ServiceDescriptor.Singleton<ISettingsStore>(
-          provider => new WebSettingsStore(provider.GetRequiredService<IAppStorage>())));
-
-        // A secret is encrypted with WebCrypto before it reaches localStorage; the non-extractable key lives in
-        // IndexedDB, so a copy of the storage alone does not open a value.
-        services.Replace(ServiceDescriptor.Singleton<ISecureStore>(provider =>
-          new ProtectedSecretStore(
-            provider.GetRequiredService<IAppStorage>(),
-            new WebCryptoSecretProtector())));
-
-        // The chain stays the same; the wrapper adds the back button of the tab to it.
+        // The chain itself is not a port: the web router wraps it for the back button of the tab, and both live
+        // next to it in the container.
         services.TryAddSingleton<BackRouter>();
         services.TryAddSingleton<WebBackRouter>();
-        services.Replace(ServiceDescriptor.Singleton<IBackRouter>(provider =>
-          provider.GetRequiredService<WebBackRouter>()));
+
+        // Every port below replaces the default of Keel and leaves a registration of the application alone,
+        // whether the application made it before or after this call.
+        WebPortRegistration.Register(services, new WebPorts(
+          // A page has no separate windows: a dialog is an overlay in the root of the application.
+          DialogHost: provider => new OverlayDialogHost(provider.GetRequiredService<IOverlayService>()),
+          // The tap of the page arrives through the dispatcher; the service subscribes on creation.
+          Notifications: provider => new WebNotificationService(provider.GetRequiredService<IUiDispatcher>()),
+          // Sizes and positions live in localStorage instead of a file folder that a page does not have.
+          WindowPlacement: provider => new WebWindowPlacementStore(provider.GetRequiredService<IWebStorage>()),
+          // The share sheet and the camera input of the page; IsSupported of each one is the honest answer of
+          // the browser, and the set below only declares what they answer.
+          Share: _ => new WebShareService(),
+          Photo: _ => new WebPhotoService(),
+          // A link, the clipboard, a picked file, a notification, a share and a photo are what the page can do;
+          // the set binds every flag to the port registered here.
+          Capabilities: provider => new WebCapabilities(
+            provider.GetRequiredService<INotificationService>(),
+            provider.GetRequiredService<IShareService>(),
+            provider.GetRequiredService<IPhotoService>()),
+          // Notifications are asked through the Permissions API of the page; the camera and the microphone are
+          // asked by the browser itself while getUserMedia runs, so this service reports them as not supported.
+          Permissions: _ => new WebPermissionService(),
+          // The network of the page: navigator.onLine and its online/offline events, not the desktop interfaces.
+          Connectivity: provider => new Keel.Web.ConnectivityService(
+            provider.GetRequiredService<IUiDispatcher>()),
+          // The storage of the page: localStorage through the bridge.
+          WebStorage: _ => new WebStorage(),
+          // A page has no folders: the same files and settings live in localStorage, one prefix per root.
+          AppStorage: provider => new WebAppStorage(provider.GetRequiredService<IWebStorage>()),
+          SettingsStore: provider => new WebSettingsStore(provider.GetRequiredService<IAppStorage>()),
+          // A secret is encrypted with WebCrypto before it reaches localStorage; the non-extractable key lives
+          // in IndexedDB, so a copy of the storage alone does not open a value.
+          SecureStore: provider => new ProtectedSecretStore(
+            provider.GetRequiredService<IAppStorage>(),
+            new WebCryptoSecretProtector()),
+          // The chain stays the same; the wrapper adds the back button of the tab to it.
+          BackRouter: provider => provider.GetRequiredService<WebBackRouter>()));
 
         return types;
     }

@@ -19,7 +19,7 @@ namespace Keel.Services;
 /// — after a long wait, for example — and then the capture answers <c>null</c> like any other refusal.
 /// </para>
 /// </remarks>
-public sealed class WebPhotoService : PhotoServiceBase
+public sealed class WebPhotoService : PhotoServiceBase, IKeelDefault
 {
     /// <inheritdoc />
     public override bool IsSupported => WebFeatures.CanTakePhoto;

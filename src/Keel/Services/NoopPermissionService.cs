@@ -12,7 +12,7 @@ namespace Keel.Services;
 /// question the framework declares, and a platform package replaces the answer instead of requiring the call to
 /// be guarded by a <c>GetService</c> that may return <c>null</c>.
 /// </remarks>
-public sealed class NoopPermissionService : IPermissionService
+public sealed class NoopPermissionService : IPermissionService, IKeelDefault
 {
     /// <inheritdoc />
     public Task<PermissionResult> RequestAsync(

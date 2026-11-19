@@ -25,7 +25,7 @@ namespace Keel.Services;
 /// A locked keychain, a refused access and an item written by another application all read as <c>null</c>.
 /// </para>
 /// </remarks>
-public sealed class MacKeychainSecretStore : SecureStoreBase
+public sealed class MacKeychainSecretStore : SecureStoreBase, IKeelDefault
 {
     private const string Service = "Keel";
 

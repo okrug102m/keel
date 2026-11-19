@@ -19,7 +19,7 @@ namespace Keel.Services;
 /// key — a rooted one or one with <c>..</c> — and a cancelled call raise.
 /// </para>
 /// </remarks>
-public sealed class FileAppStorage : IAppStorage
+public sealed class FileAppStorage : IAppStorage, IKeelDefault
 {
     private const string TemporaryMarker = ".keel-tmp-";
 

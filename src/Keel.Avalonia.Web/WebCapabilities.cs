@@ -14,7 +14,7 @@ namespace Keel.Services;
 /// page served over HTTP therefore declares no share action, and a control with
 /// <c>VisibleWhen.Capability="Share"</c> stays hidden.
 /// </remarks>
-public sealed class WebCapabilities : MobileCapabilities
+public sealed class WebCapabilities : MobileCapabilities, IKeelDefault
 {
     /// <summary>Creates the set over the ports of the page.</summary>
     /// <param name="notifications">Notification port registered by <c>AddKeelWeb</c>.</param>

@@ -23,7 +23,7 @@ namespace Keel.Services;
 /// <see cref="IsSupported"/> says so instead of showing a button that would not open.
 /// </para>
 /// </remarks>
-public sealed class AndroidPhotoService : PhotoServiceBase
+public sealed class AndroidPhotoService : PhotoServiceBase, IKeelDefault
 {
     // The permission service owns 0x4B60–0x4BFF and the notification service owns 0x4B4C; this range cannot
     // collide with either, so one activity forwards every result without one service reading the answer of

@@ -19,7 +19,7 @@ namespace Keel.Services;
 /// <see cref="ShareResult.Declined"/>.
 /// </para>
 /// </remarks>
-public sealed class WebShareService : ShareServiceBase
+public sealed class WebShareService : ShareServiceBase, IKeelDefault
 {
     /// <inheritdoc />
     public override bool IsSupported => WebFeatures.CanShare;

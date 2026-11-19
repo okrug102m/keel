@@ -12,7 +12,7 @@ namespace Keel.Services;
 /// state of a refusal for the application to handle, and a screen treats the desktop like a platform the user
 /// already agreed with.
 /// </remarks>
-public sealed class DesktopPermissionService : PermissionServiceBase
+public sealed class DesktopPermissionService : PermissionServiceBase, IKeelDefault
 {
     /// <inheritdoc />
     protected override Task<PermissionResult> RequestOneAsync(

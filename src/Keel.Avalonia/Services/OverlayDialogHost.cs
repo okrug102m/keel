@@ -10,7 +10,7 @@ namespace Keel.Services;
 /// One registration switches the whole <see cref="IDialogService"/> to overlays; nothing else changes, because
 /// a dialog view model only sets its result and does not know what draws it.
 /// </remarks>
-public sealed class OverlayDialogHost : IDialogHost
+public sealed class OverlayDialogHost : IDialogHost, IKeelDefault
 {
     private readonly IOverlayService _overlays;
 

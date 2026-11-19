@@ -18,7 +18,7 @@ namespace Keel.Services;
 /// call reports the stored answer. A refusal never throws — the notification is simply not delivered.
 /// </para>
 /// </remarks>
-public sealed class IosNotificationService : INotificationService, IDisposable
+public sealed class IosNotificationService : INotificationService, IDisposable, IKeelDefault
 {
     private const string PayloadKey = "keel.notification.payload";
     private const string IdKey = "keel.notification.id";

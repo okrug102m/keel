@@ -28,7 +28,7 @@ namespace Keel.Android;
 /// in the process sets <c>KeelOptions.RaisePortEventsOnUiThread = false</c> to keep the thread of the system.
 /// </para>
 /// </remarks>
-public sealed class ConnectivityService : ConnectivityServiceBase
+public sealed class ConnectivityService : ConnectivityServiceBase, IKeelDefault
 {
     private readonly ConnectivityManager? _manager;
     private Callback? _callback;

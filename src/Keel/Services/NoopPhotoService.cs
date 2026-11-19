@@ -7,7 +7,7 @@ namespace Keel.Services;
 /// <see cref="IsSupported"/> is <c>false</c> and every capture answers <c>null</c>, so a screen keeps working and
 /// can ask whether the camera exists before it draws a button.
 /// </summary>
-public sealed class NoopPhotoService : IPhotoService
+public sealed class NoopPhotoService : IPhotoService, IKeelDefault
 {
     /// <inheritdoc />
     public bool IsSupported => false;

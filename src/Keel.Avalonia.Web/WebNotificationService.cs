@@ -21,7 +21,7 @@ namespace Keel.Services;
 /// because the page keeps a reference to the .NET function.
 /// </para>
 /// </remarks>
-public sealed class WebNotificationService : INotificationService
+public sealed class WebNotificationService : INotificationService, IKeelDefault
 {
     private readonly IUiDispatcher _dispatcher;
     private readonly Action<string, string?> _tap;

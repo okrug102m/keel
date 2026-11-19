@@ -20,7 +20,7 @@ namespace Keel.Services;
 /// shown, and <see cref="RequestPermissionAsync"/> reports <c>false</c>.
 /// </para>
 /// </remarks>
-public sealed class AndroidNotificationService : INotificationService
+public sealed class AndroidNotificationService : INotificationService, IKeelDefault
 {
     private const string ChannelId = "keel.default";
     private const string SilentChannelId = "keel.silent";

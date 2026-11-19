@@ -19,7 +19,7 @@ namespace Keel.Services;
 /// treats the secret as absent.
 /// </para>
 /// </remarks>
-public sealed class IosKeychainSecretStore : SecureStoreBase
+public sealed class IosKeychainSecretStore : SecureStoreBase, IKeelDefault
 {
     private const string Service = "Keel";
 

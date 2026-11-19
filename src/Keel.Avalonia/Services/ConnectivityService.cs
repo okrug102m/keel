@@ -19,7 +19,7 @@ namespace Keel.Services;
 /// or false before the first handler is added. Nothing is subscribed until then.
 /// </para>
 /// </remarks>
-public sealed class ConnectivityService : ConnectivityServiceBase
+public sealed class ConnectivityService : ConnectivityServiceBase, IKeelDefault
 {
     private readonly INetworkState _network;
 

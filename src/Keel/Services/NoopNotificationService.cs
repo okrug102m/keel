@@ -7,7 +7,7 @@ namespace Keel.Services;
 /// no-op and <see cref="IsSupported"/> is <c>false</c>, so an application that raises a notification still runs
 /// and can ask whether showing it makes sense.
 /// </summary>
-public sealed class NoopNotificationService : INotificationService
+public sealed class NoopNotificationService : INotificationService, IKeelDefault
 {
     /// <inheritdoc />
     public bool IsSupported => false;

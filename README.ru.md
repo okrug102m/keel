@@ -1361,8 +1361,8 @@ if (!blobs.IsSupported || !await blobs.TryWriteAsync(key, bytes, token))
 }
 ```
 
-Кэш, который приложение зарегистрировало до `AddKeelWeb` (например, на IndexedDB), остаётся: голова
-заменяет только регистрацию самого Keel, но не регистрацию приложения.
+Кэш, который приложение зарегистрировало до или после `AddKeelWeb` (например, на IndexedDB), остаётся:
+голова заменяет только регистрацию самого Keel, но не регистрацию приложения.
 
 ## Оверлеи
 
@@ -1647,7 +1647,8 @@ public partial class NoteViewModel : ViewModel
 
 Ядро регистрирует `NoopShareService` и `NoopPhotoService`: `IsSupported` равно `false`, «поделиться» отвечает
 `ShareResult.Declined`, снимок — `null`, поэтому десктопная сборка и голова без платформенного пакета
-собираются и работают. `AddKeelAndroid` и `AddKeelWeb` подменяют их через `services.Replace(...)`.
+собираются и работают. `AddKeelAndroid` и `AddKeelWeb` ставят свои порты; регистрация приложения, сделанная
+до или после вызова, побеждает.
 
 **Android: манифест.** Отданный файл и снимок уходят в другое приложение, поэтому приложение объявляет
 `FileProvider`; голова пишет байты в `<cache>/keel/` и сама строит content-URI. Authority по умолчанию —
@@ -1791,7 +1792,8 @@ public partial class UploadViewModel : ViewModel
 | iOS | `false` | реализации пока нет: остаётся заглушка, background task — кандидат на следующую версию |
 
 В ядре зарегистрирован `NoopBackgroundSession`; голова его подменяет, как и любой другой порт. Приложение со
-своей платформой регистрирует свою реализацию после `AddKeel*`.
+своей платформой регистрирует свою реализацию: после `AddKeel*` она всегда побеждает, а на Android
+foreground-сессия — один из портов, которые голова заменяет, потому что служба построена вокруг активности.
 
 ### Android: манифест
 
@@ -1938,8 +1940,8 @@ public partial class OfflineBarViewModel : ViewModel
 `AddKeelAvalonia` регистрирует реализацию десктопа, `AddKeelWeb` и `AddKeelAndroid` заменяют её своей; общее у
 голов — интерфейс, а не класс. Одно ядро регистрирует `NoopConnectivityService`: `IsSupported` = `false`, а
 `IsOnline` остаётся `true`, чтобы экран, забывший про флаг, не заблокировал себя. Приложение с более надёжным
-источником правды — например, проверкой здоровья своего API — регистрирует свой `IConnectivityService` после
-`AddKeel*`.
+источником правды — например, проверкой здоровья своего API — регистрирует свой `IConnectivityService` до или
+после `AddKeel*`.
 
 ## Контролы
 
@@ -2082,8 +2084,9 @@ UI-поток, а коллекции нужно менять там.
 
 * `ConfigureServices(IServiceCollection)` в `ConfigurableApplication` — ваши регистрации; они выполняются
   до сборки провайдера.
-* Сервисы фреймворка добавляются через `TryAdd…`, поэтому ваша реализация побеждает. Платформенные
-  `IUiDispatcher` и `IDialogHost` подменяются через `Replace`.
+* **Регистрация приложения всегда побеждает — до или после `AddKeel*`.** Голова заменяет только
+  дескрипторы, которые зарегистрировал сам Keel; если приложение регистрирует порт несколько раз,
+  действует обычное правило контейнера — побеждает последняя регистрация.
 * Провайдер собирается с `ValidateOnBuild`: отсутствующая зависимость падает на старте, а не на первом
   переходе.
 * `AppContainer` — обычный `IServiceProvider`; никакого API контейнера учить не нужно.
@@ -2100,6 +2103,24 @@ UI-поток, а коллекции нужно менять там.
 | `ViewModel` | scoped |
 | `WindowViewModel` | singleton |
 | `Fragment` | transient, создаётся фабрикой |
+
+Три порта — исключение: голова заменяет их, даже если приложение зарегистрировало свою реализацию, потому
+что вся голова построена вокруг того же объекта и подмена оставила бы её несогласованной:
+
+| Порт | Голова, которая заменяет | Почему |
+|---|---|---|
+| `IPictureInPictureHost` | `AddKeelAndroid`, `AddKeelIos` | привязан к активности или к слою плеера вызова |
+| `INotificationService` | `AddKeelAndroid`, `AddKeelIos` | ставит делегат, принимающий нажатие, и служба разрешений строится поверх этого экземпляра |
+| `IBackgroundSession` | `AddKeelAndroid` | foreground-служба владеет уведомлением и активностью |
+
+Регистрация, которую приложение делает **после** вызова, всё равно оказывается последним дескриптором типа
+сервиса и побеждает по обычному правилу контейнера: голова заменяет только то, что находит при запуске.
+
+Остальные порты живут по правилу выше: `IDialogHost`, `IUiDispatcher`, `IWindowService`,
+`IWindowPlacementStore`, `ICapabilityService`, `IPermissionService`, `IConnectivityService`, `ISecureStore`,
+`IMediaBlobStore`, `IAppStorage`, `ISettingsStore`, `IShareService`, `IPhotoService` и `IWebStorage`. Та же
+политика доступна голове третьей стороны — `KeelDefaults.ReplaceKeelDefault`/`ForceKeelDefault`;
+`IKeelDefault` помечает реализации, которые поставляет сам Keel.
 
 Типы экранов берут регистрацию, которую генератор написал на компиляции, — без рефлексии, поэтому
 trimming и NativeAOT видят каждую модель:
@@ -2277,10 +2298,13 @@ public partial class App : Keel.ConfigurableApplication
 }
 ```
 
-`AddKeelAndroid` подменяет платформенные порты — `IPictureInPictureHost`, `INotificationService`,
+`AddKeelAndroid` регистрирует платформенные порты — `IPictureInPictureHost`, `INotificationService`,
 `IPermissionService`, `IBackgroundSession`, `IShareService` и `IPhotoService` —
-и меняет десктопный набор возможностей на `AndroidCapabilities`; `AddKeelIos(layer)` подменяет порты и
-принимает слой плеера для PiP. Остальное регистрирует `AddKeelAvalonia`.
+и меняет десктопный набор возможностей на `AndroidCapabilities`; `AddKeelIos(layer)` регистрирует порты и
+принимает слой плеера для PiP. Три из них — хост picture-in-picture, уведомления и фоновая сессия —
+заменяются, даже если приложение зарегистрировало свои: голова построена вокруг активности и того же
+экземпляра уведомлений; остальные порты живут по правилу из раздела выше, и регистрация приложения
+побеждает. Остальное регистрирует `AddKeelAvalonia`.
 
 ### Корень
 

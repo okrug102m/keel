@@ -14,7 +14,7 @@ namespace Keel.Services;
 /// is remembered in the copy and reaches the page when it can. Losing a window position is not worth a thread
 /// blocked on the UI loop.
 /// </remarks>
-public sealed class WebWindowPlacementStore : IWindowPlacementStore
+public sealed class WebWindowPlacementStore : IWindowPlacementStore, IKeelDefault
 {
     private const string StorageKey = "placements";
     private const char EntrySeparator = ';';

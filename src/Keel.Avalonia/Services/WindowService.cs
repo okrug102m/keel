@@ -16,7 +16,7 @@ namespace Keel.Services;
 /// The working area comes from <c>Screens</c> of the owner window, never from a guess about the operating
 /// system; the coordinates are converted from pixels with the scaling of that screen.
 /// </remarks>
-public sealed class WindowService : IWindowService
+public sealed class WindowService : IWindowService, IKeelDefault
 {
     private readonly IServiceProvider _services;
     private readonly IViewFactory _views;
