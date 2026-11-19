@@ -32,21 +32,22 @@ and the generators travel inside it, there is no separate core package.
 12. [Message channel](#message-channel)
 13. [Dialogs](#dialogs)
 14. [Windows](#windows)
-15. [Overlays](#overlays)
-16. [Notifications](#notifications)
-17. [Controls](#controls)
-18. [Behaviors, triggers, converters](#behaviors-triggers-converters)
-19. [Adaptive layout](#adaptive-layout)
-20. [Threading](#threading)
-21. [Dependency injection](#dependency-injection)
-22. [Startup settings](#startup-settings)
-23. [Design-time data](#design-time-data)
-24. [Testing](#testing)
-25. [Trimming and NativeAOT](#trimming-and-nativeaot)
-26. [Android and iOS](#android-and-ios)
-27. [Web](#web)
-28. [Samples and building](#samples-and-building)
-29. [License](#license)
+15. [Media cache](#media-cache)
+16. [Overlays](#overlays)
+17. [Notifications](#notifications)
+18. [Controls](#controls)
+19. [Behaviors, triggers, converters](#behaviors-triggers-converters)
+20. [Adaptive layout](#adaptive-layout)
+21. [Threading](#threading)
+22. [Dependency injection](#dependency-injection)
+23. [Startup settings](#startup-settings)
+24. [Design-time data](#design-time-data)
+25. [Testing](#testing)
+26. [Trimming and NativeAOT](#trimming-and-nativeaot)
+27. [Android and iOS](#android-and-ios)
+28. [Web](#web)
+29. [Samples and building](#samples-and-building)
+30. [License](#license)
 
 ## Install
 
@@ -1117,6 +1118,75 @@ else
 }
 ```
 
+## Media cache
+
+The bytes of downloaded media — a preview, an original, an animation — are kept on disk by
+`IMediaBlobStore`, so after a restart, a change of container or an eviction from the memory cache the same
+file is not downloaded again:
+
+```csharp
+public sealed partial class FeedViewModel(IMediaBlobStore blobs, IMediaApi api) : ViewModel
+{
+    [Command]
+    private async Task<Bitmap> LoadAsync(string fileId, CancellationToken token)
+    {
+        var key = fileId + "|preview";   // the variant is a part of the key
+
+        if (await blobs.GetAsync(key, token) is { } cached)
+        {
+            return Decode(cached);       // a hit: no request and no wait for the network
+        }
+
+        var bytes = await api.PreviewAsync(fileId, token);
+        await blobs.SetAsync(key, bytes, token);
+
+        return Decode(bytes);
+    }
+}
+```
+
+| Member | Meaning |
+|---|---|
+| `GetAsync` | the bytes of the key, or `null` when nothing is stored or the record cannot be read |
+| `SetAsync` | stores the bytes, replacing the previous record; an empty key or empty bytes are ignored |
+| `RemoveAsync`, `ClearAsync` | drops one record or every record |
+| `GetSizeAsync` | occupied bytes, answered from the index without reading the records |
+
+`AddKeelAvalonia` registers `FileMediaBlobStore` as a singleton; another folder or budget goes in through
+`services.Replace`, and the desktop and the phone get the same implementation:
+
+```csharp
+services.Replace(ServiceDescriptor.Singleton<IMediaBlobStore>(
+    new FileMediaBlobStore(Path.Combine(root, "media"), 64L * 1024 * 1024)));
+```
+
+* **Where.** `<application data>/Keel/media-cache`; `Folder` and `BudgetBytes` report the choice.
+* **Names.** The file name is the SHA-256 of the key: the key comes from the server, and a path is never
+  built from a server string. The variant belongs to the key, so `fileId|preview` and `fileId|original` are
+  two records and never replace each other.
+* **Writing.** The bytes go to a `*.tmp` file and are renamed, so a reader sees either the old record or the
+  new one, never half of it.
+* **Budget and LRU.** 256 MB by default. Above the budget the records written longest ago leave first;
+  reading a record does not move it, so a hit never writes to the disk.
+* **Restart.** The index is restored from the folder at the first call: the sizes from the files, the
+  eviction order from the time of the last write. Empty, truncated and unreadable records are dropped, and a
+  `*.tmp` file older than an hour is deleted — a fresh one belongs to a write that is about to be renamed.
+* **Single flight.** Concurrent reads and concurrent writes of one key share one disk operation: the second
+  caller waits for the same task. A write of a key that is already being written is dropped: it carries the
+  same media.
+* **Nothing throws.** A missing, read-only or unwritable folder only means the bytes are downloaded again.
+  Cancellation stops the wait of the caller, not the shared operation.
+* **What is not cached.** The store keeps exactly what the application passes. Encrypted or secret files,
+  one-off service answers and everything the server marks as private do not go there: the choice belongs to
+  the application, the store has no policy of its own.
+
+A page has no file system, so `AddKeelWeb` does not register `IMediaBlobStore` at all. Ask the container and
+fall back to the network rather than assuming the service exists:
+
+```csharp
+var blobs = provider.GetService<IMediaBlobStore>();   // null in a page
+```
+
 ## Overlays
 
 An overlay is a model on top of the content of `OverlayHost`, a panel in the root of a window or of the single
@@ -1433,6 +1503,7 @@ on the UI thread, and collections must be changed there.
 |---|---|
 | `INavigationService` | singleton (the root stack) |
 | `IWindowService`, `IDialogService`, `IOverlayService`, `IViewFactory`, `IUiDispatcher` | singleton |
+| `IMediaBlobStore` (the file cache of media bytes) | singleton; the web package does not register it |
 | `IFragmentService` (also `ITypedFragments`, `IFragmentSlots`, `IFragmentStore`) | scoped, one per screen |
 | `IMessengerService` | scoped, one per screen |
 | `ViewModel` | scoped |
@@ -1720,6 +1791,7 @@ safe area. The single view is one line:
 | a folder for settings | `IWebStorage` and `IWindowPlacementStore` use `localStorage` |
 | the system back gesture | the back button of the tab walks the same chain: the top overlay, the nested stack, the root stack |
 | a file system | no; a picked file comes from the file dialog of the browser |
+| a disk cache of media bytes | no `IMediaBlobStore`: the application asks the container and downloads again |
 
 The module of the bridge is compiled into the package and imported as a `data:` URL, so the head needs no file
 next to `index.html` and the build does not hash it. A page whose content policy forbids `data:` in `script-src`
