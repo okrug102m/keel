@@ -77,6 +77,8 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<IDialogService, DialogService>();
         // What this build can do; a platform head replaces it with its own set.
         services.TryAddSingleton<ICapabilityService, DesktopCapabilities>();
+        // The network of the desktop: NetworkChange plus NetworkInterface; the mobile and web heads replace it.
+        services.Replace(ServiceDescriptor.Singleton<IConnectivityService, ConnectivityService>());
 
         // The core cannot know what a UI thread is, so the guard learns it where the dispatcher lives.
         UiThreadGuard.IsUiThread ??= static () => Dispatcher.UIThread.CheckAccess();
