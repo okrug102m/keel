@@ -136,6 +136,9 @@ public static class ServiceCollectionExtensions
         services.TryAddSingleton<IConnectivityService, NoopConnectivityService>();
         // Replaced by every platform head: the core has no mechanism to protect a secret.
         services.TryAddSingleton<ISecureStore, NoopSecureStore>();
+        // Replaced by the desktop package: the core has no folder for the bytes, so the port exists and keeps
+        // nothing. A page leaves this stub in place, and a head that replaced nothing still resolves the port.
+        services.TryAddSingleton<IMediaBlobStore, NoopMediaBlobStore>();
         // Replaced by the Android package: a desktop window and a page end with the work, so the same screen
         // keeps working and answers IsSupported = false.
         services.TryAddSingleton<IBackgroundSession, NoopBackgroundSession>();

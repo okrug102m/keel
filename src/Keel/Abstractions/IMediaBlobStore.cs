@@ -15,12 +15,25 @@ namespace Keel.Abstractions;
 /// the screen keeps working.
 /// </para>
 /// <para>
-/// A page has no file system, so <c>Keel.Avalonia.Web</c> does not register an implementation. Ask the
-/// container for the service and fall back to the network when it is absent.
+/// A page has no file system, so <c>Keel.Avalonia.Web</c> registers the no-op of the core:
+/// <see cref="IsSupported"/> is <c>false</c>, a read answers <c>null</c> and
+/// <see cref="TryWriteAsync"/> answers <c>false</c>. The port is present on every head, so a constructor
+/// can take it as a required dependency and a screen checks <see cref="IsSupported"/> instead of asking the
+/// container for the service.
 /// </para>
 /// </remarks>
 public interface IMediaBlobStore
 {
+    /// <summary>
+    /// Whether the head can keep the bytes at all. <c>false</c> means every call keeps nothing and the
+    /// application downloads again, which is the normal state of a page.
+    /// </summary>
+    /// <remarks>
+    /// The default implementation answers <c>true</c>, so a store written before this member existed keeps
+    /// compiling and keeps its behavior.
+    /// </remarks>
+    bool IsSupported => true;
+
     /// <summary>
     /// Returns the bytes stored under the key, or <c>null</c> when nothing is stored or the record cannot be
     /// read. A missing record is a normal answer, not an error. Callers that ask for one key at the same moment
@@ -38,6 +51,30 @@ public interface IMediaBlobStore
     /// <param name="bytes">Bytes to keep; the store takes them for the duration of the call.</param>
     /// <param name="cancellationToken">Cancels the wait for the write, not the write itself.</param>
     ValueTask SetAsync(string key, byte[] bytes, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Stores the bytes under the key and reports whether they were kept, so an application can tell that the
+    /// next start downloads again instead of guessing from a flag.
+    /// </summary>
+    /// <remarks>
+    /// A full disk, a read-only folder and a page without a cache answer <c>false</c> instead of raising, just
+    /// as <see cref="SetAsync"/> stays silent: the difference is only the answer. The default implementation
+    /// calls <see cref="SetAsync"/> and answers <c>true</c>, so a store written before this member existed
+    /// keeps compiling and keeps its old behavior.
+    /// </remarks>
+    /// <param name="key">Key the application chose; empty keys are ignored.</param>
+    /// <param name="bytes">Bytes to keep; the store takes them for the duration of the call.</param>
+    /// <param name="cancellationToken">Cancels the wait for the write, not the write itself.</param>
+    /// <returns><c>true</c> when the bytes were kept; <c>false</c> when nothing was stored.</returns>
+    async ValueTask<bool> TryWriteAsync(
+      string key,
+      byte[] bytes,
+      CancellationToken cancellationToken = default)
+    {
+        await SetAsync(key, bytes, cancellationToken).ConfigureAwait(false);
+
+        return true;
+    }
 
     /// <summary>Removes the record; an unknown key is ignored.</summary>
     /// <param name="key">Key the application chose.</param>
