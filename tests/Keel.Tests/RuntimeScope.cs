@@ -9,24 +9,28 @@ internal sealed class RuntimeScope : IDisposable
     private readonly Func<Exception, string>? _errorText;
     private readonly Action<Exception>? _unhandledError;
     private readonly TimeProvider _timeProvider;
+    private readonly bool _raisePortEventsOnUiThread;
 
     private RuntimeScope()
     {
         _errorText = KeelRuntime.ErrorText;
         _unhandledError = KeelRuntime.UnhandledError;
         _timeProvider = KeelRuntime.TimeProvider;
+        _raisePortEventsOnUiThread = KeelRuntime.RaisePortEventsOnUiThread;
     }
 
     public static RuntimeScope With(
       Func<Exception, string>? errorText = null,
       Action<Exception>? unhandledError = null,
-      TimeProvider? timeProvider = null)
+      TimeProvider? timeProvider = null,
+      bool raisePortEventsOnUiThread = true)
     {
         var scope = new RuntimeScope();
 
         KeelRuntime.ErrorText = errorText;
         KeelRuntime.UnhandledError = unhandledError;
         KeelRuntime.TimeProvider = timeProvider ?? TimeProvider.System;
+        KeelRuntime.RaisePortEventsOnUiThread = raisePortEventsOnUiThread;
 
         return scope;
     }
@@ -36,5 +40,6 @@ internal sealed class RuntimeScope : IDisposable
         KeelRuntime.ErrorText = _errorText;
         KeelRuntime.UnhandledError = _unhandledError;
         KeelRuntime.TimeProvider = _timeProvider;
+        KeelRuntime.RaisePortEventsOnUiThread = _raisePortEventsOnUiThread;
     }
 }

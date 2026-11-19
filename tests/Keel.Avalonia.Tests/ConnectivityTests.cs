@@ -1,6 +1,7 @@
 using Keel.Abstractions;
 using Keel.Extensions;
 using Keel.Services;
+using Keel.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Keel.Avalonia.Tests;
@@ -53,6 +54,27 @@ public class ConnectivityTests
         network.Repeat();
 
         Assert.Equal(1, raised);
+    }
+
+    [Fact]
+    public void Desktop_MarshalsTheCallbackToTheUiThread()
+    {
+        var network = new StatedNetwork(true);
+        var dispatcher = new RecordingUiDispatcher();
+        var service = new ConnectivityService(network, dispatcher);
+        var states = new List<bool>();
+
+        service.ConnectivityChanged += (_, e) => states.Add(e.IsOnline);
+
+        // NetworkChange raises its callback on a thread of the system, not on the thread of the window.
+        network.Set(false);
+
+        Assert.Empty(states);
+        Assert.Equal(1, dispatcher.Posted);
+
+        dispatcher.RunPending();
+
+        Assert.Equal(new[] { false }, states);
     }
 
     [Fact]
