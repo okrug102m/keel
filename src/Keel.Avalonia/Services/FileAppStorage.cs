@@ -15,8 +15,8 @@ namespace Keel.Services;
 /// </para>
 /// <para>
 /// Nothing here throws because of the file system: a missing file reads as <c>null</c>, a folder without write
-/// access only means the value was not saved. Only a broken key — a rooted one or one with <c>..</c> — and a
-/// cancelled call raise.
+/// access only means the value was not saved and <see cref="TryWriteAsync"/> answers <c>false</c>. Only a broken
+/// key — a rooted one or one with <c>..</c> — and a cancelled call raise.
 /// </para>
 /// </remarks>
 public sealed class FileAppStorage : IAppStorage
@@ -112,6 +112,16 @@ public sealed class FileAppStorage : IAppStorage
       string text,
       CancellationToken cancellationToken = default)
     {
+        _ = await TryWriteAsync(root, key, text, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<bool> TryWriteAsync(
+      AppStorageRoot root,
+      string key,
+      string text,
+      CancellationToken cancellationToken = default)
+    {
         ArgumentNullException.ThrowIfNull(text);
 
         var path = PathFor(root, key);
@@ -144,11 +154,16 @@ public sealed class FileAppStorage : IAppStorage
             // The finished file replaces the previous one in one step: a reader sees either the old text or
             // the new one, never the middle of a write.
             File.Move(temporary, path, overwrite: true);
+
+            return true;
         }
         catch (Exception exception) when (IsFileSystemFailure(exception))
         {
-            // A read-only folder, a full disk or a blocked path: the value was not saved, and that is all.
+            // A read-only folder, a full disk or a blocked path: the value was not saved, and the caller can
+            // tell the user instead of discovering it after a restart.
             DeleteQuietly(temporary);
+
+            return false;
         }
     }
 

@@ -38,8 +38,7 @@ public class SecureStoreTests : IDisposable
         var store = PlatformSecretStore.CreateDefault(new FileAppStorage(_folder));
 
         Assert.True(store.IsSupported);
-
-        await store.SetAsync("session", "token");
+        Assert.True(await store.TrySetAsync("session", "token"));
 
         Assert.Equal("token", await store.GetAsync("session"));
 
@@ -110,6 +109,7 @@ public class SecureStoreTests : IDisposable
         await store.RemoveAsync("session");
 
         Assert.Null(await store.GetAsync("session"));
+        Assert.False(await store.TrySetAsync("session", "token"));
     }
 
     [Fact]

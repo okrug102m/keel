@@ -23,13 +23,22 @@ public sealed class WebStorage : IWebStorage
     /// <inheritdoc />
     public async ValueTask SetAsync(string key, string value, CancellationToken cancellationToken = default)
     {
+        _ = await TrySetAsync(key, value, cancellationToken).ConfigureAwait(true);
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<bool> TrySetAsync(
+      string key,
+      string value,
+      CancellationToken cancellationToken = default)
+    {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
         ArgumentNullException.ThrowIfNull(value);
 
         await WebInterop.Ready.ConfigureAwait(true);
         cancellationToken.ThrowIfCancellationRequested();
 
-        WebInterop.SetItem(key, value);
+        return WebInterop.SetItem(key, value);
     }
 
     /// <inheritdoc />

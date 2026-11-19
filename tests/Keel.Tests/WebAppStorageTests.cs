@@ -34,6 +34,15 @@ public class WebAppStorageTests : AppStorageBehaviorTests
     }
 
     [Fact]
+    public async Task StorageThatRefusesWrites_AnswersFalseOnTryWrite()
+    {
+        // A full quota or a private window: the page refuses the entry, and the storage reports it.
+        var storage = new WebAppStorage(new WebStorageStub { RefusesWrites = true });
+
+        Assert.False(await storage.TryWriteAsync(AppStorageRoot.AppData, "one.txt", "text"));
+    }
+
+    [Fact]
     public async Task StorageThatRefusesWrites_AnswersAsNoValue()
     {
         var storage = new WebAppStorage(new WebStorageStub { RefusesWrites = true });

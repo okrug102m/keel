@@ -16,6 +16,9 @@ internal sealed class SecretProtectorStub : ISecretProtector
     /// <summary>Refuses to protect, like a system that locked its key store.</summary>
     public bool RefusesProtect { get; init; }
 
+    /// <summary>Raises a platform failure instead of answering, like a system API that broke.</summary>
+    public bool ThrowsOnProtect { get; init; }
+
     /// <summary>Refuses to recover, like a payload of another installation.</summary>
     public bool RefusesUnprotect { get; init; }
 
@@ -30,6 +33,11 @@ internal sealed class SecretProtectorStub : ISecretProtector
     {
         cancellationToken.ThrowIfCancellationRequested();
         ProtectedKeys.Add(key);
+
+        if (ThrowsOnProtect)
+        {
+            throw new IOException("The platform refused to protect the value.");
+        }
 
         if (RefusesProtect)
         {
@@ -333,5 +341,50 @@ public abstract class SecureStoreBehaviorTests : IDisposable
         await store.SetAsync("session", "token");
 
         Assert.Equal("token", await store.GetAsync("session"));
+    }
+
+    [Fact]
+    public async Task TrySet_AnswersTrueForAWrittenSecret()
+    {
+        var store = CreateStore();
+
+        Assert.True(await store.TrySetAsync("session", "token"));
+        Assert.Equal("token", await store.GetAsync("session"));
+    }
+
+    [Fact]
+    public async Task TrySet_WithAProtectorThatAnswersNull_AnswersFalse()
+    {
+        var store = CreateStore(new SecretProtectorStub { RefusesProtect = true });
+
+        Assert.False(await store.TrySetAsync("session", "token"));
+        Assert.Null(await RawStorage.ReadTextAsync(AppStorageRoot.AppData, "secrets/session"));
+    }
+
+    [Fact]
+    public async Task TrySet_OnAnUnsupportedPlatform_AnswersFalse()
+    {
+        var store = CreateStore(new SecretProtectorStub { IsSupported = false });
+
+        Assert.False(await store.TrySetAsync("session", "token"));
+    }
+
+    [Fact]
+    public async Task TrySet_WithAProtectorThatThrows_AnswersFalseInsteadOfRaising()
+    {
+        var store = CreateStore(new SecretProtectorStub { ThrowsOnProtect = true });
+
+        Assert.False(await store.TrySetAsync("session", "token"));
+        Assert.Null(await store.GetAsync("session"));
+    }
+
+    [Fact]
+    public async Task Set_StillIgnoresTheAnswerOfAFailedWrite()
+    {
+        var store = CreateStore(new SecretProtectorStub { RefusesProtect = true });
+
+        await store.SetAsync("session", "token");
+
+        Assert.Null(await store.GetAsync("session"));
     }
 }

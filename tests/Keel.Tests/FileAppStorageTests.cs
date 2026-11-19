@@ -68,6 +68,48 @@ public class FileAppStorageTests : AppStorageBehaviorTests
     }
 
     [Fact]
+    public async Task TryWrite_IntoFolderWithoutWriteAccess_AnswersFalse()
+    {
+        // A root process ignores the mode bits, and Windows has no such mode: the other test covers that case.
+        if (OperatingSystem.IsWindows() || Environment.IsPrivilegedProcess)
+        {
+            return;
+        }
+
+        var folder = NewFolder();
+        _ = Directory.CreateDirectory(folder);
+        const UnixFileMode readOnly = UnixFileMode.UserRead | UnixFileMode.UserExecute;
+        File.SetUnixFileMode(folder, readOnly);
+
+        try
+        {
+            var storage = new FileAppStorage(folder);
+
+            Assert.False(await storage.TryWriteAsync(AppStorageRoot.AppData, "one.txt", "text"));
+            Assert.Null(await storage.ReadTextAsync(AppStorageRoot.AppData, "one.txt"));
+        }
+        finally
+        {
+            File.SetUnixFileMode(
+              folder,
+              UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+    }
+
+    [Fact]
+    public async Task TryWrite_WhenTheTargetIsBlocked_AnswersFalse()
+    {
+        var blocked = Path.Combine(NewFolder(), "blocking-file");
+        _ = Directory.CreateDirectory(Path.GetDirectoryName(blocked)!);
+        await File.WriteAllTextAsync(blocked, "text");
+
+        // The temporary folder is a file, so nothing can be written there: a refusal is an answer, not an error.
+        var storage = new FileAppStorage(NewFolder(), NewFolder(), blocked);
+
+        Assert.False(await storage.TryWriteAsync(AppStorageRoot.Temporary, "one.txt", "text"));
+    }
+
+    [Fact]
     public async Task ReadDuringWrite_SeesAWholeDocument()
     {
         var folder = NewFolder();

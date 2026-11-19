@@ -8,8 +8,8 @@ namespace Keel.Services;
 /// </summary>
 /// <remarks>
 /// A page has no folders, so the three roots are three prefixes of the same key-value store. A browser in a
-/// private window may refuse to store anything: reading then answers <c>null</c> and a write is silently lost,
-/// exactly as with a read-only folder.
+/// private window may refuse to store anything: reading then answers <c>null</c> and a write is lost, exactly as
+/// with a read-only folder — <see cref="TryWriteAsync"/> is what tells the caller that nothing was kept.
 /// </remarks>
 public sealed class WebAppStorage : IAppStorage
 {
@@ -34,7 +34,17 @@ public sealed class WebAppStorage : IAppStorage
       _storage.GetAsync(StorageKey(root, key), cancellationToken);
 
     /// <inheritdoc />
-    public ValueTask WriteTextAsync(
+    public async ValueTask WriteTextAsync(
+      AppStorageRoot root,
+      string key,
+      string text,
+      CancellationToken cancellationToken = default)
+    {
+        _ = await TryWriteAsync(root, key, text, cancellationToken).ConfigureAwait(true);
+    }
+
+    /// <inheritdoc />
+    public ValueTask<bool> TryWriteAsync(
       AppStorageRoot root,
       string key,
       string text,
@@ -42,7 +52,7 @@ public sealed class WebAppStorage : IAppStorage
     {
         ArgumentNullException.ThrowIfNull(text);
 
-        return _storage.SetAsync(StorageKey(root, key), text, cancellationToken);
+        return _storage.TrySetAsync(StorageKey(root, key), text, cancellationToken);
     }
 
     /// <inheritdoc />

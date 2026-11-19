@@ -38,10 +38,20 @@ internal static class WebModule
             }
         }
 
+        // Признак успеха, а не тишина: quota, приватный режим и страница без localStorage отвечают false,
+        // и приложение может сказать пользователю, что значение не сохранено.
         export function setItem(key, value) {
+            const store = storage();
+
+            if (!store) {
+                return false;
+            }
+
             try {
-                storage()?.setItem(storagePrefix + key, value);
+                store.setItem(storagePrefix + key, value);
+                return true;
             } catch {
+                return false;
             }
         }
 

@@ -63,6 +63,15 @@ public abstract class AppStorageBehaviorTests : IDisposable
     }
 
     [Fact]
+    public async Task TryWrite_AnswersTrueForASavedText()
+    {
+        var storage = CreateStorage();
+
+        Assert.True(await storage.TryWriteAsync(AppStorageRoot.AppData, "kept.txt", "text"));
+        Assert.Equal("text", await storage.ReadTextAsync(AppStorageRoot.AppData, "kept.txt"));
+    }
+
+    [Fact]
     public async Task Roots_DoNotShareKeys()
     {
         var storage = CreateStorage();

@@ -17,7 +17,8 @@ namespace Keel.Services;
 /// <para>
 /// The storage write is the atomic one of <see cref="IAppStorage"/>: a reader sees the previous payload or the
 /// new one, never half of a Base64 string. A payload that is not valid Base64, one a previous machine account
-/// protected and a protector that refuses to work all read as <c>null</c>.
+/// protected and a protector that refuses to work all read as <c>null</c>. A protector that answered <c>null</c>
+/// and a storage that refused the write make <see cref="SecureStoreBase.TrySetAsync"/> answer <c>false</c>.
 /// </para>
 /// </remarks>
 public sealed class ProtectedSecretStore : SecureStoreBase
@@ -66,7 +67,7 @@ public sealed class ProtectedSecretStore : SecureStoreBase
     }
 
     /// <inheritdoc />
-    protected override async ValueTask WriteSecretAsync(
+    protected override async ValueTask<bool> TryWriteSecretAsync(
       string key,
       ReadOnlyMemory<byte> secret,
       CancellationToken cancellationToken)
@@ -78,16 +79,25 @@ public sealed class ProtectedSecretStore : SecureStoreBase
         if (payload is null)
         {
             // The platform refused to protect the value; writing the plain bytes is not an option.
-            return;
+            return false;
         }
 
-        await _storage
-          .WriteTextAsync(
+        return await _storage
+          .TryWriteAsync(
             AppStorageRoot.AppData,
             KeyFor(key),
             Convert.ToBase64String(payload),
             cancellationToken)
           .ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    protected override async ValueTask WriteSecretAsync(
+      string key,
+      ReadOnlyMemory<byte> secret,
+      CancellationToken cancellationToken)
+    {
+        _ = await TryWriteSecretAsync(key, secret, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />

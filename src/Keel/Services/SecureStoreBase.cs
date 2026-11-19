@@ -15,8 +15,8 @@ namespace Keel.Services;
 /// the same <see cref="ArgumentException"/> on every platform instead of escaping a folder somewhere.
 /// </para>
 /// <para>
-/// A failure of the platform is silent: the read answers <c>null</c> and the write keeps nothing. Only a
-/// cancelled call is passed to the caller.
+/// A failure of the platform is silent: the read answers <c>null</c>, the write keeps nothing and
+/// <see cref="TrySetAsync"/> answers <c>false</c>. Only a cancelled call is passed to the caller.
 /// </para>
 /// </remarks>
 public abstract class SecureStoreBase : ISecureStore
@@ -59,18 +59,27 @@ public abstract class SecureStoreBase : ISecureStore
       string value,
       CancellationToken cancellationToken = default)
     {
+        _ = await TrySetAsync(key, value, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<bool> TrySetAsync(
+      string key,
+      string value,
+      CancellationToken cancellationToken = default)
+    {
         var normalized = AppStorageKey.Normalize(key);
         ArgumentNullException.ThrowIfNull(value);
         cancellationToken.ThrowIfCancellationRequested();
 
         if (!IsSupported)
         {
-            return;
+            return false;
         }
 
         try
         {
-            await WriteSecretAsync(normalized, Encoding.UTF8.GetBytes(value), cancellationToken)
+            return await TryWriteSecretAsync(normalized, Encoding.UTF8.GetBytes(value), cancellationToken)
               .ConfigureAwait(false);
         }
         catch (OperationCanceledException)
@@ -79,7 +88,9 @@ public abstract class SecureStoreBase : ISecureStore
         }
         catch (Exception exception) when (IsPlatformFailure(exception))
         {
-            // A locked system, a refused Keystore, a missing page API: the value was not saved, and that is all.
+            // A locked system, a refused Keystore, a missing page API: the value was not saved, and the caller
+            // learns it from the answer instead of from a restart that lost the session.
+            return false;
         }
     }
 
@@ -115,6 +126,29 @@ public abstract class SecureStoreBase : ISecureStore
     /// <param name="cancellationToken">Cancels the call.</param>
     /// <returns>The bytes, or <c>null</c> when there is no secret or it cannot be recovered.</returns>
     protected abstract ValueTask<byte[]?> ReadSecretAsync(string key, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Writes the bytes of the secret, replacing the previous value, and reports whether they were kept.
+    /// </summary>
+    /// <remarks>
+    /// The default implementation calls <see cref="WriteSecretAsync"/> and answers <c>true</c>, so a head written
+    /// before this member existed keeps its old behavior. A head that can tell — a protector that answered
+    /// <c>null</c>, a storage that refused the write, a Keychain that declined — overrides it and answers the
+    /// truth.
+    /// </remarks>
+    /// <param name="key">Normalized key.</param>
+    /// <param name="secret">Bytes to keep.</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    /// <returns><c>true</c> when the secret was kept; <c>false</c> when it was not.</returns>
+    protected virtual async ValueTask<bool> TryWriteSecretAsync(
+      string key,
+      ReadOnlyMemory<byte> secret,
+      CancellationToken cancellationToken)
+    {
+        await WriteSecretAsync(key, secret, cancellationToken).ConfigureAwait(false);
+
+        return true;
+    }
 
     /// <summary>
     /// Writes the bytes of the secret, replacing the previous value.

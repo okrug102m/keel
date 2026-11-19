@@ -45,8 +45,8 @@ internal static partial class WebInterop
     /// <summary>Value stored under the key, or <c>null</c> when the page has none.</summary>
     internal static string? GetItem(string key) => GetItemCore(key);
 
-    /// <summary>Stores the value under the key.</summary>
-    internal static void SetItem(string key, string value) => SetItemCore(key, value);
+    /// <summary>Stores the value under the key; <c>false</c> when the page refused to keep it.</summary>
+    internal static bool SetItem(string key, string value) => SetItemCore(key, value);
 
     /// <summary>Removes the value stored under the key.</summary>
     internal static void RemoveItem(string key) => RemoveItemCore(key);
@@ -119,7 +119,7 @@ internal static partial class WebInterop
     private static partial string? GetItemCore(string key);
 
     [JSImport("setItem", ModuleName)]
-    private static partial void SetItemCore(string key, string value);
+    private static partial bool SetItemCore(string key, string value);
 
     [JSImport("removeItem", ModuleName)]
     private static partial void RemoveItemCore(string key);
