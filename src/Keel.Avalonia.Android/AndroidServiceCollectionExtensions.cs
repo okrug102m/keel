@@ -6,18 +6,18 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Keel.Extensions;
 
 /// <summary>
-/// Registers the Android implementations of the mobile ports: picture-in-picture and system notifications, and
-/// the capability set of the head.
+/// Registers the Android implementations of the mobile ports: picture-in-picture, system notifications, the
+/// capability set of the head and the state of the network.
 /// </summary>
 /// <remarks>
-/// Call it from the activity, because both ports need the running activity. Everything the desktop package
+/// Call it from the activity, because the implementations need the running one. Everything the desktop package
 /// registered keeps working: the calls only replace the stubs.
 /// </remarks>
 public static class AndroidServiceCollectionExtensions
 {
     /// <summary>
-    /// Replaces the unsupported picture-in-picture host and the no-op notification service with the Android ones,
-    /// and the desktop capability set with <see cref="AndroidCapabilities"/>.
+    /// Replaces the unsupported picture-in-picture host, the no-op notification service and the desktop network
+    /// state with the Android ones, and the desktop capability set with <see cref="AndroidCapabilities"/>.
     /// </summary>
     /// <param name="services">The container.</param>
     /// <param name="activity">Running activity of the application.</param>
@@ -28,12 +28,13 @@ public static class AndroidServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(activity);
 
         services.AddAndroidPictureInPicture(activity);
-
         var notifications = new AndroidNotificationService(activity);
         services.Replace(ServiceDescriptor.Singleton<INotificationService>(notifications));
 
         // The set is a property of the head: a phone shows notifications, so the desktop set has to go.
         services.AddKeelMobileCapabilities(new AndroidCapabilities(notifications));
+        services.Replace(ServiceDescriptor.Singleton<IConnectivityService>(
+          new Keel.Android.ConnectivityService(activity)));
 
         return services;
     }

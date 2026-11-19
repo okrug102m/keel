@@ -130,6 +130,8 @@ public static class ServiceCollectionExtensions
         // Replaced by the mobile packages: the desktop shows windows instead, so a no-op keeps the same screen
         // working and answers IsSupported = false.
         services.TryAddSingleton<INotificationService, NoopNotificationService>();
+        // Replaced by every platform head: the core has no notion of a network, and IsSupported = false says so.
+        services.TryAddSingleton<IConnectivityService, NoopConnectivityService>();
     }
 
     [UnconditionalSuppressMessage(
