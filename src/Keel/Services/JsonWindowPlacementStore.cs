@@ -9,8 +9,18 @@ namespace Keel.Services;
 /// macOS, not an error.
 /// </summary>
 /// <remarks>
+/// <para>
 /// Nothing here throws: an unreadable or read-only file only means the window opens where it would have opened
 /// without the store.
+/// </para>
+/// <para>
+/// The store stays on its own file instead of using <see cref="IAppStorage"/>: it lives in the core assembly,
+/// and the platform package that owns <c>FileAppStorage</c> depends on the core, not the other way round. The
+/// other reason is the shape of <see cref="IWindowPlacementStore"/>: it is synchronous, because a window is
+/// placed while it is created, and the one small file is not worth an asynchronous load with a first window
+/// that loses its position. The web head, where a page has no files, replaces it with its own store over
+/// localStorage.
+/// </para>
 /// </remarks>
 public sealed class JsonWindowPlacementStore : IWindowPlacementStore
 {

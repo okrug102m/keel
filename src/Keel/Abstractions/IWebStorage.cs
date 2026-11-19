@@ -26,4 +26,13 @@ public interface IWebStorage
     /// <param name="key">Key the application chose.</param>
     /// <param name="cancellationToken">Cancels the call before it reaches the page.</param>
     ValueTask RemoveAsync(string key, CancellationToken cancellationToken = default);
+
+    /// <summary>Returns the keys the application has stored, so a cache can be listed or cleared.</summary>
+    /// <remarks>
+    /// Only the keys written through this store are returned: entries another script of the page keeps in the
+    /// same localStorage are not the application's, and a page without a store answers with an empty list.
+    /// </remarks>
+    /// <param name="cancellationToken">Cancels the call before it reaches the page.</param>
+    /// <returns>Keys written through this store; empty when the page keeps none.</returns>
+    ValueTask<IReadOnlyList<string>> KeysAsync(CancellationToken cancellationToken = default);
 }

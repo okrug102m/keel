@@ -87,6 +87,11 @@ public static class WebServiceCollectionExtensions
         // application asks the container for IMediaBlobStore and downloads again when it is absent.
         services.RemoveAll<IMediaBlobStore>();
 
+        // A page has no folders: the same files and settings live in localStorage, one prefix per root.
+        services.Replace(ServiceDescriptor.Singleton<IAppStorage, WebAppStorage>());
+        services.Replace(ServiceDescriptor.Singleton<ISettingsStore>(
+          provider => new WebSettingsStore(provider.GetRequiredService<IAppStorage>())));
+
         // The chain stays the same; the wrapper adds the back button of the tab to it.
         services.TryAddSingleton<BackRouter>();
         services.TryAddSingleton<WebBackRouter>();

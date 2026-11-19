@@ -32,23 +32,24 @@ and the generators travel inside it, there is no separate core package.
 12. [Message channel](#message-channel)
 13. [Dialogs](#dialogs)
 14. [Windows](#windows)
-15. [Media cache](#media-cache)
-16. [Overlays](#overlays)
-17. [Notifications](#notifications)
-18. [Connectivity](#connectivity)
-19. [Controls](#controls)
-20. [Behaviors, triggers, converters](#behaviors-triggers-converters)
-21. [Adaptive layout](#adaptive-layout)
-22. [Threading](#threading)
-23. [Dependency injection](#dependency-injection)
-24. [Startup settings](#startup-settings)
-25. [Design-time data](#design-time-data)
-26. [Testing](#testing)
-27. [Trimming and NativeAOT](#trimming-and-nativeaot)
-28. [Android and iOS](#android-and-ios)
-29. [Web](#web)
-30. [Samples and building](#samples-and-building)
-31. [License](#license)
+15. [Storage and settings](#storage-and-settings)
+16. [Media cache](#media-cache)
+17. [Overlays](#overlays)
+18. [Notifications](#notifications)
+19. [Connectivity](#connectivity)
+20. [Controls](#controls)
+21. [Behaviors, triggers, converters](#behaviors-triggers-converters)
+22. [Adaptive layout](#adaptive-layout)
+23. [Threading](#threading)
+24. [Dependency injection](#dependency-injection)
+25. [Startup settings](#startup-settings)
+26. [Design-time data](#design-time-data)
+27. [Testing](#testing)
+28. [Trimming and NativeAOT](#trimming-and-nativeaot)
+29. [Android and iOS](#android-and-ios)
+30. [Web](#web)
+31. [Samples and building](#samples-and-building)
+32. [License](#license)
 
 ## Install
 
@@ -1119,6 +1120,55 @@ else
 }
 ```
 
+## Storage and settings
+
+A screen rarely starts from nothing: it reads a file, keeps a setting or fills a cache. Two ports cover that,
+and the head decides where the bytes really land:
+
+* `IAppStorage` — files under three roots, `AppData`, `Cache` and `Temporary`, by a relative key:
+  `ReadTextAsync`, `WriteTextAsync`, `ExistsAsync`, `DeleteAsync` and `ListAsync`;
+* `ISettingsStore` — a value of any type as JSON under a key: `GetAsync<T>`, `SetAsync<T>` and `RemoveAsync`,
+  with the schema version of the store next to the value.
+
+```csharp
+public sealed record Draft(string Text, int Caret);
+
+public partial class EditorViewModel(IAppStorage storage, ISettingsStore settings) : ViewModel
+{
+    public async Task OpenAsync(CancellationToken cancellationToken)
+    {
+        // A key is relative and may contain folders; a missing file is null, not an exception.
+        var text = await storage.ReadTextAsync(AppStorageRoot.AppData, "drafts/one.txt", cancellationToken);
+
+        // A missing document, a broken one and a document of another version all give default.
+        var draft = await settings.GetAsync<Draft>("editor/draft", cancellationToken);
+    }
+}
+```
+
+Neither port throws because a file is absent, unreadable or read-only: a read answers `null` (`default` for a
+setting), a delete answers `false`, and a write completes and loses the value. The file implementation writes a
+temporary file next to the target and renames it over the target, so a reader never sees half a document, and
+on Unix the file gets the `0600` mode. The web implementation keeps the same documents in `localStorage`, so a
+setting written on the desktop has the same shape in a page.
+
+| | Desktop | Android | iOS | Web |
+|---|---|---|---|---|
+| Folders | application data, local cache, temporary | `FilesDir`, `CacheDir` | sandbox folders of the application | `localStorage`; a root is a prefix of the key |
+| `AddKeelAvalonia` / `AddKeelAndroid` | `FileAppStorage`, `FileSettingsStore` | the same over the folders of the activity | the same | — |
+| `AddKeelWeb` | — | — | — | `WebAppStorage`, `WebSettingsStore` over `IWebStorage` |
+
+A trimmed or NativeAOT application passes the context of its own types, so the store needs no reflection:
+
+```csharp
+services.AddSingleton<ISettingsStore>(provider =>
+  new FileSettingsStore(provider.GetRequiredService<IAppStorage>(), AppJsonContext.Default));
+```
+
+The version of the store is the version of the shape: raise it when a setting changes, and the old documents
+are read as absent instead of as half-correct values. Window positions are not a setting of this store: they
+keep their own `IWindowPlacementStore`, which is synchronous because a window is placed while it is created.
+
 ## Media cache
 
 The bytes of downloaded media — a preview, an original, an animation — are kept on disk by
@@ -1564,6 +1614,7 @@ on the UI thread, and collections must be changed there.
 | `INavigationService` | singleton (the root stack) |
 | `IWindowService`, `IDialogService`, `IOverlayService`, `IViewFactory`, `IUiDispatcher` | singleton |
 | `IMediaBlobStore` (the file cache of media bytes) | singleton; the web package does not register it |
+| `IAppStorage`, `ISettingsStore` | singleton |
 | `IFragmentService` (also `ITypedFragments`, `IFragmentSlots`, `IFragmentStore`) | scoped, one per screen |
 | `IMessengerService` | scoped, one per screen |
 | `ViewModel` | scoped |

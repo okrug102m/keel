@@ -20,6 +20,17 @@
     <ProjectReference Include="../../src/Keel/Keel.csproj" />
     <ProjectReference Include="../../src/Keel.Testing/Keel.Testing.csproj" />
   </ItemGroup>
+  <!-- Both implementations are plain .NET above the abstractions: compiling the same files here is what lets
+       them pass the same behavior tests on a plain test host, without a UI or a browser. -->
+  <ItemGroup>
+    <Compile Include="../../src/Keel/Services/AppStorageKey.cs" Link="Storage/AppStorageKey.cs" />
+    <Compile Include="../../src/Keel/Services/SettingsJson.cs" Link="Storage/SettingsJson.cs" />
+    <Compile Include="../../src/Keel/Services/JsonSettingsStore.cs" Link="Storage/JsonSettingsStore.cs" />
+    <Compile Include="../../src/Keel.Avalonia/Services/FileAppStorage.cs" Link="Storage/FileAppStorage.cs" />
+    <Compile Include="../../src/Keel.Avalonia/Services/FileSettingsStore.cs" Link="Storage/FileSettingsStore.cs" />
+    <Compile Include="../../src/Keel.Avalonia.Web/WebAppStorage.cs" Link="Storage/WebAppStorage.cs" />
+    <Compile Include="../../src/Keel.Avalonia.Web/WebSettingsStore.cs" Link="Storage/WebSettingsStore.cs" />
+  </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>

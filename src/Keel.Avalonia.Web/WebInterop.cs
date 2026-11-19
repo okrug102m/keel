@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices.JavaScript;
 using System.Text;
+using System.Text.Json;
 
 namespace Keel.Web;
 
@@ -50,6 +51,33 @@ internal static partial class WebInterop
     /// <summary>Removes the value stored under the key.</summary>
     internal static void RemoveItem(string key) => RemoveItemCore(key);
 
+    /// <summary>Keys the page keeps for the application; a page without a store answers with none.</summary>
+    internal static IReadOnlyList<string> Keys()
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(KeysCore());
+            List<string> keys = [];
+
+            if (document.RootElement.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var element in document.RootElement.EnumerateArray())
+                {
+                    if (element.ValueKind == JsonValueKind.String)
+                    {
+                        keys.Add(element.GetString()!);
+                    }
+                }
+            }
+
+            return keys;
+        }
+        catch (JsonException)
+        {
+            return [];
+        }
+    }
+
     /// <summary>Asks the page for permission to show notifications; a refusal is an answer, not an error.</summary>
     internal static Task<bool> RequestNotificationPermission() => RequestPermissionCore();
 
@@ -86,6 +114,9 @@ internal static partial class WebInterop
 
     [JSImport("removeItem", ModuleName)]
     private static partial void RemoveItemCore(string key);
+
+    [JSImport("keys", ModuleName)]
+    private static partial string KeysCore();
 
     [JSImport("requestNotificationPermission", ModuleName)]
     private static partial Task<bool> RequestPermissionCore();
