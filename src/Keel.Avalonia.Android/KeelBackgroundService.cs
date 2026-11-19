@@ -1,5 +1,5 @@
-using Android.App;
 using Android.Content;
+using Android.OS;
 using Keel.Abstractions;
 
 namespace Keel.Services;
@@ -178,6 +178,6 @@ public sealed class KeelBackgroundService : Service
     {
         var icon = ApplicationInfo?.Icon ?? 0;
 
-        return icon != 0 ? icon : Android.Resource.Drawable.IcDialogInfo;
+        return icon != 0 ? icon : global::Android.Resource.Drawable.IcDialogInfo;
     }
 }

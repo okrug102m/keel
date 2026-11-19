@@ -18,7 +18,7 @@ namespace Keel.Android;
 /// </para>
 /// <para>
 /// The state is read once in the constructor, so it is correct before the first handler. Listening is
-/// <see cref="ConnectivityManager.RegisterDefaultNetworkCallback"/>: the callback is registered when the first
+/// <c>RegisterDefaultNetworkCallback</c>: the callback is registered when the first
 /// handler is added and unregistered when the last one is removed, so no timer and no probe is involved.
 /// A device with no connectivity service reports <see cref="IConnectivityService.IsSupported"/> = <c>false</c>.
 /// </para>
@@ -119,7 +119,7 @@ public sealed class ConnectivityService : ConnectivityServiceBase
         }
     }
 
-    private sealed class Callback(ConnectivityService owner) : NetworkCallback
+    private sealed class Callback(ConnectivityService owner) : ConnectivityManager.NetworkCallback
     {
         public override void OnAvailable(Network network) => owner.Refresh();
 

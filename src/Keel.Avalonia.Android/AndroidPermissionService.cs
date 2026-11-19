@@ -1,5 +1,6 @@
 using Android.Content.PM;
 using Keel.Abstractions;
+using Capability = Keel.Abstractions.Capability;
 
 namespace Keel.Services;
 
@@ -37,7 +38,6 @@ public sealed class AndroidPermissionService : IPermissionService
     // every result to both services without either reading the answer of the other.
     private const int FirstRequestCode = 0x4B60;
     private const int LastRequestCode = 0x4BFF;
-    private const int NotificationPermissionVersion = 33;
 
     private readonly Activity _activity;
     private readonly object _gate = new();
@@ -140,17 +140,17 @@ public sealed class AndroidPermissionService : IPermissionService
     {
         if (capability == Capability.Microphone)
         {
-            return Android.Manifest.Permission.RecordAudio;
+            return global::Android.Manifest.Permission.RecordAudio;
         }
 
         if (capability == Capability.Camera)
         {
-            return Android.Manifest.Permission.Camera;
+            return global::Android.Manifest.Permission.Camera;
         }
 
-        if (capability == Capability.Notifications && OperatingSystem.IsAndroidVersionAtLeast(NotificationPermissionVersion))
+        if (capability == Capability.Notifications && OperatingSystem.IsAndroidVersionAtLeast(33))
         {
-            return Android.Manifest.Permission.PostNotifications;
+            return global::Android.Manifest.Permission.PostNotifications;
         }
 
         return null;

@@ -88,7 +88,7 @@ public sealed class AndroidNotificationService : INotificationService
 
         _asked = true;
         _permission = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _activity.RequestPermissions([Android.Manifest.Permission.PostNotifications], PermissionRequestCode);
+        _activity.RequestPermissions([global::Android.Manifest.Permission.PostNotifications], PermissionRequestCode);
 
         return _permission.Task;
     }
@@ -224,7 +224,7 @@ public sealed class AndroidNotificationService : INotificationService
     {
         var icon = _activity.ApplicationInfo?.Icon ?? 0;
 
-        return icon != 0 ? icon : Android.Resource.Drawable.IcDialogInfo;
+        return icon != 0 ? icon : global::Android.Resource.Drawable.IcDialogInfo;
     }
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage(
@@ -233,8 +233,8 @@ public sealed class AndroidNotificationService : INotificationService
       Justification = "Notification permission exists since Android 13; the only caller is guarded by the version check.")]
     private bool HasPermission()
     {
-        return _activity.CheckSelfPermission(Android.Manifest.Permission.PostNotifications)
-          == Android.Content.PM.Permission.Granted;
+        return _activity.CheckSelfPermission(global::Android.Manifest.Permission.PostNotifications)
+          == global::Android.Content.PM.Permission.Granted;
     }
 
     private void EnsureChannel(bool silent)
