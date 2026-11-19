@@ -13,13 +13,16 @@ namespace Keel.Services;
 /// </para>
 /// <para>
 /// The subscription of the platform starts with the first handler and stops with the last one: a service nobody
-/// watches holds no callback alive. The event is raised on the thread of the platform callback, after the state
-/// is stored, so a handler reads the new value through <see cref="IsOnline"/> or from the arguments.
+/// watches holds no callback alive. The event is raised on the UI thread when the container has a dispatcher:
+/// a callback of the platform that arrives on another thread is marshalled through
+/// <see cref="IUiDispatcher"/>, so a handler may change the view model directly. Set
+/// <see cref="KeelRuntime.RaisePortEventsOnUiThread"/> to <c>false</c> to keep the thread of the platform.
 /// </para>
 /// </remarks>
 public abstract class ConnectivityServiceBase : IConnectivityService
 {
     private readonly object _gate = new();
+    private readonly IUiDispatcher? _dispatcher;
     private bool _online;
     private bool _listening;
     private EventHandler<ConnectivityChangedEventArgs>? _handlers;
@@ -28,7 +31,22 @@ public abstract class ConnectivityServiceBase : IConnectivityService
     /// Starts with the state the platform reports before anyone subscribes, so the first read is already correct.
     /// </summary>
     /// <param name="isOnline">The current state, read once at construction.</param>
-    protected ConnectivityServiceBase(bool isOnline) => _online = isOnline;
+    protected ConnectivityServiceBase(bool isOnline)
+      : this(isOnline, null)
+    {
+    }
+
+    /// <summary>
+    /// Starts with the state the platform reports and raises the event on the UI thread of
+    /// <paramref name="dispatcher"/> when the platform calls back elsewhere.
+    /// </summary>
+    /// <param name="isOnline">The current state, read once at construction.</param>
+    /// <param name="dispatcher">Dispatcher of the head; <c>null</c> keeps the thread of the platform.</param>
+    protected ConnectivityServiceBase(bool isOnline, IUiDispatcher? dispatcher)
+    {
+        _online = isOnline;
+        _dispatcher = dispatcher;
+    }
 
     /// <inheritdoc />
     public virtual bool IsSupported => true;
@@ -111,6 +129,21 @@ public abstract class ConnectivityServiceBase : IConnectivityService
             handlers = _handlers;
         }
 
-        handlers?.Invoke(this, new ConnectivityChangedEventArgs(isOnline));
+        if (handlers is null)
+        {
+            return;
+        }
+
+        var change = new ConnectivityChangedEventArgs(isOnline);
+
+        if (_dispatcher is not { } dispatcher || !KeelRuntime.RaisePortEventsOnUiThread || dispatcher.IsOnUiThread)
+        {
+            handlers(this, change);
+
+            return;
+        }
+
+        // The state is stored before the hop, so a handler reads the new value even when it runs later.
+        dispatcher.Post(() => handlers(this, change));
     }
 }

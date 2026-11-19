@@ -36,5 +36,17 @@ public static class KeelRuntime
         set => _timeProvider = value ?? throw new ArgumentNullException(nameof(value));
     }
 
+    /// <summary>
+    /// When <c>true</c>, the events of the ports — <c>IConnectivityService.ConnectivityChanged</c> and
+    /// <c>IBackgroundSession.Stopped</c> — are marshalled to the UI thread through
+    /// <see cref="Keel.Abstractions.IUiDispatcher"/> when the platform reports them from another thread, so a
+    /// handler may change the view model directly.
+    /// </summary>
+    /// <remarks>
+    /// The default is <c>true</c>: the dispatcher is part of every head that has a UI. A head that runs without
+    /// one — an Android service with no activity, for one — sets <c>false</c> to keep the thread of the platform.
+    /// </remarks>
+    public static bool RaisePortEventsOnUiThread { get; set; } = true;
+
     private static TimeProvider _timeProvider = TimeProvider.System;
 }

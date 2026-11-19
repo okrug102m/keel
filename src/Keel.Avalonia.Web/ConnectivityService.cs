@@ -31,7 +31,17 @@ public sealed class ConnectivityService : ConnectivityServiceBase
 
     /// <summary>Creates the service; the state of the page arrives with the bridge.</summary>
     public ConnectivityService()
-      : base(true)
+      : this(null)
+    {
+    }
+
+    /// <summary>
+    /// Creates the service and raises the event on the UI thread of <paramref name="dispatcher"/>; the
+    /// <c>online</c> and <c>offline</c> events of the browser may arrive on another thread.
+    /// </summary>
+    /// <param name="dispatcher">Dispatcher of the head; <c>null</c> keeps the thread of the browser.</param>
+    public ConnectivityService(IUiDispatcher? dispatcher)
+      : base(true, dispatcher)
     {
         _change = OnChange;
 

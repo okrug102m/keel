@@ -1585,8 +1585,10 @@ public partial class UploadViewModel : ViewModel
 One session at a time is enough for every platform Keel supports: a phone has a single permanent notification
 of a foreground service. A second `StartAsync` while the session is running updates the request of the same
 session and reports success; `StopAsync` without a start does nothing. `Stopped` is not raised for your own
-`StopAsync` — the caller already knows — and it comes on the thread the platform reports on, so a handler that
-touches the UI passes through `IUiDispatcher` where the platform is not already on the UI thread.
+`StopAsync` — the caller already knows — and it arrives on the UI thread: a report the platform makes on another
+thread is marshalled through `IUiDispatcher`, so the handler may change the view model directly. A head with no
+UI in the process — an Android service with no activity, say — keeps the thread of the platform with
+`KeelOptions.RaisePortEventsOnUiThread = false`.
 
 | Head | `IsSupported` | What happens |
 |---|:-:|---|
@@ -1737,9 +1739,10 @@ What counts as online differs by platform, because the platforms measure differe
 blocked are all online. A screen that needs a particular host still checks the result of its request; the state
 here is what tells it whether asking makes sense at all.
 
-The event comes from the subscription of the platform — nothing is polled on a timer — and it is raised on the
-thread the platform calls back on. On Android that is a thread of the system, so a handler that touches the UI
-passes through `IUiDispatcher`; the desktop and the page call back on the UI thread already.
+The event comes from the subscription of the platform — nothing is polled on a timer — and it arrives on the UI
+thread: a callback the platform makes on another thread is marshalled through `IUiDispatcher`, so the handler
+may change the view model directly. A head with no UI in the process keeps the thread of the platform with
+`KeelOptions.RaisePortEventsOnUiThread = false`.
 
 `AddKeelAvalonia` registers the desktop implementation, `AddKeelWeb` and `AddKeelAndroid` replace it with their
 own; the interface, not the class, is what the heads have in common. The core alone registers
@@ -1982,6 +1985,10 @@ protected override void ConfigureServices(IServiceCollection services)
 
 `AddKeel(options => ...)` and `AddKeelAvalonia(options => ...)` take the same delegate when the container is
 built by hand. The settings are read without locks, so assign them before the first window.
+
+`RaisePortEventsOnUiThread` is `true` unless set: the events of the ports — `ConnectivityChanged` and `Stopped`
+— are marshalled to the UI thread, so a handler may change the view model directly. Set it to `false` for a head
+that has no UI in the process and needs the thread of the platform, as an Android service does.
 
 ## Design-time data
 

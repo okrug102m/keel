@@ -83,7 +83,8 @@ public static class WebServiceCollectionExtensions
         services.Replace(ServiceDescriptor.Singleton<IPermissionService, WebPermissionService>());
 
         // The network of the page: navigator.onLine and its online/offline events, not the desktop interfaces.
-        services.Replace(ServiceDescriptor.Singleton<IConnectivityService, Keel.Web.ConnectivityService>());
+        services.Replace(ServiceDescriptor.Singleton<IConnectivityService>(
+          provider => new Keel.Web.ConnectivityService(provider.GetRequiredService<IUiDispatcher>())));
 
         services.TryAddSingleton<IWebStorage, WebStorage>();
 

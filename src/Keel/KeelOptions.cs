@@ -16,6 +16,13 @@ public sealed class KeelOptions
     public TimeProvider? TimeProvider { get; set; }
 
     /// <summary>
+    /// Whether the events of the ports run on the UI thread; <c>null</c> keeps
+    /// <see cref="KeelRuntime.RaisePortEventsOnUiThread"/>, whose default is <c>true</c>. Set <c>false</c> for a
+    /// head that has no UI in the process and needs the thread of the platform.
+    /// </summary>
+    public bool? RaisePortEventsOnUiThread { get; set; }
+
+    /// <summary>
     /// Copies the values that were filled into <see cref="KeelRuntime"/>; a member left unset keeps what the
     /// application assigned directly.
     /// </summary>
@@ -34,6 +41,11 @@ public sealed class KeelOptions
         if (TimeProvider is not null)
         {
             KeelRuntime.TimeProvider = TimeProvider;
+        }
+
+        if (RaisePortEventsOnUiThread is { } raiseOnUiThread)
+        {
+            KeelRuntime.RaisePortEventsOnUiThread = raiseOnUiThread;
         }
     }
 }

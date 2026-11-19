@@ -27,12 +27,27 @@ public sealed class ConnectivityService : ConnectivityServiceBase
     /// Creates the service over the network of the operating system; the container builds it this way.
     /// </summary>
     public ConnectivityService()
-      : this(new SystemNetworkState())
+      : this(new SystemNetworkState(), null)
+    {
+    }
+
+    /// <summary>
+    /// Creates the service over the network of the operating system and raises the event on the UI thread of
+    /// <paramref name="dispatcher"/> when <c>NetworkChange</c> calls back elsewhere.
+    /// </summary>
+    /// <param name="dispatcher">Dispatcher of the head.</param>
+    public ConnectivityService(IUiDispatcher dispatcher)
+      : this(new SystemNetworkState(), dispatcher)
     {
     }
 
     internal ConnectivityService(INetworkState network)
-      : base(Read(network))
+      : this(network, null)
+    {
+    }
+
+    internal ConnectivityService(INetworkState network, IUiDispatcher? dispatcher)
+      : base(Read(network), dispatcher)
     {
         _network = network;
     }
