@@ -23,6 +23,8 @@
   <!-- The platform package attaches the scope to a managed object before running its lifecycle hooks. -->
   <ItemGroup>
     <InternalsVisibleTo Include="Keel.Avalonia" />
+    <!-- The web head keeps settings with the same document as the file head. -->
+    <InternalsVisibleTo Include="Keel.Avalonia.Web" />
     <!-- The mobile stub and the lifetime helper are internal: the tests check them directly. -->
     <InternalsVisibleTo Include="Keel.Avalonia.Tests" />
   </ItemGroup>

@@ -42,4 +42,13 @@ public sealed class WebStorage : IWebStorage
 
         WebInterop.RemoveItem(key);
     }
+
+    /// <inheritdoc />
+    public async ValueTask<IReadOnlyList<string>> KeysAsync(CancellationToken cancellationToken = default)
+    {
+        await WebInterop.Ready.ConfigureAwait(true);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        return WebInterop.Keys();
+    }
 }

@@ -78,6 +78,12 @@ public static class ServiceCollectionExtensions
         // What this build can do; a platform head replaces it with its own set.
         services.TryAddSingleton<ICapabilityService, DesktopCapabilities>();
 
+        // Files and settings of the application: the platform package is the one that knows where its folders
+        // are, so the core stays free of a file system.
+        services.TryAddSingleton<IAppStorage>(_ => FileAppStorage.CreateDefault());
+        services.TryAddSingleton<ISettingsStore>(
+          provider => new FileSettingsStore(provider.GetRequiredService<IAppStorage>()));
+
         // The core cannot know what a UI thread is, so the guard learns it where the dispatcher lives.
         UiThreadGuard.IsUiThread ??= static () => Dispatcher.UIThread.CheckAccess();
         // The chain a system back request walks: overlay, nested stack, root stack.

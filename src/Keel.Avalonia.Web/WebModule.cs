@@ -52,6 +52,30 @@ internal static class WebModule
             }
         }
 
+        // Только ключи приложения: записи других скриптов той же страницы префикса Keel не имеют.
+        export function keys() {
+            const store = storage();
+
+            if (!store) {
+                return "[]";
+            }
+
+            const result = [];
+
+            try {
+                for (let index = 0; index < store.length; index++) {
+                    const key = store.key(index);
+
+                    if (key !== null && key.startsWith(storagePrefix)) {
+                        result.push(key.substring(storagePrefix.length));
+                    }
+                }
+            } catch {
+            }
+
+            return JSON.stringify(result);
+        }
+
         // Кнопка «назад» браузера: пока приложение открыто, каждая запись истории остаётся в пределах страницы,
         // а шаг по истории отдаётся цепочке Keel — оверлей, вложенный стек, корневой стек.
         export function enableBack(handler) {
