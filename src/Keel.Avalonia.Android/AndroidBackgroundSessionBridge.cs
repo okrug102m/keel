@@ -1,4 +1,3 @@
-using Keel.Abstractions;
 
 using Keel.Models;
 
