@@ -8,6 +8,8 @@
 
   <PropertyGroup>
     <Product>Keel</Product>
+    <Authors>Rustam Khalimov</Authors>
+    <Copyright>Copyright (c) 2020-2026 Rustam Khalimov</Copyright>
     <RepositoryUrl>https://github.com/okrug102m/Keel</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageProjectUrl>https://github.com/okrug102m/Keel</PackageProjectUrl>
