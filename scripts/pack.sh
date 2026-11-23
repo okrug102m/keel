@@ -1,39 +1,64 @@
 #!/usr/bin/env bash
 # Builds the NuGet packages into artifacts/ and verifies the important entries.
-# Usage: ./scripts/pack.sh [Configuration] [--desktop-only] (default Release)
+# Usage: ./scripts/pack.sh [Configuration] [--all|--desktop-only|--no-mobile|--android|--ios]
 #
 # The mobile packages need the android and ios workloads; the Android one also needs an SDK with the
-# platform the workload targets, named by ANDROID_HOME. The web package needs wasm-tools. A machine without
-# the workloads — a CI runner, for one — packs the desktop package alone with --desktop-only.
+# platform the workload targets, named by ANDROID_HOME. The web package needs wasm-tools. CI builds each
+# group on a runner that has the required workload, so a machine without them packs a subset.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 configuration="Release"
-desktop_only=0
+target="all"
 
 for argument in "$@"; do
   case "$argument" in
-    --desktop-only) desktop_only=1 ;;
+    --all) target="all" ;;
+    --desktop-only) target="desktop" ;;
+    --no-mobile) target="desktop-web" ;;
+    --android) target="android" ;;
+    --ios) target="ios" ;;
     *) configuration="$argument" ;;
   esac
 done
+
+pack_desktop=0
+pack_web=0
+pack_android=0
+pack_ios=0
+
+case "$target" in
+  all) pack_desktop=1; pack_web=1; pack_android=1; pack_ios=1 ;;
+  desktop) pack_desktop=1 ;;
+  desktop-web) pack_desktop=1; pack_web=1 ;;
+  android) pack_android=1 ;;
+  ios) pack_ios=1 ;;
+esac
 
 output="$root/artifacts"
 
 rm -rf "$output"
 mkdir -p "$output"
 
-projects=(
-  "src/Keel.Avalonia/Keel.Avalonia.csproj"
-)
+projects=()
 
-if (( ! desktop_only )); then
+if (( pack_desktop )); then
+  projects+=("src/Keel.Avalonia/Keel.Avalonia.csproj")
+fi
+
+if (( pack_web )); then
+  projects+=("src/Keel.Avalonia.Web/Keel.Avalonia.Web.csproj")
+fi
+
+if (( pack_android )); then
   projects+=(
     "src/Keel.Avalonia.Android/Keel.Avalonia.Android.csproj"
     "src/Keel.Notifications.Android/Keel.Notifications.Android.csproj"
-    "src/Keel.Avalonia.iOS/Keel.Avalonia.iOS.csproj"
-    "src/Keel.Avalonia.Web/Keel.Avalonia.Web.csproj"
   )
+fi
+
+if (( pack_ios )); then
+  projects+=("src/Keel.Avalonia.iOS/Keel.Avalonia.iOS.csproj")
 fi
 
 for project in "${projects[@]}"; do
@@ -95,18 +120,20 @@ verify_pattern() {
   echo "verified $(basename "$package")"
 }
 
-verify "Keel.Avalonia" \
-  "lib/net10.0/Keel.dll" \
-  "lib/net10.0/Keel.xml" \
-  "lib/net10.0/ru/Keel.resources.dll" \
-  "lib/net10.0/Keel.Avalonia.dll" \
-  "lib/net10.0/Keel.Avalonia.xml" \
-  "analyzers/dotnet/cs/Keel.Generators.dll" \
-  "analyzers/dotnet/cs/Keel.Avalonia.Generators.dll" \
-  "README.md" \
-  "icon.png"
+if (( pack_desktop )); then
+  verify "Keel.Avalonia" \
+    "lib/net10.0/Keel.dll" \
+    "lib/net10.0/Keel.xml" \
+    "lib/net10.0/ru/Keel.resources.dll" \
+    "lib/net10.0/Keel.Avalonia.dll" \
+    "lib/net10.0/Keel.Avalonia.xml" \
+    "analyzers/dotnet/cs/Keel.Generators.dll" \
+    "analyzers/dotnet/cs/Keel.Avalonia.Generators.dll" \
+    "README.md" \
+    "icon.png"
+fi
 
-if (( ! desktop_only )); then
+if (( pack_android )); then
   # The mobile packages sit in the folder of their platform, and its number follows the installed workload,
   # so the entries are matched by shape instead of an exact name.
   verify_pattern "Keel.Avalonia.Android" \
@@ -120,13 +147,17 @@ if (( ! desktop_only )); then
     '^lib/net10\.0-android[0-9.]*/Keel\.Notifications\.Android\.xml$' \
     '^README\.md$' \
     '^icon\.png$'
+fi
 
+if (( pack_ios )); then
   verify_pattern "Keel.Avalonia.iOS" \
     '^lib/net10\.0-ios[0-9.]*/Keel\.Avalonia\.iOS\.dll$' \
     '^lib/net10\.0-ios[0-9.]*/Keel\.Avalonia\.iOS\.xml$' \
     '^README\.md$' \
     '^icon\.png$'
+fi
 
+if (( pack_web )); then
   verify_pattern "Keel.Avalonia.Web" \
     '^lib/net10\.0-browser[0-9.]*/Keel\.Avalonia\.Web\.dll$' \
     '^lib/net10\.0-browser[0-9.]*/Keel\.Avalonia\.Web\.xml$' \
