@@ -49,14 +49,14 @@ public sealed class IosPermissionService : PermissionServiceBase, IKeelDefault
 
         return capability switch
         {
-            Capability.Microphone => await RequestMediaAsync(AVMediaTypes.Audio).ConfigureAwait(true),
-            Capability.Camera => await RequestMediaAsync(AVMediaTypes.Video).ConfigureAwait(true),
+            Capability.Microphone => await RequestMediaAsync(AVAuthorizationMediaType.Audio).ConfigureAwait(true),
+            Capability.Camera => await RequestMediaAsync(AVAuthorizationMediaType.Video).ConfigureAwait(true),
             Capability.Notifications => await RequestNotificationsAsync().ConfigureAwait(true),
             _ => PermissionResult.Granted,
         };
     }
 
-    private static async Task<PermissionResult> RequestMediaAsync(AVMediaTypes mediaType)
+    private static async Task<PermissionResult> RequestMediaAsync(AVAuthorizationMediaType mediaType)
     {
         var status = AVCaptureDevice.GetAuthorizationStatus(mediaType);
 
