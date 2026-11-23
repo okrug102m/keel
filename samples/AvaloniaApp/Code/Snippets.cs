@@ -135,7 +135,7 @@ public static class Snippets
                 Task.FromResult(!IsDirty);
         }
 
-        // Стек не двигается, пока ответ отрицательный.
+        // The stack does not move while the answer is negative.
         await area.BackAsync("draft");
         """;
 
@@ -159,7 +159,7 @@ public static class Snippets
         {
         }
 
-        // Маршрут работает с первой сборки: рефлексии в рантайме нет.
+        // Routing works from the first build: nothing is reflected at run time.
         await navigation.NavigateToAsync("feed");
         """;
 

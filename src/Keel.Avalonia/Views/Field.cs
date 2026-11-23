@@ -12,7 +12,7 @@ namespace Keel.Views;
 /// <summary>
 /// One form row: the caption, the editor and the message the view model reports for that member, so a screen
 /// declares a field once instead of five controls and a copy of the error text:
-/// <c>&lt;keel:Field Member="Number" Label="Номер"&gt;&lt;TextBox/&gt;&lt;/keel:Field&gt;</c>.
+/// <c>&lt;keel:Field Member="Number" Label="Number"&gt;&lt;TextBox/&gt;&lt;/keel:Field&gt;</c>.
 /// </summary>
 /// <remarks>
 /// <para>

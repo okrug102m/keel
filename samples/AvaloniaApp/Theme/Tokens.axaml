@@ -1,7 +1,7 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- Цвета: два набора под светлую и тёмную тему. Всё остальное ссылается на них по ключу. -->
+    <!-- Colours: two sets for the light and dark themes. Everything else refers to them by key. -->
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
             <SolidColorBrush x:Key="Canvas" Color="#F4F5F7" />
@@ -20,7 +20,7 @@
             <SolidColorBrush x:Key="DangerSoft" Color="#FDECEA" />
             <SolidColorBrush x:Key="Scrim" Color="#4D0B0F17" />
 
-            <!-- Код: фон панели и цвета токенов, чтобы примеры читались в обеих темах. -->
+            <!-- Code: the panel background and token colours, so samples read in both themes. -->
             <SolidColorBrush x:Key="CodeBackground" Color="#F7F8FA" />
             <SolidColorBrush x:Key="CodeLine" Color="#E1E5EC" />
             <SolidColorBrush x:Key="CodeText" Color="#1F2328" />
@@ -51,7 +51,7 @@
             <SolidColorBrush x:Key="DangerSoft" Color="#3A1A18" />
             <SolidColorBrush x:Key="Scrim" Color="#99000000" />
 
-            <!-- Те же ключи во второй теме: подсветка следует за переключателем темы. -->
+            <!-- The same keys in the second theme: highlighting follows the theme switch. -->
             <SolidColorBrush x:Key="CodeBackground" Color="#15181E" />
             <SolidColorBrush x:Key="CodeLine" Color="#262B33" />
             <SolidColorBrush x:Key="CodeText" Color="#D7DCE4" />
@@ -67,7 +67,7 @@
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 
-    <!-- Отступы, радиусы и размеры: одна шкала на всё приложение. -->
+    <!-- Spacing, radii and sizes: one scale for the whole application. -->
     <Thickness x:Key="PagePadding">32,28,32,32</Thickness>
     <Thickness x:Key="CardPadding">20</Thickness>
     <CornerRadius x:Key="CardRadius">14</CornerRadius>

@@ -1,26 +1,26 @@
-# A copy of this file is required in .github/workflows/build.yml too: the repository is mirrored.
-#
-# Manual runs only: this repository does not need a run on every commit. The Run workflow button
-# runs the build and the tests; to also publish the packages to the registry, set publish = true
-# (the version comes from build/Version.props).
 name: build
 
 on:
+  push:
+    branches: [master]
+    tags: ["v*"]
+  pull_request:
   workflow_dispatch:
     inputs:
       publish:
-        description: Publish the packages to the NuGet registry
-        type: choice
-        options: ["false", "true"]
-        default: "false"
+        description: Publish the desktop package to GitHub Packages
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
 
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
-    # The runner label, as in the other repositories on this server.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -32,7 +32,6 @@ jobs:
       - name: Restore
         run: dotnet restore
 
-      # Style is checked by the build (EnforceCodeStyleInBuild), but formatting only here.
       - name: Format
         run: dotnet format --verify-no-changes --no-restore
 
@@ -42,44 +41,43 @@ jobs:
       - name: Test core
         run: dotnet test tests/Keel.Tests/Keel.Tests.csproj --no-build -c Release
 
-      - name: Test Avalonia layer (headless)
+      - name: Test Avalonia layer
         run: dotnet test tests/Keel.Avalonia.Tests/Keel.Avalonia.Tests.csproj --no-build -c Release
 
-      # The core generators are compiled and run in-process here: diagnostics, the emitted text and a
-      # compilation that treats warnings as errors.
-      - name: Test generators
+      - name: Test core generators
         run: dotnet test tests/Keel.Generators.Tests/Keel.Generators.Tests.csproj --no-build -c Release
 
-      # The same driver tests over the Avalonia property attributes.
       - name: Test Avalonia generators
         run: dotnet test tests/Keel.Avalonia.Generators.Tests/Keel.Avalonia.Generators.Tests.csproj --no-build -c Release
 
-      # The package is built by the same TFM as the library: if analyzers/README/icon stop
-      # landing inside, the verification in the script fails. The mobile packages need the android
-      # and ios workloads, which a runner does not have, so only the desktop package is packed here.
-      - name: Pack
+      # The mobile packages need the android and ios workloads, which the runner does not have.
+      - name: Pack desktop package
         run: bash ./scripts/pack.sh --desktop-only
 
-      - name: Upload artifacts (GitHub)
-        if: ${{ github.server_url == 'https://github.com' }}
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: nupkg
           path: artifacts/*.nupkg
 
-      # Forgejo's Actions runner does not support @actions/artifact v2 (upload-artifact v4).
-      - name: Upload artifacts (Forgejo)
-        if: ${{ github.server_url != 'https://github.com' }}
-        uses: actions/upload-artifact@v3
+  publish:
+    needs: build
+    if: inputs.publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/download-artifact@v4
         with:
           name: nupkg
-          path: artifacts/*.nupkg
+          path: artifacts
 
-      # Publishing is also behind a button: the very packages just checked go to the registry.
-      - name: Publish to the Forgejo NuGet registry
-        if: ${{ github.server_url != 'https://github.com' && inputs.publish == 'true' }}
+      - name: Publish to GitHub Packages
         env:
-          FORGEJO_URL: ${{ github.server_url }}
-          NUGET_TOKEN: ${{ secrets.NUGET_TOKEN }}
-          GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}
+          NUGET_SOURCE: https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json
+          NUGET_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash ./scripts/publish.sh

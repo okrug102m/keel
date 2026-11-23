@@ -27,6 +27,6 @@ public partial class NavigationViewModel : ViewModel
 
     /// <inheritdoc />
     public override void OnCreated() =>
-      // Свой стек начинается с экрана-хода: он остаётся под остальными и получает результат возврата.
+      // A nested stack starts with an entry screen: it stays under the rest and receives the result.
       Area.NavigateToCached<NavigatorViewModel>(Area);
 }

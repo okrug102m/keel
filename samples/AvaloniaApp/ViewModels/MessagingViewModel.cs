@@ -30,7 +30,7 @@ public partial class MessagingViewModel : ViewModel
         _bus = bus;
         _application = application;
 
-        // Один экран отвечает на вопрос другого: так же устроены запросы между частями.
+        // One screen answers another's question; requests between parts work the same way.
         _bus.Respond<Ask, string>(request => Strings.Format("L2013", request.Question));
     }
 

@@ -1,7 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- Типографика и контейнеры: то, из чего собраны все экраны. -->
+    <!-- Typography and containers: the pieces every screen is built from. -->
 
     <Style Selector="TextBlock.h1">
         <Setter Property="FontSize" Value="26" />
@@ -25,7 +25,7 @@
         <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
     </Style>
 
-    <!-- Код примера: моноширинный шрифт и одна высота строки на код и номера. -->
+    <!-- Sample code: a monospaced font and one line height for code and line numbers. -->
     <Style Selector="TextBlock.code">
         <Setter Property="FontFamily" Value="Consolas, Menlo, monospace" />
         <Setter Property="FontSize" Value="12.5" />
@@ -102,7 +102,7 @@
         <Setter Property="Foreground" Value="{DynamicResource Danger}" />
     </Style>
 
-    <!-- Рейл оболочки: кнопка раздела, активная подсвечена. -->
+    <!-- The shell rail: a button per section, the active one highlighted. -->
     <Style Selector="Button.rail">
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />
@@ -155,7 +155,7 @@
         <Setter Property="TextBlock.Foreground" Value="{DynamicResource Accent}" />
     </Style>
 
-    <!-- Строка формы: классы ставит сам контрол Field. -->
+    <!-- A form row: the Field control sets the classes itself. -->
     <Style Selector="TextBlock.keel-field-label">
         <Setter Property="FontSize" Value="13" />
         <Setter Property="FontWeight" Value="Medium" />

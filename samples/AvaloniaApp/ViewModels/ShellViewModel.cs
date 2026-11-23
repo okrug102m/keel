@@ -53,7 +53,7 @@ public partial class ShellViewModel : ViewModel
             new("L0354", "code", Open),
         ];
 
-        // Секции головы идут после общих: на десктопе коллекция пуста и рейл не меняется.
+        // Head sections come after the shared ones: on the desktop the collection is empty and the rail stays the same.
         foreach (var section in extraSections)
         {
             Sections.Add(new ShellSection(section.TitleKey, section.Route, Open));

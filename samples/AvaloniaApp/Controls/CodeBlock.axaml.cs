@@ -23,7 +23,7 @@ public partial class CodeBlock : UserControl
     public static readonly StyledProperty<CodeSyntax> SyntaxProperty =
       AvaloniaProperty.Register<CodeBlock, CodeSyntax>(nameof(Syntax));
 
-    // Ключи кистей идут в порядке CodeTokenKind: так вид токена и цвет связаны одним индексом.
+    // Brush keys follow the order of CodeTokenKind, so a token kind and its colour share one index.
     private static readonly string[] BrushKeys =
     [
         "CodeText", "CodeKeyword", "CodeType", "CodeString", "CodeNumber",

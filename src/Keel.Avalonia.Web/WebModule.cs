@@ -38,8 +38,8 @@ internal static class WebModule
             }
         }
 
-        // Признак успеха, а не тишина: quota, приватный режим и страница без localStorage отвечают false,
-        // и приложение может сказать пользователю, что значение не сохранено.
+        // A success flag rather than silence: a quota, a private window and a page without localStorage
+        // answer false, and the application can tell the user the value was not saved.
         export function setItem(key, value) {
             const store = storage();
 
@@ -62,7 +62,7 @@ internal static class WebModule
             }
         }
 
-        // Только ключи приложения: записи других скриптов той же страницы префикса Keel не имеют.
+        // Only application keys: entries of other scripts on the same page carry no Keel prefix.
         export function keys() {
             const store = storage();
 
@@ -86,9 +86,9 @@ internal static class WebModule
             return JSON.stringify(result);
         }
 
-        // Секреты: AES-GCM ключом WebCrypto. Ключ неизвлекаемый и живёт в IndexedDB браузера, поэтому копия
-        // localStorage без профиля браузера не открывает ни одного значения. Это защита от копии хранилища,
-        // а не от скрипта того же origin: страница, владеющая ключом, расшифровывает своё.
+        // Secrets: AES-GCM with a WebCrypto key. The key is non-extractable and lives in the browser's
+        // IndexedDB, so a copy of localStorage without the browser profile opens no value. This protects
+        // against a copied store, not against a script of the same origin: a page holding the key decrypts its own.
         const secretDatabase = "keel-secrets";
         const secretStore = "keys";
         const secretRecord = "master";
@@ -189,7 +189,7 @@ internal static class WebModule
                 return key;
             })().catch(() => null);
 
-            // Неудача не залипает в кэше: следующая попытка снова спросит браузер.
+            // A failure is not cached: the next attempt asks the browser again.
             secretKeyPromise = secretKeyPromise.then(key => {
                 if (!key) {
                     secretKeyPromise = null;
@@ -222,8 +222,8 @@ internal static class WebModule
             return bytes;
         }
 
-        // crypto.subtle существует только в защищённом контексте: HTTPS или http://localhost. На http:// по адресу
-        // сети его нет, encryptSecret тогда возвращает null, и приложение обязано узнать это до записи, а не после.
+        // crypto.subtle exists only in a secure context: HTTPS or http://localhost. On a plain http:// address
+        // it is absent, encryptSecret answers null, and the application must learn that before a write.
         export function hasSubtleCrypto() {
             try {
                 return globalThis.crypto?.subtle != null;
@@ -285,8 +285,8 @@ internal static class WebModule
             }
         }
 
-        // Кнопка «назад» браузера: пока приложение открыто, каждая запись истории остаётся в пределах страницы,
-        // а шаг по истории отдаётся цепочке Keel — оверлей, вложенный стек, корневой стек.
+        // The browser back button: while the application is open, every history entry stays within the page,
+        // and a history step goes to the Keel chain — overlay, nested stack, root stack.
         export function enableBack(handler) {
             backHandler = handler;
 
@@ -324,7 +324,7 @@ internal static class WebModule
                     return;
                 }
 
-                // Назад закрывать нечего: пусть браузер уходит со страницы, как он сделал бы без приложения.
+                // There is nothing to close: let the browser leave the page as it would without the application.
                 leaving = true;
                 globalThis.history.back();
             });
@@ -332,8 +332,9 @@ internal static class WebModule
 
         let connectivityHandler = null;
 
-        // Сеть страницы: navigator.onLine и события online/offline. Браузер сообщает, есть ли у него сеть,
-        // а не доступен ли конкретный сервер, поэтому captive portal и упавший бэкенд остаются «онлайн».
+        // Network of the page: navigator.onLine and the online/offline events. The browser reports whether it
+        // has a network, not whether a particular server is reachable, so a captive portal and a dead
+        // backend still count as online.
         export function isOnline() {
             try {
                 return globalThis.navigator?.onLine === true;
@@ -390,9 +391,9 @@ internal static class WebModule
             }
         }
 
-        // Состояние разрешения до диалога: Permissions API отвечает "granted" | "denied" | "prompt",
-        // а страница без неё — Notification.permission со значением "default" вместо "prompt".
-        // Пустая строка — у страницы нет ни того, ни другого.
+        // The permission state before the dialog: the Permissions API answers "granted" | "denied" | "prompt",
+        // and a page without it uses Notification.permission with "default" instead of "prompt".
+        // An empty string means the page has neither.
         export async function notificationPermissionState() {
             try {
                 if ("permissions" in globalThis.navigator) {
@@ -465,8 +466,8 @@ internal static class WebModule
             notifications.clear();
         }
 
-        // Системный лист «поделиться»: только защищённый контекст и жест пользователя. Статус — строка,
-        // чтобы C# не разбирал исключения браузера: "shared", "cancelled" или "declined".
+        // The system share sheet: a secure context and a user gesture only. The status is a string so C#
+        // does not parse browser exceptions: "shared", "cancelled" or "declined".
         export async function share(text, title, link, fileName, contentType, bytesBase64) {
             const navigator = globalThis.navigator;
 
@@ -520,8 +521,8 @@ internal static class WebModule
             }
         }
 
-        // Фото через <input type="file" accept="image/*" capture>: браузер открывает камеру телефона или
-        // выбор файла. Пустая строка — отмена; иначе data URL снимка.
+        // A photo through <input type="file" accept="image/*" capture>: the browser opens the phone camera
+        // or a file picker. An empty string is a cancel; otherwise a data URL of the shot.
         export function takePhoto() {
             return new Promise(resolve => {
                 if (typeof globalThis.document === "undefined") {

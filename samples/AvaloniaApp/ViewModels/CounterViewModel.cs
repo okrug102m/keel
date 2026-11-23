@@ -26,7 +26,7 @@ public partial class CounterViewModel : ViewModel, INavigationAware
             _area = area;
         }
 
-        // Повторный вход в кэшированный экран — это Resume, а не создание: значение уже есть.
+        // Entering a cached screen again is a resume, not a creation: the value is already there.
     }
 
     /// <inheritdoc />

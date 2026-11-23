@@ -48,11 +48,11 @@ public partial class DetailViewModel : ViewModel
     /// <inheritdoc />
     public override void OnCreated()
     {
-        // Части экрана живут в его scope: ключ — строка, значение — модель со своей [View].
+        // Parts of a screen live in its scope: a string key and a model with its own [View].
         _fragments.KeyFragment.CreateFragment<BadgeViewModel>("Left", Strings.Get("L0339"));
         _fragments.KeyFragment.CreateFragment<BadgeViewModel>("Right", Strings.Get("L0340"));
 
-        // Типизированная часть адресуется типом, а данные даёт сам экран.
+        // A typed part is addressed by its type, and the screen supplies the data.
         var totals = _fragments.TypeFragment.GetOrCreate<OrderTotalsFragment>();
 
         totals.Count = Orders.Count;

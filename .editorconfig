@@ -8,7 +8,7 @@
 #   2) Roslyn style preferences (IDE0xxx);
 #   3) naming rules (IDE1006).
 # Conventions a config cannot express (the async suffix, Result instead of exceptions,
-# the ban on .Result) live in docs/csharp.md and are checked by review.
+# the ban on .Result) are checked by review.
 #
 # Severity levels: warning fails the build under TreatWarningsAsErrors, suggestion only
 # highlights. Everything `dotnet format` can fix stays a warning.
@@ -259,5 +259,5 @@ dotnet_diagnostic.CA1861.severity = none
 dotnet_diagnostic.IDE0051.severity = none
 
 # The same for the examples: every command is declared private and used by the generator.
-[src/Example/**/*.cs]
+[samples/**/*.cs]
 dotnet_diagnostic.IDE0051.severity = none

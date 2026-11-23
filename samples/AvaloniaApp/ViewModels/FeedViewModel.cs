@@ -171,7 +171,7 @@ public partial class FeedViewModel : ViewModel
           ? _loaded
           : _loaded.Where(row => row.Title.Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
 
-        // SyncBy переиспользует экземпляры: выбор переживает и фильтр, и новую страницу.
+        // SyncBy reuses instances: the selection survives both a filter and a new page.
         Rows.SyncBy(rows, row => row.Id);
 
         OnPropertyChanged(nameof(IsEmpty));

@@ -86,7 +86,7 @@ public sealed class WebWindowPlacementStore : IWindowPlacementStore, IKeelDefaul
         }
         catch
         {
-            // Первый запуск в приватном окне: хранилища нет, и это не ошибка.
+            // A first run in a private window: there is no store, and that is not an error.
         }
     }
 

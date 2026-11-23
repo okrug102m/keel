@@ -1,6 +1,6 @@
 <Project>
 
-  <!-- Only scripts/bump.sh changes the version: all three packages ship with one version. -->
+  <!-- Only scripts/bump.sh changes the version: all packages ship with one version. -->
   <PropertyGroup>
     <Version>4.3.0</Version>
   </PropertyGroup>

@@ -1,6 +1,6 @@
 <Project>
 
-  <!-- Code and build rules: https://192.168.31.136:3000/rustam/CodeStyle -->
+  <!-- Shared code and build rules of the repository. -->
   <Import Project="build/Style.props" />
 
   <!-- The only place the version lives: scripts/bump.sh edits this file. -->
@@ -8,9 +8,7 @@
 
   <PropertyGroup>
     <Product>Keel</Product>
-    <RepositoryUrl>http://192.168.31.136:3000/rustam/Keel</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <PackageProjectUrl>http://192.168.31.136:3000/rustam/Keel</PackageProjectUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>

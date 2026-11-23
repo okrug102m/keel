@@ -13,7 +13,7 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Keel.Tests", "tests\Keel.Te
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Keel.Avalonia", "src\Keel.Avalonia\Keel.Avalonia.csproj", "{78044513-3387-4479-A528-BF18F863ACA2}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "AvaloniaApp", "src\Example\AvaloniaApp\AvaloniaApp.csproj", "{23F5616D-4497-433C-AA54-19C81443F1A2}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "AvaloniaApp", "samples\AvaloniaApp\AvaloniaApp.csproj", "{23F5616D-4497-433C-AA54-19C81443F1A2}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Keel.Avalonia.Tests", "tests\Keel.Avalonia.Tests\Keel.Avalonia.Tests.csproj", "{0936E005-B729-4E8C-8F2B-0ADB7940585A}"
 EndProject
@@ -31,9 +31,9 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Keel.Generators.Tests", "te
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Keel.Avalonia.Web", "src\Keel.Avalonia.Web\Keel.Avalonia.Web.csproj", "{1DD288F5-B52D-433F-BB56-AD135D0C0D38}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Example", "Example", "{F4E6D37E-D2C4-8BB8-BAC7-A8FD150A772B}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "samples", "samples", "{F4E6D37E-D2C4-8BB8-BAC7-A8FD150A772B}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AvaloniaWeb", "src\Example\AvaloniaWeb\AvaloniaWeb.csproj", "{37807260-EFA7-4FCF-8154-FA47222513A7}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AvaloniaWeb", "samples\AvaloniaWeb\AvaloniaWeb.csproj", "{37807260-EFA7-4FCF-8154-FA47222513A7}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

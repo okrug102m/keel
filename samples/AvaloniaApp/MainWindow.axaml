@@ -9,6 +9,6 @@
         Height="760"
         MinWidth="720"
         MinHeight="480">
-    <!-- Один корень: экран, оверлеи поверх него, системный back и safe area. -->
+    <!-- One root: the screen, overlays above it, the system back gesture and the safe area. -->
     <views:ApplicationRoot Content="{Binding Current}" Backdrop="{DynamicResource Scrim}" />
 </Window>

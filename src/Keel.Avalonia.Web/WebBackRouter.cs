@@ -51,7 +51,7 @@ public sealed class WebBackRouter : IBackRouter, IKeelDefault
         }
         catch
         {
-            // Страница без истории или модуль не загрузился: навигация внутри приложения работает как раньше.
+            // A page without history, or a module that failed to load: in-app navigation works as before.
         }
     }
 }

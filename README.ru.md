@@ -2,7 +2,7 @@
 
 **Русский** · [English](README.md)
 
-📚 [Документация](http://192.168.31.136:3000/rustam/Keel/wiki/RU-index) · [Матрица фич](http://192.168.31.136:3000/rustam/Keel/wiki/RU-feature-matrix)
+[Документация](../../wiki/RU-index) · [Матрица фич](../../wiki/RU-feature-matrix)
 
 Keel — MVVM-фреймворк для Avalonia. Вы пишете модель экрана и его разметку, а фреймворк берёт на себя
 обвязку: уведомления об изменениях, команды, навигацию со стеком, части экрана, шину сообщений, диалоги,
@@ -63,9 +63,6 @@ Keel — MVVM-фреймворк для Avalonia. Вы пишете модель
 | `Keel.Avalonia.Web` | `net10.0-browser` | диалоги оверлеями, возможности браузера, `localStorage`, кнопка «назад» вкладки и Web Notifications; зависимость на `Keel.Avalonia` |
 
 ```bash
-# источник пакетов — реестр Forgejo владельца репозитория
-dotnet nuget add source http://192.168.31.136:3000/api/packages/rustam/nuget/index.json --name forgejo
-
 dotnet add package Keel.Avalonia
 dotnet add package Keel.Avalonia.Android   # мобильные порты: только для головы на Android
 dotnet add package Keel.Notifications.Android   # богатые уведомления поверх головы Android
@@ -1864,7 +1861,7 @@ protected override void OnActivityResult(int requestCode, Result resultCode, Int
 
 **Проверка на устройстве.**
 
-1. Соберите и установите приложение: `dotnet build src/Example/AvaloniaMobile/AvaloniaMobile.csproj -c Release`.
+1. Соберите и установите приложение: `dotnet build samples/AvaloniaMobile/AvaloniaMobile.csproj -c Release`.
 2. Откройте экран с кнопкой «поделиться»: на телефоне она видна, а та же разметка на десктопе её скрывает.
 3. Поделитесь текстом, ссылкой и файлом: лист открывается, получатель получает всё три. Android сообщает
    `Shared` сразу после появления листа, потому что надёжного ответа после его закрытия нет. В вебе закрытие
@@ -2663,7 +2660,7 @@ public partial class App : Keel.ConfigurableApplication
 
 ## Примеры и сборка
 
-* `src/Example/AvaloniaApp` — демонстрационное приложение: рейл из четырнадцати разделов, светлая и тёмная темы
+* `samples/AvaloniaApp` — демонстрационное приложение: рейл из четырнадцати разделов, светлая и тёмная темы
   и переключатель русского и английского, один экран на группу возможностей — capabilities, формы с `Field`,
   лента с `LatestOperation`, команды, шина сообщений, список и деталь с частями, оверлеи, диалоги и окна,
   уведомления, адаптивная раскладка и галерея кода с номерами строк и подсветкой, которая следует за темой.
@@ -2671,11 +2668,11 @@ public partial class App : Keel.ConfigurableApplication
   сразу, а открытый раздел открывается заново, чтобы строки, собранные моделью экрана, появились сразу на
   новом языке. Каждый раздел — `[Route]`, поэтому `AvaloniaApp --smoke=feed` открывает его сразу, а
   `--smoke` — первый.
-* `src/Example/AvaloniaMobile` — голова Android на тех же контролах: `ApplicationRoot`, диалог оверлеем,
+* `samples/AvaloniaMobile` — голова Android на тех же контролах: `ApplicationRoot`, диалог оверлеем,
   уведомление и PiP. В решение не входит, чтобы сборка десктопа не требовала Android SDK.
-* `src/Example/AvaloniaWeb` — та же галерея головой на WebAssembly: экраны и модели десктопного демо
+* `samples/AvaloniaWeb` — та же галерея головой на WebAssembly: экраны и модели десктопного демо
   компилируются из его файлов, поэтому изменение доходит до обеих голов, плюс свой раздел — порты страницы.
-  `dotnet run --project src/Example/AvaloniaWeb` поднимает её, а `?smoke=web` открывает веб-раздел сразу.
+  `dotnet run --project samples/AvaloniaWeb` поднимает её, а `?smoke=web` открывает веб-раздел сразу.
 
 ```bash
 dotnet build
@@ -2689,7 +2686,7 @@ dotnet test tests/Keel.Avalonia.Generators.Tests/Keel.Avalonia.Generators.Tests.
 которую ждёт workload (`ANDROID_HOME`):
 
 ```bash
-dotnet build src/Example/AvaloniaMobile/AvaloniaMobile.csproj -c Release
+dotnet build samples/AvaloniaMobile/AvaloniaMobile.csproj -c Release
 # пакет ложится в bin/Release/net10.0-android/com.example.keelmobile-Signed.apk
 ```
 
@@ -2700,7 +2697,7 @@ dotnet build src/Example/AvaloniaMobile/AvaloniaMobile.csproj -c Release
 Веб-голове нужна рабочая нагрузка `wasm-tools`:
 
 ```bash
-dotnet publish src/Example/AvaloniaWeb/AvaloniaWeb.csproj -c Release
+dotnet publish samples/AvaloniaWeb/AvaloniaWeb.csproj -c Release
 # приложение ложится в bin/Release/net10.0-browser/publish/wwwroot
 ```
 

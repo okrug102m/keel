@@ -18,7 +18,7 @@ public partial class App : Keel.ConfigurableApplication
 
         this.UseKeelDataTemplates();
 
-        // Тексты лежат в таблице демо; реальное приложение берёт локализатор из контейнера.
+        // The demo keeps its texts in a table; a real application resolves a localizer from the container.
         Strings.Use(english: false);
 
         AppContainer!.GetRequiredService<ThemeService>().Apply();
@@ -33,7 +33,7 @@ public partial class App : Keel.ConfigurableApplication
             desktop.MainWindow = window;
         }
 
-        // Оболочка открывается всегда; маршрут из аргументов нужен проверке в CI и для прямых ссылок.
+        // The shell always opens; the route from the arguments serves checks and direct links.
         var navigation = AppContainer!.GetRequiredService<INavigationService>();
         navigation.NavigateTo<ShellViewModel>();
 
@@ -45,16 +45,15 @@ public partial class App : Keel.ConfigurableApplication
 
     protected override void ConfigureServices(IServiceCollection services)
     {
-        // Настройки рантайма задаются один раз на старте: куда уходит ошибка фоновой операции и какой
-        // текст получает пользователь. Типы экранов берутся из регистрации генератора, поэтому
-        // сканирование сборок здесь не нужно.
+        // Runtime settings are fixed once at startup: where a background failure goes and what text the
+        // user sees. Screen types come from the generated registration, so no assembly scan is needed.
         services.ConfigureKeel(options => options.UnhandledError = TraceBackgroundError);
         services.AddSingleton<ThemeService>();
     }
 
     /// <summary>
-    /// Регистрация, которую генератор написал для этой сборки: типы экранов известны на компиляции,
-    /// поэтому рефлексии в рантайме нет.
+    /// The registration the generator wrote for this assembly: screen types are known at compile time,
+    /// so nothing is reflected at run time.
     /// </summary>
     protected override Keel.Abstractions.IKeelRegistration? Registration => Keel.Generated.KeelRegistration.Instance;
 

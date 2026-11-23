@@ -25,16 +25,16 @@ public partial class App : Keel.ConfigurableApplication
 
         this.UseKeelDataTemplates();
 
-        // Тексты лежат в таблице демо; реальное приложение берёт локализатор из контейнера.
+        // The demo keeps its texts in a table; a real application resolves a localizer from the container.
         Strings.Use(english: false);
 
         AppContainer!.GetRequiredService<ThemeService>().Apply();
 
-        // Корневая модель подписывается на стек в конструкторе, поэтому создаётся до первой навигации:
-        // иначе Current останется пустым и корень покажет пустой экран.
+        // The root model subscribes to the stack in its constructor, so it is created before the first
+        // navigation: otherwise Current stays empty and the root shows a blank screen.
         var root = AppContainer!.GetRequiredService<WebRootViewModel>();
 
-        // Оболочка открывается всегда; маршрут из адреса страницы нужен проверке и прямым ссылкам.
+        // The shell always opens; the route from the page address serves checks and direct links.
         var navigation = AppContainer!.GetRequiredService<INavigationService>();
         navigation.NavigateTo<ShellViewModel>();
 
@@ -65,7 +65,7 @@ public partial class App : Keel.ConfigurableApplication
     {
         services.ConfigureKeel(options => options.UnhandledError = TraceBackgroundError);
         services.AddSingleton<ThemeService>();
-        // Раздел, которого на десктопе нет; рейл собирает его из того, что дала голова.
+        // A section the desktop does not have; the rail builds it from what the head provides.
         services.AddSingleton<IShellSection>(new WebSection("L0360", "web"));
     }
 

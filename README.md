@@ -2,7 +2,7 @@
 
 **English** · [Русский](README.ru.md)
 
-📚 [Documentation](http://192.168.31.136:3000/rustam/Keel/wiki/Home) · [Feature matrix](http://192.168.31.136:3000/rustam/Keel/wiki/EN-feature-matrix)
+[Documentation](../../wiki/Home) · [Feature matrix](../../wiki/EN-feature-matrix)
 
 Keel is an MVVM framework for Avalonia. You write the view model of a screen and its markup; the framework
 takes the plumbing: change notification, commands, a navigation stack, reusable parts of a screen, a message
@@ -13,8 +13,10 @@ Everything that can be computed at compile time is computed by a source generato
 timer, looks up no property by name and starts no background thread. The core knows no operating system, so
 the screen code is the same on the desktop and on a phone.
 
-The only dependency is `Microsoft.Extensions.DependencyInjection`. Each package is self-contained: the core
-and the generators travel inside it, there is no separate core package.
+The framework depends on `Avalonia`, `Microsoft.Extensions.DependencyInjection` and
+`System.Security.Cryptography.ProtectedData`. `Keel.Avalonia` is self-contained: the core and both generators
+travel inside it, so there is no separate core package. A head package carries its own assembly and depends on
+`Keel.Avalonia`.
 
 ## Contents
 
@@ -63,9 +65,6 @@ and the generators travel inside it, there is no separate core package.
 | `Keel.Avalonia.Web` | `net10.0-browser` | dialogs as overlays, browser capabilities, `localStorage`, the back button of the tab and Web Notifications; depends on `Keel.Avalonia` |
 
 ```bash
-# package source: the Forgejo registry of the repository owner
-dotnet nuget add source http://192.168.31.136:3000/api/packages/rustam/nuget/index.json --name forgejo
-
 dotnet add package Keel.Avalonia
 dotnet add package Keel.Avalonia.Android   # mobile ports: only for an Android head
 dotnet add package Keel.Notifications.Android   # rich notifications on top of the Android head
@@ -1863,7 +1862,7 @@ back answers `null`, and `IsSupported` is `false` when the device has no camera 
 
 **Checking on a device.**
 
-1. Build and install the application: `dotnet build src/Example/AvaloniaMobile/AvaloniaMobile.csproj -c Release`.
+1. Build and install the application: `dotnet build samples/AvaloniaMobile/AvaloniaMobile.csproj -c Release`.
 2. Open the screen with the share button: it is visible on the phone, and the same markup hides it on the
    desktop.
 3. Share text, a link and a file: the chooser opens and the target receives all three. Android reports
@@ -2679,7 +2678,7 @@ the browser reports that it has a network stack, not that the server answers —
 
 ## Samples and building
 
-* `src/Example/AvaloniaApp` — the demo application: a rail of fourteen sections, light and dark themes and a
+* `samples/AvaloniaApp` — the demo application: a rail of fourteen sections, light and dark themes and a
   Russian/English switch, one screen per feature — capabilities, forms with `Field`, a paged feed with
   `LatestOperation`, commands, the message channel, master and detail with parts, overlays, dialogs and windows,
   notifications, the adaptive layout and a gallery of snippets with line numbers and colours that follow the
@@ -2687,11 +2686,11 @@ the browser reports that it has a network stack, not that the server answers —
   from the resources and follows at once, and the open section is opened again so the lines its view model
   composed are built in the same language. Every section is a `[Route]`, so `AvaloniaApp --smoke=feed` opens it
   directly and `--smoke` opens the first one.
-* `src/Example/AvaloniaMobile` — an Android head on the same controls: `ApplicationRoot`, a dialog as an
+* `samples/AvaloniaMobile` — an Android head on the same controls: `ApplicationRoot`, a dialog as an
   overlay, a notification and PiP. It is not part of the solution, so the desktop build needs no Android SDK.
-* `src/Example/AvaloniaWeb` — the same gallery as a WebAssembly head: it compiles the screens and models of the
+* `samples/AvaloniaWeb` — the same gallery as a WebAssembly head: it compiles the screens and models of the
   desktop demo from their files, so a change reaches both, and adds a section of its own — the ports of the page.
-  `dotnet run --project src/Example/AvaloniaWeb` serves it, and `?smoke=web` opens the web section directly.
+  `dotnet run --project samples/AvaloniaWeb` serves it, and `?smoke=web` opens the web section directly.
 
 ```bash
 dotnet build
@@ -2705,7 +2704,7 @@ The mobile head is built on its own — it needs the `android` workload and an A
 workload expects (`ANDROID_HOME`):
 
 ```bash
-dotnet build src/Example/AvaloniaMobile/AvaloniaMobile.csproj -c Release
+dotnet build samples/AvaloniaMobile/AvaloniaMobile.csproj -c Release
 # the package lands in bin/Release/net10.0-android/com.example.keelmobile-Signed.apk
 ```
 
@@ -2716,7 +2715,7 @@ packs and verifies it together with the family. Its XML documentation is enforce
 The web head needs the `wasm-tools` workload:
 
 ```bash
-dotnet publish src/Example/AvaloniaWeb/AvaloniaWeb.csproj -c Release
+dotnet publish samples/AvaloniaWeb/AvaloniaWeb.csproj -c Release
 # the application lands in bin/Release/net10.0-browser/publish/wwwroot
 ```
 

@@ -68,7 +68,7 @@ public partial class DraftViewModel : ViewModel, INavigationAware, INavigationGu
 
         await area.BackAsync(Strings.Get("L0343")).ConfigureAwait(true);
 
-        // BackAsync прошёл только если guard разрешил; иначе экран остался на месте.
+        // BackAsync succeeded only if the guard allowed it; otherwise the screen stayed.
         Status = IsDirty
           ? Strings.Get("L0286")
           : Strings.Get("L0311");

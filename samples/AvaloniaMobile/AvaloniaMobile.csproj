@@ -14,15 +14,15 @@
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.6" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../../Keel.Generators/Keel.Generators.csproj"
+    <ProjectReference Include="../../src/Keel.Generators/Keel.Generators.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false" />
-    <ProjectReference Include="../../Keel.Avalonia/Keel.Avalonia.csproj" />
+    <ProjectReference Include="../../src/Keel.Avalonia/Keel.Avalonia.csproj" />
     <!-- Keel.Avalonia embeds the core in its package, so the core is not a transitive reference. -->
-    <ProjectReference Include="../../Keel/Keel.csproj" />
-    <ProjectReference Include="../../Keel.Avalonia.Generators/Keel.Avalonia.Generators.csproj"
+    <ProjectReference Include="../../src/Keel/Keel.csproj" />
+    <ProjectReference Include="../../src/Keel.Avalonia.Generators/Keel.Avalonia.Generators.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false" />
-    <ProjectReference Include="../../Keel.Avalonia.Android/Keel.Avalonia.Android.csproj" />
+    <ProjectReference Include="../../src/Keel.Avalonia.Android/Keel.Avalonia.Android.csproj" />
   </ItemGroup>
 </Project>

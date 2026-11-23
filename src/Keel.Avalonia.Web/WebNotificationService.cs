@@ -131,7 +131,7 @@ public sealed class WebNotificationService : INotificationService, IKeelDefault
         }
         catch
         {
-            // Страница без Notification API: сервис остаётся, показ ничего не делает.
+            // A page without the Notification API: the service stays and showing does nothing.
         }
     }
 }
