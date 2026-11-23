@@ -8,7 +8,9 @@
 
   <PropertyGroup>
     <Product>Keel</Product>
+    <RepositoryUrl>https://github.com/okrug102m/Keel</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://github.com/okrug102m/Keel</PackageProjectUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>

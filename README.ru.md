@@ -2,7 +2,7 @@
 
 **Русский** · [English](README.md)
 
-[Документация](../../wiki/RU-index) · [Матрица фич](../../wiki/RU-feature-matrix)
+[Документация](https://github.com/okrug102m/Keel/wiki/RU-index) · [Матрица фич](https://github.com/okrug102m/Keel/wiki/RU-feature-matrix)
 
 Keel — MVVM-фреймворк для Avalonia. Вы пишете модель экрана и его разметку, а фреймворк берёт на себя
 обвязку: уведомления об изменениях, команды, навигацию со стеком, части экрана, шину сообщений, диалоги,
