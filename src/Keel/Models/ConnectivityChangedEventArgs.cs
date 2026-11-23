@@ -1,4 +1,6 @@
-namespace Keel.Abstractions;
+using Keel.Abstractions;
+
+namespace Keel.Models;
 
 /// <summary>
 /// The state a platform reported through <see cref="IConnectivityService.ConnectivityChanged"/>.

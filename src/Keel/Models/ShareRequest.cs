@@ -1,4 +1,4 @@
-namespace Keel.Abstractions;
+namespace Keel.Models;
 
 /// <summary>
 /// What an application hands to the share action: some text, a title, a link, a file, or any combination of

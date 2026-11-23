@@ -1,4 +1,5 @@
-namespace Keel.Abstractions;
+
+namespace Keel.Models;
 
 /// <summary>
 /// One system notification: what the user sees outside the application and what comes back when they tap it.

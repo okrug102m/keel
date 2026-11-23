@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
+using Keel.Abstractions;
 
-namespace Keel.Abstractions;
+namespace Keel.Models;
 
 /// <summary>
 /// Saved size and position of one window: what <see cref="IWindowPlacementStore"/> keeps between runs.

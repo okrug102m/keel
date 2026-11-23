@@ -6,6 +6,8 @@ using System.Runtime.CompilerServices;
 using Keel.Abstractions;
 using Keel.Diagnostics;
 
+using Keel.Models;
+
 namespace Keel.Services;
 
 /// <summary>

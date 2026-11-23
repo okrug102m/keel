@@ -1,4 +1,6 @@
-namespace Keel.Abstractions;
+using Keel.Abstractions;
+
+namespace Keel.Models;
 
 /// <summary>
 /// Typed options of one subscription: the same knobs as <see cref="MessageSubscription"/>, but

@@ -1,4 +1,5 @@
-namespace Keel.Abstractions;
+
+namespace Keel.Models;
 
 /// <summary>
 /// Why a background session that was running is no longer running. The reason comes from the platform and is

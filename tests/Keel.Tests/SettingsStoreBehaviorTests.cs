@@ -1,6 +1,8 @@
 using System.Text.Json.Serialization;
 using Keel.Abstractions;
 
+using Keel.Models;
+
 namespace Keel.Tests;
 
 /// <summary>Value the settings tests keep: a record with a nested collection.</summary>

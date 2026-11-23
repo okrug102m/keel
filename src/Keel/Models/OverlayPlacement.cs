@@ -1,4 +1,5 @@
-namespace Keel.Abstractions;
+
+namespace Keel.Models;
 
 /// <summary>
 /// Where an overlay sits inside <c>OverlayHost</c>: the overlays are a stack, and the placement only decides

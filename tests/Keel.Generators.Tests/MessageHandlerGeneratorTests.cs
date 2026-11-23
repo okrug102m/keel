@@ -35,6 +35,7 @@ public class MessageHandlerGeneratorTests
         const string source = """
             using Keel.Abstractions;
             using Keel.Attributes;
+            using Keel.Models;
 
             namespace Sample;
 

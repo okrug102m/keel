@@ -1,3 +1,5 @@
+
+
 namespace Keel.Notifications;
 
 /// <summary>
@@ -6,7 +8,7 @@ namespace Keel.Notifications;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <see cref="Keel.Abstractions.NotificationMessage"/> stays the transport of the core — an identifier, a title,
+/// <see cref="Keel.Models.NotificationMessage"/> stays the transport of the core — an identifier, a title,
 /// a body, an opaque payload and a silence flag — because that port exists on every platform. Channels,
 /// actions, an inline reply, an avatar, grouping and a full-screen intent are the model of Android, so they
 /// live here and cost nothing to an application that never asks for them.

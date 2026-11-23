@@ -1,5 +1,6 @@
 using Keel.Abstractions;
 using Keel.Extensions;
+using Keel.Models;
 using Keel.Services;
 using Microsoft.Extensions.DependencyInjection;
 

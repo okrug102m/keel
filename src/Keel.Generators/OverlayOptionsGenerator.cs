@@ -17,8 +17,8 @@ public sealed class OverlayOptionsGenerator : IIncrementalGenerator
 {
     private const string AttributeMetadataName = "Keel.Attributes.OverlayAttribute";
     private const string OptionsSourceType = "global::Keel.Abstractions.IOverlayOptionsSource";
-    private const string OptionsType = "global::Keel.Abstractions.OverlayOptions";
-    private const string PlacementType = "global::Keel.Abstractions.OverlayPlacement";
+    private const string OptionsType = "global::Keel.Models.OverlayOptions";
+    private const string PlacementType = "global::Keel.Models.OverlayPlacement";
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {

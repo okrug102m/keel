@@ -5,6 +5,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using Keel.Abstractions;
+using Keel.Models;
 using Keel.Services;
 
 namespace Keel.Views;

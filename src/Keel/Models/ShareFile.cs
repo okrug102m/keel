@@ -1,4 +1,4 @@
-namespace Keel.Abstractions;
+namespace Keel.Models;
 
 /// <summary>
 /// A file of the application handed to another one: the bytes, the name the other application sees and the

@@ -1,4 +1,4 @@
-namespace Keel.Abstractions;
+namespace Keel.Models;
 
 /// <summary>
 /// Reach of a keyboard shortcut: the control it is attached to, or the window that contains it.

@@ -1,4 +1,6 @@
-namespace Keel.Abstractions;
+using Keel.Abstractions;
+
+namespace Keel.Models;
 
 /// <summary>
 /// How a subscription behaves.

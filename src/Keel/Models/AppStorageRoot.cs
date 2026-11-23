@@ -1,4 +1,6 @@
-namespace Keel.Abstractions;
+using Keel.Abstractions;
+
+namespace Keel.Models;
 
 /// <summary>
 /// Folder an <see cref="IAppStorage"/> keeps a file in. The platform decides where the folder is; the

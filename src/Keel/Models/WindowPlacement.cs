@@ -1,4 +1,4 @@
-namespace Keel.Abstractions;
+namespace Keel.Models;
 
 /// <summary>
 /// Where a window appears when it is opened: over the owner, in the middle of the screen its owner is on, or

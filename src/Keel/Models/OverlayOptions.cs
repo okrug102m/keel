@@ -1,4 +1,5 @@
-namespace Keel.Abstractions;
+
+namespace Keel.Models;
 
 /// <summary>
 /// Everything an overlay needs: where it sits, whether it blocks the content under it and how it can be

@@ -1,5 +1,6 @@
 using Keel.Abstractions;
 using Keel.Attributes;
+using Keel.Models;
 using Keel.Services;
 using Keel.Testing;
 using Keel.ViewModels;

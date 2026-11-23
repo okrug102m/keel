@@ -1,4 +1,4 @@
-namespace Keel.Abstractions;
+namespace Keel.Models;
 
 /// <summary>
 /// A picture taken with the camera of the device: its bytes and the type a viewer or an upload needs.

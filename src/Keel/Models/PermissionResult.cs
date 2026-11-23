@@ -1,4 +1,4 @@
-namespace Keel.Abstractions;
+namespace Keel.Models;
 
 /// <summary>
 /// The answer to a request for a runtime permission: the three states of the answer of the user plus the one of

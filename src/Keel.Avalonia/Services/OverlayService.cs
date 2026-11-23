@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Keel.Abstractions;
+using Keel.Models;
 using Keel.Views;
 using Microsoft.Extensions.DependencyInjection;
 

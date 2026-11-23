@@ -201,7 +201,7 @@ public sealed class MessageHandlerGenerator : IIncrementalGenerator
                   ? "(message, token) => " + handler.MethodName + "(message, token)"
                   : "(message, _) => " + handler.MethodName + "(message)");
 
-                source.Append(", new global::Keel.Abstractions.MessageSubscription { Weak = false");
+                source.Append(", new global::Keel.Models.MessageSubscription { Weak = false");
 
                 if (handler.DispatchToUi)
                 {
@@ -213,7 +213,7 @@ public sealed class MessageHandlerGenerator : IIncrementalGenerator
             else if (handler.DispatchToUi)
             {
                 source.Append(handler.MethodName)
-                  .Append(", new global::Keel.Abstractions.MessageSubscription { DispatchToUi = true }");
+                  .Append(", new global::Keel.Models.MessageSubscription { DispatchToUi = true }");
             }
             else if (handler.Weak)
             {
@@ -221,7 +221,7 @@ public sealed class MessageHandlerGenerator : IIncrementalGenerator
             }
             else
             {
-                source.Append(handler.MethodName).Append(", new global::Keel.Abstractions.MessageSubscription { Weak = false }");
+                source.Append(handler.MethodName).Append(", new global::Keel.Models.MessageSubscription { Weak = false }");
             }
 
             source.AppendLine("));");

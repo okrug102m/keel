@@ -1,3 +1,5 @@
+using Keel.Models;
+
 namespace Keel.Abstractions;
 
 /// <summary>

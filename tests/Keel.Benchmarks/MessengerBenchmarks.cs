@@ -18,7 +18,7 @@ public sealed class MessengerBenchmarks : IDisposable
     public void Setup()
     {
         _weak.Subscribe<int>(Listener.OnMessage);
-        _strong.Subscribe<int>(value => _received += value, new Keel.Abstractions.MessageSubscription { Weak = false });
+        _strong.Subscribe<int>(value => _received += value, new Keel.Models.MessageSubscription { Weak = false });
     }
 
     [GlobalCleanup]

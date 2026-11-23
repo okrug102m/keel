@@ -2,10 +2,12 @@ using Avalonia;
 using Avalonia.Controls;
 using Keel.Abstractions;
 
+using Keel.Models;
+
 namespace Keel.Views;
 
 /// <summary>
-/// Publishes what the running application can do — <see cref="Abstractions.Capability"/> — as an inherited
+/// Publishes what the running application can do — <see cref="Models.Capability"/> — as an inherited
 /// attached property, so a view reads it where it is used: <c>keel:VisibleWhen.Capability="Share"</c>.
 /// </summary>
 /// <remarks>

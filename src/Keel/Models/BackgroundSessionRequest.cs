@@ -1,4 +1,6 @@
-namespace Keel.Abstractions;
+using Keel.Abstractions;
+
+namespace Keel.Models;
 
 /// <summary>
 /// What the application asks the platform to keep alive: a reason of its own and the words the user sees in

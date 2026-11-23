@@ -3,6 +3,8 @@ using Android.Content.PM;
 using Android.Provider;
 using Keel.Abstractions;
 
+using Keel.Models;
+
 namespace Keel.Services;
 
 /// <summary>

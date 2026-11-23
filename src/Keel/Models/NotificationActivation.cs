@@ -1,4 +1,5 @@
-namespace Keel.Abstractions;
+
+namespace Keel.Models;
 
 /// <summary>
 /// A tap on a system notification, handed back to the application with the data it put into

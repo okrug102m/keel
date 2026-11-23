@@ -1,6 +1,8 @@
 using Keel.Abstractions;
 using UserNotifications;
 
+using Keel.Models;
+
 namespace Keel.Services;
 
 /// <summary>

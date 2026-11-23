@@ -1,6 +1,8 @@
 using Android.Content.PM;
 using Keel.Abstractions;
-using Capability = Keel.Abstractions.Capability;
+using Capability = Keel.Models.Capability;
+
+using Keel.Models;
 
 namespace Keel.Services;
 

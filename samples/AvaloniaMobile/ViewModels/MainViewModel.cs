@@ -2,6 +2,8 @@ using Keel.Abstractions;
 using Keel.Attributes;
 using Keel.ViewModels;
 
+using Keel.Models;
+
 namespace AvaloniaMobile.ViewModels;
 
 /// <summary>

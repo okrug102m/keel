@@ -2,6 +2,8 @@ using Android.Content;
 using Android.OS;
 using Keel.Abstractions;
 
+using Keel.Models;
+
 namespace Keel.Services;
 
 /// <summary>

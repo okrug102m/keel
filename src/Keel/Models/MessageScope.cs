@@ -1,4 +1,4 @@
-namespace Keel.Abstractions;
+namespace Keel.Models;
 
 /// <summary>
 /// Channel a message handler listens to: the one of its screen or the one of the whole application.

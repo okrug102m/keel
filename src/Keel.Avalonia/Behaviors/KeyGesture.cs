@@ -2,7 +2,7 @@ using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Keel.Abstractions;
+using Keel.Models;
 
 namespace Keel.Behaviors;
 
