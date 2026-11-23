@@ -1,5 +1,7 @@
 # Keel
 
+[![build](https://github.com/okrug102m/Keel/actions/workflows/build.yml/badge.svg)](https://github.com/okrug102m/Keel/actions/workflows/build.yml)
+
 **Русский** · [English](README.md)
 
 [Документация](https://github.com/okrug102m/Keel/wiki/RU-index) · [Матрица фич](https://github.com/okrug102m/Keel/wiki/RU-feature-matrix)
