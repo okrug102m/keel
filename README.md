@@ -1709,7 +1709,7 @@ _rich?.HandleIntent(Intent);            // the button of a rich notification: Ac
 
 ### What the application can do
 
-A desktop build opens a link and cannot share; a phone shares and asks for a photo. `ICapabilityService`
+A desktop build opens a link and cannot share; an Android phone shares and asks for a photo. `ICapabilityService`
 declares that set once per build — the desktop implementation ships links, the clipboard and the file picker —
 and `ApplicationRoot` publishes it, so a view asks the question it already has:
 
@@ -1796,6 +1796,7 @@ A control appears exactly where the head declares the capability:
 |---|:-:|:-:|
 | Desktop (`AddKeelAvalonia`) | — | — |
 | Android (`AddKeelAndroid`) | ✓ `ACTION_SEND` | ✓ `ACTION_IMAGE_CAPTURE` |
+| iOS (`AddKeelIos`) | — | — |
 | Web (`AddKeelWeb`) | ✓ `navigator.share` in a secure context | ✓ file input with `capture` |
 
 The core registers `NoopShareService` and `NoopPhotoService`: `IsSupported` is `false`, a share answers
