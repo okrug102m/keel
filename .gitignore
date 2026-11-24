@@ -14,6 +14,7 @@ TestResults/
 build/*
 !build/Style.props
 !build/Version.props
+!build/Test*.props
 !build/icon.png
 
 # IDE and local tooling

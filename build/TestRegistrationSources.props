@@ -1,0 +1,7 @@
+<Project>
+  <!-- Registrations of the platform heads have no platform type in them, so the order they impose can be
+       checked on a plain test host. Kept in one file because both test projects assert that order. -->
+  <ItemGroup>
+    <Compile Include="$(KeelRoot)src/Keel.Avalonia.Android/Extensions/AndroidPortRegistration.cs" Link="Services/AndroidPortRegistration.cs" />
+  </ItemGroup>
+</Project>
