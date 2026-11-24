@@ -1,7 +1,5 @@
-using Keel.Abstractions.Services;
 using UserNotifications;
 
-using Keel.Models.Notifications;
 
 
 namespace Keel.Services.Notifications;

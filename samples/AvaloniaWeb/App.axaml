@@ -1,6 +1,6 @@
 <keel:ConfigurableApplication xmlns="https://github.com/avaloniaui"
                               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                              xmlns:keel="clr-namespace:Keel;assembly=Keel.Avalonia"
+                              xmlns:keel="clr-namespace:Keel.Hosting;assembly=Keel.Avalonia"
                               x:Class="AvaloniaApp.App"
                               RequestedThemeVariant="Light">
     <Application.Resources>

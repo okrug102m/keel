@@ -1,6 +1,5 @@
 using Security;
 
-using Keel.Stores.Secrets;
 
 namespace Keel.Services.Secrets;
 

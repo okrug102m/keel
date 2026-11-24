@@ -1,7 +1,6 @@
 using Android.Content;
 using Android.OS;
 
-using Keel.Models.Sessions;
 
 
 namespace Keel.Services.Background;

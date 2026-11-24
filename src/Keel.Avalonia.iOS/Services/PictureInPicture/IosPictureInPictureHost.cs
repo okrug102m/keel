@@ -1,6 +1,5 @@
 using AVFoundation;
 using AVKit;
-using Keel.Abstractions.Services;
 
 
 namespace Keel.Services.PictureInPicture;

@@ -2,10 +2,7 @@ using Android.Content;
 using Android.Content.PM;
 using Android.Provider;
 
-using Keel.Models.Photos;
 
-using Keel.Services.Sharing;
-using Keel.Services.Storage;
 
 namespace Keel.Services.Photos;
 

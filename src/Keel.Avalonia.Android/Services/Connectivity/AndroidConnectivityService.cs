@@ -1,6 +1,5 @@
 using Android.Content;
 using Android.Net;
-using Keel.Abstractions.Services;
 
 namespace Keel.Services.Connectivity;
 
@@ -52,7 +51,7 @@ public sealed class AndroidConnectivityService : ConnectivityServiceBase, IKeelD
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        _manager = context.GetSystemService(Context.AndroidConnectivityService) as ConnectivityManager;
+        _manager = context.GetSystemService(Context.ConnectivityService) as ConnectivityManager;
     }
 
     /// <inheritdoc />
@@ -104,7 +103,7 @@ public sealed class AndroidConnectivityService : ConnectivityServiceBase, IKeelD
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        return context.GetSystemService(Context.AndroidConnectivityService) is ConnectivityManager manager
+        return context.GetSystemService(Context.ConnectivityService) is ConnectivityManager manager
           && IsValidated(manager);
     }
 

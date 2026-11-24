@@ -1,5 +1,4 @@
 
-using Keel.Models.Sessions;
 
 
 namespace Keel.Services.Background;

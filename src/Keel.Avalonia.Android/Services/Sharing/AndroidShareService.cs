@@ -1,8 +1,6 @@
 using Android.Content;
 
-using Keel.Models.Sharing;
 
-using Keel.Services.Storage;
 
 namespace Keel.Services.Sharing;
 

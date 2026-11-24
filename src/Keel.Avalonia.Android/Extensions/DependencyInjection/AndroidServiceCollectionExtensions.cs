@@ -1,16 +1,3 @@
-using Keel.Abstractions.Services;
-using Keel.Abstractions.Stores;
-using Keel.Services.Background;
-using Keel.Services.Capabilities;
-using Keel.Services.Connectivity;
-using Keel.Services.Notifications;
-using Keel.Services.Permissions;
-using Keel.Services.Photos;
-using Keel.Services.PictureInPicture;
-using Keel.Services.Secrets;
-using Keel.Services.Sharing;
-using Keel.Services.Storage;
-using Keel.Stores.Secrets;
 using Microsoft.Extensions.DependencyInjection;
 
 

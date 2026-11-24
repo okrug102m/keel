@@ -1,7 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:keel="clr-namespace:Keel.Views;assembly=Keel.Avalonia"
-             xmlns:ctl="clr-namespace:Keel;assembly=Keel.Avalonia"
+             xmlns:ctl="clr-namespace:Keel.Content;assembly=Keel.Avalonia"
              xmlns:vm="clr-namespace:AvaloniaApp.ViewModels"
              x:Class="AvaloniaApp.Views.DetailView"
              x:DataType="vm:DetailViewModel">

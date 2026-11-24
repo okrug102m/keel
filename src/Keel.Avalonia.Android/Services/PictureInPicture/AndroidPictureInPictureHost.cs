@@ -1,6 +1,5 @@
 using Android.Content.PM;
 using Android.Util;
-using Keel.Abstractions.Services;
 
 
 namespace Keel.Services.PictureInPicture;
