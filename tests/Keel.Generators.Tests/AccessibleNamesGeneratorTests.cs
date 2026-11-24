@@ -9,7 +9,7 @@ public class AccessibleNamesGeneratorTests
     {
         var text = GeneratorHarness.Generate(ViewModel, new AccessibleNamesGenerator());
 
-        Assert.Contains("global::Keel.Abstractions.IAccessibleNames", text);
+        Assert.Contains("global::Keel.Abstractions.Views.IAccessibleNames", text);
         Assert.Contains("\"Number\" => \"Order number\"", text);
         Assert.Contains("\"Quantity\" => \"How many\"", text);
         Assert.DoesNotContain("Comment", text);
@@ -26,7 +26,6 @@ public class AccessibleNamesGeneratorTests
     public void AnApostropheAndAQuote_AreEscaped()
     {
         const string source = """
-            using Keel.Attributes;
 
             namespace Sample;
 
@@ -47,7 +46,6 @@ public class AccessibleNamesGeneratorTests
     public void ATypeWithoutPartial_KeepsItsOwnAnswer()
     {
         const string source = """
-            using Keel.Attributes;
 
             namespace Sample;
 
@@ -65,8 +63,7 @@ public class AccessibleNamesGeneratorTests
     public void ATypeThatAlreadyAnswers_KeepsItsAnswer()
     {
         const string source = """
-            using Keel.Abstractions;
-            using Keel.Attributes;
+            using Keel.Abstractions.Views;
 
             namespace Sample;
 
@@ -84,7 +81,6 @@ public class AccessibleNamesGeneratorTests
     }
 
     private const string ViewModel = """
-        using Keel.Attributes;
 
         namespace Sample;
 

@@ -8,7 +8,6 @@ public class MessageHandlerGeneratorTests
     public void SynchronousHandler_IsSubscribedWeaklyToTheScreen()
     {
         const string source = """
-            using Keel.Attributes;
 
             namespace Sample;
 
@@ -25,7 +24,7 @@ public class MessageHandlerGeneratorTests
 
         var text = GeneratorHarness.Generate(source, new MessageHandlerGenerator());
 
-        Assert.Contains("global::Keel.Abstractions.IMessageHandlerHost", text);
+        Assert.Contains("global::Keel.Abstractions.Hosts.IMessageHandlerHost", text);
         Assert.Contains("screen.Subscribe<global::Sample.Signal>(OnSignal)", text);
     }
 
@@ -33,9 +32,8 @@ public class MessageHandlerGeneratorTests
     public void ApplicationHandler_UsesTheApplicationChannel()
     {
         const string source = """
-            using Keel.Abstractions;
-            using Keel.Attributes;
-            using Keel.Models;
+            using Keel.Abstractions.Hosts;
+            using Keel.Models.Messaging;
 
             namespace Sample;
 
@@ -61,7 +59,6 @@ public class MessageHandlerGeneratorTests
         const string source = """
             using System.Threading;
             using System.Threading.Tasks;
-            using Keel.Attributes;
 
             namespace Sample;
 
@@ -86,7 +83,6 @@ public class MessageHandlerGeneratorTests
         const string source = """
             using System.Threading;
             using System.Threading.Tasks;
-            using Keel.Attributes;
 
             namespace Sample;
 
@@ -113,7 +109,6 @@ public class MessageHandlerGeneratorTests
     public void WrongSignature_ReportsKeel016()
     {
         const string source = """
-            using Keel.Attributes;
 
             namespace Sample;
 
@@ -136,7 +131,6 @@ public class MessageHandlerGeneratorTests
     {
         const string source = """
             using System.Threading.Tasks;
-            using Keel.Attributes;
 
             namespace Sample;
 

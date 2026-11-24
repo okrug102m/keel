@@ -1,9 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
-using Keel.Behaviors;
-using Keel.Models;
-using Keel.Views;
 
 namespace Keel.Avalonia.Tests;
 

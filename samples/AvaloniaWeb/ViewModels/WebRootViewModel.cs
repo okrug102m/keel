@@ -1,4 +1,3 @@
-using Keel.ViewModels;
 
 namespace AvaloniaApp.ViewModels;
 
@@ -11,7 +10,7 @@ public class WebRootViewModel : WindowViewModel
 {
     /// <summary>Creates the model over the root stack of the application.</summary>
     /// <param name="navigationService">Root stack the view shows.</param>
-    public WebRootViewModel(Keel.Abstractions.INavigationService navigationService)
+    public WebRootViewModel(Keel.Abstractions.Services.INavigationService navigationService)
         : base(navigationService)
     {
     }

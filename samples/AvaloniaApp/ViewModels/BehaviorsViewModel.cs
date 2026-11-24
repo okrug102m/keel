@@ -1,8 +1,3 @@
-using AvaloniaApp.Services;
-using AvaloniaApp.Views;
-using Keel.Attributes;
-using Keel.Collections;
-using Keel.ViewModels;
 
 namespace AvaloniaApp.ViewModels;
 

@@ -1,5 +1,4 @@
 using BenchmarkDotNet.Attributes;
-using Keel.Services;
 
 namespace Keel.Benchmarks;
 
@@ -18,7 +17,7 @@ public sealed class MessengerBenchmarks : IDisposable
     public void Setup()
     {
         _weak.Subscribe<int>(Listener.OnMessage);
-        _strong.Subscribe<int>(value => _received += value, new Keel.Models.MessageSubscription { Weak = false });
+        _strong.Subscribe<int>(value => _received += value, new Keel.Models.Messaging.MessageSubscription { Weak = false });
     }
 
     [GlobalCleanup]

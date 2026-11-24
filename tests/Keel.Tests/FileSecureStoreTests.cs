@@ -1,5 +1,3 @@
-using Keel.Abstractions;
-using Keel.Services;
 
 namespace Keel.Tests;
 

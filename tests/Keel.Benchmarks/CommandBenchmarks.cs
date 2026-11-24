@@ -1,5 +1,4 @@
 using BenchmarkDotNet.Attributes;
-using Keel.Commands;
 
 namespace Keel.Benchmarks;
 

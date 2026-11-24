@@ -1,18 +1,16 @@
-using Keel.Abstractions;
 
-using Keel.Models;
 
 namespace Keel.Attributes;
 
 /// <summary>
 /// Declares the options of an overlay once, on its view model: the generator adds an
-/// <see cref="IOverlayOptionsSource"/> implementation, and an overlay opened without explicit options uses
+/// <see cref="Keel.Abstractions.Models"/> implementation, and an overlay opened without explicit options uses
 /// these defaults.
 /// </summary>
 /// <remarks>
 /// Only the members that are written are generated; everything else keeps the default of
-/// <see cref="OverlayOptions"/>. The containing type must be <c>partial</c>. An explicit
-/// <see cref="OverlayOptions"/> passed to the service still wins, so one view model can be opened as a
+/// <see cref="Keel.Models.Overlays"/>. The containing type must be <c>partial</c>. An explicit
+/// <see cref="Keel.Models.Overlays"/> passed to the service still wins, so one view model can be opened as a
 /// full-screen layer in one place and as a corner window in another.
 /// </remarks>
 /// <example>
@@ -24,7 +22,7 @@ namespace Keel.Attributes;
 [AttributeUsage(AttributeTargets.Class, Inherited = false, AllowMultiple = false)]
 public sealed class OverlayAttribute : Attribute
 {
-    /// <summary>Edge or corner the overlay is anchored to; <see cref="OverlayPlacement.Center"/> by default.</summary>
+    /// <summary>Edge or corner the overlay is anchored to; <see cref="Keel.Models.Overlays.OverlayPlacement.Center"/> by default.</summary>
     public OverlayPlacement Placement { get; set; } = OverlayPlacement.Center;
 
     /// <summary>Whether the overlay blocks the content under it; <c>true</c> by default.</summary>
@@ -42,7 +40,7 @@ public sealed class OverlayAttribute : Attribute
     /// <summary>Height of the overlay; <see cref="double.NaN"/> keeps the size its template asks for.</summary>
     public double Height { get; set; } = double.NaN;
 
-    /// <summary>Distance from the edge for the corner placements; <see cref="OverlayOptions.DefaultInset"/> by default.</summary>
+    /// <summary>Distance from the edge for the corner placements; <see cref="Keel.Models.Overlays.OverlayOptions.DefaultInset"/> by default.</summary>
     public double Inset { get; set; } = OverlayOptions.DefaultInset;
 
     /// <summary>Whether the overlay can be dragged with a mouse or a finger.</summary>

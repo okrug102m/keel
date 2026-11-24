@@ -1,10 +1,5 @@
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
-using AvaloniaApp.Services;
-using AvaloniaApp.ViewModels;
-using AvaloniaApp.Views;
-using Keel.Abstractions;
-using Keel.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AvaloniaApp;
@@ -13,7 +8,7 @@ namespace AvaloniaApp;
 /// Application of the web head: the same <c>ConfigurableApplication</c> the desktop gallery uses. Only the
 /// lifetime differs — a page gets a single view — and the ports are the web ones.
 /// </summary>
-public partial class App : Keel.ConfigurableApplication
+public partial class App : Keel.Hosting.ConfigurableApplication
 {
     /// <inheritdoc />
     public override void Initialize() => AvaloniaXamlLoader.Load(this);

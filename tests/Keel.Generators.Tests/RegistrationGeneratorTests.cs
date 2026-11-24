@@ -15,13 +15,13 @@ public class RegistrationGeneratorTests
         {
         }
 
-        public sealed class Part : Keel.Models.Fragment
+        public sealed class Part : Keel.Models.Fragments.Fragment
         {
         }
 
         public sealed class Shell : Keel.ViewModels.WindowViewModel
         {
-            public Shell(Keel.Abstractions.INavigationService navigation)
+            public Shell(Keel.Abstractions.Services.INavigationService navigation)
                 : base(navigation)
             {
             }

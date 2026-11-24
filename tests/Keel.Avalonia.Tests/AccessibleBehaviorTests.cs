@@ -1,8 +1,6 @@
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
-using Keel.Abstractions;
-using Keel.Behaviors;
 
 namespace Keel.Avalonia.Tests;
 

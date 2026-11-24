@@ -3,8 +3,8 @@ using System.ComponentModel;
 namespace Keel.Collections;
 
 /// <summary>
-/// List that fills itself a page at a time: <see cref="LoadMoreAsync"/> asks for the next page, a short page
-/// ends the source and <see cref="RefreshAsync"/> starts over, so a feed does not keep a copy of the loading
+/// List that fills itself a page at a time: <c>LoadMoreAsync</c> asks for the next page, a short page
+/// ends the source and <c>RefreshAsync</c> starts over, so a feed does not keep a copy of the loading
 /// routine in its view model.
 /// </summary>
 /// <remarks>
@@ -14,7 +14,7 @@ namespace Keel.Collections;
 /// does not double the last row.
 /// </para>
 /// <para>
-/// The rows are composed, not inherited: <see cref="Items"/> is the collection a view binds to, and the loading
+/// The rows are composed, not inherited: <c>Items</c> is the collection a view binds to, and the loading
 /// state lives next to it. The collection is meant for the thread that owns the UI — the one that also reads it;
 /// two calls at once do not start two requests, the second returns <c>false</c> until the first has finished.
 /// </para>

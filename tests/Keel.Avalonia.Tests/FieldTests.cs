@@ -1,10 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Keel.Abstractions;
-using Keel.Models;
-using Keel.Testing;
-using Keel.Views;
 
 namespace Keel.Avalonia.Tests;
 

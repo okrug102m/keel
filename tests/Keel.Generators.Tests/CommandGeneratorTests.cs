@@ -5,11 +5,10 @@ namespace Keel.Generators.Tests;
 public class CommandGeneratorTests
 {
     private const string Source = """
-        using Keel.Attributes;
 
         namespace Sample;
 
-        public partial class Screen : Keel.Models.BindableBase
+        public partial class Screen : Keel.Models.Common.BindableBase
         {
             [Command]
             private void React(string emoji) { }
@@ -100,11 +99,10 @@ public class CommandGeneratorTests
     public void CommandGetter_ActivatesSourcesBeforeTheCommandIsCreated()
     {
         const string source = """
-            using Keel.Attributes;
 
             namespace Sample;
 
-            public partial class Screen : Keel.Models.BindableBase
+            public partial class Screen : Keel.Models.Common.BindableBase
             {
                 [Command]
                 private void Run() { }
@@ -122,11 +120,10 @@ public class CommandGeneratorTests
     public void CommandWithRequiresValid_StillActivatesSources()
     {
         const string source = """
-            using Keel.Attributes;
 
             namespace Sample;
 
-            public partial class Screen : Keel.Models.BindableBase, System.ComponentModel.INotifyDataErrorInfo
+            public partial class Screen : Keel.Models.Common.BindableBase, System.ComponentModel.INotifyDataErrorInfo
             {
                 [Command(RequiresValid = true)]
                 private void Save() { }
@@ -149,7 +146,6 @@ public class CommandGeneratorTests
     public void CommandOnATypeWithoutNotifications_DoesNotActivateSources()
     {
         const string source = """
-            using Keel.Attributes;
 
             namespace Sample;
 
@@ -170,11 +166,10 @@ public class CommandGeneratorTests
     public void Options_AreEmittedWithTheirKeelNames()
     {
         const string source = """
-            using Keel.Attributes;
 
             namespace Sample;
 
-            public partial class Screen : Keel.Models.BindableBase
+            public partial class Screen : Keel.Models.Common.BindableBase
             {
                 [Command(AllowConcurrent = true, RethrowOnTask = true, WithCancelCommand = true)]
                 private async System.Threading.Tasks.Task RunAsync()

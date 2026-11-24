@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Resources;
-using Keel.Diagnostics;
 
 namespace Keel.Localization;
 

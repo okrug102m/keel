@@ -5,11 +5,10 @@ namespace Keel.Generators.Tests;
 public class DependentNotificationsGeneratorTests
 {
     private const string Source = """
-        using Keel.Attributes;
 
         namespace Sample;
 
-        public partial class Screen : Keel.Models.BindableBase
+        public partial class Screen : Keel.Models.Common.BindableBase
         {
             [Observable]
             private string _query = string.Empty;
@@ -59,11 +58,10 @@ public class DependentNotificationsGeneratorTests
     public void UnknownSource_ReportsKeel030()
     {
         const string source = """
-            using Keel.Attributes;
 
             namespace Sample;
 
-            public partial class Screen : Keel.Models.BindableBase
+            public partial class Screen : Keel.Models.Common.BindableBase
             {
                 [DependsOn(nameof(Missing))]
                 public bool IsEmpty => true;
@@ -80,11 +78,10 @@ public class DependentNotificationsGeneratorTests
     public void EmptyList_ReportsKeel031()
     {
         const string source = """
-            using Keel.Attributes;
 
             namespace Sample;
 
-            public partial class Screen : Keel.Models.BindableBase
+            public partial class Screen : Keel.Models.Common.BindableBase
             {
                 [DependsOn]
                 public bool IsEmpty => true;
@@ -100,11 +97,10 @@ public class DependentNotificationsGeneratorTests
     public void MethodWithoutRelayCommand_ReportsKeel032()
     {
         const string source = """
-            using Keel.Attributes;
 
             namespace Sample;
 
-            public partial class Screen : Keel.Models.BindableBase
+            public partial class Screen : Keel.Models.Common.BindableBase
             {
                 [Observable]
                 private string _query = string.Empty;
@@ -123,7 +119,6 @@ public class DependentNotificationsGeneratorTests
     public void TypeWithoutBindableBase_ReportsKeel004()
     {
         const string source = """
-            using Keel.Attributes;
 
             namespace Sample;
 
@@ -145,13 +140,12 @@ public class DependentNotificationsGeneratorTests
     public void NestedNotifiableSource_EmitsTheSubscription()
     {
         const string source = """
-            using Keel.Attributes;
 
             namespace Sample;
 
-            public partial class Screen : Keel.Models.BindableBase
+            public partial class Screen : Keel.Models.Common.BindableBase
             {
-                public Keel.Models.BusyState Loading { get; } = new();
+                public Keel.Models.Common.BusyState Loading { get; } = new();
 
                 [DependsOn(nameof(Loading))]
                 public bool IsIdle => !Loading.IsBusy;
@@ -169,13 +163,12 @@ public class DependentNotificationsGeneratorTests
     public void NestedNotifiableSource_GeneratesCodeThatCompiles()
     {
         const string source = """
-            using Keel.Attributes;
 
             namespace Sample;
 
-            public partial class Screen : Keel.Models.BindableBase
+            public partial class Screen : Keel.Models.Common.BindableBase
             {
-                public Keel.Models.BusyState Loading { get; } = new();
+                public Keel.Models.Common.BusyState Loading { get; } = new();
 
                 [DependsOn(nameof(Loading))]
                 public bool IsIdle => !Loading.IsBusy;
@@ -191,11 +184,10 @@ public class DependentNotificationsGeneratorTests
     public void PlainFieldSource_ReportsKeel034()
     {
         const string source = """
-            using Keel.Attributes;
 
             namespace Sample;
 
-            public partial class Screen : Keel.Models.BindableBase
+            public partial class Screen : Keel.Models.Common.BindableBase
             {
                 private int _count;
 
@@ -214,11 +206,10 @@ public class DependentNotificationsGeneratorTests
     public void NonPartialType_ReportsKeel001()
     {
         const string source = """
-            using Keel.Attributes;
 
             namespace Sample;
 
-            public class Screen : Keel.Models.BindableBase
+            public class Screen : Keel.Models.Common.BindableBase
             {
                 [DependsOn(nameof(Name))]
                 public bool IsEmpty => true;

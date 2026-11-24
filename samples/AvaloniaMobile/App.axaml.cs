@@ -1,9 +1,6 @@
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using AvaloniaMobile.ViewModels;
-using Keel.Abstractions;
-using Keel.Extensions;
-using Keel.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -13,7 +10,7 @@ namespace AvaloniaMobile;
 /// Application of the head: the same <c>ConfigurableApplication</c> the desktop gallery uses. Only the lifetime
 /// differs — a phone gets the single view instead of the main window.
 /// </summary>
-public partial class App : Keel.ConfigurableApplication
+public partial class App : Keel.Hosting.ConfigurableApplication
 {
     /// <inheritdoc />
     public override void Initialize() => AvaloniaXamlLoader.Load(this);

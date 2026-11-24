@@ -61,7 +61,7 @@ internal static class GeneratorHarness
     {
         return CSharpCompilation.Create(
           "Generated",
-          [CSharpSyntaxTree.ParseText(source)],
+          [CSharpSyntaxTree.ParseText(source.Contains("using Keel.Attributes;") ? source : "using Keel.Attributes;\n" + source)],
           References(),
           new CSharpCompilationOptions(
             OutputKind.DynamicallyLinkedLibrary,
@@ -78,7 +78,7 @@ internal static class GeneratorHarness
           .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path))
           .ToList();
 
-        references.Add(MetadataReference.CreateFromFile(typeof(Keel.Models.BindableBase).Assembly.Location));
+        references.Add(MetadataReference.CreateFromFile(typeof(Keel.Models.Common.BindableBase).Assembly.Location));
 
         return [.. references];
     }

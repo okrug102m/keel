@@ -55,7 +55,7 @@ public sealed class RelayCommand<T> : IRelayCommand<T>
     public void NotifyCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
 
     /// <summary>
-    /// Alias of <see cref="NotifyCanExecuteChanged"/>; kept for callers that use the older name.
+    /// Alias of <c>NotifyCanExecuteChanged</c>; kept for callers that use the older name.
     /// </summary>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public void RaiseCanExecuteChanged() => NotifyCanExecuteChanged();

@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Controls;
-using Keel.Abstractions;
 
 namespace Keel.Views;
 

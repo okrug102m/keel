@@ -7,7 +7,6 @@ using Avalonia.Controls.Templates;
 using Avalonia.Layout;
 using Avalonia.Metadata;
 using Avalonia.Threading;
-using Keel.Models;
 
 namespace Keel.Views;
 

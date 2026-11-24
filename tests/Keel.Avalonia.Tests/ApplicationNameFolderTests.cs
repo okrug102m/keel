@@ -1,5 +1,4 @@
 using System.Reflection;
-using Keel.Services;
 
 namespace Keel.Avalonia.Tests;
 

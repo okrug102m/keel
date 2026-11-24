@@ -2,10 +2,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Media;
-using Keel.Abstractions;
-using Keel.Models;
-using Keel.Services;
-using Keel.Views;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Keel.Avalonia.Tests;

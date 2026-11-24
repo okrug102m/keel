@@ -1,7 +1,3 @@
-using Keel.Abstractions;
-using Keel.Extensions;
-using Keel.Services;
-using Keel.Tests;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Keel.Avalonia.Tests;

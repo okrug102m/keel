@@ -8,11 +8,10 @@ public class ObservablePropertyGeneratorTests
     public void PartialPropertyWithAnInitializer_ReportsKeel021()
     {
         const string source = """
-            using Keel.Attributes;
 
             namespace Sample;
 
-            public partial class Screen : Keel.Models.BindableBase
+            public partial class Screen : Keel.Models.Common.BindableBase
             {
                 [Observable]
                 public partial string Name { get; set; } = "x";
@@ -33,11 +32,10 @@ public class ObservablePropertyGeneratorTests
     public void Notifies_EmitsTheGuardedPropertyCall()
     {
         const string source = """
-            using Keel.Attributes;
 
             namespace Sample;
 
-            public partial class Screen : Keel.Models.BindableBase
+            public partial class Screen : Keel.Models.Common.BindableBase
             {
                 [Observable]
                 [Notifies(nameof(IsEmpty))]
@@ -56,11 +54,10 @@ public class ObservablePropertyGeneratorTests
     public void NotifiesCommandTarget_EmitsTheGuardedCommandCall()
     {
         const string source = """
-            using Keel.Attributes;
 
             namespace Sample;
 
-            public partial class Screen : Keel.Models.BindableBase
+            public partial class Screen : Keel.Models.Common.BindableBase
             {
                 [Observable]
                 [Notifies(nameof(SaveCommand))]
@@ -80,11 +77,10 @@ public class ObservablePropertyGeneratorTests
     public void NotifiesUnknownTarget_ReportsKeel033()
     {
         const string source = """
-            using Keel.Attributes;
 
             namespace Sample;
 
-            public partial class Screen : Keel.Models.BindableBase
+            public partial class Screen : Keel.Models.Common.BindableBase
             {
                 [Observable]
                 [Notifies("Missing")]
@@ -102,11 +98,10 @@ public class ObservablePropertyGeneratorTests
     public void CompareWith_RevalidatesTheDependentMemberFromTheSourceSetter()
     {
         const string source = """
-            using Keel.Attributes;
 
             namespace Sample;
 
-            public partial class Form : Keel.Models.ValidatableBase
+            public partial class Form : Keel.Models.Validation.ValidatableBase
             {
                 [Observable]
                 public partial string? Password { get; set; }
@@ -129,11 +124,10 @@ public class ObservablePropertyGeneratorTests
     public void CompareWith_UnknownTarget_ReportsKeel035()
     {
         const string source = """
-            using Keel.Attributes;
 
             namespace Sample;
 
-            public partial class Form : Keel.Models.ValidatableBase
+            public partial class Form : Keel.Models.Validation.ValidatableBase
             {
                 [Observable]
                 [CompareWith("Missing")]
@@ -152,11 +146,10 @@ public class ObservablePropertyGeneratorTests
     {
         const string source = """
             using System.ComponentModel.DataAnnotations;
-            using Keel.Attributes;
 
             namespace Sample;
 
-            public partial class Form : Keel.Models.ValidatableBase
+            public partial class Form : Keel.Models.Validation.ValidatableBase
             {
                 [Observable]
                 [Required]
@@ -189,11 +182,10 @@ public class ObservablePropertyGeneratorTests
     public void FieldForm_KeepsTheInitializer()
     {
         const string source = """
-            using Keel.Attributes;
 
             namespace Sample;
 
-            public partial class Screen : Keel.Models.BindableBase
+            public partial class Screen : Keel.Models.Common.BindableBase
             {
                 [Observable]
                 private string _name = "x";
@@ -209,11 +201,10 @@ public class ObservablePropertyGeneratorTests
     public void PartialPropertyWithAnInitializer_StillReportsTheFieldNameThatWouldWork()
     {
         const string source = """
-            using Keel.Attributes;
 
             namespace Sample;
 
-            public partial class Screen : Keel.Models.BindableBase
+            public partial class Screen : Keel.Models.Common.BindableBase
             {
                 [Observable]
                 public partial string SearchText { get; set; } = string.Empty;

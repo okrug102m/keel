@@ -1,7 +1,3 @@
-using Keel.Abstractions;
-using Keel.Models;
-using Keel.Testing;
-using Keel.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Keel.Tests;

@@ -1,4 +1,4 @@
-namespace Keel.Web;
+namespace Keel.Web.Interop;
 
 /// <summary>
 /// The part of the page bridge the tested web services use. The real bridge is generated JavaScript interop and

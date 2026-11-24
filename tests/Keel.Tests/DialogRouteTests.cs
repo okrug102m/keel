@@ -1,6 +1,3 @@
-using Keel.Attributes;
-using Keel.Services;
-using Keel.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Keel.Tests;
@@ -65,7 +62,7 @@ public class DialogRouteTests
         protected override void Answer(NamedDialog dialog) => dialog.Confirm(_value);
     }
 
-    private abstract class DialogHostBase<TDialog> : Keel.Abstractions.IDialogHost
+    private abstract class DialogHostBase<TDialog> : Keel.Abstractions.Views.IDialogHost
       where TDialog : DialogViewModel<string>
     {
         public Task ShowAsync(object dialog, CancellationToken cancellationToken)

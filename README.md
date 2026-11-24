@@ -93,7 +93,7 @@ The requirement is .NET 10. The mobile packages need the `android`/`ios` workloa
 
 ```csharp
 // App.axaml.cs: base.OnFrameworkInitializationCompleted() builds the container
-public partial class App : Keel.ConfigurableApplication
+public partial class App : Keel.Hosting.ConfigurableApplication
 {
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
@@ -1965,7 +1965,7 @@ the type of the work in `AndroidManifest.xml`:
 
   <application>
     <service
-        android:name="Keel.Services.KeelBackgroundService"
+        android:name="Keel.Services.Background.KeelBackgroundService"
         android:exported="false"
         android:foregroundServiceType="dataSync" />
   </application>
@@ -2030,7 +2030,7 @@ The unit tests cover the state machine and the no-op; the foreground service its
 1. Declare the service with the type of the work (above), install the application and grant
    `POST_NOTIFICATIONS` when asked.
 2. Start a session from a visible screen; the permanent notification appears and
-   `adb shell dumpsys activity services Keel.Services.KeelBackgroundService` shows the service in the
+   `adb shell dumpsys activity services Keel.Services.Background.KeelBackgroundService` shows the service in the
    foreground.
 3. Press Home and leave the application for a few minutes; the work continues and the notification stays.
 4. Stop the session; the notification goes away, `dumpsys` shows no service, and `Stopped` was not raised.
@@ -2478,7 +2478,7 @@ public class MainActivity : AvaloniaMainActivity
 `App` differs from the desktop one only in the lifetime and the registration of the ports:
 
 ```csharp
-public partial class App : Keel.ConfigurableApplication
+public partial class App : Keel.Hosting.ConfigurableApplication
 {
     public override void OnFrameworkInitializationCompleted()
     {
@@ -2602,7 +2602,7 @@ internal static class Program
 `App` is the usual `ConfigurableApplication`; only the registration of the ports and the lifetime differ:
 
 ```csharp
-public partial class App : Keel.ConfigurableApplication
+public partial class App : Keel.Hosting.ConfigurableApplication
 {
     public override void OnFrameworkInitializationCompleted()
     {

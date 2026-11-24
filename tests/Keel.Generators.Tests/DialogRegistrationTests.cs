@@ -9,7 +9,7 @@ public class DialogRegistrationTests
     {
         var text = GeneratorHarness.Generate(Dialogs, new RegistrationGenerator());
 
-        Assert.Contains("global::Keel.Abstractions.IDialogTable", text);
+        Assert.Contains("global::Keel.Abstractions.Views.IDialogTable", text);
         Assert.Contains("case \"confirm-discard\":", text);
         Assert.Contains("case \"custom\":", text);
         Assert.Contains("viewModelType = typeof(global::Sample.ConfirmDialog);", text);
@@ -26,7 +26,6 @@ public class DialogRegistrationTests
     public void TwoDialogsWithOneRoute_AreReported()
     {
         const string source = """
-            using Keel.Attributes;
             using Keel.ViewModels;
 
             namespace Sample;
@@ -52,7 +51,6 @@ public class DialogRegistrationTests
     public void ADialogRouteOnAScreen_IsReported()
     {
         const string source = """
-            using Keel.Attributes;
             using Keel.ViewModels;
 
             namespace Sample;
@@ -71,8 +69,8 @@ public class DialogRegistrationTests
 
     private const string Dialogs = """
         using System.Threading.Tasks;
-        using Keel.Abstractions;
-        using Keel.Attributes;
+        using Keel.Abstractions.Models;
+        using Keel.Abstractions.Views;
         using Keel.ViewModels;
 
         namespace Sample;

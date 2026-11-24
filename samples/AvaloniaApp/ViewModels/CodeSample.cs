@@ -1,5 +1,3 @@
-using Keel.Attributes;
-using Keel.Models;
 
 namespace AvaloniaApp.ViewModels;
 

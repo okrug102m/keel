@@ -4,7 +4,7 @@ namespace Keel.Attributes;
 /// The name a screen reader announces for the member, for example <c>[Accessible("Order number")]</c>.
 /// </summary>
 /// <remarks>
-/// The generator of the assembly implements <see cref="Keel.Abstractions.IAccessibleNames"/> on the view model,
+/// The generator of the assembly implements <see cref="Keel.Abstractions.Views.IAccessibleNames"/> on the view model,
 /// so the control asks the data context instead of holding a second copy of the caption. One value therefore
 /// names the row, the input and the utterance.
 /// </remarks>

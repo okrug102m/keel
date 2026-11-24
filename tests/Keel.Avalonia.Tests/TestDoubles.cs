@@ -1,10 +1,5 @@
 using Avalonia.Controls;
 using Avalonia.Themes.Fluent;
-using Keel.Abstractions;
-using Keel.Attributes;
-using Keel.Extensions;
-using Keel.Models;
-using Keel.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Keel.Avalonia.Tests;

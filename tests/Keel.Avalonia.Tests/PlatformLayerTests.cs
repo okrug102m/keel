@@ -3,11 +3,6 @@ using System.Windows.Input;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Styling;
-using Keel.Behaviors;
-using Keel.Converters;
-using Keel.Services;
-using Keel.Triggers;
-using Keel.Views;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Keel.Avalonia.Tests;

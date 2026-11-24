@@ -1,8 +1,6 @@
 using Android.Content;
 using Android.Content.PM;
 using Avalonia.Android;
-using Keel.Abstractions;
-using Keel.Services;
 
 namespace AvaloniaMobile;
 

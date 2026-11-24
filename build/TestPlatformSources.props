@@ -2,21 +2,21 @@
   <!-- Platform files that contain no browser, Android or iOS type and are compiled into the plain test host.
        One place for the list, so moving a file inside its project does not break two test projects. -->
   <ItemGroup>
-    <Compile Include="$(KeelRoot)src/Keel/Services/AppStorageKey.cs" Link="Storage/AppStorageKey.cs" />
-    <Compile Include="$(KeelRoot)src/Keel/ApplicationNameRules.cs" Link="ApplicationNameRules.cs" />
-    <Compile Include="$(KeelRoot)src/Keel/Services/SettingsJson.cs" Link="Storage/SettingsJson.cs" />
-    <Compile Include="$(KeelRoot)src/Keel/Services/JsonSettingsStore.cs" Link="Storage/JsonSettingsStore.cs" />
-    <Compile Include="$(KeelRoot)src/Keel.Avalonia/Services/FileAppStorage.cs" Link="Storage/FileAppStorage.cs" />
-    <Compile Include="$(KeelRoot)src/Keel.Avalonia/Services/FileSettingsStore.cs" Link="Storage/FileSettingsStore.cs" />
-    <Compile Include="$(KeelRoot)src/Keel.Avalonia.Web/Services/WebAppStorage.cs" Link="Storage/WebAppStorage.cs" />
-    <Compile Include="$(KeelRoot)src/Keel.Avalonia.Web/Services/WebSettingsStore.cs" Link="Storage/WebSettingsStore.cs" />
+    <Compile Include="$(KeelRoot)src/Keel/Stores/Settings/AppStorageKey.cs" Link="Storage/AppStorageKey.cs" />
+    <Compile Include="$(KeelRoot)src/Keel/Runtime/ApplicationNameRules.cs" Link="ApplicationNameRules.cs" />
+    <Compile Include="$(KeelRoot)src/Keel/Stores/Settings/SettingsJson.cs" Link="Storage/SettingsJson.cs" />
+    <Compile Include="$(KeelRoot)src/Keel/Stores/Settings/JsonSettingsStore.cs" Link="Storage/JsonSettingsStore.cs" />
+    <Compile Include="$(KeelRoot)src/Keel.Avalonia/Services/Storage/FileAppStorage.cs" Link="Storage/FileAppStorage.cs" />
+    <Compile Include="$(KeelRoot)src/Keel.Avalonia/Services/Storage/FileSettingsStore.cs" Link="Storage/FileSettingsStore.cs" />
+    <Compile Include="$(KeelRoot)src/Keel.Avalonia.Web/Services/Storage/WebAppStorage.cs" Link="Storage/WebAppStorage.cs" />
+    <Compile Include="$(KeelRoot)src/Keel.Avalonia.Web/Services/Storage/WebSettingsStore.cs" Link="Storage/WebSettingsStore.cs" />
 
     <Compile Include="$(KeelRoot)src/Keel.Avalonia.Web/Extensions/WebPortRegistration.cs" Link="Services/WebPortRegistration.cs" />
     <Compile Include="$(KeelRoot)src/Keel.Avalonia.Android/Extensions/AndroidPortRegistration.cs" Link="Services/AndroidPortRegistration.cs" />
     <Compile Include="$(KeelRoot)src/Keel.Avalonia.iOS/Extensions/IosPortRegistration.cs" Link="Services/IosPortRegistration.cs" />
 
-    <Compile Include="$(KeelRoot)src/Keel.Avalonia.Web/Services/WebNotificationService.cs" Link="Services/WebNotificationService.cs" />
-    <Compile Include="$(KeelRoot)src/Keel.Avalonia.Web/Services/WebCryptoSecretProtector.cs" Link="Services/WebCryptoSecretProtector.cs" />
+    <Compile Include="$(KeelRoot)src/Keel.Avalonia.Web/Services/Notifications/WebNotificationService.cs" Link="Services/WebNotificationService.cs" />
+    <Compile Include="$(KeelRoot)src/Keel.Avalonia.Web/Services/Secrets/WebCryptoSecretProtector.cs" Link="Services/WebCryptoSecretProtector.cs" />
 
     <!-- Android* files need the Android SDK; the rest of the package is plain .NET. -->
     <Compile Include="$(KeelRoot)src/Keel.Notifications.Android/Notifications/**/*.cs"

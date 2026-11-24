@@ -1,10 +1,4 @@
 using System.Runtime.ExceptionServices;
-using Keel.Abstractions;
-using Keel.Diagnostics;
-using Keel.Extensions;
-using Keel.Models;
-using Keel.Services;
-using Keel.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Keel.Tests;

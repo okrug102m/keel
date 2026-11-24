@@ -1,5 +1,6 @@
 using System.ComponentModel;
 
+
 namespace Keel.Commands;
 
 /// <summary>
@@ -43,7 +44,7 @@ public sealed class AsyncRelayCommand<T> : IAsyncRelayCommand<T>
     }
 
     /// <summary>
-    /// Creates a command over a delegate that takes the parameter and returns a <see cref="ValueTask"/>.
+    /// Creates a command over a delegate that takes the parameter and returns a <c>ValueTask</c>.
     /// </summary>
     public AsyncRelayCommand(Func<T?, ValueTask> execute, Predicate<T?>? canExecute = null)
         : this((parameter, _) => execute(parameter).AsTask(), canExecute)
@@ -64,7 +65,7 @@ public sealed class AsyncRelayCommand<T> : IAsyncRelayCommand<T>
 
     /// <summary>
     /// When true, a failed execution leaves the task faulted instead of only raising
-    /// <see cref="ExecutionFailed"/>.
+    /// <c>ExecutionFailed</c>.
     /// </summary>
     public bool RethrowOnTask { get; init; }
 
@@ -75,7 +76,7 @@ public sealed class AsyncRelayCommand<T> : IAsyncRelayCommand<T>
     public bool IsRunning => _isRunning;
 
     /// <summary>
-    /// Alias of <see cref="IsRunning"/>; kept for callers that use the older name.
+    /// Alias of <c>IsRunning</c>; kept for callers that use the older name.
     /// </summary>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public bool IsExecuting => IsRunning;
@@ -129,7 +130,7 @@ public sealed class AsyncRelayCommand<T> : IAsyncRelayCommand<T>
     public void NotifyCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
 
     /// <summary>
-    /// Alias of <see cref="NotifyCanExecuteChanged"/>; kept for callers that use the older name.
+    /// Alias of <c>NotifyCanExecuteChanged</c>; kept for callers that use the older name.
     /// </summary>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public void RaiseCanExecuteChanged() => NotifyCanExecuteChanged();

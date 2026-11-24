@@ -1,16 +1,17 @@
 using System.ComponentModel;
 
+
 namespace Keel.Commands;
 
 /// <summary>
-/// Asynchronous command. <see cref="Execute"/> starts the task and returns immediately, the command is
-/// disabled while it runs (unless <see cref="AllowConcurrent"/> is on) and
-/// <see cref="IAsyncRelayCommand.Cancel"/> stops the running execution.
+/// Asynchronous command. <c>Execute</c> starts the task and returns immediately, the command is
+/// disabled while it runs (unless <c>AllowConcurrent</c> is on) and
+/// <see cref="Keel.Commands.IAsyncRelayCommand.Cancel"/> stops the running execution.
 /// </summary>
 /// <remarks>
 /// <see cref="System.Windows.Input.ICommand.Execute"/> returns <c>void</c>, so a faulted task cannot reach
-/// the caller: failures are reported through <see cref="ExecutionFailed"/> and, when nobody listens, through
-/// <see cref="KeelRuntime.UnhandledError"/>. Cancellation is not a failure and is reported nowhere.
+/// the caller: failures are reported through <c>ExecutionFailed</c> and, when nobody listens, through
+/// <see cref="Keel.Runtime.KeelRuntime.UnhandledError"/>. Cancellation is not a failure and is reported nowhere.
 /// </remarks>
 public sealed class AsyncRelayCommand : IAsyncRelayCommand
 {
@@ -57,7 +58,7 @@ public sealed class AsyncRelayCommand : IAsyncRelayCommand
     }
 
     /// <summary>
-    /// Creates a command over a <see cref="ValueTask"/> delegate.
+    /// Creates a command over a <c>ValueTask</c> delegate.
     /// </summary>
     public AsyncRelayCommand(Func<ValueTask> execute, Func<bool>? canExecute = null)
         : this(_ => execute().AsTask(), canExecute)
@@ -66,7 +67,7 @@ public sealed class AsyncRelayCommand : IAsyncRelayCommand
     }
 
     /// <summary>
-    /// Creates a cancelable command over a <see cref="ValueTask"/> delegate.
+    /// Creates a cancelable command over a <c>ValueTask</c> delegate.
     /// </summary>
     public AsyncRelayCommand(Func<CancellationToken, ValueTask> execute, Func<bool>? canExecute = null)
         : this(token => execute(token).AsTask(), canExecute)
@@ -87,7 +88,7 @@ public sealed class AsyncRelayCommand : IAsyncRelayCommand
 
     /// <summary>
     /// When true, a failed execution leaves the task faulted instead of only raising
-    /// <see cref="ExecutionFailed"/>; <c>false</c> keeps the application alive and reports the error.
+    /// <c>ExecutionFailed</c>; <c>false</c> keeps the application alive and reports the error.
     /// </summary>
     public bool RethrowOnTask { get; init; }
 
@@ -98,7 +99,7 @@ public sealed class AsyncRelayCommand : IAsyncRelayCommand
     public bool IsRunning => _isRunning;
 
     /// <summary>
-    /// Alias of <see cref="IsRunning"/>; kept for callers that use the older name.
+    /// Alias of <c>IsRunning</c>; kept for callers that use the older name.
     /// </summary>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public bool IsExecuting => IsRunning;
@@ -143,7 +144,7 @@ public sealed class AsyncRelayCommand : IAsyncRelayCommand
     public void NotifyCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
 
     /// <summary>
-    /// Alias of <see cref="NotifyCanExecuteChanged"/>; kept for callers that use the older name.
+    /// Alias of <c>NotifyCanExecuteChanged</c>; kept for callers that use the older name.
     /// </summary>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public void RaiseCanExecuteChanged() => NotifyCanExecuteChanged();

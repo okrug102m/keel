@@ -1,4 +1,3 @@
-using Keel.Models;
 
 namespace Keel.Tests;
 

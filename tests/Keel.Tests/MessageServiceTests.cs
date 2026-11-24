@@ -1,7 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
 
-using System.Runtime.CompilerServices;
-using Keel.Services;
 
 namespace Keel.Tests;
 

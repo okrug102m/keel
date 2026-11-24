@@ -1,10 +1,9 @@
-using Keel.Abstractions;
 
 namespace Keel.ViewModels;
 
 /// <summary>
 /// Base for a dialog: <c>IDialogService</c> shows it, the dialog closes itself through
-/// <see cref="Close"/> and the caller gets the typed result.
+/// <c>Close</c> and the caller gets the typed result.
 /// </summary>
 /// <typeparam name="TResult">Type the caller receives; <c>null</c> means cancelled.</typeparam>
 public abstract class DialogViewModel<TResult> : ViewModel, IDialogResultSource, IDialogResultSource<TResult>

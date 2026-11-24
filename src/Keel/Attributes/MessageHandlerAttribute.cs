@@ -1,18 +1,16 @@
-using Keel.Abstractions;
 
-using Keel.Models;
 
 namespace Keel.Attributes;
 
 /// <summary>
 /// Turns a method into a subscriber of a message type: the generator adds an
-/// <see cref="IMessageHandlerHost"/> implementation, and the framework subscribes the method when the screen,
+/// <see cref="Keel.Abstractions.Hosts"/> implementation, and the framework subscribes the method when the screen,
 /// fragment, dialog or window is created and unsubscribes when it is destroyed.
 /// </summary>
 /// <remarks>
 /// <para>
 /// The method takes exactly one parameter — the message — and returns <c>void</c> or <c>Task</c>, optionally
-/// taking a trailing <see cref="CancellationToken"/>. The containing type must be <c>partial</c>.
+/// taking a trailing <c>CancellationToken</c>. The containing type must be <c>partial</c>.
 /// </para>
 /// <para>
 /// A synchronous handler is subscribed weakly by default, so a forgotten unsubscribe cannot keep a screen
@@ -46,7 +44,7 @@ public sealed class MessageHandlerAttribute : Attribute
     public bool DispatchToUi { get; set; }
 
     /// <summary>
-    /// Channel the handler listens to; <see cref="MessageScope.Screen"/> by default.
+    /// Channel the handler listens to; <see cref="Keel.Models.Messaging.MessageScope.Screen"/> by default.
     /// </summary>
     public MessageScope Scope { get; set; } = MessageScope.Screen;
 }

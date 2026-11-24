@@ -1,5 +1,3 @@
-using Keel.Commands;
-using Keel.Models;
 
 namespace Keel.Tests;
 

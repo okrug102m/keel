@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Keel.Abstractions;
 
 namespace Keel.Behaviors;
 

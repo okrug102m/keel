@@ -3,11 +3,6 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
-using Keel.Abstractions;
-using Keel.Models;
-using Keel.Services;
-using Keel.Testing;
-using Keel.Views;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Keel.Avalonia.Tests;

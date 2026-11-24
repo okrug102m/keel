@@ -91,7 +91,7 @@ dotnet add package Keel.Avalonia.Web       # или для головы на Web
 
 ```csharp
 // App.axaml.cs: base.OnFrameworkInitializationCompleted() собирает контейнер
-public partial class App : Keel.ConfigurableApplication
+public partial class App : Keel.Hosting.ConfigurableApplication
 {
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
@@ -1963,7 +1963,7 @@ foreground-сессия — один из портов, которые голо�
 
   <application>
     <service
-        android:name="Keel.Services.KeelBackgroundService"
+        android:name="Keel.Services.Background.KeelBackgroundService"
         android:exported="false"
         android:foregroundServiceType="dataSync" />
   </application>
@@ -2027,7 +2027,7 @@ Android 14 и новее требуют тип и разрешение этог�
 1. Объявите службу с типом работы (см. выше), установите приложение и разрешите `POST_NOTIFICATIONS`, когда
    система спросит.
 2. Запустите сессию с видимого экрана: появляется постоянное уведомление, а
-   `adb shell dumpsys activity services Keel.Services.KeelBackgroundService` показывает службу на переднем
+   `adb shell dumpsys activity services Keel.Services.Background.KeelBackgroundService` показывает службу на переднем
    плане.
 3. Нажмите Home и оставьте приложение на несколько минут: работа продолжается, уведомление остаётся.
 4. Остановите сессию: уведомление исчезает, `dumpsys` не показывает службу, а `Stopped` не поднимается.
@@ -2463,7 +2463,7 @@ public class MainActivity : AvaloniaMainActivity
 `App` отличается от десктопного только лайфтаймом и регистрацией портов:
 
 ```csharp
-public partial class App : Keel.ConfigurableApplication
+public partial class App : Keel.Hosting.ConfigurableApplication
 {
     public override void OnFrameworkInitializationCompleted()
     {
@@ -2584,7 +2584,7 @@ internal static class Program
 `App` — обычный `ConfigurableApplication`; отличаются только регистрация портов и лайфтайм:
 
 ```csharp
-public partial class App : Keel.ConfigurableApplication
+public partial class App : Keel.Hosting.ConfigurableApplication
 {
     public override void OnFrameworkInitializationCompleted()
     {

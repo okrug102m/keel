@@ -1,14 +1,10 @@
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
-using AvaloniaApp.Services;
-using AvaloniaApp.ViewModels;
-using Keel.Abstractions;
-using Keel.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AvaloniaApp;
 
-public partial class App : Keel.ConfigurableApplication
+public partial class App : Keel.Hosting.ConfigurableApplication
 {
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
@@ -55,7 +51,7 @@ public partial class App : Keel.ConfigurableApplication
     /// The registration the generator wrote for this assembly: screen types are known at compile time,
     /// so nothing is reflected at run time.
     /// </summary>
-    protected override Keel.Abstractions.IKeelRegistration? Registration => Keel.Generated.KeelRegistration.Instance;
+    protected override Keel.Abstractions.Runtime.IKeelRegistration? Registration => Keel.Generated.KeelRegistration.Instance;
 
     /// <summary>
     /// Route the run starts at: <c>--smoke</c> opens the first section, <c>--smoke=feed</c> opens that one.

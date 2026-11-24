@@ -7,7 +7,6 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Keel.Behaviors;
 
 namespace Keel.Avalonia.Tests;
 

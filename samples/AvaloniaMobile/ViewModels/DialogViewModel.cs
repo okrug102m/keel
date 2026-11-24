@@ -1,6 +1,4 @@
 using AvaloniaMobile.Views;
-using Keel.Attributes;
-using Keel.ViewModels;
 
 namespace AvaloniaMobile.ViewModels;
 

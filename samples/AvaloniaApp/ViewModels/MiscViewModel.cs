@@ -1,11 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using AvaloniaApp.Services;
-using AvaloniaApp.Views;
-using Keel.Attributes;
-using Keel.Collections;
-using Keel.Services;
-using Keel.Tasks;
-using Keel.ViewModels;
 
 namespace AvaloniaApp.ViewModels;
 

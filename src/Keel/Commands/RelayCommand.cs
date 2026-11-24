@@ -3,8 +3,8 @@ using System.ComponentModel;
 namespace Keel.Commands;
 
 /// <summary>
-/// Synchronous command over a delegate. <see cref="CanExecuteChanged"/> is raised only when
-/// <see cref="NotifyCanExecuteChanged"/> is called, never on a timer.
+/// Synchronous command over a delegate. <c>CanExecuteChanged</c> is raised only when
+/// <c>NotifyCanExecuteChanged</c> is called, never on a timer.
 /// </summary>
 public sealed class RelayCommand : IRelayCommand
 {
@@ -49,7 +49,7 @@ public sealed class RelayCommand : IRelayCommand
     public void NotifyCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
 
     /// <summary>
-    /// Alias of <see cref="NotifyCanExecuteChanged"/>; kept for callers that use the older name.
+    /// Alias of <c>NotifyCanExecuteChanged</c>; kept for callers that use the older name.
     /// </summary>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public void RaiseCanExecuteChanged() => NotifyCanExecuteChanged();

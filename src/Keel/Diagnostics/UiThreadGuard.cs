@@ -1,5 +1,6 @@
 using System.Diagnostics;
 
+
 namespace Keel.Diagnostics;
 
 /// <summary>
@@ -9,12 +10,12 @@ namespace Keel.Diagnostics;
 /// <remarks>
 /// <para>
 /// The guard is off until the application turns it on, which is what a debug build does. A violation is reported
-/// once per member, through <see cref="KeelRuntime.UnhandledError"/> when the application installed one and
-/// through <see cref="Trace"/> otherwise; it never throws, because the thread that changed the value is not a
+/// once per member, through <see cref="Keel.Runtime.KeelRuntime.UnhandledError"/> when the application installed one and
+/// through <c>Trace</c> otherwise; it never throws, because the thread that changed the value is not a
 /// good place to end a process.
 /// </para>
 /// <para>
-/// The core does not know what a UI thread is: the view layer assigns <see cref="IsUiThread"/> once and the guard
+/// The core does not know what a UI thread is: the view layer assigns <c>IsUiThread</c> once and the guard
 /// asks it.
 /// </para>
 /// </remarks>

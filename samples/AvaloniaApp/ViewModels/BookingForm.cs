@@ -1,7 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using AvaloniaApp.Services;
-using Keel.Attributes;
-using Keel.Models;
 
 namespace AvaloniaApp.ViewModels;
 

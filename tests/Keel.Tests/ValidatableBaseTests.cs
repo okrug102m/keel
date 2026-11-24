@@ -1,6 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using Keel.Attributes;
-using Keel.Models;
 
 namespace Keel.Tests;
 

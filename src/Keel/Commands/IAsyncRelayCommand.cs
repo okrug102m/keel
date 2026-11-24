@@ -12,7 +12,7 @@ public interface IAsyncRelayCommand : IRelayCommand
     Task? ExecutionTask { get; }
 
     /// <summary>
-    /// True while <see cref="ExecutionTask"/> is not completed.
+    /// True while <c>ExecutionTask</c> is not completed.
     /// </summary>
     bool IsRunning { get; }
 
@@ -28,7 +28,7 @@ public interface IAsyncRelayCommand : IRelayCommand
 
     /// <summary>
     /// Starts the execution and returns the task that represents it, so an <c>async</c> caller can await it
-    /// instead of subscribing to <see cref="ExecutionFailed"/>. Does nothing and returns a completed task when
+    /// instead of subscribing to <c>ExecutionFailed</c>. Does nothing and returns a completed task when
     /// <c>CanExecute</c> is false.
     /// </summary>
     Task ExecuteAsync(object? parameter);

@@ -5,7 +5,6 @@ using Avalonia.Controls.Presenters;
 using Avalonia.Input;
 using Avalonia.Metadata;
 using Avalonia.VisualTree;
-using Keel.Abstractions;
 
 namespace Keel.Views;
 

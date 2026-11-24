@@ -8,9 +8,9 @@ public class OverlayOptionsGeneratorTests
     public void Attribute_GeneratesTheOptionsSource()
     {
         const string source = """
-            using Keel.Abstractions;
+            using Keel.Abstractions.Models;
             using Keel.Attributes;
-            using Keel.Models;
+            using Keel.Models.Overlays;
 
             namespace Sample;
 
@@ -22,8 +22,8 @@ public class OverlayOptionsGeneratorTests
 
         var text = GeneratorHarness.Generate(source, new OverlayOptionsGenerator());
 
-        Assert.Contains("global::Keel.Abstractions.IOverlayOptionsSource", text);
-        Assert.Contains("Placement = global::Keel.Models.OverlayPlacement.BottomRight", text);
+        Assert.Contains("global::Keel.Abstractions.Models.IOverlayOptionsSource", text);
+        Assert.Contains("Placement = global::Keel.Models.Overlays.OverlayPlacement.BottomRight", text);
         Assert.Contains("Width = 220", text);
         Assert.Contains("Height = 140", text);
         Assert.Contains("Modal = false", text);
@@ -34,9 +34,9 @@ public class OverlayOptionsGeneratorTests
     public void GeneratedOptions_Compile()
     {
         const string source = """
-            using Keel.Abstractions;
+            using Keel.Abstractions.Models;
             using Keel.Attributes;
-            using Keel.Models;
+            using Keel.Models.Overlays;
 
             namespace Sample;
 

@@ -4,7 +4,6 @@ using Avalonia.Data;
 using Avalonia.Headless;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Keel.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 
 [assembly: AvaloniaTestApplication(typeof(Keel.Avalonia.Tests.TestApp))]

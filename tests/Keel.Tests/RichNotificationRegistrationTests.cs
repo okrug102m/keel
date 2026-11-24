@@ -1,5 +1,3 @@
-using Keel.Extensions;
-using Keel.Notifications;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Keel.Tests;

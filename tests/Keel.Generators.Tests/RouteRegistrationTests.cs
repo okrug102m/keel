@@ -9,7 +9,7 @@ public class RouteRegistrationTests
     {
         var text = GeneratorHarness.Generate(Screens, new RegistrationGenerator());
 
-        Assert.Contains("global::Keel.Abstractions.IRouteTable", text);
+        Assert.Contains("global::Keel.Abstractions.Models.IRouteTable", text);
         Assert.Contains("case \"orders\":", text);
         Assert.Contains("viewModelType = typeof(global::Sample.OrderScreen);", text);
         Assert.Contains("case \"settings/profile\":", text);
@@ -28,8 +28,7 @@ public class RouteRegistrationTests
     public void TwoScreensWithOneRoute_AreReported()
     {
         const string source = """
-            using Keel.Abstractions;
-            using Keel.Attributes;
+            using Keel.Abstractions.Models;
 
             namespace Sample;
 
@@ -54,8 +53,7 @@ public class RouteRegistrationTests
     public void ARouteOnAScreenlessType_IsReported()
     {
         const string source = """
-            using Keel.Abstractions;
-            using Keel.Attributes;
+            using Keel.Abstractions.Models;
 
             namespace Sample;
 
@@ -77,8 +75,7 @@ public class RouteRegistrationTests
     }
 
     private const string Screens = """
-        using Keel.Abstractions;
-        using Keel.Attributes;
+        using Keel.Abstractions.Models;
 
         namespace Sample;
 

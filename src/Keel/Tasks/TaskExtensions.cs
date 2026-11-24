@@ -1,3 +1,4 @@
+
 namespace Keel.Tasks;
 
 /// <summary>
@@ -8,7 +9,7 @@ public static class TaskExtensions
 {
     /// <summary>
     /// Runs <paramref name="task"/> without waiting for it. A failure goes to
-    /// <paramref name="onError"/> and then to <see cref="KeelRuntime.UnhandledError"/>; a cancellation of a
+    /// <paramref name="onError"/> and then to <see cref="Keel.Runtime.KeelRuntime.UnhandledError"/>; a cancellation of a
     /// task that was actually cancelled is not a failure.
     /// </summary>
     /// <param name="task">The task to observe.</param>

@@ -10,7 +10,7 @@ namespace Keel.Diagnostics;
 /// <remarks>
 /// The texts are constants rather than literals at the call sites (CS-413): the same failure is raised from more
 /// than one place, and one file now lists every message the framework can produce. A message with holes is a
-/// parsed <see cref="CompositeFormat"/>, because a failure inside a loop would otherwise parse the same template
+/// parsed <c>CompositeFormat</c>, because a failure inside a loop would otherwise parse the same template
 /// again on every round (CA1863).
 /// </remarks>
 internal static class ErrorMessages

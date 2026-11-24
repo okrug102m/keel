@@ -8,8 +8,7 @@ public class PublishesGeneratorTests
     public void Command_PublishesAfterASuccessfulRun()
     {
         const string source = """
-            using Keel.Attributes;
-            using Keel.Models;
+            using Keel.Models.Common;
 
             namespace Sample;
 
@@ -37,8 +36,7 @@ public class PublishesGeneratorTests
         const string source = """
             using System.Threading;
             using System.Threading.Tasks;
-            using Keel.Attributes;
-            using Keel.Models;
+            using Keel.Models.Common;
 
             namespace Sample;
 
@@ -67,7 +65,6 @@ public class PublishesGeneratorTests
     public void TypeWithoutManagedObject_ReportsKeel018()
     {
         const string source = """
-            using Keel.Attributes;
 
             namespace Sample;
 

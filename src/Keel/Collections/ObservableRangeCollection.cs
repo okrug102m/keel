@@ -3,17 +3,16 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
-using Keel.Abstractions;
 
 namespace Keel.Collections;
 
 /// <summary>
-/// <see cref="ObservableCollection{T}"/> that can change many items at once and raises a single
+/// <c>ObservableCollection{T}</c> that can change many items at once and raises a single
 /// <see cref="NotifyCollectionChangedAction.Reset"/> instead of one event per item, so a bound
 /// <c>ItemsControl</c> rebuilds once.
 /// </summary>
 /// <remarks>
-/// While someone listens to <see cref="ItemChanged"/>, the collection also follows the properties of its
+/// While someone listens to <c>ItemChanged</c>, the collection also follows the properties of its
 /// items and reports them through it, which is what <c>[DependsOn]</c> on the collection needs: a selected
 /// count or an enabled command then follows a change inside a row. Watching starts with the first listener and
 /// stops with the last, so a collection used only as an item source pays nothing.
@@ -56,7 +55,7 @@ public sealed class ObservableRangeCollection<T> : ObservableCollection<T>, IIte
     }
 
     /// <summary>
-    /// Defers <see cref="ItemChanged"/> until the scope is disposed, so a bulk update of the rows raises one
+    /// Defers <c>ItemChanged</c> until the scope is disposed, so a bulk update of the rows raises one
     /// notification instead of one per item. A dependent member then recomputes once, which turns a loop over
     /// the whole list from a quadratic cost into a single pass.
     /// </summary>

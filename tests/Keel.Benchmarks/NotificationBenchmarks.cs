@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using BenchmarkDotNet.Attributes;
-using Keel.Models;
 
 namespace Keel.Benchmarks;
 

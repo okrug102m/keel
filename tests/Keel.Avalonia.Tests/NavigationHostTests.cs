@@ -1,6 +1,4 @@
 using Avalonia.Controls;
-using Keel.Abstractions;
-using Keel.Views;
 
 namespace Keel.Avalonia.Tests;
 

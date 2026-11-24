@@ -31,7 +31,7 @@ public class ValidationPlanGeneratorTests
     {
         const string source = """
             using System.ComponentModel.DataAnnotations;
-            using Keel.Models;
+            using Keel.Models.Validation;
 
             namespace Sample;
 
@@ -60,7 +60,7 @@ public class ValidationPlanGeneratorTests
     {
         const string source = """
             using System.ComponentModel.DataAnnotations;
-            using Keel.Models;
+            using Keel.Models.Validation;
 
             namespace Sample;
 
@@ -80,7 +80,7 @@ public class ValidationPlanGeneratorTests
         const string source = """
             using System.Collections.Generic;
             using System.ComponentModel.DataAnnotations;
-            using Keel.Models;
+            using Keel.Models.Validation;
 
             namespace Sample;
 
@@ -102,7 +102,7 @@ public class ValidationPlanGeneratorTests
     {
         const string source = """
             using System.ComponentModel.DataAnnotations;
-            using Keel.Models;
+            using Keel.Models.Validation;
 
             namespace Sample;
 
@@ -128,7 +128,7 @@ public class ValidationPlanGeneratorTests
     {
         const string source = """
             using System.ComponentModel.DataAnnotations;
-            using Keel.Models;
+            using Keel.Models.Validation;
 
             namespace Sample;
 
@@ -150,7 +150,7 @@ public class ValidationPlanGeneratorTests
     {
         const string source = """
             using System.ComponentModel.DataAnnotations;
-            using Keel.Models;
+            using Keel.Models.Validation;
 
             namespace Sample;
 
@@ -174,7 +174,7 @@ public class ValidationPlanGeneratorTests
     {
         const string source = """
             using System.ComponentModel.DataAnnotations;
-            using Keel.Models;
+            using Keel.Models.Validation;
 
             namespace Sample;
 
@@ -193,7 +193,7 @@ public class ValidationPlanGeneratorTests
 
     private const string ViewModels = """
         using System.ComponentModel.DataAnnotations;
-        using Keel.Models;
+        using Keel.Models.Validation;
 
         namespace Sample;
 

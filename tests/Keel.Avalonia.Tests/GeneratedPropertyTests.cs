@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Controls;
-using Keel.Attributes;
 
 namespace Keel.Avalonia.Tests;
 

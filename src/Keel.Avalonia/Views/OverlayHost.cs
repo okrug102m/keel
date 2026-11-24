@@ -3,9 +3,6 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
-using Keel.Abstractions;
-using Keel.Models;
-using Keel.Services;
 
 namespace Keel.Views;
 

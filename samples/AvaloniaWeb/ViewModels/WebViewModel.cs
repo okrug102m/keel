@@ -1,10 +1,4 @@
 using System.Globalization;
-using AvaloniaApp.Services;
-using AvaloniaApp.Views;
-using Keel.Abstractions;
-using Keel.Attributes;
-using Keel.Models;
-using Keel.ViewModels;
 
 namespace AvaloniaApp.ViewModels;
 

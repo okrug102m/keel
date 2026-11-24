@@ -5,8 +5,6 @@ using Avalonia.Interactivity;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Keel.Behaviors;
-using Keel.Triggers;
 
 namespace Keel.Avalonia.Tests;
 

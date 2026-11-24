@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Keel.Localization;
 
 namespace Keel.Views;
 

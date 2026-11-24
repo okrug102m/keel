@@ -1,7 +1,5 @@
 using Avalonia.Controls;
 using Avalonia.Layout;
-using Keel.Behaviors;
-using Keel.Views;
 
 namespace Keel.Avalonia.Tests;
 
