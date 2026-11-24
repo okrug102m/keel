@@ -76,6 +76,8 @@ public sealed class WebNotificationService : INotificationService, IKeelDefault
         }
         catch
         {
+            // The Notification API can disappear between the permission check and the call; a page without
+            // notifications shows nothing, which is already the best-effort contract of this method.
         }
     }
 
@@ -93,6 +95,8 @@ public sealed class WebNotificationService : INotificationService, IKeelDefault
         }
         catch
         {
+            // Closing a notification the page no longer owns is not an error: the page may have navigated
+            // or the API may have been revoked.
         }
     }
 
@@ -108,6 +112,7 @@ public sealed class WebNotificationService : INotificationService, IKeelDefault
         }
         catch
         {
+            // Same best-effort close: nothing is left to clear when the page has no Notification API.
         }
     }
 

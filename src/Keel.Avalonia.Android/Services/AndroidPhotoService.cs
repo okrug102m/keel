@@ -163,9 +163,12 @@ public sealed class AndroidPhotoService : PhotoServiceBase, IKeelDefault
         }
         catch (IOException)
         {
+            // Temp cleanup: a file another process still holds is left to the system, not reported as a
+            // failure of the capture operation that already ended.
         }
         catch (UnauthorizedAccessException)
         {
+            // Same cleanup path: the app may not own the stale file after a restore or a permission change.
         }
     }
 }

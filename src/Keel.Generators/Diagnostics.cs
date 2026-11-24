@@ -218,7 +218,7 @@ internal static class Diagnostics
     public static readonly DiagnosticDescriptor DialogIsNotADialog = new(
         id: "KEEL053",
         title: "[Dialog] needs a dialog view model",
-        messageFormat: "[Dialog(\"{0}\")] is on '{1}', which does not derive from DialogViewModel<TResult>: a dialog carries its result",
+        messageFormat: "[Dialog(\"{0}\")] is on '{1}', which does not implement IDialogResultSource<TResult>: a dialog carries its result",
         category: "Keel.Generators",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);

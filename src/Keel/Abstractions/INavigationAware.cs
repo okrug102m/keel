@@ -7,7 +7,7 @@ namespace Keel.Abstractions;
 public interface INavigationAware
 {
     /// <summary>
-    /// Called when the screen becomes current, before <see cref="IInternalManagedObject.OnCreated"/>; the
+    /// Called when the screen becomes current, before <see cref="IManagedObject.OnCreated"/>; the
     /// parameter is what <see cref="INavigationService.NavigateToAsync{T}"/> received, <c>null</c> when none
     /// was passed.
     /// </summary>

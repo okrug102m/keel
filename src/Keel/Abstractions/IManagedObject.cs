@@ -3,7 +3,7 @@ namespace Keel.Abstractions;
 /// <summary>
 /// Object created by the framework: it knows its scope and its lifecycle callbacks.
 /// </summary>
-public interface IInternalManagedObject
+public interface IManagedObject
 {
     /// <summary>
     /// Scope the object was created from. Scoped services — <see cref="ITypedFragments"/>,

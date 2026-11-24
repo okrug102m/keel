@@ -26,10 +26,8 @@
        against them without repeating the doubles. -->
   <ItemGroup>
     <Compile Include="../Keel.Tests/ApplicationPorts.cs" Link="ApplicationPorts.cs" />
-    <!-- The Android registration has no Android type in it; compiling it here checks the real order of the
-         mobile application: ConfigureServices runs before the desktop head. -->
-    <Compile Include="../../src/Keel.Avalonia.Android/Extensions/AndroidPortRegistration.cs" Link="Services/AndroidPortRegistration.cs" />
   </ItemGroup>
+  <Import Project="../../build/TestRegistrationSources.props" />
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>

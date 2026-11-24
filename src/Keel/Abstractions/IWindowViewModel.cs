@@ -5,7 +5,7 @@ namespace Keel.Abstractions;
 /// <summary>
 /// Root view model that exposes the currently navigated screen.
 /// </summary>
-public interface IWindowViewModel : IInternalManagedObject, INotifyPropertyChanged
+public interface IWindowViewModel : IManagedObject, INotifyPropertyChanged
 {
     INavigationService NavigationService { get; }
 

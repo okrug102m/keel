@@ -51,6 +51,7 @@ internal static class WebModule
                 store.setItem(storagePrefix + key, value);
                 return true;
             } catch {
+                // A full or read-only store rejects the write; the caller sees the same false as no storage.
                 return false;
             }
         }
@@ -59,6 +60,7 @@ internal static class WebModule
             try {
                 storage()?.removeItem(storagePrefix + key);
             } catch {
+                // The store can be revoked after the page loaded; removing a key is best effort.
             }
         }
 
@@ -81,6 +83,7 @@ internal static class WebModule
                     }
                 }
             } catch {
+                // A store that throws mid-enumeration still returns the keys seen so far.
             }
 
             return JSON.stringify(result);
@@ -113,6 +116,7 @@ internal static class WebModule
                         try {
                             request.result.createObjectStore(secretStore);
                         } catch {
+                            // The store already exists when a second tab opens the same database version.
                         }
                     };
                     request.onerror = () => resolve(null);
@@ -300,6 +304,7 @@ internal static class WebModule
                 try {
                     globalThis.history.pushState({ keel: true }, "");
                 } catch {
+                    // A sandboxed frame can deny pushState; the handler still works with plain history.
                 }
             };
 
@@ -317,6 +322,7 @@ internal static class WebModule
                 try {
                     handled = backHandler?.() === true;
                 } catch {
+                    // A broken handler must not trap the user in the app; fall through to browser history.
                 }
 
                 if (handled) {
@@ -356,6 +362,7 @@ internal static class WebModule
                 try {
                     connectivityHandler?.(isOnline());
                 } catch {
+                    // A failing handler must not break the browser event dispatch.
                 }
             };
 
@@ -404,6 +411,7 @@ internal static class WebModule
                     }
                 }
             } catch {
+                // The Permissions API can be absent or reject the query; fall back to Notification.permission.
             }
 
             try {
@@ -411,6 +419,7 @@ internal static class WebModule
                     return globalThis.Notification.permission;
                 }
             } catch {
+                // Notification can be absent entirely; an empty string means "no API".
             }
 
             return "";
@@ -442,11 +451,13 @@ internal static class WebModule
                 try {
                     globalThis.focus();
                 } catch {
+                    // focus() can be denied without user activation; the click still counts as handled.
                 }
 
                 try {
                     notificationHandler?.(id, payload ?? "");
                 } catch {
+                    // An activation handler that throws must not break the notification click.
                 }
             };
 

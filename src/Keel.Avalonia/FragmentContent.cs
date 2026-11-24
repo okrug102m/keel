@@ -52,6 +52,6 @@ public abstract class FragmentContent : ContentControl
     /// </summary>
     protected T? FindService<T>() where T : class
     {
-        return DataContext is IInternalManagedObject managed ? managed.Services.GetService<T>() : null;
+        return DataContext is IManagedObject managed ? managed.Services.GetService<T>() : null;
     }
 }

@@ -33,7 +33,7 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
     private const string ViewAttributeName = "Keel.Attributes.ViewAttribute";
     private const string DialogTableInterfaceName = "Keel.Abstractions.IDialogTable";
     private const string DialogTableClassName = "KeelDialogs";
-    private const string DialogViewModelName = "Keel.ViewModels.DialogViewModel`1";
+    private const string DialogSourceName = "Keel.Abstractions.IDialogResultSource`1";
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -67,16 +67,16 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
 
         if (routeAttribute is not null)
         {
-            CollectRoutes(compilation.Assembly.GlobalNamespace, viewModel, routeAttribute, routes);
+            CollectRoutes(compilation.Assembly.GlobalNamespace, viewModel, routeAttribute, routes, isDialog: false);
         }
 
         List<RegisteredRoute> dialogs = [];
         var dialogAttribute = compilation.GetTypeByMetadataName(DialogAttributeName);
-        var dialogViewModel = compilation.GetTypeByMetadataName(DialogViewModelName);
+        var dialogSource = compilation.GetTypeByMetadataName(DialogSourceName);
 
-        if (dialogAttribute is not null)
+        if (dialogAttribute is not null && dialogSource is not null)
         {
-            CollectRoutes(compilation.Assembly.GlobalNamespace, dialogViewModel, dialogAttribute, dialogs);
+            CollectRoutes(compilation.Assembly.GlobalNamespace, dialogSource, dialogAttribute, dialogs, isDialog: true);
         }
 
         // A view is created by its type through the factory, which a trimmer cannot see; the dependency makes the
@@ -158,21 +158,20 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
       INamespaceSymbol @namespace,
       INamedTypeSymbol? targetType,
       INamedTypeSymbol routeAttribute,
-      List<RegisteredRoute> routes)
+      List<RegisteredRoute> routes,
+      bool isDialog)
     {
         if (targetType is null)
         {
             return;
         }
 
-        var isDialog = targetType.IsGenericType;
-
         foreach (var member in @namespace.GetMembers())
         {
             switch (member)
             {
                 case INamespaceSymbol child:
-                    CollectRoutes(child, targetType, routeAttribute, routes);
+                    CollectRoutes(child, targetType, routeAttribute, routes, isDialog);
                     break;
                 case INamedTypeSymbol type:
                     CollectRoute(type, targetType, routeAttribute, routes, isDialog);
@@ -210,9 +209,7 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
             return;
         }
 
-        var isTarget = isDialog
-          ? DerivesFrom(type, targetType)
-          : Implements(type, targetType);
+        var isTarget = Implements(type, targetType);
 
         if (!isTarget)
         {
@@ -263,21 +260,9 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
 
     private static bool Implements(INamedTypeSymbol type, INamedTypeSymbol @interface)
     {
-        return type.AllInterfaces.Contains(@interface, SymbolEqualityComparer.Default);
-    }
-
-    /// <summary>Whether <paramref name="type"/> derives from the open generic <paramref name="openType"/>.</summary>
-    private static bool DerivesFrom(INamedTypeSymbol type, INamedTypeSymbol openType)
-    {
-        for (var current = type.BaseType; current is not null; current = current.BaseType)
-        {
-            if (SymbolEqualityComparer.Default.Equals(current.OriginalDefinition, openType))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return type.AllInterfaces.Any(candidate =>
+          SymbolEqualityComparer.Default.Equals(candidate, @interface)
+          || SymbolEqualityComparer.Default.Equals(candidate.OriginalDefinition, @interface));
     }
 
     /// <summary>Collects the views the assembly declares, as the names a dependency attribute uses.</summary>

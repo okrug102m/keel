@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using Keel.Abstractions;
 
 namespace Keel.Services;
@@ -40,29 +38,14 @@ public sealed class FileMediaBlobStore : IMediaBlobStore, IDisposable, IKeelDefa
     /// Age after which a <c>*.tmp</c> file is considered abandoned. A live write keeps its temporary file for a
     /// moment, so the threshold separates it from what a crashed process left behind.
     /// </summary>
-    public static TimeSpan OrphanedTempFileAge { get; } = TimeSpan.FromHours(1);
-
-    private const string CacheFolderName = "media-cache";
-    private const string FileExtension = ".bin";
-    private const string TempExtension = ".tmp";
-
-    // The name is the first 128 bits of SHA-256: collisions are excluded for cache keys and the path stays
-    // predictable.
-    private const int HashChars = 32;
-
-    // How many key-to-name pairs to remember. The table is an accelerator only: when it overflows it is
-    // cleared and the names are hashed again.
-    private const int NameCacheLimit = 4096;
+    public static TimeSpan OrphanedTempFileAge => MediaBlobFiles.OrphanedTempFileAge;
 
     // How many folder entries to process between yields while restoring the index.
     private const int IndexYieldBatch = 64;
 
     private readonly string _folder;
     private readonly long _budgetBytes;
-
-    // Index of the records: the name is the key, the value holds the size and the place in the eviction queue.
-    private readonly Dictionary<string, Entry> _entries = new(StringComparer.Ordinal);
-    private readonly LinkedList<string> _order = new();
+    private readonly MediaBlobIndex _index;
 
     // Reads and writes in flight: one key is read and written once, however many callers ask at the same time.
     private readonly Dictionary<string, Task<byte[]?>> _reads = new(StringComparer.Ordinal);
@@ -76,7 +59,6 @@ public sealed class FileMediaBlobStore : IMediaBlobStore, IDisposable, IKeelDefa
     private readonly SemaphoreSlim _indexGate = new(1, 1);
 
     private volatile bool _indexed;
-    private long _totalBytes;
     private long _diskReads;
     private long _diskWrites;
 
@@ -86,7 +68,7 @@ public sealed class FileMediaBlobStore : IMediaBlobStore, IDisposable, IKeelDefa
     /// something is downloaded.
     /// </summary>
     public FileMediaBlobStore()
-      : this(DefaultFolder(KeelRuntime.ApplicationName), DefaultBudgetBytes)
+      : this(MediaBlobFiles.DefaultFolder(KeelRuntime.ApplicationName), DefaultBudgetBytes)
     {
     }
 
@@ -103,7 +85,7 @@ public sealed class FileMediaBlobStore : IMediaBlobStore, IDisposable, IKeelDefa
     /// <returns>Store over the default folder of the application.</returns>
     /// <exception cref="ArgumentException">The name cannot be used as a folder name.</exception>
     public static FileMediaBlobStore CreateDefault(string appName) =>
-      new(DefaultFolder(appName), DefaultBudgetBytes);
+      new(MediaBlobFiles.DefaultFolder(appName), DefaultBudgetBytes);
 
     /// <summary>Creates a store in an explicit folder with the default budget.</summary>
     /// <param name="folder">Folder of the records; created on the first write.</param>
@@ -124,6 +106,7 @@ public sealed class FileMediaBlobStore : IMediaBlobStore, IDisposable, IKeelDefa
 
         _folder = folder;
         _budgetBytes = budgetBytes > 0 ? budgetBytes : DefaultBudgetBytes;
+        _index = new MediaBlobIndex(_budgetBytes);
     }
 
     /// <summary>Folder of the records.</summary>
@@ -185,10 +168,7 @@ public sealed class FileMediaBlobStore : IMediaBlobStore, IDisposable, IKeelDefa
     {
         await EnsureIndexedAsync(cancellationToken).ConfigureAwait(false);
 
-        lock (_gate)
-        {
-            return _totalBytes;
-        }
+        return _index.TotalBytes;
     }
 
     /// <inheritdoc />
@@ -199,13 +179,8 @@ public sealed class FileMediaBlobStore : IMediaBlobStore, IDisposable, IKeelDefa
         await _indexGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            lock (_gate)
-            {
-                _entries.Clear();
-                _order.Clear();
-                _totalBytes = 0;
-                _indexed = true;
-            }
+            _index.Clear();
+            _indexed = true;
 
             if (!Directory.Exists(_folder))
             {
@@ -217,7 +192,7 @@ public sealed class FileMediaBlobStore : IMediaBlobStore, IDisposable, IKeelDefa
                 foreach (var path in Directory.EnumerateFiles(_folder))
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    TryDelete(path);
+                    MediaBlobFiles.TryDelete(path);
                 }
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -268,7 +243,7 @@ public sealed class FileMediaBlobStore : IMediaBlobStore, IDisposable, IKeelDefa
         cancellationToken.ThrowIfCancellationRequested();
         await EnsureIndexedAsync(cancellationToken).ConfigureAwait(false);
 
-        if (!TryEnsureFolder())
+        if (!MediaBlobFiles.TryEnsureFolder(_folder))
         {
             return;
         }
@@ -316,7 +291,7 @@ public sealed class FileMediaBlobStore : IMediaBlobStore, IDisposable, IKeelDefa
         byte[] bytes;
         try
         {
-            bytes = await File.ReadAllBytesAsync(PathFor(name)).ConfigureAwait(false);
+            bytes = await File.ReadAllBytesAsync(MediaBlobFiles.PathFor(_folder, name)).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -347,8 +322,8 @@ public sealed class FileMediaBlobStore : IMediaBlobStore, IDisposable, IKeelDefa
             await gate().ConfigureAwait(false);
         }
 
-        var path = PathFor(name);
-        var temporary = path + "." + Guid.NewGuid().ToString("N") + TempExtension;
+        var path = MediaBlobFiles.PathFor(_folder, name);
+        var temporary = path + "." + Guid.NewGuid().ToString("N") + MediaBlobFiles.TempExtension;
 
         try
         {
@@ -359,7 +334,7 @@ public sealed class FileMediaBlobStore : IMediaBlobStore, IDisposable, IKeelDefa
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            TryDelete(temporary);
+            MediaBlobFiles.TryDelete(temporary);
             return;
         }
 
@@ -371,21 +346,8 @@ public sealed class FileMediaBlobStore : IMediaBlobStore, IDisposable, IKeelDefa
 
     private void Remember(string name, long bytes)
     {
-        lock (_gate)
-        {
-            if (_entries.TryGetValue(name, out var existing))
-            {
-                _totalBytes += bytes - existing.Bytes;
-                _order.Remove(existing.Node);
-                existing.Bytes = bytes;
-                _order.AddLast(existing.Node);
-                return;
-            }
-
-            var node = _order.AddLast(name);
-            _entries.Add(name, new Entry(bytes, node));
-            _totalBytes += bytes;
-        }
+        _index.Remember(name, bytes);
+        Trim();
     }
 
     /// <summary>
@@ -394,85 +356,27 @@ public sealed class FileMediaBlobStore : IMediaBlobStore, IDisposable, IKeelDefa
     /// </summary>
     private void Trim()
     {
-        List<string> expired = [];
-
-        lock (_gate)
+        foreach (var name in _index.Trim())
         {
-            var node = _order.First;
-
-            while (_totalBytes > _budgetBytes && node is not null)
-            {
-                var next = node.Next;
-
-                if (_entries.Remove(node.Value, out var entry))
-                {
-                    _order.Remove(node);
-                    _totalBytes -= entry.Bytes;
-                    expired.Add(PathFor(node.Value));
-                }
-
-                node = next;
-            }
-        }
-
-        foreach (var path in expired)
-        {
-            TryDelete(path);
+            MediaBlobFiles.TryDelete(MediaBlobFiles.PathFor(_folder, name));
         }
     }
 
     private void Remove(string name)
     {
-        var path = PathFor(name);
-
-        lock (_gate)
-        {
-            if (_entries.Remove(name, out var entry))
-            {
-                _order.Remove(entry.Node);
-                _totalBytes -= entry.Bytes;
-            }
-        }
-
-        TryDelete(path);
+        _index.Remove(name);
+        MediaBlobFiles.TryDelete(MediaBlobFiles.PathFor(_folder, name));
     }
 
     private void ForgetIfUnchanged(string name, long expected)
     {
-        bool removed;
-
-        lock (_gate)
+        if (_index.ForgetIfUnchanged(name, expected))
         {
-            removed = _entries.TryGetValue(name, out var entry) && entry.Bytes == expected;
-
-            if (removed)
-            {
-                _entries.Remove(name);
-                _order.Remove(entry!.Node);
-                _totalBytes -= entry.Bytes;
-            }
-        }
-
-        if (removed)
-        {
-            TryDelete(PathFor(name));
+            MediaBlobFiles.TryDelete(MediaBlobFiles.PathFor(_folder, name));
         }
     }
 
-    private bool TryGetSize(string name, out long bytes)
-    {
-        lock (_gate)
-        {
-            if (_entries.TryGetValue(name, out var entry))
-            {
-                bytes = entry.Bytes;
-                return true;
-            }
-        }
-
-        bytes = 0;
-        return false;
-    }
+    private bool TryGetSize(string name, out long bytes) => _index.TryGetSize(name, out bytes);
 
     private void ForgetPending<T>(Dictionary<string, T> pending, string name, T task)
       where T : class
@@ -535,20 +439,20 @@ public sealed class FileMediaBlobStore : IMediaBlobStore, IDisposable, IKeelDefa
 
                 var extension = Path.GetExtension(path);
 
-                if (string.Equals(extension, TempExtension, StringComparison.Ordinal))
+                if (string.Equals(extension, MediaBlobFiles.TempExtension, StringComparison.Ordinal))
                 {
-                    DeleteOrphanedTemp(path);
+                    MediaBlobFiles.DeleteOrphanedTemp(path);
                     continue;
                 }
 
-                if (!string.Equals(extension, FileExtension, StringComparison.Ordinal))
+                if (!string.Equals(extension, MediaBlobFiles.FileExtension, StringComparison.Ordinal))
                 {
                     continue;
                 }
 
                 var name = Path.GetFileNameWithoutExtension(path);
 
-                if (name.Length != HashChars)
+                if (name.Length != MediaBlobFiles.HashChars)
                 {
                     continue;
                 }
@@ -569,7 +473,7 @@ public sealed class FileMediaBlobStore : IMediaBlobStore, IDisposable, IKeelDefa
 
                 if (size <= 0)
                 {
-                    TryDelete(path);
+                    MediaBlobFiles.TryDelete(path);
                     continue;
                 }
 
@@ -590,58 +494,8 @@ public sealed class FileMediaBlobStore : IMediaBlobStore, IDisposable, IKeelDefa
 
         found.Sort(static (left, right) => left.WrittenAt.CompareTo(right.WrittenAt));
 
-        lock (_gate)
-        {
-            _entries.Clear();
-            _order.Clear();
-            _totalBytes = 0;
-
-            foreach (var (name, bytes, _) in found)
-            {
-                var node = _order.AddLast(name);
-                _entries[name] = new Entry(bytes, node);
-                _totalBytes += bytes;
-            }
-        }
+        _index.Restore(found.Select(static record => (record.Name, record.Bytes)));
     }
-
-    /// <summary>
-    /// Deletes a temporary file left by a crashed write. A fresh <c>*.tmp</c> belongs to a write in flight and
-    /// is about to be renamed, so it stays.
-    /// </summary>
-    private static void DeleteOrphanedTemp(string path)
-    {
-        try
-        {
-            var info = new FileInfo(path);
-
-            if (info.Exists && DateTime.UtcNow - info.LastWriteTimeUtc < OrphanedTempFileAge)
-            {
-                return;
-            }
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            return;
-        }
-
-        TryDelete(path);
-    }
-
-    private bool TryEnsureFolder()
-    {
-        try
-        {
-            Directory.CreateDirectory(_folder);
-            return true;
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            return false;
-        }
-    }
-
-    private string PathFor(string name) => Path.Combine(_folder, name + FileExtension);
 
     /// <summary>
     /// The file name of a key. A repeated access takes the ready name: SHA-256 and the hex string are computed
@@ -657,11 +511,11 @@ public sealed class FileMediaBlobStore : IMediaBlobStore, IDisposable, IKeelDefa
             }
         }
 
-        var name = Hash(key);
+        var name = MediaBlobFiles.Hash(key);
 
         lock (_namesGate)
         {
-            if (_names.Count >= NameCacheLimit)
+            if (_names.Count >= MediaBlobFiles.NameCacheLimit)
             {
                 _names.Clear();
             }
@@ -670,48 +524,5 @@ public sealed class FileMediaBlobStore : IMediaBlobStore, IDisposable, IKeelDefa
         }
 
         return name;
-    }
-
-    private static string Hash(string value)
-    {
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(value));
-        return Convert.ToHexString(hash, 0, HashChars / 2).ToLowerInvariant();
-    }
-
-    private static void TryDelete(string path)
-    {
-        try
-        {
-            File.Delete(path);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            // The file is held by a reader: the next cleanup takes it.
-        }
-    }
-
-    private static string DefaultFolder(string appName)
-    {
-        ApplicationNameRules.Validate(appName, nameof(appName));
-
-        // LocalApplicationData is the per-user folder a roaming profile does not carry: a media cache is
-        // downloaded again, and copying hundreds of megabytes at every logon is not worth it. An empty answer
-        // is normal in a fresh container, so the temporary folder takes over instead of writing next to the
-        // binary.
-        var root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-
-        if (string.IsNullOrEmpty(root))
-        {
-            root = Path.GetTempPath();
-        }
-
-        return Path.Combine(root, appName, CacheFolderName);
-    }
-
-    private sealed class Entry(long bytes, LinkedListNode<string> node)
-    {
-        public long Bytes { get; set; } = bytes;
-
-        public LinkedListNode<string> Node { get; } = node;
     }
 }

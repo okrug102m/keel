@@ -100,7 +100,7 @@ public static class ServiceCollectionExtensions
 
     private static void RegisterFrameworkServices(IServiceCollection services)
     {
-
+        services.TryAddSingleton<ITypeFactory>(TypeFactory.Instance);
         services.TryAddSingleton<INavigationService, NavigationService>();
         // The generated registration of the application replaces these with the tables of its [Route]s and
         // [Dialog]s.

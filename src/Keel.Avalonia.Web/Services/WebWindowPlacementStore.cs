@@ -100,6 +100,7 @@ public sealed class WebWindowPlacementStore : IWindowPlacementStore, IKeelDefaul
         }
         catch
         {
+            // Private windows and disabled site data reject the write; geometry is not worth failing a window.
         }
     }
 

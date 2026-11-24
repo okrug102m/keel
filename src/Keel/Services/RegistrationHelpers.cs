@@ -25,7 +25,7 @@ public static class RegistrationHelpers
         ArgumentNullException.ThrowIfNull(provider);
         ArgumentNullException.ThrowIfNull(type);
 
-        var viewModel = (IWindowViewModel)ActivatorUtilities.CreateInstance(provider, type);
+        var viewModel = (IWindowViewModel)TypeFactory.Instance.Create(type, provider);
 
         if (viewModel is IServiceProviderHost host)
         {
@@ -52,6 +52,6 @@ public static class RegistrationHelpers
         ArgumentNullException.ThrowIfNull(provider);
         ArgumentNullException.ThrowIfNull(type);
 
-        return ActivatorUtilities.CreateInstance(provider, type);
+        return TypeFactory.Instance.Create(type, provider);
     }
 }

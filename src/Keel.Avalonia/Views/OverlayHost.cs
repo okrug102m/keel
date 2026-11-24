@@ -3,7 +3,6 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
-using Avalonia.VisualTree;
 using Keel.Abstractions;
 using Keel.Models;
 using Keel.Services;
@@ -23,20 +22,15 @@ namespace Keel.Views;
 /// </remarks>
 public class OverlayHost : Panel
 {
-    private const double DragThreshold = 3;
-
     /// <summary>
     /// Identifies the <see cref="Backdrop"/> property.
     /// </summary>
     public static readonly StyledProperty<IBrush?> BackdropProperty =
       AvaloniaProperty.Register<OverlayHost, IBrush?>(nameof(Backdrop));
 
-    private readonly List<Entry> _entries = [];
+    private readonly List<OverlayEntry> _entries = [];
+    private readonly OverlayDrag _drag = new();
     private IOverlayService? _service;
-    private Entry? _dragEntry;
-    private Point _dragStart;
-    private OverlayBox _dragStartBox;
-    private bool _dragMoved;
 
     /// <summary>
     /// Creates the host and starts listening for Escape.
@@ -196,13 +190,13 @@ public class OverlayHost : Panel
         // Read before the content leaves the tree: afterwards the focused element is already gone.
         var focused = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
         var focusWasInside = focused is not null
-          && (ReferenceEquals(focused, entry.Content) || (focused is Visual visual && IsInside(entry.Content, visual)));
+          && (ReferenceEquals(focused, entry.Content) || (focused is Visual visual && OverlayFocus.IsInside(entry.Content, visual)));
 
         _entries.Remove(entry);
 
-        if (ReferenceEquals(_dragEntry, entry))
+        if (ReferenceEquals(_drag.Entry, entry))
         {
-            _dragEntry = null;
+            _drag.Cancel();
         }
 
         if (entry.Backdrop is not null)
@@ -212,7 +206,7 @@ public class OverlayHost : Panel
 
         Children.Remove(entry.Content);
 
-        RestoreFocus(entry, focusWasInside);
+        OverlayFocus.Restore(entry, focusWasInside);
     }
 
     /// <summary>
@@ -309,7 +303,7 @@ public class OverlayHost : Panel
 
     private void Show(Control content, OverlayOptions options, Action close, bool legacy)
     {
-        var entry = new Entry(content, options, close, legacy ? null : CreateBackdrop(options));
+        var entry = new OverlayEntry(content, options, close, legacy ? null : CreateBackdrop(options));
 
         _entries.Add(entry);
 
@@ -340,61 +334,7 @@ public class OverlayHost : Panel
     /// the first field is ready for typing, the screen behind it is not reachable, and the focus goes back
     /// where it was when the layer closes.
     /// </summary>
-    private void Focus(Entry entry)
-    {
-        var manager = TopLevel.GetTopLevel(this)?.FocusManager;
-
-        entry.PreviousFocus = manager?.GetFocusedElement();
-        entry.TabNavigation = KeyboardNavigation.GetTabNavigation(entry.Content);
-        KeyboardNavigation.SetTabNavigation(entry.Content, KeyboardNavigationMode.Cycle);
-
-        if (FirstFocusable(entry.Content) is { } target)
-        {
-            _ = target.Focus();
-            return;
-        }
-
-        // Nothing focusable inside yet: the content itself takes the keys, so Escape and the shortcuts work.
-        if (!entry.Content.Focusable)
-        {
-            entry.Content.Focusable = true;
-            entry.MadeFocusable = true;
-        }
-
-        _ = entry.Content.Focus();
-    }
-
-    private static void RestoreFocus(Entry entry, bool focusWasInside)
-    {
-        if (entry.TabNavigation is { } tabNavigation)
-        {
-            KeyboardNavigation.SetTabNavigation(entry.Content, tabNavigation);
-            entry.TabNavigation = null;
-        }
-
-        if (entry.MadeFocusable)
-        {
-            entry.Content.Focusable = false;
-            entry.MadeFocusable = false;
-        }
-
-        if (!focusWasInside
-          || entry.PreviousFocus is not InputElement { Focusable: true } previous
-          || previous is not Visual visual
-          || !visual.IsAttachedToVisualTree())
-        {
-            return;
-        }
-
-        _ = previous.Focus();
-    }
-
-    private static InputElement? FirstFocusable(Visual root)
-    {
-        return root.GetVisualDescendants()
-          .OfType<InputElement>()
-          .FirstOrDefault(element => element.Focusable && element.IsEffectivelyEnabled && element.IsEffectivelyVisible);
-    }
+    private void Focus(OverlayEntry entry) => OverlayFocus.Enter(entry, TopLevel.GetTopLevel(this)?.FocusManager);
 
     private Border CreateBackdrop(OverlayOptions options)
     {
@@ -407,7 +347,7 @@ public class OverlayHost : Panel
 
     private IBrush BackdropBrush => Backdrop ?? Brushes.Transparent;
 
-    private static void ApplyBackdrop(Entry entry)
+    private static void ApplyBackdrop(OverlayEntry entry)
     {
         if (entry.Backdrop is not null)
         {
@@ -448,7 +388,7 @@ public class OverlayHost : Panel
         }
     }
 
-    private void MoveToEnd(Entry entry)
+    private void MoveToEnd(OverlayEntry entry)
     {
         MoveToEnd(entry.Backdrop);
         MoveToEnd(entry.Content);
@@ -470,17 +410,17 @@ public class OverlayHost : Panel
         }
     }
 
-    private Entry? Find(Control content)
+    private OverlayEntry? Find(Control content)
     {
         return _entries.Find(candidate => ReferenceEquals(candidate.Content, content));
     }
 
-    private Entry? Find(Border backdrop)
+    private OverlayEntry? Find(Border backdrop)
     {
         return _entries.Find(candidate => ReferenceEquals(candidate.Backdrop, backdrop));
     }
 
-    private Entry? FindDraggable(object? source)
+    private OverlayEntry? FindDraggable(object? source)
     {
         if (source is not Visual visual)
         {
@@ -489,7 +429,7 @@ public class OverlayHost : Panel
 
         foreach (var entry in _entries)
         {
-            if (entry.Options.Draggable && IsInside(entry.Content, visual))
+            if (entry.Options.Draggable && OverlayFocus.IsInside(entry.Content, visual))
             {
                 return entry;
             }
@@ -498,66 +438,33 @@ public class OverlayHost : Panel
         return null;
     }
 
-    private static bool IsInside(Visual root, Visual? node)
-    {
-        for (var current = node; current is not null; current = current.GetVisualParent())
-        {
-            if (ReferenceEquals(current, root))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     private void OnPointerPressed(object? sender, PointerPressedEventArgs args)
     {
         _ = sender;
 
         var entry = FindDraggable(args.Source);
 
-        if (entry?.Box is not { } box)
+        if (entry?.Box is { } box)
         {
-            return;
+            _drag.Begin(entry, args.GetPosition(this), box);
         }
-
-        _dragEntry = entry;
-        _dragStart = args.GetPosition(this);
-        _dragStartBox = box;
-        _dragMoved = false;
     }
 
     private void OnPointerMoved(object? sender, PointerEventArgs args)
     {
         _ = sender;
 
-        if (_dragEntry is not { } entry)
+        if (_drag.Entry is not { } entry || !_drag.TryMove(args.GetPosition(this), out var box))
         {
             return;
         }
 
-        var point = args.GetPosition(this);
-        var deltaX = point.X - _dragStart.X;
-        var deltaY = point.Y - _dragStart.Y;
-
-        if (!_dragMoved)
+        if (_drag.Moved)
         {
-            if (Math.Abs(deltaX) < DragThreshold && Math.Abs(deltaY) < DragThreshold)
-            {
-                return;
-            }
-
-            _dragMoved = true;
             args.Pointer.Capture(entry.Content);
         }
 
-        entry.DraggedBox = new OverlayBox(
-          _dragStartBox.X + deltaX,
-          _dragStartBox.Y + deltaY,
-          _dragStartBox.Width,
-          _dragStartBox.Height);
-
+        entry.DraggedBox = box;
         InvalidateArrange();
     }
 
@@ -565,13 +472,13 @@ public class OverlayHost : Panel
     {
         _ = sender;
 
-        if (_dragEntry is not { } entry)
+        if (_drag.Entry is null)
         {
             return;
         }
 
         args.Pointer.Capture(null);
-        ReleaseDrag(entry);
+        ReleaseDrag();
     }
 
     private void OnPointerCaptureLost(object? sender, PointerCaptureLostEventArgs args)
@@ -579,23 +486,28 @@ public class OverlayHost : Panel
         _ = sender;
         _ = args;
 
-        if (_dragEntry is { } entry)
+        if (_drag.Entry is not null)
         {
-            ReleaseDrag(entry);
+            ReleaseDrag();
         }
     }
 
-    private void ReleaseDrag(Entry entry)
+    private void ReleaseDrag()
     {
-        if (_dragMoved && entry.DraggedBox is { } box)
+        var entry = _drag.End(out var moved);
+
+        if (entry is null)
+        {
+            return;
+        }
+
+        if (moved && entry.DraggedBox is { } box)
         {
             // A released PiP snaps to the nearest corner and behaves as a corner overlay from then on.
             entry.Placement = OverlayLayout.NearestCorner(box, Bounds.Width, Bounds.Height);
         }
 
         entry.DraggedBox = null;
-        _dragEntry = null;
-        _dragMoved = false;
         InvalidateArrange();
     }
 
@@ -639,41 +551,4 @@ public class OverlayHost : Panel
         target.Close();
     }
 
-    /// <summary>
-    /// One overlay on the stack: what it shows, where it sits and how it is dismissed.
-    /// </summary>
-    private sealed class Entry
-    {
-        public Entry(Control content, OverlayOptions options, Action close, Border? backdrop)
-        {
-            Content = content;
-            Options = options;
-            Close = close;
-            Backdrop = backdrop;
-            Placement = options.Placement;
-        }
-
-        public Control Content { get; }
-
-        /// <summary>Element that had the focus when the overlay opened; it gets the focus back on close.</summary>
-        public IInputElement? PreviousFocus { get; set; }
-
-        /// <summary>Tab navigation of the content before the overlay forced the cycle; <c>null</c> when it did not.</summary>
-        public KeyboardNavigationMode? TabNavigation { get; set; }
-
-        /// <summary>Whether the content had to be made focusable to receive the keys.</summary>
-        public bool MadeFocusable { get; set; }
-
-        public Action Close { get; }
-
-        public Border? Backdrop { get; }
-
-        public OverlayOptions Options { get; set; }
-
-        public OverlayPlacement Placement { get; set; }
-
-        public OverlayBox? DraggedBox { get; set; }
-
-        public OverlayBox? Box { get; set; }
-    }
 }

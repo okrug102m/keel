@@ -6,12 +6,16 @@ namespace Keel.Models;
 /// Base for everything the framework creates: exposes the scope it was created from and gives the
 /// lifecycle callbacks empty defaults.
 /// </summary>
-public abstract class ManagedObject : BindableBase, IInternalManagedObject, IServiceProviderHost, ILifetimeHost
+public abstract class ManagedObject : BindableBase, IManagedObject, IServiceProviderHost, ILifetimeHost
 {
     private IServiceProvider _services = NullServices.Instance;
     private CancellationToken _lifetime = CancellationToken.None;
     private IDisposable? _messages;
 
+    /// <summary>
+    /// Scope the object was created from, for the views that resolve a service from markup. New code should take
+    /// its dependencies through the constructor; this remains for the view models a data template creates.
+    /// </summary>
     public IServiceProvider Services => _services;
 
     /// <summary>

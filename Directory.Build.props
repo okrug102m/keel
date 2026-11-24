@@ -7,6 +7,8 @@
   <Import Project="build/Version.props" />
 
   <PropertyGroup>
+    <!-- Root of the repository, for build files that link sources across projects. -->
+    <KeelRoot>$(MSBuildThisFileDirectory)</KeelRoot>
     <Product>Keel</Product>
     <Authors>Rustam Khalimov</Authors>
     <Copyright>Copyright (c) 2020-2026 Rustam Khalimov</Copyright>

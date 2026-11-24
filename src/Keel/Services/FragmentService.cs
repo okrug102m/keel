@@ -4,7 +4,6 @@ using System.Runtime.CompilerServices;
 using Keel.Abstractions;
 using Keel.Diagnostics;
 using Keel.Models;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Keel.Services;
 
@@ -15,6 +14,7 @@ namespace Keel.Services;
 public sealed class FragmentService : IFragmentService, ITypedFragments, IFragmentSlots, IFragmentStore
 {
     private readonly IServiceProvider _provider;
+    private readonly ITypeFactory _factory;
     private readonly Dictionary<Type, IFragment> _byType = new();
     private readonly ObservableDictionary<string, IFragment> _byKey = new(StringComparer.Ordinal);
     private readonly List<IFragment> _ordered = new();
@@ -23,9 +23,21 @@ public sealed class FragmentService : IFragmentService, ITypedFragments, IFragme
     private bool _paused;
 
     public FragmentService(IServiceProvider provider)
+      : this(provider, TypeFactory.Instance)
+    {
+    }
+
+    /// <summary>
+    /// Creates the cache over a container and the factory that builds a fragment type known at run time.
+    /// </summary>
+    /// <param name="provider">Scope the fragments and their dependencies come from.</param>
+    /// <param name="factory">Factory for an unregistered fragment type.</param>
+    public FragmentService(IServiceProvider provider, ITypeFactory factory)
     {
         ArgumentNullException.ThrowIfNull(provider);
+        ArgumentNullException.ThrowIfNull(factory);
         _provider = provider;
+        _factory = factory;
     }
 
     public ITypedFragments TypeFragment => this;
@@ -279,7 +291,7 @@ public sealed class FragmentService : IFragmentService, ITypedFragments, IFragme
     }
 
     /// <summary>
-    /// Takes ownership: the fragment gets the scope and <see cref="IInternalManagedObject.OnCreated"/>.
+    /// Takes ownership: the fragment gets the scope and <see cref="IManagedObject.OnCreated"/>.
     /// </summary>
     private void Adopt(IFragment fragment, object owner)
     {
@@ -325,7 +337,7 @@ public sealed class FragmentService : IFragmentService, ITypedFragments, IFragme
     private IFragment Resolve(Type type, object?[] arguments)
     {
         var instance = arguments.Length == 0 ? _provider.GetService(type) : null;
-        instance ??= ActivatorUtilities.CreateInstance(_provider, type, arguments!);
+        instance ??= _factory.Create(type, _provider, arguments);
 
         return instance as IFragment
           ?? throw new InvalidOperationException(

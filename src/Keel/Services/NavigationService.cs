@@ -1,6 +1,5 @@
 using Keel.Abstractions;
 using Keel.Diagnostics;
-using Keel.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Keel.Services;
@@ -70,12 +69,12 @@ public sealed class NavigationService : INavigationService, IDisposable
 
     public void NavigateTo<T>(bool saveHistory = false) where T : IViewModel
     {
-        Start(NavigateToAsync<T>(null, saveHistory));
+        NavigationLifetime.Start(NavigateToAsync<T>(null, saveHistory));
     }
 
     public void NavigateTo<T>(object? parameter, bool saveHistory = false) where T : IViewModel
     {
-        Start(NavigateToAsync<T>(parameter, saveHistory));
+        NavigationLifetime.Start(NavigateToAsync<T>(parameter, saveHistory));
     }
 
     public async Task NavigateToAsync<T>(
@@ -165,7 +164,7 @@ public sealed class NavigationService : INavigationService, IDisposable
                     _history.RemoveAt(_history.Count - 1);
                 }
 
-                await DestroyElementAsync(element).ConfigureAwait(true);
+                await NavigationLifetime.DestroyElementAsync(element).ConfigureAwait(true);
             }
 
             if (pausedByUs && previous is not null)
@@ -182,7 +181,7 @@ public sealed class NavigationService : INavigationService, IDisposable
 
     public void NavigateToCached<T>(object? parameter = null) where T : IViewModel
     {
-        Start(NavigateToCachedAsync<T>(parameter));
+        NavigationLifetime.Start(NavigateToCachedAsync<T>(parameter));
     }
 
     public bool RemoveCached<T>() where T : IViewModel
@@ -194,7 +193,7 @@ public sealed class NavigationService : INavigationService, IDisposable
 
         var wasCurrent = ReferenceEquals(CurrentElement, element);
         _history.Remove(element);
-        DestroyCached(element);
+        NavigationLifetime.DestroyCached(element);
 
         if (wasCurrent)
         {
@@ -219,7 +218,7 @@ public sealed class NavigationService : INavigationService, IDisposable
         foreach (var element in elements)
         {
             _history.Remove(element);
-            DestroyCached(element);
+            NavigationLifetime.DestroyCached(element);
         }
 
         if (wasCurrent)
@@ -230,7 +229,7 @@ public sealed class NavigationService : INavigationService, IDisposable
 
     public void Back()
     {
-        Start(BackAsync(null));
+        NavigationLifetime.Start(BackAsync(null));
     }
 
     /// <summary>
@@ -256,7 +255,7 @@ public sealed class NavigationService : INavigationService, IDisposable
 
     public void Back(object? result)
     {
-        Start(BackAsync(result));
+        NavigationLifetime.Start(BackAsync(result));
     }
 
     public async Task BackAsync(object? result = null, CancellationToken cancellationToken = default)
@@ -317,7 +316,7 @@ public sealed class NavigationService : INavigationService, IDisposable
         foreach (var element in elements)
         {
             // The task frees the screen itself: waiting for it here would block the thread the UI lives on.
-            Start(ShutdownElementAsync(element));
+            NavigationLifetime.Start(NavigationLifetime.ShutdownElementAsync(element));
         }
     }
 
@@ -388,7 +387,7 @@ public sealed class NavigationService : INavigationService, IDisposable
                 continue;
             }
 
-            await ReleaseElementAsync(element).ConfigureAwait(true);
+            await NavigationLifetime.ReleaseElementAsync(element).ConfigureAwait(true);
         }
     }
 
@@ -403,132 +402,7 @@ public sealed class NavigationService : INavigationService, IDisposable
             return;
         }
 
-        await ReleaseElementAsync(element).ConfigureAwait(true);
-    }
-
-    private static async Task ReleaseElementAsync(NavigationElement element)
-    {
-        try
-        {
-            await element.PauseAsync().ConfigureAwait(true);
-            element.ViewModel.OnDestroy();
-
-            // The lifetime token is still alive here: the hook may still need it to finish.
-            await element.ViewModel.OnDestroyAsync(element.LifetimeToken).ConfigureAwait(true);
-        }
-        finally
-        {
-            element.CancelLifetime();
-            element.DisposeScopes();
-            element.Scope.Dispose();
-            Release(element);
-        }
-    }
-
-    /// <summary>
-    /// Destroys a screen that never finished opening. Cleanup failures are swallowed: the navigation
-    /// failure is the one the caller has to see.
-    /// </summary>
-    private static async Task DestroyElementAsync(NavigationElement element)
-    {
-        try
-        {
-            element.Pause();
-            element.ViewModel.OnDestroy();
-            await element.ViewModel.OnDestroyAsync(element.LifetimeToken).ConfigureAwait(true);
-        }
-        catch
-        {
-            // The original navigation exception is rethrown by the caller.
-        }
-        finally
-        {
-            element.CancelLifetime();
-            element.DisposeScopes();
-            element.Scope.Dispose();
-            Release(element);
-        }
-    }
-
-    /// <summary>
-    /// Destroys a cached screen that leaves the cache: the same hooks as a normal close, without touching the
-    /// history. The screen is released by the task, so the caller is never blocked on an asynchronous hook.
-    /// </summary>
-    private static void DestroyCached(NavigationElement element) => Start(DestroyCachedAsync(element));
-
-    /// <summary>
-    /// Destroys one screen of a stack that is going away: a failure does not stop the shutdown and does not
-    /// stay silent, and the scope is disposed whatever the hooks do.
-    /// </summary>
-    private static async Task ShutdownElementAsync(NavigationElement element)
-    {
-        try
-        {
-            element.Pause();
-            element.ViewModel.OnDestroy();
-            await element.ViewModel.OnDestroyAsync(element.LifetimeToken).ConfigureAwait(true);
-        }
-        catch (Exception exception)
-        {
-            Report(exception);
-        }
-        finally
-        {
-            element.CancelLifetime();
-            element.DisposeScopes();
-            element.Scope.Dispose();
-            Release(element);
-        }
-    }
-
-    private static async Task DestroyCachedAsync(NavigationElement element)
-    {
-        try
-        {
-            element.Pause();
-            element.ViewModel.OnDestroy();
-            await element.ViewModel.OnDestroyAsync(element.LifetimeToken).ConfigureAwait(true);
-        }
-        finally
-        {
-            element.CancelLifetime();
-            element.DisposeScopes();
-            element.Scope.Dispose();
-            Release(element);
-        }
-    }
-
-    /// <summary>
-    /// Runs an operation started by a synchronous method. A task that already finished keeps the old
-    /// behaviour, including its exception; a task that is still running is left to finish on its own, so the
-    /// calling thread — usually the UI thread — is never blocked and cannot deadlock.
-    /// </summary>
-    private static void Start(Task task)
-    {
-        if (task.IsCompleted)
-        {
-            task.GetAwaiter().GetResult();
-            return;
-        }
-
-        // The application sink will see the error: it does not come back here, the thread is released.
-        task.FireAndForget();
-    }
-
-    /// <summary>
-    /// Routes a failure of the shutdown to the application receiver; a broken receiver does not abort the
-    /// release of the remaining screens.
-    /// </summary>
-    private static void Report(Exception exception)
-    {
-        try
-        {
-            KeelRuntime.UnhandledError?.Invoke(exception);
-        }
-        catch (Exception)
-        {
-            // The sink failed: the original error will not come back, but the screen is still released.
-        }
+        await NavigationLifetime.ReleaseElementAsync(element).ConfigureAwait(true);
     }
 
     private void ResumeCurrent()
@@ -576,8 +450,6 @@ public sealed class NavigationService : INavigationService, IDisposable
         throw new InvalidOperationException(
           $"Screen '{element.ViewModel.GetType().Name}' already belongs to another navigation stack.");
     }
-
-    private static void Release(NavigationElement element) => ScreenOwnership.Release(element.ViewModel);
 
     internal void ParentPaused() => CurrentElement?.Pause();
 

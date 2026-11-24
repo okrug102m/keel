@@ -65,7 +65,7 @@ public interface INavigationService
     }
 
     /// <summary>
-    /// Navigates and waits for <see cref="IManagedLifeTimeObject.OnCreatedAsync"/> of the new screen.
+    /// Navigates and waits for <see cref="IManagedLifetimeObject.OnCreatedAsync"/> of the new screen.
     /// </summary>
     Task NavigateToAsync<T>(
       object? parameter = null,

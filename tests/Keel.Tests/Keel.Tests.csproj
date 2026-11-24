@@ -23,51 +23,7 @@
     <ProjectReference Include="../../src/Keel/Keel.csproj" />
     <ProjectReference Include="../../src/Keel.Testing/Keel.Testing.csproj" />
   </ItemGroup>
-  <!-- Both implementations are plain .NET above the abstractions: compiling the same files here is what lets
-       them pass the same behavior tests on a plain test host, without a UI or a browser. -->
-  <ItemGroup>
-    <Compile Include="../../src/Keel/Services/AppStorageKey.cs" Link="Storage/AppStorageKey.cs" />
-    <Compile Include="../../src/Keel/ApplicationNameRules.cs" Link="ApplicationNameRules.cs" />
-    <Compile Include="../../src/Keel/Services/SettingsJson.cs" Link="Storage/SettingsJson.cs" />
-    <Compile Include="../../src/Keel/Services/JsonSettingsStore.cs" Link="Storage/JsonSettingsStore.cs" />
-    <Compile Include="../../src/Keel.Avalonia/Services/FileAppStorage.cs" Link="Storage/FileAppStorage.cs" />
-    <Compile Include="../../src/Keel.Avalonia/Services/FileSettingsStore.cs" Link="Storage/FileSettingsStore.cs" />
-    <Compile Include="../../src/Keel.Avalonia.Web/Services/WebAppStorage.cs" Link="Storage/WebAppStorage.cs" />
-    <Compile Include="../../src/Keel.Avalonia.Web/Services/WebSettingsStore.cs" Link="Storage/WebSettingsStore.cs" />
-    <!-- The registration of the ports of a head is plain .NET: the platform package is built for the browser,
-         the Android or the iOS target only, so the same file is compiled here and the order of the registrations
-         is checked with the policy of Keel. -->
-    <Compile Include="../../src/Keel.Avalonia.Web/Extensions/WebPortRegistration.cs" Link="Services/WebPortRegistration.cs" />
-    <Compile Include="../../src/Keel.Avalonia.Android/Extensions/AndroidPortRegistration.cs" Link="Services/AndroidPortRegistration.cs" />
-    <Compile Include="../../src/Keel.Avalonia.iOS/Extensions/IosPortRegistration.cs" Link="Services/IosPortRegistration.cs" />
-    <!-- The tap on a notification is the same class on every head; the test drives it through the stub of the
-         page bridge below, since the real bridge exists only in a browser. -->
-    <Compile Include="../../src/Keel.Avalonia.Web/Services/WebNotificationService.cs" Link="Services/WebNotificationService.cs" />
-    <!-- The answer about crypto.subtle is plain .NET: only the bridge is a browser API, and the stub stands in
-         for it here as it does for the notification tap. -->
-    <Compile Include="../../src/Keel.Avalonia.Web/Services/WebCryptoSecretProtector.cs" Link="Services/WebCryptoSecretProtector.cs" />
-    <!-- The rich notification package is compiled for Android only, but its model, its validation and its
-         channel policy have no Android type in them: the same files are checked here against a presenter that
-         records the calls instead of drawing them. -->
-    <Compile Include="../../src/Keel.Notifications.Android/Notifications/RichNotificationImportance.cs" Link="Notifications/RichNotificationImportance.cs" />
-    <Compile Include="../../src/Keel.Notifications.Android/Notifications/RichNotificationChannel.cs" Link="Notifications/RichNotificationChannel.cs" />
-    <Compile Include="../../src/Keel.Notifications.Android/Notifications/RichNotificationPerson.cs" Link="Notifications/RichNotificationPerson.cs" />
-    <Compile Include="../../src/Keel.Notifications.Android/Notifications/RichNotificationAction.cs" Link="Notifications/RichNotificationAction.cs" />
-    <Compile Include="../../src/Keel.Notifications.Android/Notifications/RichNotificationReply.cs" Link="Notifications/RichNotificationReply.cs" />
-    <Compile Include="../../src/Keel.Notifications.Android/Notifications/RichNotificationProgress.cs" Link="Notifications/RichNotificationProgress.cs" />
-    <Compile Include="../../src/Keel.Notifications.Android/Notifications/RichNotification.cs" Link="Notifications/RichNotification.cs" />
-    <Compile Include="../../src/Keel.Notifications.Android/Notifications/RichNotificationActionEvent.cs" Link="Notifications/RichNotificationActionEvent.cs" />
-    <Compile Include="../../src/Keel.Notifications.Android/Notifications/RichNotificationReplyEvent.cs" Link="Notifications/RichNotificationReplyEvent.cs" />
-    <Compile Include="../../src/Keel.Notifications.Android/Notifications/IRichNotificationService.cs" Link="Notifications/IRichNotificationService.cs" />
-    <Compile Include="../../src/Keel.Notifications.Android/Notifications/RichNotificationLimits.cs" Link="Notifications/RichNotificationLimits.cs" />
-    <Compile Include="../../src/Keel.Notifications.Android/Notifications/NotificationChannelPlan.cs" Link="Notifications/NotificationChannelPlan.cs" />
-    <Compile Include="../../src/Keel.Notifications.Android/Notifications/NotificationIds.cs" Link="Notifications/NotificationIds.cs" />
-    <Compile Include="../../src/Keel.Notifications.Android/Notifications/RichNotificationPlan.cs" Link="Notifications/RichNotificationPlan.cs" />
-    <Compile Include="../../src/Keel.Notifications.Android/Notifications/IRichNotificationPresenter.cs" Link="Notifications/IRichNotificationPresenter.cs" />
-    <Compile Include="../../src/Keel.Notifications.Android/Notifications/RichNotificationService.cs" Link="Notifications/RichNotificationService.cs" />
-    <Compile Include="../../src/Keel.Notifications.Android/Extensions/RichNotificationRegistration.cs" Link="Notifications/RichNotificationRegistration.cs" />
-    <Compile Include="../../src/Keel.Notifications.Android/Notifications/NotificationRoute.cs" Link="Notifications/NotificationRoute.cs" />
-  </ItemGroup>
+  <Import Project="../../build/TestPlatformSources.props" />
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>

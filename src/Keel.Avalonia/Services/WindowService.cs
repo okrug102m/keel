@@ -172,7 +172,7 @@ public sealed class WindowService : IWindowService, IKeelDefault
         }
 
         // A window view model is owned by the container: its hooks already run with the application.
-        var managed = viewModel is IWindowViewModel ? null : viewModel as IInternalManagedObject;
+        var managed = viewModel is IWindowViewModel ? null : viewModel as IManagedObject;
 
         if (managed is IServiceProviderHost host && provider is not null)
         {

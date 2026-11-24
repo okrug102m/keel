@@ -18,6 +18,7 @@ public sealed class DialogService : IDialogService
     private readonly IServiceProvider _services;
     private readonly IDialogHost _host;
     private readonly IDialogTable _dialogs;
+    private readonly ITypeFactory _factory;
 
     /// <summary>
     /// Creates the service over the container that owns the dialogs and the host that draws them.
@@ -25,7 +26,7 @@ public sealed class DialogService : IDialogService
     /// <param name="services">Container the dialog and its scoped dependencies come from.</param>
     /// <param name="host">Host that draws the dialog: a window or an overlay.</param>
     public DialogService(IServiceProvider services, IDialogHost host)
-      : this(services, host, NoDialogs.Instance)
+      : this(services, host, NoDialogs.Instance, TypeFactory.Instance)
     {
     }
 
@@ -36,14 +37,29 @@ public sealed class DialogService : IDialogService
     /// <param name="host">Host that draws the dialog: a window or an overlay.</param>
     /// <param name="dialogs">Dialogs of the application; the empty table when it has none.</param>
     public DialogService(IServiceProvider services, IDialogHost host, IDialogTable dialogs)
+      : this(services, host, dialogs, TypeFactory.Instance)
+    {
+    }
+
+    /// <summary>
+    /// Creates the service over the container, the host, the dialogs and the factory that builds a dialog
+    /// type known at run time.
+    /// </summary>
+    /// <param name="services">Container the dialog and its scoped dependencies come from.</param>
+    /// <param name="host">Host that draws the dialog: a window or an overlay.</param>
+    /// <param name="dialogs">Dialogs of the application; the empty table when it has none.</param>
+    /// <param name="factory">Factory for a dialog type the container may not register.</param>
+    public DialogService(IServiceProvider services, IDialogHost host, IDialogTable dialogs, ITypeFactory factory)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(factory);
 
         _services = services;
         _host = host;
         _dialogs = dialogs;
+        _factory = factory;
     }
 
     /// <inheritdoc />
@@ -91,14 +107,14 @@ public sealed class DialogService : IDialogService
         try
         {
             var provider = scope?.ServiceProvider ?? _services;
-            var dialog = ActivatorUtilities.CreateInstance(provider, dialogType);
+            var dialog = _factory.Create(dialogType, provider);
 
             if (dialog is IServiceProviderHost providerHost)
             {
                 providerHost.AttachServices(provider);
             }
 
-            var managed = dialog as IInternalManagedObject;
+            var managed = dialog as IManagedObject;
 
             try
             {

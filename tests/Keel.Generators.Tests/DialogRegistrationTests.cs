@@ -11,6 +11,7 @@ public class DialogRegistrationTests
 
         Assert.Contains("global::Keel.Abstractions.IDialogTable", text);
         Assert.Contains("case \"confirm-discard\":", text);
+        Assert.Contains("case \"custom\":", text);
         Assert.Contains("viewModelType = typeof(global::Sample.ConfirmDialog);", text);
         Assert.Contains("AddSingleton<", text);
     }
@@ -69,10 +70,22 @@ public class DialogRegistrationTests
     }
 
     private const string Dialogs = """
+        using System.Threading.Tasks;
+        using Keel.Abstractions;
         using Keel.Attributes;
         using Keel.ViewModels;
 
         namespace Sample;
+
+        [Dialog("custom")]
+        public class CustomDialog : ViewModel, IDialogResultSource<bool>, IDialogResultSource
+        {
+            public Task<bool> Result => Task.FromResult(true);
+
+            Task IDialogResultSource.Result => Result;
+
+            Task<object?> IDialogResultSource.BoxedResult => Task.FromResult<object?>(true);
+        }
 
         [Dialog("confirm-discard")]
         public class ConfirmDialog : DialogViewModel<bool>
