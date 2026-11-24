@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using Keel.ViewModels;
 
 namespace Keel.Abstractions;
 
@@ -24,7 +23,7 @@ public interface IDialogService
     /// </summary>
     Task<TResult?> ShowAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TDialog, TResult>(
       CancellationToken cancellationToken = default)
-      where TDialog : DialogViewModel<TResult>;
+      where TDialog : IViewModel, IDialogResultSource<TResult>;
 
     /// <summary>
     /// Shows a dialog whose type is known at run time and returns its result boxed; <c>null</c> when the dialog

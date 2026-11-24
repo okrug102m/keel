@@ -20,6 +20,17 @@ public class P1DialogTests
     }
 
     [Fact]
+    public async Task Dialog_DoesNotRequireTheFrameworkBaseClass()
+    {
+        using var provider = new ServiceCollection().BuildServiceProvider();
+        var service = new DialogService(provider, new CustomHost());
+
+        var result = await service.ShowAsync<CustomDialog, string>();
+
+        Assert.Equal("custom", result);
+    }
+
+    [Fact]
     public async Task Dialog_CancelReturnsDefault()
     {
         using var provider = new ServiceCollection().BuildServiceProvider();
@@ -38,6 +49,22 @@ public class P1DialogTests
         var service = provider.GetRequiredService<IDialogService>();
 
         await Assert.ThrowsAsync<NotSupportedException>(() => service.ShowAsync<NameDialog, string>());
+    }
+
+    public sealed class CustomDialog : ViewModel, IDialogResultSource<string>, IDialogResultSource
+    {
+        private readonly TaskCompletionSource<string?> _result =
+          new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task<string?> Result => _result.Task;
+
+        Task IDialogResultSource.Result => _result.Task;
+
+        Task<object?> IDialogResultSource.BoxedResult => BoxAsync();
+
+        public void Confirm(string value) => _result.TrySetResult(value);
+
+        private async Task<object?> BoxAsync() => await Result.ConfigureAwait(false);
     }
 
     public sealed class NameDialog : DialogViewModel<string>
@@ -59,6 +86,15 @@ public class P1DialogTests
         public Task ShowAsync(object dialog, CancellationToken cancellationToken)
         {
             ((NameDialog)dialog).Confirm(_value);
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class CustomHost : IDialogHost
+    {
+        public Task ShowAsync(object dialog, CancellationToken cancellationToken)
+        {
+            ((CustomDialog)dialog).Confirm("custom");
             return Task.CompletedTask;
         }
     }

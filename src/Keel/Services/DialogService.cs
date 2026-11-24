@@ -1,6 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
 using Keel.Abstractions;
-using Keel.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Keel.Services;
@@ -52,7 +51,7 @@ public sealed class DialogService : IDialogService
       [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TDialog,
       TResult>(
       CancellationToken cancellationToken = default)
-      where TDialog : DialogViewModel<TResult>
+      where TDialog : IViewModel, IDialogResultSource<TResult>
     {
         var value = await ShowCoreAsync(typeof(TDialog), cancellationToken).ConfigureAwait(true);
 

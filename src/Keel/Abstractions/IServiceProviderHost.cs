@@ -1,4 +1,4 @@
-namespace Keel.Services;
+namespace Keel.Abstractions;
 
 /// <summary>
 /// Internal contract: the framework passes the creating scope to a managed object.

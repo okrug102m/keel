@@ -1,5 +1,4 @@
 using Keel.Abstractions;
-using Keel.Services;
 
 namespace Keel.Models;
 
@@ -9,7 +8,7 @@ namespace Keel.Models;
 /// </summary>
 public abstract class ManagedObject : BindableBase, IInternalManagedObject, IServiceProviderHost, ILifetimeHost
 {
-    private IServiceProvider _services = EmptyServiceProvider.Instance;
+    private IServiceProvider _services = NullServices.Instance;
     private CancellationToken _lifetime = CancellationToken.None;
     private IDisposable? _messages;
 
@@ -73,5 +72,19 @@ public abstract class ManagedObject : BindableBase, IInternalManagedObject, ISer
         {
             _messages = host.AttachMessages(screen, application);
         }
+    }
+
+    /// <summary>
+    /// Scope of an object built outside the container: it resolves nothing.
+    /// </summary>
+    private sealed class NullServices : IServiceProvider
+    {
+        public static readonly NullServices Instance = new();
+
+        private NullServices()
+        {
+        }
+
+        public object? GetService(Type serviceType) => null;
     }
 }
