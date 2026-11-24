@@ -5,10 +5,10 @@ namespace Keel.Abstractions;
 /// reads, so the result comes back without reflection over the view model.
 /// </summary>
 /// <typeparam name="TResult">Type the caller receives.</typeparam>
-public interface IDialogResultSource<TResult>
+public interface IDialogResultSource<TResult> : IDialogResultSource
 {
     /// <summary>
     /// Completes when the dialog closes; <c>null</c> when it was dismissed without a result.
     /// </summary>
-    Task<TResult?> Result { get; }
+    new Task<TResult?> Result { get; }
 }
