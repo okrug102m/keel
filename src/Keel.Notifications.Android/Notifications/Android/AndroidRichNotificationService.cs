@@ -1,7 +1,5 @@
 using Android.Content;
 
-using Keel.Notifications.Models;
-using Keel.Notifications.Services;
 
 namespace Keel.Notifications.Android;
 

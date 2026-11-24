@@ -6,8 +6,6 @@ using AndroidX.Core.Graphics.Drawable;
 using Person = AndroidX.Core.App.Person;
 using RemoteInput = AndroidX.Core.App.RemoteInput;
 
-using Keel.Notifications.Models;
-using Keel.Notifications.Services;
 
 namespace Keel.Notifications.Android;
 
