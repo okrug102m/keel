@@ -62,15 +62,34 @@ public sealed class CommandGenerator : IIncrementalGenerator
             return CommandModel.Failed(Diagnostics.CommandMustBeParameterless, location, method.Name);
         }
 
-        var isAsync = ReturnKindOf(method.ReturnType) is ReturnKind.Task or ReturnKind.TaskOfResult or ReturnKind.ValueTask or ReturnKind.ValueTaskOfResult;
+        var returnKind = ReturnKindOf(method.ReturnType);
+        var isAsync = returnKind is ReturnKind.Task or ReturnKind.TaskOfResult or ReturnKind.ValueTask or ReturnKind.ValueTaskOfResult;
 
         if (!isAsync && !method.ReturnsVoid)
         {
             return CommandModel.Failed(Diagnostics.CommandReturnType, location, method.Name, method.ReturnType.ToDisplayString());
         }
 
-        var returnKind = ReturnKindOf(method.ReturnType);
         var attribute = context.Attributes[0];
+        var allowConcurrent = NamedBool(attribute, "AllowConcurrent");
+        var rethrowOnTask = NamedBool(attribute, "RethrowOnTask");
+        var withCancelCommand = NamedBool(attribute, "WithCancelCommand");
+
+        if (!isAsync && allowConcurrent)
+        {
+            return CommandModel.Failed(Diagnostics.CommandOptionNeedsAsync, location, "AllowConcurrent", method.Name);
+        }
+
+        if (!isAsync && rethrowOnTask)
+        {
+            return CommandModel.Failed(Diagnostics.CommandOptionNeedsAsync, location, "RethrowOnTask", method.Name);
+        }
+
+        if (!isAsync && withCancelCommand)
+        {
+            return CommandModel.Failed(Diagnostics.CommandOptionNeedsAsync, location, "WithCancelCommand", method.Name);
+        }
+
         var canExecute = NamedString(attribute, "CanExecute");
         var canExecuteIsMethod = false;
         var requiresValid = NamedBool(attribute, "RequiresValid");
@@ -119,9 +138,9 @@ public sealed class CommandGenerator : IIncrementalGenerator
             RequiresValid: requiresValid,
             ActivatesSources: DerivesFromBindableBase(containingType),
             PublishesType: publishesType,
-            AllowConcurrent: NamedBool(attribute, "AllowConcurrent"),
-            RethrowOnTask: NamedBool(attribute, "RethrowOnTask"),
-            WithCancelCommand: NamedBool(attribute, "WithCancelCommand"),
+            AllowConcurrent: allowConcurrent,
+            RethrowOnTask: rethrowOnTask,
+            WithCancelCommand: withCancelCommand,
             Location: location,
             Error: null,
             ErrorArguments: ImmutableArray<string>.Empty);
@@ -221,7 +240,7 @@ public sealed class CommandGenerator : IIncrementalGenerator
     {
         for (var current = type; current is not null; current = current.BaseType)
         {
-            var member = current.GetMembers(name).FirstOrDefault();
+            var member = current.GetMembers(name).FirstOrDefault(candidate => TypeWriter.CanBeReferencedFrom(candidate, type));
             if (member is not null)
             {
                 return member;
@@ -437,15 +456,16 @@ public sealed class CommandGenerator : IIncrementalGenerator
         {
             var parameter = model.HasCancellationToken ? "cancellationToken" : "()";
             var argument = model.HasCancellationToken ? "cancellationToken" : string.Empty;
+            var awaitCall = Await(model, model.MethodName + "(" + argument + ")");
 
-            return "async " + parameter + " => { await " + model.MethodName + "(" + argument + "); " + publish + " }";
+            return "async " + parameter + " => { " + awaitCall + " " + publish + " }";
         }
 
         var parameterGuard = model.GuardsParameter ? "if (parameter is null) { return; } " : string.Empty;
         var lambda = model.HasCancellationToken ? "(parameter, cancellationToken)" : "parameter";
         var call = model.HasCancellationToken ? "parameter, cancellationToken" : "parameter";
 
-        return "async " + lambda + " => { " + parameterGuard + "await " + model.MethodName + "(" + call + "); " + publish + " }";
+        return "async " + lambda + " => { " + parameterGuard + Await(model, model.MethodName + "(" + call + ")") + " " + publish + " }";
     }
 
     private static string ExecuteArgument(CommandModel model)
@@ -455,6 +475,13 @@ public sealed class CommandGenerator : IIncrementalGenerator
             if (!model.IsAsync)
             {
                 return model.MethodName;
+            }
+
+            if (model.ReturnsValue)
+            {
+                return model.HasCancellationToken
+                  ? "async cancellationToken => { " + Await(model, model.MethodName + "(cancellationToken)") + " }"
+                  : "async () => { " + Await(model, model.MethodName + "()") + " }";
             }
 
             return model.HasCancellationToken
@@ -479,9 +506,23 @@ public sealed class CommandGenerator : IIncrementalGenerator
           ? "(parameter, cancellationToken) => "
           : "parameter => ";
 
+        if (model.ReturnsValue)
+        {
+            var awaitCall = Await(model, call);
+
+            return model.GuardsParameter
+              ? "async " + lambda + "{ if (parameter is null) { return; } " + awaitCall + " }"
+              : "async " + lambda + "{ " + awaitCall + " }";
+        }
+
         return model.GuardsParameter
           ? lambda + "{ if (parameter is null) { return global::System.Threading.Tasks.Task.CompletedTask; } return " + AsTask(model, call) + "; }"
           : lambda + AsTask(model, call);
+    }
+
+    private static string Await(CommandModel model, string call)
+    {
+        return model.ReturnsValue ? "_ = await " + AsTask(model, call) + ";" : "await " + AsTask(model, call) + ";";
     }
 
     private static string AsTask(CommandModel model, string call)

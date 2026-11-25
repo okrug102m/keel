@@ -167,7 +167,8 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
         {
             foreach (var field in current.GetMembers(name).OfType<IFieldSymbol>())
             {
-                if (!field.GetAttributes().Any(attribute => attribute.AttributeClass?.ToDisplayString() == ObservableMetadataName))
+                if (TypeWriter.CanBeReferencedFrom(field, type)
+                  && !field.GetAttributes().Any(attribute => attribute.AttributeClass?.ToDisplayString() == ObservableMetadataName))
                 {
                     return true;
                 }
@@ -187,8 +188,6 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
     {
         for (var current = type; current is not null; current = current.BaseType)
         {
-            var isDeclaringType = SymbolEqualityComparer.Default.Equals(current, type);
-
             foreach (var member in current.GetMembers(name))
             {
                 if (member is not (IPropertySymbol or IFieldSymbol))
@@ -197,7 +196,7 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
                 }
 
                 // A private member of a base type is not reachable from the generated part.
-                if (member.DeclaredAccessibility == Accessibility.Private && !isDeclaringType)
+                if (!TypeWriter.CanBeReferencedFrom(member, type))
                 {
                     continue;
                 }
@@ -219,11 +218,7 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
                     continue;
                 }
 
-                if (field.DeclaredAccessibility == Accessibility.Private && !isDeclaringType)
-                {
-                    continue;
-                }
-
+                // The generated property is public even when the field is private in a base type.
                 if (field.GetAttributes().Any(attribute => attribute.AttributeClass?.ToDisplayString() == ObservableMetadataName)
                   && IsNotifiable(field.Type))
                 {
@@ -255,7 +250,8 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
         {
             foreach (var member in current.GetMembers(name))
             {
-                if (member is IPropertySymbol or IFieldSymbol)
+                if (member is IPropertySymbol or IFieldSymbol
+                  && TypeWriter.CanBeReferencedFrom(member, type))
                 {
                     return true;
                 }

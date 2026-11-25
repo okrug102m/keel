@@ -23,6 +23,7 @@ namespace Keel.Services.Storage;
 public sealed class FileAppStorage : IAppStorage, IKeelDefault
 {
     private const string TemporaryMarker = ".keel-tmp-";
+    private const int MaxAttempts = 5;
 
     private readonly string _appData;
     private readonly string _cache;
@@ -112,15 +113,45 @@ public sealed class FileAppStorage : IAppStorage, IKeelDefault
       string key,
       CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         var path = PathFor(root, key);
 
-        try
+        for (var attempt = 0; ; attempt++)
         {
-            return await File.ReadAllTextAsync(path, Encoding.UTF8, cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception exception) when (IsFileSystemFailure(exception))
-        {
-            return null;
+            try
+            {
+                await using var stream = new FileStream(
+                  path,
+                  new FileStreamOptions
+                  {
+                      Mode = FileMode.Open,
+                      Access = FileAccess.Read,
+                      Share = FileShare.ReadWrite | FileShare.Delete,
+                      Options = FileOptions.Asynchronous | FileOptions.SequentialScan,
+                  });
+
+                using var reader = new StreamReader(
+                  stream,
+                  Encoding.UTF8,
+                  detectEncodingFromByteOrderMarks: true,
+                  bufferSize: 4096,
+                  leaveOpen: false);
+
+                return await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
+            {
+                return null;
+            }
+            catch (Exception exception) when (IsTransient(exception) && attempt < MaxAttempts - 1)
+            {
+                await DelayAsync(attempt, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception exception) when (IsFileSystemFailure(exception))
+            {
+                return null;
+            }
         }
     }
 
@@ -142,47 +173,57 @@ public sealed class FileAppStorage : IAppStorage, IKeelDefault
       CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(text);
+        cancellationToken.ThrowIfCancellationRequested();
 
         var path = PathFor(root, key);
         var folder = Path.GetDirectoryName(path)!;
         var temporary = path + TemporaryMarker + Guid.NewGuid().ToString("N");
 
-        try
+        for (var attempt = 0; ; attempt++)
         {
-            Directory.CreateDirectory(folder);
-
-            await using (var stream = new FileStream(
-              temporary,
-              new FileStreamOptions
-              {
-                  Mode = FileMode.CreateNew,
-                  Access = FileAccess.Write,
-                  Share = FileShare.None,
-                  Options = FileOptions.Asynchronous,
-              }))
+            try
             {
-                if (!OperatingSystem.IsWindows())
+                Directory.CreateDirectory(folder);
+
+                await using (var stream = new FileStream(
+                  temporary,
+                  new FileStreamOptions
+                  {
+                      Mode = FileMode.CreateNew,
+                      Access = FileAccess.Write,
+                      Share = FileShare.None,
+                      Options = FileOptions.Asynchronous,
+                  }))
                 {
-                    File.SetUnixFileMode(temporary, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+                    if (!OperatingSystem.IsWindows())
+                    {
+                        File.SetUnixFileMode(temporary, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+                    }
+
+                    await stream.WriteAsync(Encoding.UTF8.GetBytes(text), cancellationToken).ConfigureAwait(false);
+                    await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+                    stream.Flush(flushToDisk: true);
                 }
 
-                await stream.WriteAsync(Encoding.UTF8.GetBytes(text), cancellationToken).ConfigureAwait(false);
-                await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+                // The finished file replaces the previous one in one step: a reader sees either the old text or
+                // the new one, never the middle of a write.
+                Replace(temporary, path);
+
+                return true;
             }
+            catch (Exception exception) when (IsTransient(exception) && attempt < MaxAttempts - 1)
+            {
+                DeleteQuietly(temporary);
+                await DelayAsync(attempt, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception exception) when (IsFileSystemFailure(exception))
+            {
+                // A read-only folder, a full disk or a blocked path: the value was not saved, and the caller can
+                // tell the user instead of discovering it after a restart.
+                DeleteQuietly(temporary);
 
-            // The finished file replaces the previous one in one step: a reader sees either the old text or
-            // the new one, never the middle of a write.
-            File.Move(temporary, path, overwrite: true);
-
-            return true;
-        }
-        catch (Exception exception) when (IsFileSystemFailure(exception))
-        {
-            // A read-only folder, a full disk or a blocked path: the value was not saved, and the caller can
-            // tell the user instead of discovering it after a restart.
-            DeleteQuietly(temporary);
-
-            return false;
+                return false;
+            }
         }
     }
 
@@ -301,6 +342,35 @@ public sealed class FileAppStorage : IAppStorage, IKeelDefault
     private string PathFor(AppStorageRoot root, string key) =>
       Path.Combine(PathFor(root), AppStorageKey.Normalize(key).Replace('/', Path.DirectorySeparatorChar));
 
+    /// <summary>
+    /// Replaces the target in one step. Windows refuses <see cref="File.Replace(string, string, string?)"/>
+    /// when the target does not exist yet, so a first write uses a plain move; Unix has an atomic overwrite
+    /// move and does not need the distinction.
+    /// </summary>
+    private static void Replace(string temporary, string path)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            if (File.Exists(path))
+            {
+                File.Replace(temporary, path, destinationBackupFileName: null);
+                return;
+            }
+
+            File.Move(temporary, path);
+            return;
+        }
+
+        File.Move(temporary, path, overwrite: true);
+    }
+
+    private static Task DelayAsync(int attempt, CancellationToken cancellationToken)
+    {
+        var milliseconds = Math.Min(500, 25 * (1 << attempt));
+
+        return Task.Delay(TimeSpan.FromMilliseconds(milliseconds), KeelRuntime.TimeProvider, cancellationToken);
+    }
+
     private static bool IsInside(string folder, string path)
     {
         var relative = Path.GetRelativePath(folder, path);
@@ -320,6 +390,9 @@ public sealed class FileAppStorage : IAppStorage, IKeelDefault
         {
         }
     }
+
+    private static bool IsTransient(Exception exception) =>
+      exception is IOException or UnauthorizedAccessException;
 
     private static bool IsFileSystemFailure(Exception exception) =>
       exception is IOException or UnauthorizedAccessException or NotSupportedException or System.Security.SecurityException;

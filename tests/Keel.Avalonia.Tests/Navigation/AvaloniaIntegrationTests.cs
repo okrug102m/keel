@@ -293,6 +293,58 @@ public class AvaloniaIntegrationTests
         });
     }
 
+    [Fact]
+    public void NavigationDisposedFromBackground_DestroysTheFragmentWithoutTouchingKeyContentOffThread()
+    {
+        Run(() =>
+        {
+            var app = (TestApp)Application.Current!;
+            using var containerScope = app.AppContainer!.CreateScope();
+            var navigation = new NavigationService(
+              containerScope.ServiceProvider.GetRequiredService<IServiceScopeFactory>(),
+              new UiDispatcher());
+
+            navigation.NavigateTo<HomeViewModel>();
+            var screen = Assert.IsType<HomeViewModel>(navigation.Current);
+            var fragment = screen.Services.GetRequiredService<IFragmentSlots>()
+              .CreateFragment<SampleFragment>("Left");
+
+            var content = new KeyContent { Key = "Left", DataContext = screen };
+            var window = new Window
+            {
+                Content = content,
+                Width = 400,
+                Height = 300,
+            };
+
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            Assert.Same(fragment, content.Content);
+
+            Exception? failure = null;
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    navigation.Dispose();
+                }
+                catch (Exception exception)
+                {
+                    failure = exception;
+                }
+            });
+
+            thread.Start();
+            thread.Join();
+
+            Assert.Null(failure);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal(1, fragment.Destroyed);
+            window.Close();
+        });
+    }
+
     private static IViewModel? GetCurrent()
     {
         return ((TestApp)Application.Current!).AppContainer!

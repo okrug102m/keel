@@ -15,5 +15,7 @@
   <ItemGroup>
     <!-- The generator is loaded directly: the tests run on any OS, no Avalonia runtime needed. -->
     <ProjectReference Include="../../src/Keel.Avalonia.Generators/Keel.Avalonia.Generators.csproj" />
+    <!-- Compile checks need the Avalonia metadata the generated code binds to. -->
+    <ProjectReference Include="../../src/Keel.Avalonia/Keel.Avalonia.csproj" />
   </ItemGroup>
 </Project>

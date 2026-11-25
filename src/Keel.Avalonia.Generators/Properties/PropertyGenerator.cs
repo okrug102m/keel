@@ -37,6 +37,22 @@ public sealed class PropertyGenerator : IIncrementalGenerator
       defaultSeverity: DiagnosticSeverity.Error,
       isEnabledByDefault: true);
 
+    private static readonly DiagnosticDescriptor NestedOwner = new(
+      id: "KEEL203",
+      title: "Property generator supports top-level owners only",
+      messageFormat: "'{0}' is nested in '{1}': move the control to the top level, the generated part is written as a top-level partial class",
+      category: "Keel.Avalonia",
+      defaultSeverity: DiagnosticSeverity.Error,
+      isEnabledByDefault: true);
+
+    private static readonly DiagnosticDescriptor PropertyMustBePartial = new(
+      id: "KEEL204",
+      title: "The property must be partial",
+      messageFormat: "Property '{0}' must be declared as 'public partial T Name {{ get; set; }}' to receive a generated Avalonia property",
+      category: "Keel.Avalonia",
+      defaultSeverity: DiagnosticSeverity.Error,
+      isEnabledByDefault: true);
+
     private const string DefaultHost = "global::Avalonia.Controls.Control";
 
     private static readonly DiagnosticDescriptor BadDefault = new(
@@ -92,9 +108,14 @@ public sealed class PropertyGenerator : IIncrementalGenerator
         var owner = symbol.ContainingType;
         var location = symbol.Locations.FirstOrDefault();
 
-        if (owner is null || owner.ContainingType is not null)
+        if (owner is null)
         {
             return [];
+        }
+
+        if (owner.ContainingType is not null)
+        {
+            return [PropertyModel.Failed(NestedOwner, location, owner.Name, owner.ContainingType.Name)];
         }
 
         if (!IsPartial(owner))
@@ -119,6 +140,12 @@ public sealed class PropertyGenerator : IIncrementalGenerator
         if (kind == Kind.Attached)
         {
             return [Attached(symbol, owner, defaults, inherits, changed, location)];
+        }
+
+        if (context.TargetNode is not PropertyDeclarationSyntax propertySyntax
+          || !propertySyntax.Modifiers.Any(SyntaxKind.PartialKeyword))
+        {
+            return [PropertyModel.Failed(PropertyMustBePartial, location, symbol.Name)];
         }
 
         var property = (IPropertySymbol)symbol;
@@ -157,7 +184,16 @@ public sealed class PropertyGenerator : IIncrementalGenerator
 
     private static PropertyModel Direct(IPropertySymbol property, INamedTypeSymbol owner, string type, string? changed, Location? location)
     {
-        return Base(property, owner, type, location) with { Kind = Kind.Direct, Changed = changed };
+        var fieldInitializer = property.Type.IsReferenceType && property.Type.NullableAnnotation != NullableAnnotation.Annotated
+          ? " = default!"
+          : string.Empty;
+
+        return Base(property, owner, type, location) with
+        {
+            Kind = Kind.Direct,
+            Changed = changed,
+            FieldInitializer = fieldInitializer,
+        };
     }
 
     private static PropertyModel Attached(
@@ -316,7 +352,8 @@ public sealed class PropertyGenerator : IIncrementalGenerator
                 source.Append("            static control => control.").Append(name).AppendLine(",");
                 source.Append("            static (control, value) => control.").Append(name).AppendLine(" = value);");
                 source.AppendLine();
-                source.Append("    private ").Append(type).Append(' ').Append(model.FieldName).AppendLine(";");
+                source.Append("    private ").Append(type).Append(' ').Append(model.FieldName)
+                  .Append(model.FieldInitializer).AppendLine(";");
                 source.AppendLine();
                 source.Append("    public partial ").Append(type).Append(' ').Append(name).AppendLine();
                 source.AppendLine("    {");
@@ -447,6 +484,8 @@ public sealed class PropertyGenerator : IIncrementalGenerator
         public string PropertyType { get; init; } = string.Empty;
 
         public string FieldName { get; init; } = string.Empty;
+
+        public string FieldInitializer { get; init; } = string.Empty;
 
         public string DefaultLiteral { get; init; } = string.Empty;
 

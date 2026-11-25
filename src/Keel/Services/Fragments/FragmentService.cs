@@ -245,7 +245,10 @@ public sealed class FragmentService : IFragmentService, ITypedFragments, IFragme
         _ordered.Clear();
         _owners.Clear();
         _byType.Clear();
-        _byKey.Clear();
+
+        // The scope may be disposed from a background thread: a collection notification here would reach a
+        // control on the UI thread and make it touch Avalonia from the wrong one.
+        _byKey.ClearSilently();
     }
 
     private void SetSlot(string key, IFragment fragment)

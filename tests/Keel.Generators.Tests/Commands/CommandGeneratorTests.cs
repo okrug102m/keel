@@ -185,4 +185,50 @@ public class CommandGeneratorTests
         Assert.Contains("RethrowOnTask = true", text);
         Assert.Contains("RunCancelCommand", text);
     }
+
+    [Theory]
+    [InlineData("WithCancelCommand")]
+    [InlineData("AllowConcurrent")]
+    [InlineData("RethrowOnTask")]
+    public void AsyncOptionOnASynchronousCommand_ReportsKeel019(string option)
+    {
+        var source = $$"""
+            namespace Sample;
+
+            public partial class Screen : Keel.Models.Common.BindableBase
+            {
+                [Command({{option}} = true)]
+                private void Run() { }
+            }
+            """;
+
+        var diagnostics = GeneratorHarness.Run(source, new CommandGenerator());
+
+        var diagnostic = Assert.Single(diagnostics, candidate => candidate.Id == "KEEL019");
+        Assert.Contains(option, GeneratorHarness.Message(diagnostic), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void CommandReturningATaskResult_IsSupported()
+    {
+        const string source = """
+            namespace Sample;
+
+            public partial class Screen : Keel.Models.Common.BindableBase
+            {
+                [Command]
+                private async System.Threading.Tasks.Task<int> CountAsync()
+                {
+                    await System.Threading.Tasks.Task.Yield();
+                    return 1;
+                }
+            }
+            """;
+
+        var diagnostics = GeneratorHarness.Compile(source, new CommandGenerator());
+        var text = GeneratorHarness.Generate(source, new CommandGenerator());
+
+        Assert.Empty(diagnostics);
+        Assert.Contains("await CountAsync()", text);
+    }
 }

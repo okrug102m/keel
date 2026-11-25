@@ -33,6 +33,41 @@ internal static class TypeWriter
         return headers.ToImmutableArray();
     }
 
+    /// <summary>
+    /// Whether a generated member of <paramref name="accessor"/> may name <paramref name="member"/>. A private
+    /// member of a base type is invisible to the generated partial, so a generator must not emit its name.
+    /// </summary>
+    public static bool CanBeReferencedFrom(ISymbol member, INamedTypeSymbol accessor)
+    {
+        return member.DeclaredAccessibility != Accessibility.Private
+          || SymbolEqualityComparer.Default.Equals(member.ContainingType, accessor);
+    }
+
+    /// <summary>
+    /// Headers with <paramref name="interfaceType"/> added to the innermost declaration, unless the type already
+    /// implements it. A repeated interface in a partial base list is a compile error, and a generated partial
+    /// must be safe to apply to a type the application already made a contract.
+    /// </summary>
+    public static ImmutableArray<string> AddInterface(
+      INamedTypeSymbol type,
+      string interfaceType,
+      ImmutableArray<string> headers)
+    {
+        var metadataName = interfaceType.StartsWith("global::", StringComparison.Ordinal)
+          ? interfaceType.Substring("global::".Length)
+          : interfaceType;
+
+        if (type.AllInterfaces.Any(@interface => @interface.ToDisplayString() == metadataName))
+        {
+            return headers;
+        }
+
+        var builder = headers.ToBuilder();
+        builder[builder.Count - 1] = builder[builder.Count - 1] + " : " + interfaceType;
+
+        return builder.ToImmutable();
+    }
+
     public static bool HasSetProperty(INamedTypeSymbol type)
     {
         for (var current = type; current is not null; current = current.BaseType)

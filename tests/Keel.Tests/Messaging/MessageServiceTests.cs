@@ -3,6 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace Keel.Tests;
 
+[Collection(KeelRuntimeSharedState.Name)]
 public class MessageServiceTests
 {
     private sealed class Subscriber
@@ -167,6 +168,37 @@ public class MessageServiceTests
 
         Assert.Null(exception);
         Assert.Null(Record.Exception(() => messenger.Publish(2)));
+    }
+
+    [Fact]
+    public async Task Publish_FromBackground_ReportsSyncFailureToUnhandledError()
+    {
+        var reported = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var scope = RuntimeScope.With(unhandledError: exception => reported.TrySetResult(exception));
+        using var messenger = new MessageService(new RecordingUiDispatcher());
+        var thrower = new Subscriber();
+        using var subscription = messenger.Subscribe<int>(thrower.Throw, new MessageSubscription { Weak = false });
+
+        var thrown = await Assert.ThrowsAsync<AggregateException>(() => Task.Run(() => messenger.Publish(1)));
+
+        Assert.Same(thrown.InnerExceptions[0], await reported.Task.WaitAsync(TimeSpan.FromSeconds(5)));
+    }
+
+    [Fact]
+    public async Task Publish_FromBackground_ReportsAsyncFailureToUnhandledError()
+    {
+        var reported = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var scope = RuntimeScope.With(unhandledError: exception => reported.TrySetResult(exception));
+        using var messenger = new MessageService(new RecordingUiDispatcher());
+        using var subscription = messenger.Subscribe<int>(async (_, _) =>
+        {
+            await Task.Yield();
+            throw new InvalidOperationException("boom");
+        });
+
+        var thrown = await Assert.ThrowsAsync<AggregateException>(() => Task.Run(() => messenger.Publish(1)));
+
+        Assert.Same(thrown.InnerExceptions[0], await reported.Task.WaitAsync(TimeSpan.FromSeconds(5)));
     }
 
     [Fact]

@@ -1,11 +1,23 @@
 using Avalonia.Controls;
 using Avalonia.Themes.Fluent;
+using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Keel.Avalonia.Tests;
 
 public sealed class TestApp : ConfigurableApplication
 {
+    public TestApp()
+    {
+        // The headless dispatcher prints an unhandled exception and keeps pumping; a test run would stay
+        // green while the UI thread was broken. Killing the host makes the run fail instead.
+        Dispatcher.UIThread.UnhandledException += (_, args) =>
+        {
+            args.Handled = false;
+            Environment.FailFast("Unhandled exception on the Avalonia UI thread.", args.Exception);
+        };
+    }
+
     protected override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<DetailsViewModel>();

@@ -1,5 +1,3 @@
-
-
 namespace Keel.Services.Messaging;
 
 /// <summary>
@@ -11,6 +9,12 @@ namespace Keel.Services.Messaging;
 /// Every message type gets its own channel with a ready array of subscribers, so a publish does not
 /// allocate, does not box a value type and, while no handler is asynchronous or needs the UI thread,
 /// does not touch the state machine of a task at all.
+/// <para>
+/// <see cref="Publish{T}"/> runs synchronous handlers inline; it refuses a channel with an asynchronous
+/// handler on the UI thread and otherwise waits only on the calling background thread. Asynchronous handlers
+/// and <c>DispatchToUi</c> handlers are awaited with <c>ConfigureAwait(false)</c>, so the UI is never blocked by
+/// a background publish. <see cref="PublishAsync{T}"/> never blocks the caller.
+/// </para>
 /// </remarks>
 public sealed class MessageService : IMessengerService, IApplicationMessenger
 {
@@ -125,7 +129,16 @@ public sealed class MessageService : IMessengerService, IApplicationMessenger
 
         if (!needsAsync)
         {
-            DeliverSynchronously(channel, snapshot, message, CancellationToken.None);
+            try
+            {
+                DeliverSynchronously(channel, snapshot, message, CancellationToken.None);
+            }
+            catch (Exception exception)
+            {
+                ReportFailure(exception);
+                throw;
+            }
+
             return;
         }
 
@@ -136,7 +149,15 @@ public sealed class MessageService : IMessengerService, IApplicationMessenger
               + "would wait for a continuation that needs that same thread. Publish it with PublishAsync instead.");
         }
 
-        DeliverAsynchronously(channel, snapshot, message, CancellationToken.None).GetAwaiter().GetResult();
+        try
+        {
+            DeliverAsynchronously(channel, snapshot, message, CancellationToken.None).GetAwaiter().GetResult();
+        }
+        catch (Exception exception)
+        {
+            ReportFailure(exception);
+            throw;
+        }
     }
 
     /// <inheritdoc />
@@ -312,6 +333,36 @@ public sealed class MessageService : IMessengerService, IApplicationMessenger
         if (errors is not null)
         {
             throw new AggregateException(ErrorMessages.HandlersFailed, errors);
+        }
+    }
+
+    /// <summary>
+    /// Sends handler failures to <see cref="KeelRuntime.UnhandledError"/> before <see cref="Publish{T}"/>
+    /// rethrows them: a background publish has no caller that necessarily observes the exception.
+    /// </summary>
+    private static void ReportFailure(Exception exception)
+    {
+        var receiver = KeelRuntime.UnhandledError;
+
+        if (receiver is null)
+        {
+            return;
+        }
+
+        IEnumerable<Exception> errors = exception is AggregateException aggregate
+          ? aggregate.InnerExceptions
+          : [exception];
+
+        foreach (var error in errors)
+        {
+            try
+            {
+                receiver(error);
+            }
+            catch (Exception)
+            {
+                // The error receiver must not replace the original failure.
+            }
         }
     }
 

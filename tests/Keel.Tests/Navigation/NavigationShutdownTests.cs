@@ -30,4 +30,32 @@ public class NavigationShutdownTests
 
         Assert.Equal(0, reported);
     }
+
+    [Fact]
+    public async Task Dispose_FromBackground_RunsTheShutdownOnTheUiDispatcher()
+    {
+        var dispatcher = new RecordingUiDispatcher();
+
+        var services = new ServiceCollection();
+        services.AddSingleton<IUiDispatcher>(dispatcher);
+        services.AddScoped<TestScreen>();
+        services.AddScoped<FragmentService>();
+        services.AddScoped<IFragmentService>(provider => provider.GetRequiredService<FragmentService>());
+        services.AddSingleton<NavigationService>();
+
+        using var container = services.BuildServiceProvider();
+        var navigation = container.GetRequiredService<NavigationService>();
+        navigation.NavigateTo<TestScreen>();
+        var screen = Assert.IsType<TestScreen>(navigation.Current);
+
+        await Task.Run(navigation.Dispose);
+
+        // The background caller must not run the screen lifetime itself: the UI thread owns the scope.
+        Assert.Equal(0, screen.Destroyed);
+        Assert.True(dispatcher.Posted > 0);
+
+        dispatcher.RunPending();
+
+        Assert.Equal(1, screen.Destroyed);
+    }
 }

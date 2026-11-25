@@ -69,4 +69,27 @@ public class OverlayOptionsGeneratorTests
 
         Assert.Contains(diagnostics, diagnostic => diagnostic.Id == "KEEL014");
     }
+
+    [Fact]
+    public void ATypeThatAlreadyImplementsTheSource_CompilesWithoutADuplicateInterface()
+    {
+        const string source = """
+            using Keel.Abstractions.Models;
+            using Keel.Attributes;
+            using Keel.Models.Overlays;
+
+            namespace Sample;
+
+            [Overlay]
+            public sealed partial class CallViewModel : IOverlayOptionsSource
+            {
+                OverlayOptions IOverlayOptionsSource.Options => new();
+            }
+            """;
+
+        var text = GeneratorHarness.Generate(source, new OverlayOptionsGenerator());
+
+        Assert.DoesNotContain("IOverlayOptionsSource : IOverlayOptionsSource", text);
+        Assert.Empty(GeneratorHarness.Compile(source, new OverlayOptionsGenerator()));
+    }
 }

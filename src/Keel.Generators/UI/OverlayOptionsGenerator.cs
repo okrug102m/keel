@@ -50,8 +50,7 @@ public sealed class OverlayOptionsGenerator : IIncrementalGenerator
 
         // A partial declaration adds the interface to the type: the base class and the modifiers stay in the
         // application's declaration, and the generator adds only the contract and its implementation.
-        var headers = TypeWriter.Headers(type).ToBuilder();
-        headers[headers.Count - 1] = headers[headers.Count - 1] + " : " + OptionsSourceType;
+        var headers = TypeWriter.AddInterface(type, OptionsSourceType, TypeWriter.Headers(type));
 
         List<string> arguments = [];
 
@@ -67,7 +66,7 @@ public sealed class OverlayOptionsGenerator : IIncrementalGenerator
 
         return new OverlayModel(
             Namespace: type.ContainingNamespace.IsGlobalNamespace ? null : type.ContainingNamespace.ToDisplayString(),
-            Headers: headers.ToImmutable(),
+            Headers: headers,
             TypeName: TypeWriter.DisplayName(type),
             Arguments: arguments.ToImmutableArray(),
             Location: location,

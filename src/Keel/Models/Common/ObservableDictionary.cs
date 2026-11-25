@@ -163,6 +163,12 @@ public sealed class ObservableDictionary<TKey, TValue> :
         OnCollectionChanged();
     }
 
+    /// <summary>
+    /// Drops every entry without a notification: a disposed owner has no UI left to tell, and a subscriber
+    /// must not be called on the thread that happens to run the disposal.
+    /// </summary>
+    internal void ClearSilently() => _dictionary.Clear();
+
     public IEnumerator<KeyValuePair<TKey, TValue>> GetEnumerator()
     {
         return _dictionary.GetEnumerator();

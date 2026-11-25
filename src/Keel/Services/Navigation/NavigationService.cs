@@ -23,12 +23,13 @@ public sealed class NavigationService : INavigationService, IDisposable
 {
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IRouteTable _routes;
+    private readonly IUiDispatcher _dispatcher;
     private readonly NavigationElement? _owner;
     private readonly List<NavigationElement> _history = [];
     private readonly Dictionary<Type, NavigationElement> _cache = [];
 
     public NavigationService(IServiceScopeFactory scopeFactory)
-      : this(scopeFactory, NoRoutes.Instance, null)
+      : this(scopeFactory, NoRoutes.Instance, null, new ImmediateUiDispatcher())
     {
     }
 
@@ -36,14 +37,36 @@ public sealed class NavigationService : INavigationService, IDisposable
     /// <param name="scopeFactory">Container that builds a scope per screen.</param>
     /// <param name="routes">Routes declared with <c>[Route]</c>; the empty table when the application has none.</param>
     public NavigationService(IServiceScopeFactory scopeFactory, IRouteTable routes)
-      : this(scopeFactory, routes, null)
+      : this(scopeFactory, routes, null, new ImmediateUiDispatcher())
     {
     }
 
-    private NavigationService(IServiceScopeFactory scopeFactory, IRouteTable routes, NavigationElement? owner)
+    /// <summary>Creates the stack over a container and the dispatcher that owns the screens.</summary>
+    /// <param name="scopeFactory">Container that builds a scope per screen.</param>
+    /// <param name="dispatcher">Dispatcher of the thread that owns the UI objects of the screens.</param>
+    public NavigationService(IServiceScopeFactory scopeFactory, IUiDispatcher dispatcher)
+      : this(scopeFactory, NoRoutes.Instance, null, dispatcher)
+    {
+    }
+
+    /// <summary>Creates the stack over a container, the routes and the dispatcher that owns the screens.</summary>
+    /// <param name="scopeFactory">Container that builds a scope per screen.</param>
+    /// <param name="routes">Routes declared with <c>[Route]</c>; the empty table when the application has none.</param>
+    /// <param name="dispatcher">Dispatcher of the thread that owns the UI objects of the screens.</param>
+    public NavigationService(IServiceScopeFactory scopeFactory, IRouteTable routes, IUiDispatcher dispatcher)
+      : this(scopeFactory, routes, null, dispatcher)
+    {
+    }
+
+    private NavigationService(
+      IServiceScopeFactory scopeFactory,
+      IRouteTable routes,
+      NavigationElement? owner,
+      IUiDispatcher dispatcher)
     {
         _scopeFactory = scopeFactory ?? throw new ArgumentNullException(nameof(scopeFactory));
         _routes = routes ?? throw new ArgumentNullException(nameof(routes));
+        _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
         _owner = owner;
     }
 
@@ -59,7 +82,7 @@ public sealed class NavigationService : INavigationService, IDisposable
 
     public INavigationService CreateScope()
     {
-        var scope = new NavigationService(_scopeFactory, _routes, CurrentElement);
+        var scope = new NavigationService(_scopeFactory, _routes, CurrentElement, _dispatcher);
         CurrentElement?.AddScope(scope);
 
         return scope;
@@ -296,8 +319,6 @@ public sealed class NavigationService : INavigationService, IDisposable
     {
         GC.SuppressFinalize(this);
 
-        _owner?.RemoveScope(this);
-
         var elements = new List<NavigationElement>(_history);
 
         foreach (var element in _cache.Values)
@@ -311,10 +332,46 @@ public sealed class NavigationService : INavigationService, IDisposable
         _history.Clear();
         _cache.Clear();
 
-        foreach (var element in elements)
+        if (elements.Count == 0 && _owner is null)
         {
-            // The task frees the screen itself: waiting for it here would block the thread the UI lives on.
-            NavigationLifetime.Start(NavigationLifetime.ShutdownElementAsync(element));
+            return;
+        }
+
+        void releaseOnTheOwningThread()
+        {
+            try
+            {
+                _owner?.RemoveScope(this);
+            }
+            catch (Exception exception)
+            {
+                // The dispatcher action has no caller to return the failure to; the application sink owns it.
+                NavigationLifetime.Report(exception);
+            }
+
+            foreach (var element in elements)
+            {
+                // The task frees the screen itself: waiting for it here would block the thread the UI lives on.
+                NavigationLifetime.StartShutdown(element);
+            }
+        }
+
+        try
+        {
+            if (_dispatcher.IsOnUiThread)
+            {
+                releaseOnTheOwningThread();
+            }
+            else
+            {
+                // Disposal may come from the process exit handler or a background host: the scope owns UI
+                // objects, so only the UI thread may destroy it.
+                _dispatcher.Post(releaseOnTheOwningThread);
+            }
+        }
+        catch (Exception exception)
+        {
+            NavigationLifetime.Report(exception);
         }
     }
 

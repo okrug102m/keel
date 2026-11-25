@@ -5,12 +5,32 @@ namespace Keel.Abstractions.Services;
 /// In-process publish/subscribe channel: one channel per screen, so subscribers die with the screen and the
 /// message type is the only contract between them.
 /// </summary>
+/// <remarks>
+/// <para>
+/// Thread model: <see cref="Publish{T}"/> invokes synchronous handlers on the calling thread. Asynchronous
+/// handlers and handlers with <see cref="Keel.Models.Messaging.MessageSubscription.DispatchToUi"/> are awaited;
+/// on the UI thread such a channel is refused instead of blocking, while a background caller may wait without
+/// freezing the UI. <see cref="PublishAsync{T}"/> never blocks and returns a task that completes after every
+/// handler; await it, or pass it to <c>Keel.Tasks.TaskExtensions.FireAndForget</c> when nobody will.
+/// </para>
+/// <para>
+/// A failure with <see cref="Keel.Models.Messaging.MessageErrorPolicy.Throw"/> is reported to
+/// <see cref="Keel.Runtime.KeelRuntime.UnhandledError"/> and then rethrown by <see cref="Publish{T}"/>; an
+/// awaited <see cref="PublishAsync{T}"/> observes it as a faulted task instead.
+/// </para>
+/// </remarks>
 public interface IMessengerService : IDisposable
 {
     /// <summary>
     /// Delivers <paramref name="message"/> to every subscriber of <typeparamref name="T"/> without leaving
     /// the caller: handlers run one after another, and asynchronous ones are waited for.
     /// </summary>
+    /// <remarks>
+    /// A background caller waits only for its own publish; the UI thread stays free. On the UI thread a
+    /// channel with an asynchronous handler is refused, and a synchronous UI-dispatched handler runs inline.
+    /// Failures are reported to <see cref="Keel.Runtime.KeelRuntime.UnhandledError"/> before the
+    /// <see cref="AggregateException"/> is thrown.
+    /// </remarks>
     /// <exception cref="InvalidOperationException">
     /// The channel has an asynchronous subscriber and the call happens on the UI thread, where waiting
     /// would block the continuation of that subscriber. Such a channel is published through
@@ -23,8 +43,14 @@ public interface IMessengerService : IDisposable
     void Publish<T>(T message);
 
     /// <summary>
-    /// Delivers <paramref name="message"/> and waits for asynchronous handlers.
+    /// Delivers <paramref name="message"/> and waits for asynchronous handlers without blocking the caller.
     /// </summary>
+    /// <remarks>
+    /// The returned task is faulted by a <see cref="Keel.Models.Messaging.MessageErrorPolicy.Throw"/> failure;
+    /// await it to observe that failure. When the task is fire-and-forget, use
+    /// <c>Keel.Tasks.TaskExtensions.FireAndForget</c> so it reaches
+    /// <see cref="Keel.Runtime.KeelRuntime.UnhandledError"/>.
+    /// </remarks>
     Task PublishAsync<T>(T message, CancellationToken cancellationToken = default);
 
     /// <summary>

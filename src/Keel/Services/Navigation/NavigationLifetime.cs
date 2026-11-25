@@ -82,6 +82,23 @@ internal static class NavigationLifetime
         }
     }
 
+    /// <summary>
+    /// Destroys a screen whose stack is going away. The caller is not the UI thread necessarily; the task
+    /// finishes on its own and every failure goes to <see cref="KeelRuntime.UnhandledError"/>, never back to
+    /// the shutdown path.
+    /// </summary>
+    public static void StartShutdown(NavigationElement element)
+    {
+        try
+        {
+            Start(ShutdownElementAsync(element));
+        }
+        catch (Exception exception)
+        {
+            Report(exception);
+        }
+    }
+
     public static async Task DestroyCachedAsync(NavigationElement element)
     {
         try
@@ -120,7 +137,7 @@ internal static class NavigationLifetime
     /// Routes a failure of the shutdown to the application receiver; a broken receiver does not abort the
     /// release of the remaining screens.
     /// </summary>
-    private static void Report(Exception exception)
+    internal static void Report(Exception exception)
     {
         try
         {

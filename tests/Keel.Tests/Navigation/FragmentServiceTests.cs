@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Keel.Tests;
@@ -217,6 +218,22 @@ public class FragmentServiceTests
         service.Dispose();
 
         Assert.Throws<ObjectDisposedException>(() => service.GetOrCreate<TestFragment>());
+    }
+
+    [Fact]
+    public void Dispose_DoesNotNotifyTheUiAboutTheKeysItRemoves()
+    {
+        using var container = BuildContainer();
+        using var scope = container.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<FragmentService>();
+        service.CreateFragment<TestFragment>("main");
+
+        var changed = 0;
+        ((INotifyCollectionChanged)service.Fragments).CollectionChanged += (_, _) => changed++;
+
+        service.Dispose();
+
+        Assert.Equal(0, changed);
     }
 }
 

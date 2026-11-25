@@ -216,4 +216,32 @@ public class ObservablePropertyGeneratorTests
         var diagnostic = Assert.Single(diagnostics, candidate => candidate.Id == "KEEL021");
         Assert.Contains("searchText", GeneratorHarness.Message(diagnostic), StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void NotifiesAPrivateMemberOfABaseType_ReportsKeel033()
+    {
+        const string source = """
+            namespace Sample;
+
+            public partial class Screen : BaseScreen
+            {
+                [Observable]
+                [Notifies("Secret")]
+                private string _name = string.Empty;
+            }
+
+            public partial class BaseScreen : Keel.Models.Common.BindableBase
+            {
+                private string Secret { get; set; } = string.Empty;
+            }
+            """;
+
+        var diagnostics = GeneratorHarness.Run(source, new ObservablePropertyGenerator());
+        var compiled = GeneratorHarness.Compile(source, new ObservablePropertyGenerator());
+
+        var diagnostic = Assert.Single(diagnostics, candidate => candidate.Id == "KEEL033");
+        Assert.Contains("Secret", GeneratorHarness.Message(diagnostic), StringComparison.Ordinal);
+        Assert.Contains(compiled, candidate => candidate.Id == "KEEL033");
+        Assert.DoesNotContain(compiled, candidate => candidate.Id == "CS0122");
+    }
 }

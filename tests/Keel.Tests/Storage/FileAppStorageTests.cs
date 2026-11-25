@@ -95,6 +95,17 @@ public class FileAppStorageTests : AppStorageBehaviorTests
     }
 
     [Fact]
+    public async Task TryWrite_OverAnExistingFile_AnswersTrueAndStoresTheNewText()
+    {
+        var folder = NewFolder();
+        var storage = new FileAppStorage(folder);
+        await storage.WriteTextAsync(AppStorageRoot.AppData, "settings.json", "first");
+
+        Assert.True(await storage.TryWriteAsync(AppStorageRoot.AppData, "settings.json", "second"));
+        Assert.Equal("second", await storage.ReadTextAsync(AppStorageRoot.AppData, "settings.json"));
+    }
+
+    [Fact]
     public async Task TryWrite_WhenTheTargetIsBlocked_AnswersFalse()
     {
         var blocked = Path.Combine(NewFolder(), "blocking-file");
@@ -133,6 +144,24 @@ public class FileAppStorageTests : AppStorageBehaviorTests
         }
 
         await writing;
+    }
+
+    [Fact]
+    public async Task Read_RetriesWhileTheFileIsTemporarilyLocked()
+    {
+        var folder = NewFolder();
+        _ = Directory.CreateDirectory(folder);
+        var path = Path.Combine(folder, "locked.txt");
+        await File.WriteAllTextAsync(path, "text");
+
+        var storage = new FileAppStorage(folder);
+        var hold = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+
+        var read = storage.ReadTextAsync(AppStorageRoot.AppData, "locked.txt").AsTask();
+        await Task.Delay(100);
+        hold.Dispose();
+
+        Assert.Equal("text", await read);
     }
 
     [Fact]

@@ -156,6 +156,104 @@ public class PropertyGeneratorTests
         Assert.Empty(result.Results.Single().GeneratedSources);
     }
 
+    [Fact]
+    public void PartialStyledProperty_Compiles()
+    {
+        const string source = """
+            public partial class Badge : global::Avalonia.Controls.Control
+            {
+                [Keel.Attributes.StyledProperty]
+                public partial double Size { get; set; }
+            }
+            """;
+
+        Assert.Empty(Compile(source));
+    }
+
+    [Fact]
+    public void DirectPropertyWithANonNullableReference_CompilesWithoutWarnings()
+    {
+        const string source = """
+            public partial class Badge : global::Avalonia.Controls.Control
+            {
+                [Keel.Attributes.DirectProperty]
+                public partial string Label { get; set; }
+            }
+            """;
+
+        Assert.Empty(Compile(source));
+    }
+
+    [Fact]
+    public void AttachedProperty_Compiles()
+    {
+        const string source = """
+            public static partial class Hooks
+            {
+                [Keel.Attributes.AttachedProperty]
+                public static partial bool GetIsPinned(global::Avalonia.AvaloniaObject target);
+            }
+            """;
+
+        Assert.Empty(Compile(source));
+    }
+
+    [Fact]
+    public void NestedOwner_ReportsKeel203()
+    {
+        const string source = """
+            public partial class Outer
+            {
+                public partial class Badge
+                {
+                    [Keel.Attributes.StyledProperty]
+                    public partial double Size { get; set; }
+                }
+            }
+            """;
+
+        var result = Run(source);
+
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Id == "KEEL203");
+        Assert.Contains(Compile(source), diagnostic => diagnostic.Id == "KEEL203");
+        Assert.Empty(result.Results.Single().GeneratedSources);
+    }
+
+    [Fact]
+    public void PropertyWithoutPartial_ReportsKeel204()
+    {
+        const string source = """
+            public partial class Badge
+            {
+                [Keel.Attributes.StyledProperty]
+                public double Size { get; set; }
+            }
+            """;
+
+        var result = Run(source);
+
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Id == "KEEL204");
+        Assert.Contains(Compile(source), diagnostic => diagnostic.Id == "KEEL204");
+    }
+
+    private static ImmutableArray<Diagnostic> Compile(string source)
+    {
+        var compilation = CSharpCompilation.Create(
+          "Generated",
+          [CSharpSyntaxTree.ParseText(source), CSharpSyntaxTree.ParseText(Attributes)],
+          References(),
+          new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+
+        var driver = CSharpGeneratorDriver.Create(new PropertyGenerator());
+        var run = driver.RunGeneratorsAndUpdateCompilation(compilation, out var output, out var driverDiagnostics);
+
+        return driverDiagnostics
+          .Concat(run.GetRunResult().Diagnostics)
+          .Concat(output.GetDiagnostics())
+          .Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning && diagnostic.Id != "CS0436")
+          .ToImmutableArray();
+    }
+
     private static string Generate(string source)
     {
         var result = Run(source);
@@ -182,9 +280,26 @@ public class PropertyGeneratorTests
     {
         var trusted = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
 
-        return trusted
+        List<string> paths = trusted
           .Split(Path.PathSeparator)
           .Where(path => path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+          .ToList();
+
+        foreach (var assembly in new[]
+        {
+            typeof(global::Avalonia.AvaloniaObject).Assembly,
+            typeof(global::Avalonia.Controls.Control).Assembly,
+            typeof(global::Avalonia.Visual).Assembly,
+            typeof(global::Avalonia.Layout.Layoutable).Assembly,
+        })
+        {
+            if (!paths.Contains(assembly.Location, StringComparer.Ordinal))
+            {
+                paths.Add(assembly.Location);
+            }
+        }
+
+        return paths
           .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path))
           .ToImmutableArray();
     }

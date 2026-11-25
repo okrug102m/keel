@@ -227,13 +227,16 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
     {
         for (var current = type; current is not null; current = current.BaseType)
         {
-            if (current.GetMembers(name).OfType<IPropertySymbol>().Any())
+            if (current.GetMembers(name)
+              .OfType<IPropertySymbol>()
+              .Any(member => TypeWriter.CanBeReferencedFrom(member, type)))
             {
                 return true;
             }
 
             foreach (var field in current.GetMembers().OfType<IFieldSymbol>())
             {
+                // The generated property is public even when the field is private in a base type.
                 if (string.Equals(TypeWriter.PropertyNameFor(field.Name), name, StringComparison.Ordinal)
                   && field.GetAttributes().Any(attribute => attribute.AttributeClass?.ToDisplayString() == AttributeMetadataName))
                 {
@@ -254,6 +257,7 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
         {
             foreach (var method in current.GetMembers().OfType<IMethodSymbol>())
             {
+                // The generated command property is public even when the method is private in a base type.
                 if (string.Equals(TypeWriter.CommandNameFor(method.Name), name, StringComparison.Ordinal)
                   && method.GetAttributes().Any(attribute => attribute.AttributeClass?.ToDisplayString() == CommandMetadataName))
                 {

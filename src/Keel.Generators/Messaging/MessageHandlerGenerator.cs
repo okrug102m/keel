@@ -77,7 +77,10 @@ public sealed class MessageHandlerGenerator : IIncrementalGenerator
         return new HandlerMember(
             TypeKey: key,
             Namespace: type.ContainingNamespace.IsGlobalNamespace ? null : type.ContainingNamespace.ToDisplayString(),
-            Headers: TypeWriter.Headers(type),
+            Headers: TypeWriter.AddInterface(
+              type,
+              "global::Keel.Abstractions.Hosts.IMessageHandlerHost",
+              TypeWriter.Headers(type)),
             TypeName: TypeWriter.DisplayName(type),
             MethodName: method.Name,
             MessageType: parameters[0].Type.ToDisplayString(TypeFormat),
@@ -240,15 +243,8 @@ public sealed class MessageHandlerGenerator : IIncrementalGenerator
             source.AppendLine();
         }
 
-        for (var index = 0; index < headers.Length; index++)
+        foreach (var header in headers)
         {
-            var header = headers[index];
-
-            if (index == headers.Length - 1)
-            {
-                header += " : global::Keel.Abstractions.Hosts.IMessageHandlerHost";
-            }
-
             source.Append(header).AppendLine();
             source.AppendLine("{");
         }

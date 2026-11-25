@@ -73,8 +73,16 @@ internal static class Diagnostics
 
     public static readonly DiagnosticDescriptor CommandReturnType = new(
         id: "KEEL011",
-        title: "The command method must return void, Task, Task<T> or a ValueTask",
-        messageFormat: "Method '{0}' returns '{1}': [Command] supports 'void' and 'Task'",
+        title: "The command method must return void, Task, Task<T>, ValueTask or ValueTask<T>",
+        messageFormat: "Method '{0}' returns '{1}': [Command] supports 'void', 'Task', 'Task<T>', 'ValueTask' and 'ValueTask<T>'",
+        category: "Keel.Generators",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor CommandOptionNeedsAsync = new(
+        id: "KEEL019",
+        title: "The [Command] option belongs to an asynchronous command",
+        messageFormat: "[Command({0} = true)] on '{1}' needs a method returning Task or ValueTask: the option controls an asynchronous command",
         category: "Keel.Generators",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);

@@ -580,7 +580,7 @@ itself off while the form is invalid and re-evaluates on every validation change
 Without the generator a command is an ordinary field: `new RelayCommand(Save, () => CanSave)`.
 
 Markup mistakes are caught by the compiler: a non-`partial` class, a method with two parameters or an unknown
-name in `CanExecute` are diagnostics `KEEL001`…`KEEL012`.
+name in `CanExecute` are diagnostics `KEEL001`…`KEEL019`.
 
 ## Validation
 
@@ -988,6 +988,13 @@ A publish is synchronous and allocation-free while the channel has no asynchrono
 such a channel on the UI thread — waiting there would block the continuation of the handler — and throws
 `InvalidOperationException`; use `PublishAsync` for it. Off the UI thread `Publish` waits for the async
 handlers, so a background caller can still stay synchronous.
+
+The thread model at a glance: synchronous handlers run on the calling thread; asynchronous handlers and
+handlers with `DispatchToUi` are awaited with `ConfigureAwait(false)`. A background `Publish` therefore waits
+only on its own thread and leaves the UI free, while a synchronous `DispatchToUi` handler published from the
+UI thread runs inline instead of being marshalled to itself. `PublishAsync` never blocks the caller. A
+`Publish` failure is reported to `KeelRuntime.UnhandledError` and then rethrown as an `AggregateException`; an
+awaited `PublishAsync` exposes the failure as a faulted task, so use `FireAndForget` when nobody awaits it.
 
 `IApplicationMessenger` is the second channel, a singleton: a message that has to outlive a screen — a sign-out,
 a theme change, a connection that came back — is published there and reaches a subscriber of another screen.

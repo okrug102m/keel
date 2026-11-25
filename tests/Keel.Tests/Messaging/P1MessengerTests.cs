@@ -157,6 +157,67 @@ public class P1MessengerTests
     }
 
     [Fact]
+    public async Task Publish_FromBackground_WithSyncAndAsyncSubscribers_DoesNotTouchTheDispatcher()
+    {
+        var dispatcher = new RecordingDispatcher();
+        using var messenger = new MessageService(dispatcher);
+        var sync = 0;
+        var async = 0;
+
+        using var syncSubscription = messenger.Subscribe<int>(_ => sync++, new MessageSubscription { Weak = false });
+        using var asyncSubscription = messenger.Subscribe<int>(async (_, _) =>
+        {
+            await Task.Yield();
+            async++;
+        });
+
+        await Task.Run(() => messenger.Publish(1)).WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Equal(1, sync);
+        Assert.Equal(1, async);
+        Assert.Equal(0, dispatcher.Invocations);
+    }
+
+    [Fact]
+    public async Task Publish_FromBackground_WithSyncDispatchHandler_WaitsForTheUiQueue()
+    {
+        var dispatcher = new RecordingUiDispatcher();
+        using var messenger = new MessageService(dispatcher);
+        var received = 0;
+
+        using var subscription = messenger.Subscribe<int>(
+          _ => received++,
+          new MessageSubscription { Weak = false, DispatchToUi = true });
+
+        var publish = Task.Run(() => messenger.Publish(1));
+
+        Assert.True(SpinWait.SpinUntil(() => dispatcher.Posted == 1, TimeSpan.FromSeconds(5)));
+        Assert.False(publish.IsCompleted);
+
+        dispatcher.RunPending();
+        await publish.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Equal(1, received);
+    }
+
+    [Fact]
+    public void Publish_OnTheUiThread_WithASynchronousDispatchHandler_RunsInline()
+    {
+        var dispatcher = new RecordingDispatcher(onUiThread: true);
+        using var messenger = new MessageService(dispatcher);
+        var received = 0;
+
+        using var subscription = messenger.Subscribe<int>(
+          _ => received++,
+          new MessageSubscription { Weak = false, DispatchToUi = true });
+
+        messenger.Publish(1);
+
+        Assert.Equal(1, received);
+        Assert.Equal(0, dispatcher.Invocations);
+    }
+
+    [Fact]
     public void Publish_OffTheUiThread_WaitsForTheAsyncHandler()
     {
         using var messenger = new MessageService(new RecordingDispatcher());
