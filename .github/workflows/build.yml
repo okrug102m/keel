@@ -66,10 +66,17 @@ jobs:
       - name: Pack desktop and web packages
         run: bash ./scripts/pack.sh --no-mobile
 
-      # Forgejo's runner cannot upload @actions/artifact v2, but the packages are already built.
-      - name: Upload packages
+      - name: Upload packages to GitHub
+        if: ${{ github.server_url == 'https://github.com' }}
         uses: actions/upload-artifact@v4
-        continue-on-error: true
+        with:
+          name: packages-desktop-web
+          path: artifacts/*.nupkg
+
+      # Forgejo's runner supports @actions/artifact v1 (upload-artifact v3), not v2.
+      - name: Upload packages to Forgejo
+        if: ${{ github.server_url != 'https://github.com' }}
+        uses: actions/upload-artifact@v3
         with:
           name: packages-desktop-web
           path: artifacts/*.nupkg
@@ -90,10 +97,17 @@ jobs:
       - name: Pack Android packages
         run: bash ./scripts/pack.sh --android
 
-      # Forgejo's runner cannot upload @actions/artifact v2, but the packages are already built.
-      - name: Upload packages
+      - name: Upload packages to GitHub
+        if: ${{ github.server_url == 'https://github.com' }}
         uses: actions/upload-artifact@v4
-        continue-on-error: true
+        with:
+          name: packages-android
+          path: artifacts/*.nupkg
+
+      # Forgejo's runner supports @actions/artifact v1 (upload-artifact v3), not v2.
+      - name: Upload packages to Forgejo
+        if: ${{ github.server_url != 'https://github.com' }}
+        uses: actions/upload-artifact@v3
         with:
           name: packages-android
           path: artifacts/*.nupkg
@@ -115,9 +129,17 @@ jobs:
       - name: Pack iOS package
         run: bash ./scripts/pack.sh --ios
 
-      - name: Upload packages
+      - name: Upload packages to GitHub
+        if: ${{ github.server_url == 'https://github.com' }}
         uses: actions/upload-artifact@v4
-        continue-on-error: true
+        with:
+          name: packages-ios
+          path: artifacts/*.nupkg
+
+      # Forgejo's runner supports @actions/artifact v1 (upload-artifact v3), not v2.
+      - name: Upload packages to Forgejo
+        if: ${{ github.server_url != 'https://github.com' }}
+        uses: actions/upload-artifact@v3
         with:
           name: packages-ios
           path: artifacts/*.nupkg
