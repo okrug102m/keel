@@ -51,6 +51,7 @@ jobs:
         run: dotnet test tests/Keel.Avalonia.Generators.Tests/Keel.Avalonia.Generators.Tests.csproj --no-build -c Release
 
   pack-desktop:
+    needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -74,6 +75,7 @@ jobs:
           path: artifacts/*.nupkg
 
   pack-android:
+    needs: pack-desktop
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -97,6 +99,7 @@ jobs:
           path: artifacts/*.nupkg
 
   pack-ios:
+    needs: pack-android
     if: ${{ github.server_url == 'https://github.com' }}
     runs-on: macos-latest
     steps:
