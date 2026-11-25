@@ -66,14 +66,14 @@ jobs:
         run: bash ./scripts/pack.sh --no-mobile
 
       - name: Upload packages to GitHub
-        if: ${{ startsWith(github.server_url, 'https://github.com') }}
+        if: ${{ github.server_url == 'https://github.com' }}
         uses: actions/upload-artifact@v4
         with:
           name: packages-desktop-web
           path: artifacts/*.nupkg
 
       - name: Upload packages to Forgejo
-        if: ${{ !startsWith(github.server_url, 'https://github.com') }}
+        if: ${{ github.server_url != 'https://github.com' }}
         uses: actions/upload-artifact@v3
         with:
           name: packages-desktop-web
@@ -95,21 +95,21 @@ jobs:
         run: bash ./scripts/pack.sh --android
 
       - name: Upload packages to GitHub
-        if: ${{ startsWith(github.server_url, 'https://github.com') }}
+        if: ${{ github.server_url == 'https://github.com' }}
         uses: actions/upload-artifact@v4
         with:
           name: packages-android
           path: artifacts/*.nupkg
 
       - name: Upload packages to Forgejo
-        if: ${{ !startsWith(github.server_url, 'https://github.com') }}
+        if: ${{ github.server_url != 'https://github.com' }}
         uses: actions/upload-artifact@v3
         with:
           name: packages-android
           path: artifacts/*.nupkg
 
   pack-ios:
-    if: ${{ startsWith(github.server_url, 'https://github.com') }}
+    if: ${{ github.server_url == 'https://github.com' }}
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -125,7 +125,7 @@ jobs:
         run: bash ./scripts/pack.sh --ios
 
       - name: Upload packages to GitHub
-        if: ${{ startsWith(github.server_url, 'https://github.com') }}
+        if: ${{ github.server_url == 'https://github.com' }}
         uses: actions/upload-artifact@v4
         with:
           name: packages-ios
@@ -133,7 +133,7 @@ jobs:
 
   publish:
     needs: [build, pack-desktop, pack-android, pack-ios]
-    if: ${{ inputs.publish && startsWith(github.server_url, 'https://github.com') }}
+    if: ${{ inputs.publish && github.server_url == 'https://github.com' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
