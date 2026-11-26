@@ -15,6 +15,7 @@ build/*
 !build/Style.props
 !build/Version.props
 !build/Test*.props
+!build/PublicApi.props
 !build/icon.png
 
 # IDE and local tooling

@@ -1,0 +1,26 @@
+<Project>
+
+  <!-- Public API tracking for the assemblies that ship in a package.
+         Imported by Keel, Keel.Avalonia and Keel.Avalonia.Web:
+           <Import Project="$(KeelRoot)build/PublicApi.props" />
+
+       Every public member has to be listed in PublicAPI.Shipped.txt (released) or
+       PublicAPI.Unshipped.txt (added since the release). A new or removed member without
+       an edit of these files is a build error (RS0016/RS0017, see .editorconfig).
+
+       Microsoft.CodeAnalysis.PublicApiAnalyzers is the one NuGet dependency outside the
+       runtime set: the analyzer is not part of the SDK. It is a build-time tool of the
+       assembly, so PrivateAssets="all" keeps it out of the packages; the version is
+       pinned like the rest.
+
+       Not covered yet: the mobile heads (Keel.Avalonia.Android, Keel.Avalonia.iOS,
+       Keel.Notifications.Android). They are packed, but they need the Android/iOS
+       workloads, so their lists cannot be generated and verified on a desktop machine;
+       a hand-written list would break the package job. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" PrivateAssets="all" />
+    <AdditionalFiles Include="$(MSBuildProjectDirectory)/PublicAPI.Shipped.txt" />
+    <AdditionalFiles Include="$(MSBuildProjectDirectory)/PublicAPI.Unshipped.txt" />
+  </ItemGroup>
+
+</Project>
