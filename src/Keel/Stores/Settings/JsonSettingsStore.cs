@@ -36,11 +36,22 @@ internal sealed class JsonSettingsStore : ISettingsStore
     /// <inheritdoc />
     public async ValueTask<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default)
     {
-        var text = await _storage
-          .ReadTextAsync(AppStorageRoot.AppData, DocumentKey(key), cancellationToken)
+        var result = await _storage
+          .TryReadTextAsync(AppStorageRoot.AppData, DocumentKey(key), cancellationToken)
           .ConfigureAwait(false);
 
-        return text is not null && SettingsJson.TryRead<T>(text, SchemaVersion, _options, out var value)
+        if (result.IsUnavailable)
+        {
+            // A locked or broken file is not a reason to fail startup: the application runs on defaults and
+            // the failure reaches the handler instead of disappearing.
+            KeelRuntime.UnhandledError?.Invoke(
+              new IOException($"The settings document '{key}' is unavailable."));
+
+            return default;
+        }
+
+        return result.Text is { } text
+               && SettingsJson.TryRead<T>(text, SchemaVersion, _options, out var value)
           ? value
           : default;
     }

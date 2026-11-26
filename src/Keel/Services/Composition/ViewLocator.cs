@@ -12,6 +12,7 @@ namespace Keel.Services.Composition;
 /// The application path no longer calls this type: <c>ViewFactory</c> reads the table the registration generator
 /// writes from <c>[View]</c> attributes (<c>IViewTable</c>), and an unknown type gets <c>FallbackView</c>.
 /// </remarks>
+[Obsolete("Use IViewTable; this reflective helper will be removed in v6.")]
 public static class ViewLocator
 {
     private const string ViewModelSuffix = "ViewModel";

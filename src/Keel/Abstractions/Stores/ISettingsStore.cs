@@ -18,6 +18,11 @@ namespace Keel.Abstractions.Stores;
 /// A value the serializer of the store cannot handle is an error of the application type, not of the storage,
 /// and is the one failure a write raises. Everything the file system or the page refuses is silent.
 /// </para>
+/// <para>
+/// A document that exists but cannot be read is answered as <c>default</c> and reported once to
+/// <see cref="Keel.Runtime.KeelRuntime.UnhandledError"/>: the application starts on its defaults, and the
+/// problem is visible instead of disappearing.
+/// </para>
 /// </remarks>
 public interface ISettingsStore
 {

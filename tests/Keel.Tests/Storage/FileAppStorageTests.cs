@@ -1,6 +1,7 @@
 
 namespace Keel.Tests;
 
+[Collection(KeelRuntimeSharedState.Name)]
 public class FileAppStorageTests : AppStorageBehaviorTests
 {
     protected override IAppStorage CreateStorage() => new FileAppStorage(NewFolder());
@@ -141,10 +142,9 @@ public class FileAppStorageTests : AppStorageBehaviorTests
             {
                 var text = await storage.ReadTextAsync(AppStorageRoot.AppData, "big.txt");
 
-                Assert.NotNull(text);
-
+                Assert.True(text is not null, "A reader saw null while a writer was replacing the file.");
                 // The rename is the only change a reader can see: never the middle of a write.
-                Assert.True(text == first || text == second, "A reader saw a partial document.");
+                Assert.True(text == first || text == second, "A reader saw a partial document, not one whole version.");
             }
         }
         finally
@@ -164,24 +164,40 @@ public class FileAppStorageTests : AppStorageBehaviorTests
     [Fact]
     public async Task Read_RetriesWhileTheFileIsTemporarilyLocked()
     {
+        var time = new ManualTimeProvider();
+        using var runtime = RuntimeScope.With(timeProvider: time);
+
         var folder = NewFolder();
         _ = Directory.CreateDirectory(folder);
         var path = Path.Combine(folder, "locked.txt");
-        await File.WriteAllTextAsync(path, "text");
+        File.WriteAllText(path, "text");
 
         var storage = new FileAppStorage(folder);
-        var hold = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        FileStream? hold = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
 
-        var read = storage.ReadTextAsync(AppStorageRoot.AppData, "locked.txt").AsTask();
-        await Task.Delay(100);
-        hold.Dispose();
+        try
+        {
+            var read = storage.ReadTextAsync(AppStorageRoot.AppData, "locked.txt").AsTask();
+            Assert.False(read.IsCompleted, "The first open must fail while the file is locked.");
 
-        Assert.Equal("text", await read);
+            hold.Dispose();
+            hold = null;
+            time.Advance(TimeSpan.FromMilliseconds(50));
+
+            Assert.Equal("text", await read);
+        }
+        finally
+        {
+            hold?.Dispose();
+        }
     }
 
     [Fact]
     public async Task Read_WhileTheFileIsBusyPastTheDeadline_Throws()
     {
+        var time = new ManualTimeProvider();
+        using var runtime = RuntimeScope.With(timeProvider: time);
+
         var folder = NewFolder();
         _ = Directory.CreateDirectory(folder);
         var path = Path.Combine(folder, "locked.txt");
@@ -191,8 +207,8 @@ public class FileAppStorageTests : AppStorageBehaviorTests
         using var hold = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
         var read = storage.ReadTextAsync(AppStorageRoot.AppData, "locked.txt").AsTask();
 
-        await Task.Delay(TimeSpan.FromMilliseconds(5500));
-        hold.Dispose();
+        Assert.False(read.IsCompleted, "The read must wait for a retry while the file is locked.");
+        time.Advance(TimeSpan.FromSeconds(6));
 
         _ = await Assert.ThrowsAsync<IOException>(() => read);
     }
@@ -200,6 +216,9 @@ public class FileAppStorageTests : AppStorageBehaviorTests
     [Fact]
     public async Task TryRead_WhileTheFileIsBusyPastTheDeadline_ReportsUnavailable()
     {
+        var time = new ManualTimeProvider();
+        using var runtime = RuntimeScope.With(timeProvider: time);
+
         var folder = NewFolder();
         _ = Directory.CreateDirectory(folder);
         var path = Path.Combine(folder, "locked.txt");
@@ -209,13 +228,43 @@ public class FileAppStorageTests : AppStorageBehaviorTests
         using var hold = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
         var read = storage.TryReadTextAsync(AppStorageRoot.AppData, "locked.txt").AsTask();
 
-        await Task.Delay(TimeSpan.FromMilliseconds(5500));
-        hold.Dispose();
+        Assert.False(read.IsCompleted, "The read must wait for a retry while the file is locked.");
+        time.Advance(TimeSpan.FromSeconds(6));
 
         var result = await read;
 
         Assert.Equal(StorageReadStatus.Unavailable, result.Status);
         Assert.Null(result.Text);
+    }
+
+    [Fact]
+    public async Task MissingKey_IsAnsweredWithoutWaitingForTheReadDeadline()
+    {
+        using var runtime = RuntimeScope.With(timeProvider: new ManualTimeProvider());
+
+        var folder = NewFolder();
+        _ = Directory.CreateDirectory(folder);
+        var storage = new FileAppStorage(folder);
+
+        var read = storage.ReadTextAsync(AppStorageRoot.AppData, "missing.txt").AsTask();
+
+        Assert.True(read.IsCompleted, "A missing key must not wait for MissingGrace or ReadDeadline.");
+        Assert.Null(await read);
+    }
+
+    [Fact]
+    public async Task TryRead_MissingKey_IsAnsweredWithoutWaitingForTheReadDeadline()
+    {
+        using var runtime = RuntimeScope.With(timeProvider: new ManualTimeProvider());
+
+        var folder = NewFolder();
+        _ = Directory.CreateDirectory(folder);
+        var storage = new FileAppStorage(folder);
+
+        var read = storage.TryReadTextAsync(AppStorageRoot.AppData, "missing.txt").AsTask();
+
+        Assert.True(read.IsCompleted, "A missing key must not wait for MissingGrace or ReadDeadline.");
+        Assert.Equal(StorageReadStatus.Missing, (await read).Status);
     }
 
     [Fact]

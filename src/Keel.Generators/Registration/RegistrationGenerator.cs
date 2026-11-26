@@ -3,6 +3,7 @@ using System.Text;
 using Keel.Generators.Infrastructure;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 
 namespace Keel.Generators.Registration;
@@ -22,7 +23,6 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
     private const string Namespace = "Keel.Generated";
     private const string ClassName = "KeelRegistration";
     private const string InterfaceName = "Keel.Abstractions.Runtime.IKeelRegistration";
-    private const string ServiceCollectionName = "Microsoft.Extensions.DependencyInjection.IServiceCollection";
     private const string ViewModelName = "Keel.Abstractions.Models.IViewModel";
     private const string FragmentName = "Keel.Abstractions.Models.IFragment";
     private const string WindowViewModelName = "Keel.Abstractions.Models.IWindowViewModel";
@@ -34,207 +34,224 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
     private const string ViewAttributeName = "Keel.Attributes.ViewAttribute";
     private const string DialogTableInterfaceName = "Keel.Abstractions.Views.IDialogTable";
     private const string DialogTableClassName = "KeelDialogs";
-    private const string DialogSourceName = "Keel.Abstractions.Models.IDialogResultSource`1";
+    private const string DialogSourceName = "IDialogResultSource`1";
     private const string ViewTableInterfaceName = "Keel.Abstractions.Views.IViewTable";
     private const string ViewTableClassName = "KeelViews";
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        var model = context.CompilationProvider.Select(static (compilation, _) => CreateModel(compilation));
+        // A type only matters when it has a base list: IViewModel, IFragment and IWindowViewModel are interfaces,
+        // so a class without one cannot implement any of them. The semantic model then tells which one it is.
+        var types = context.SyntaxProvider
+          .CreateSyntaxProvider(
+            static (node, _) => node is TypeDeclarationSyntax { BaseList.Types.Count: > 0 },
+            static (syntax, cancellationToken) => TypeModel(syntax, cancellationToken))
+          .Where(static model => model is not null)
+          .Select(static (model, _) => model!)
+          .Collect();
 
-        context.RegisterSourceOutput(model, static (productionContext, model) => Emit(productionContext, model));
+        var routes = context.SyntaxProvider
+          .ForAttributeWithMetadataName(
+            RouteAttributeName,
+            static (node, _) => node is TypeDeclarationSyntax,
+            static (attribute, _) => RouteModel(attribute, isDialog: false))
+          .Where(static model => model is not null)
+          .Select(static (model, _) => model!)
+          .Collect();
+
+        var dialogs = context.SyntaxProvider
+          .ForAttributeWithMetadataName(
+            DialogAttributeName,
+            static (node, _) => node is TypeDeclarationSyntax,
+            static (attribute, _) => RouteModel(attribute, isDialog: true))
+          .Where(static model => model is not null)
+          .Select(static (model, _) => model!)
+          .Collect();
+
+        var views = context.SyntaxProvider
+          .ForAttributeWithMetadataName(
+            ViewAttributeName,
+            static (node, _) => node is TypeDeclarationSyntax,
+            static (attribute, _) => ViewModel(attribute))
+          .Where(static model => model is not null)
+          .Select(static (model, _) => model!)
+          .Collect();
+
+        // The container type is a reference, not a compilation: a source edit elsewhere in the project does not
+        // invalidate this check.
+        var hasServiceCollection = context.MetadataReferencesProvider
+          .Collect()
+          .Select(static (references, _) => HasServiceCollection(references));
+
+        var all = types
+          .Combine(routes)
+          .Combine(dialogs.Combine(views))
+          .Combine(hasServiceCollection);
+
+        context.RegisterSourceOutput(
+          all,
+          static (productionContext, data) =>
+          {
+              var (((registeredTypes, routeCandidates), (dialogCandidates, registeredViews)), hasDi) = data;
+
+              Emit(productionContext, CreateModel(registeredTypes, routeCandidates, dialogCandidates, registeredViews, hasDi));
+          });
     }
 
-    private static RegistrationModel? CreateModel(Compilation compilation)
+    private static RegistrationModel? CreateModel(
+      EquatableArray<RegisteredType> types,
+      EquatableArray<RouteCandidate> routes,
+      EquatableArray<RouteCandidate> dialogs,
+      EquatableArray<RegisteredView> views,
+      bool hasServiceCollection)
     {
         // Without a reference to DI there is nothing to register: such a consumer builds the container itself.
-        if (compilation.GetTypeByMetadataName(ServiceCollectionName) is null)
+        if (!hasServiceCollection)
         {
             return null;
         }
 
-        var viewModel = compilation.GetTypeByMetadataName(ViewModelName);
-        var fragment = compilation.GetTypeByMetadataName(FragmentName);
-        var windowViewModel = compilation.GetTypeByMetadataName(WindowViewModelName);
-
-        if (viewModel is null || fragment is null || windowViewModel is null)
-        {
-            return null;
-        }
-
-        List<RegisteredType> types = [];
-        CollectNamespace(compilation.Assembly.GlobalNamespace, viewModel, fragment, windowViewModel, types);
-
-        List<RegisteredRoute> routes = [];
-        var routeAttribute = compilation.GetTypeByMetadataName(RouteAttributeName);
-
-        if (routeAttribute is not null)
-        {
-            CollectRoutes(compilation.Assembly.GlobalNamespace, viewModel, routeAttribute, routes, isDialog: false);
-        }
-
-        List<RegisteredRoute> dialogs = [];
-        var dialogAttribute = compilation.GetTypeByMetadataName(DialogAttributeName);
-        var dialogSource = compilation.GetTypeByMetadataName(DialogSourceName);
-
-        if (dialogAttribute is not null && dialogSource is not null)
-        {
-            CollectRoutes(compilation.Assembly.GlobalNamespace, dialogSource, dialogAttribute, dialogs, isDialog: true);
-        }
-
-        // A view is created by its type through the factory, which a trimmer cannot see; the dependency makes the
-        // constructors of every declared view part of the registration, so a trimmed or AOT build keeps them.
-        List<RegisteredView> views = [];
-        var viewAttribute = compilation.GetTypeByMetadataName(ViewAttributeName);
-
-        if (viewAttribute is not null)
-        {
-            CollectViews(compilation.Assembly.GlobalNamespace, viewAttribute, views);
-        }
-
-        ReportRepeated(routes, Diagnostics.RouteIsRepeated);
-
-        ReportRepeated(dialogs, Diagnostics.DialogRouteIsRepeated);
+        var (usableRoutes, routeDiagnostics) = Resolve(routes, isDialog: false);
+        var (usableDialogs, dialogDiagnostics) = Resolve(dialogs, isDialog: true);
 
         return new RegistrationModel(
-          types.OrderBy(type => type.Name, StringComparer.Ordinal).ToImmutableArray(),
-          routes.OrderBy(route => route.Route, StringComparer.Ordinal).ToImmutableArray(),
-          dialogs.OrderBy(dialog => dialog.Route, StringComparer.Ordinal).ToImmutableArray(),
+          EquatableArray.Create(types
+              .GroupBy(type => type.Name, StringComparer.Ordinal)
+              .Select(group => group.First())
+              .OrderBy(type => type.Name, StringComparer.Ordinal)),
+          usableRoutes,
+          usableDialogs,
           EquatableArray.Create(views
               .GroupBy(view => view.ViewModelType, StringComparer.Ordinal)
               .Select(group => group.First())
-              .OrderBy(view => view.ViewModelType, StringComparer.Ordinal)));
+              .OrderBy(view => view.ViewModelType, StringComparer.Ordinal)),
+          EquatableArray.Create(routeDiagnostics.Concat(dialogDiagnostics)));
     }
 
-    private static void CollectNamespace(
-      INamespaceSymbol @namespace,
-      INamedTypeSymbol viewModel,
-      INamedTypeSymbol fragment,
-      INamedTypeSymbol windowViewModel,
-      List<RegisteredType> types)
+    private static RegisteredType? TypeModel(GeneratorSyntaxContext context, CancellationToken cancellationToken)
     {
-        foreach (var member in @namespace.GetMembers())
+        if (context.SemanticModel.GetDeclaredSymbol(context.Node, cancellationToken) is not INamedTypeSymbol type
+          || !IsCandidate(type)
+          || !IsAccessible(type))
         {
-            switch (member)
-            {
-                case INamespaceSymbol child:
-                    CollectNamespace(child, viewModel, fragment, windowViewModel, types);
-                    break;
-                case INamedTypeSymbol type:
-                    CollectType(type, viewModel, fragment, windowViewModel, types);
-                    break;
-            }
+            return null;
         }
+
+        var name = FullyQualified(type);
+
+        if (Implements(type, WindowViewModelName))
+        {
+            return new RegisteredType(name, RegistrationKind.WindowViewModel);
+        }
+
+        if (Implements(type, ViewModelName))
+        {
+            return new RegisteredType(name, RegistrationKind.ViewModel);
+        }
+
+        return Implements(type, FragmentName) ? new RegisteredType(name, RegistrationKind.Fragment) : null;
     }
 
-    private static void CollectType(
-      INamedTypeSymbol type,
-      INamedTypeSymbol viewModel,
-      INamedTypeSymbol fragment,
-      INamedTypeSymbol windowViewModel,
-      List<RegisteredType> types)
+    private static RouteCandidate? RouteModel(GeneratorAttributeSyntaxContext context, bool isDialog)
     {
-        foreach (var nested in type.GetTypeMembers())
+        if (context.TargetSymbol is not INamedTypeSymbol type
+          || !IsCandidate(type)
+          || !IsAccessible(type))
         {
-            CollectType(nested, viewModel, fragment, windowViewModel, types);
+            return null;
         }
 
-        if (!IsCandidate(type) || !IsAccessible(type))
-        {
-            return;
-        }
-
-        var name = type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-
-        if (Implements(type, windowViewModel))
-        {
-            types.Add(new RegisteredType(name, RegistrationKind.WindowViewModel));
-        }
-        else if (Implements(type, viewModel))
-        {
-            types.Add(new RegisteredType(name, RegistrationKind.ViewModel));
-        }
-        else if (Implements(type, fragment))
-        {
-            types.Add(new RegisteredType(name, RegistrationKind.Fragment));
-        }
-    }
-
-    private static void CollectRoutes(
-      INamespaceSymbol @namespace,
-      INamedTypeSymbol? targetType,
-      INamedTypeSymbol routeAttribute,
-      List<RegisteredRoute> routes,
-      bool isDialog)
-    {
-        if (targetType is null)
-        {
-            return;
-        }
-
-        foreach (var member in @namespace.GetMembers())
-        {
-            switch (member)
-            {
-                case INamespaceSymbol child:
-                    CollectRoutes(child, targetType, routeAttribute, routes, isDialog);
-                    break;
-                case INamedTypeSymbol type:
-                    CollectRoute(type, targetType, routeAttribute, routes, isDialog);
-                    break;
-            }
-        }
-    }
-
-    private static void CollectRoute(
-      INamedTypeSymbol type,
-      INamedTypeSymbol targetType,
-      INamedTypeSymbol routeAttribute,
-      List<RegisteredRoute> routes,
-      bool isDialog)
-    {
-        foreach (var nested in type.GetTypeMembers())
-        {
-            CollectRoute(nested, targetType, routeAttribute, routes, isDialog);
-        }
-
-        var attribute = type.GetAttributes()
-          .FirstOrDefault(candidate => SymbolEqualityComparer.Default.Equals(candidate.AttributeClass, routeAttribute));
+        var attribute = context.Attributes.FirstOrDefault();
 
         if (attribute is null
           || attribute.ConstructorArguments.Length != 1
           || attribute.ConstructorArguments[0].Value is not string route)
         {
-            return;
+            return null;
         }
 
-        var location = type.Locations.FirstOrDefault(location => location.IsInSource);
+        var target = isDialog ? DialogSourceName : ViewModelName;
+        var error = Implements(type, target)
+          ? RouteError.None
+          : isDialog ? RouteError.NotADialog : RouteError.NotAScreen;
 
-        if (!IsCandidate(type) || !IsAccessible(type))
-        {
-            return;
-        }
-
-        var isTarget = Implements(type, targetType);
-
-        if (!isTarget)
-        {
-            routes.Add(new RegisteredRoute(
-              route,
-              type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
-              location,
-              isDialog ? Diagnostics.DialogIsNotADialog : Diagnostics.RouteIsNotAScreen,
-              TypeWriter.DisplayName(type)));
-
-            return;
-        }
-
-        routes.Add(new RegisteredRoute(
+        return new RouteCandidate(
           route,
-          type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
-          location,
-          Error: null,
-          ErrorArgument: null));
+          FullyQualified(type),
+          TypeWriter.DisplayName(type),
+          error,
+          SourceSpanOf(type));
+    }
+
+    private static RegisteredView? ViewModel(GeneratorAttributeSyntaxContext context)
+    {
+        if (context.TargetSymbol is not INamedTypeSymbol type
+          || !IsCandidate(type)
+          || !IsAccessible(type))
+        {
+            return null;
+        }
+
+        var attribute = context.Attributes.FirstOrDefault();
+
+        if (attribute is null
+          || attribute.ConstructorArguments.Length != 1
+          || attribute.ConstructorArguments[0].Value is not INamedTypeSymbol view
+          || view.TypeKind != TypeKind.Class
+          || view.IsGenericType
+          || !IsAccessible(view))
+        {
+            return null;
+        }
+
+        return new RegisteredView(FullyQualified(type), FullyQualified(view));
+    }
+
+    private static (EquatableArray<RouteEntry> Entries, List<RouteDiagnostic> Diagnostics) Resolve(
+      EquatableArray<RouteCandidate> candidates,
+      bool isDialog)
+    {
+        List<RouteEntry> entries = [];
+        List<RouteDiagnostic> diagnostics = [];
+        Dictionary<string, string> owners = new(StringComparer.Ordinal);
+
+        foreach (var candidate in candidates)
+        {
+            switch (candidate.Error)
+            {
+                case RouteError.NotAScreen:
+                    diagnostics.Add(new RouteDiagnostic(
+                      RouteDiagnosticKind.RouteIsNotAScreen,
+                      candidate.Route,
+                      candidate.DisplayName,
+                      candidate.Source));
+                    continue;
+                case RouteError.NotADialog:
+                    diagnostics.Add(new RouteDiagnostic(
+                      RouteDiagnosticKind.DialogIsNotADialog,
+                      candidate.Route,
+                      candidate.DisplayName,
+                      candidate.Source));
+                    continue;
+            }
+
+            if (owners.TryGetValue(candidate.Route, out var owner))
+            {
+                diagnostics.Add(new RouteDiagnostic(
+                  isDialog ? RouteDiagnosticKind.DialogRouteIsRepeated : RouteDiagnosticKind.RouteIsRepeated,
+                  candidate.Route,
+                  owner,
+                  candidate.Source));
+                continue;
+            }
+
+            owners[candidate.Route] = candidate.TypeName;
+            entries.Add(new RouteEntry(candidate.Route, candidate.TypeName));
+        }
+
+        return (
+          EquatableArray.Create(entries.OrderBy(entry => entry.Route, StringComparer.Ordinal)),
+          diagnostics);
     }
 
     private static bool IsCandidate(INamedTypeSymbol type)
@@ -264,62 +281,60 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
         return true;
     }
 
-    private static bool Implements(INamedTypeSymbol type, INamedTypeSymbol @interface)
+    private static bool Implements(INamedTypeSymbol type, string interfaceName)
     {
         return type.AllInterfaces.Any(candidate =>
-          SymbolEqualityComparer.Default.Equals(candidate, @interface)
-          || SymbolEqualityComparer.Default.Equals(candidate.OriginalDefinition, @interface));
+          candidate.ToDisplayString() == interfaceName
+          || candidate.OriginalDefinition.ToDisplayString() == interfaceName
+          || candidate.OriginalDefinition.MetadataName == interfaceName);
     }
 
-    /// <summary>Collects the view pairs and the view types a dependency attribute has to root.</summary>
-    private static void CollectViews(
-      INamespaceSymbol @namespace,
-      INamedTypeSymbol viewAttribute,
-      List<RegisteredView> views)
+    private static string FullyQualified(INamedTypeSymbol type) =>
+      type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+
+    private static SourceSpan? SourceSpanOf(INamedTypeSymbol type)
     {
-        foreach (var member in @namespace.GetMembers())
+        var location = type.Locations.FirstOrDefault(candidate => candidate.IsInSource);
+        var tree = location?.SourceTree;
+
+        if (location is null || tree is null)
         {
-            switch (member)
-            {
-                case INamespaceSymbol child:
-                    CollectViews(child, viewAttribute, views);
-                    break;
-                case INamedTypeSymbol type:
-                    CollectViews(type, viewAttribute, views);
-                    break;
-            }
+            return null;
         }
+
+        var lineSpan = location.GetLineSpan();
+
+        return new SourceSpan(
+          tree.FilePath ?? lineSpan.Path,
+          location.SourceSpan.Start,
+          location.SourceSpan.Length,
+          lineSpan.StartLinePosition.Line,
+          lineSpan.StartLinePosition.Character,
+          lineSpan.EndLinePosition.Line,
+          lineSpan.EndLinePosition.Character);
     }
 
-    private static void CollectViews(
-      INamedTypeSymbol type,
-      INamedTypeSymbol viewAttribute,
-      List<RegisteredView> views)
+    private static bool HasServiceCollection(ImmutableArray<MetadataReference> references)
     {
-        if (IsCandidate(type) && IsAccessible(type))
+        foreach (var reference in references)
         {
-            foreach (var attribute in type.GetAttributes())
-            {
-                if (!SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, viewAttribute)
-                  || attribute.ConstructorArguments.Length != 1
-                  || attribute.ConstructorArguments[0].Value is not INamedTypeSymbol view
-                  || view.TypeKind != TypeKind.Class
-                  || view.IsGenericType
-                  || !IsAccessible(view))
-                {
-                    continue;
-                }
+            var path = reference.Display ?? (reference as PortableExecutableReference)?.FilePath;
 
-                views.Add(new RegisteredView(
-                  type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
-                  view.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)));
+            if (path is null)
+            {
+                continue;
+            }
+
+            var name = System.IO.Path.GetFileNameWithoutExtension(path);
+
+            if (name.Equals("Microsoft.Extensions.DependencyInjection", StringComparison.Ordinal)
+              || name.Equals("Microsoft.Extensions.DependencyInjection.Abstractions", StringComparison.Ordinal))
+            {
+                return true;
             }
         }
 
-        foreach (var nested in type.GetTypeMembers())
-        {
-            CollectViews(nested, viewAttribute, views);
-        }
+        return false;
     }
 
     private static void Emit(SourceProductionContext context, RegistrationModel? model)
@@ -327,6 +342,23 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
         if (model is null)
         {
             return;
+        }
+
+        foreach (var diagnostic in model.Diagnostics)
+        {
+            var descriptor = diagnostic.Kind switch
+            {
+                RouteDiagnosticKind.RouteIsRepeated => Diagnostics.RouteIsRepeated,
+                RouteDiagnosticKind.RouteIsNotAScreen => Diagnostics.RouteIsNotAScreen,
+                RouteDiagnosticKind.DialogRouteIsRepeated => Diagnostics.DialogRouteIsRepeated,
+                _ => Diagnostics.DialogIsNotADialog,
+            };
+
+            context.ReportDiagnostic(Diagnostic.Create(
+              descriptor,
+              ToLocation(diagnostic.Source),
+              diagnostic.Route,
+              diagnostic.Argument));
         }
 
         var source = new StringBuilder();
@@ -366,72 +398,23 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
             WriteRegistration(source, type);
         }
 
-        var routes = Usable(context, model.Routes);
-        var dialogs = Usable(context, model.Dialogs);
-
         // Added, not tried: the container of an application holds the empty tables from AddKeel already, and the
         // last registration answers a lookup — the generated table has to win over the fallback.
-        WriteTableRegistration(source, RouteTableInterfaceName, RouteTableClassName, routes.Count > 0);
-        WriteTableRegistration(source, DialogTableInterfaceName, DialogTableClassName, dialogs.Count > 0);
+        WriteTableRegistration(source, RouteTableInterfaceName, RouteTableClassName, model.Routes.Count > 0);
+        WriteTableRegistration(source, DialogTableInterfaceName, DialogTableClassName, model.Dialogs.Count > 0);
         WriteTableRegistration(source, ViewTableInterfaceName, ViewTableClassName, model.Views.Count > 0);
 
         WriteReturn(source, model.Types);
 
         source.AppendLine("    }");
 
-        WriteTable(source, RouteTableInterfaceName, RouteTableClassName, routes);
-        WriteTable(source, DialogTableInterfaceName, DialogTableClassName, dialogs);
+        WriteTable(source, RouteTableInterfaceName, RouteTableClassName, model.Routes);
+        WriteTable(source, DialogTableInterfaceName, DialogTableClassName, model.Dialogs);
         WriteViewTable(source, model.Views);
 
         source.AppendLine("}");
 
         context.AddSource(ClassName + ".g.cs", SourceText.From(source.ToString(), Encoding.UTF8));
-    }
-
-    /// <summary>A route names one thing: the second declaration asking for it is a mistake the build reports.</summary>
-    private static void ReportRepeated(List<RegisteredRoute> routes, DiagnosticDescriptor descriptor)
-    {
-        Dictionary<string, string> owners = new(StringComparer.Ordinal);
-
-        foreach (var route in routes)
-        {
-            if (route.Error is not null)
-            {
-                continue;
-            }
-
-            if (owners.TryGetValue(route.Route, out var owner))
-            {
-                route.Error = descriptor;
-                route.ErrorArgument = owner;
-            }
-            else
-            {
-                owners[route.Route] = route.TypeName;
-            }
-        }
-    }
-
-    /// <summary>Reports the routes that cannot be used and returns the ones that can.</summary>
-    private static EquatableArray<RegisteredRoute> Usable(
-      SourceProductionContext context,
-      EquatableArray<RegisteredRoute> routes)
-    {
-        List<RegisteredRoute> usable = [];
-
-        foreach (var route in routes)
-        {
-            if (route.Error is { } error)
-            {
-                context.ReportDiagnostic(Diagnostic.Create(error, route.Location, route.Route, route.ErrorArgument));
-
-                continue;
-            }
-
-            usable.Add(route);
-        }
-
-        return EquatableArray.Create(usable);
     }
 
     private static void WriteViewTable(StringBuilder source, EquatableArray<RegisteredView> views)
@@ -496,7 +479,7 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
       StringBuilder source,
       string interfaceName,
       string className,
-      EquatableArray<RegisteredRoute> routes)
+      EquatableArray<RouteEntry> routes)
     {
         if (routes.Count == 0)
         {
@@ -594,6 +577,21 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
         WindowViewModel,
     }
 
+    private enum RouteError
+    {
+        None,
+        NotAScreen,
+        NotADialog,
+    }
+
+    private enum RouteDiagnosticKind
+    {
+        RouteIsRepeated,
+        RouteIsNotAScreen,
+        DialogRouteIsRepeated,
+        DialogIsNotADialog,
+    }
+
     /// <summary>
     /// One registered type: the name to write and how the container builds it.
     /// </summary>
@@ -601,23 +599,48 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
 
     private sealed record RegistrationModel(
       EquatableArray<RegisteredType> Types,
-      EquatableArray<RegisteredRoute> Routes,
-      EquatableArray<RegisteredRoute> Dialogs,
-      EquatableArray<RegisteredView> Views);
+      EquatableArray<RouteEntry> Routes,
+      EquatableArray<RouteEntry> Dialogs,
+      EquatableArray<RegisteredView> Views,
+      EquatableArray<RouteDiagnostic> Diagnostics);
 
     /// <summary>One <c>[View]</c> pair of the assembly.</summary>
     private sealed record RegisteredView(string ViewModelType, string ViewType);
 
-    /// <summary>One <c>[Route]</c> of the assembly, or the reason it cannot be used.</summary>
-    private sealed record RegisteredRoute(
+    /// <summary>One usable route: the text and the type behind it.</summary>
+    private sealed record RouteEntry(string Route, string TypeName);
+
+    /// <summary>A route found in source and what its declaration says about it.</summary>
+    private sealed record RouteCandidate(
       string Route,
       string TypeName,
-      Location? Location,
-      DiagnosticDescriptor? Error,
-      string? ErrorArgument)
-    {
-        public DiagnosticDescriptor? Error { get; set; } = Error;
+      string DisplayName,
+      RouteError Error,
+      SourceSpan? Source);
 
-        public string? ErrorArgument { get; set; } = ErrorArgument;
-    }
+    /// <summary>A diagnostic that can be reported by the output step without keeping a symbol or syntax node.</summary>
+    private sealed record RouteDiagnostic(
+      RouteDiagnosticKind Kind,
+      string Route,
+      string? Argument,
+      SourceSpan? Source);
+
+    /// <summary>A file and a span a Roslyn <see cref="Location"/> can be recreated from.</summary>
+    private sealed record SourceSpan(
+      string FilePath,
+      int Start,
+      int Length,
+      int StartLine,
+      int StartCharacter,
+      int EndLine,
+      int EndCharacter);
+
+    private static Location ToLocation(SourceSpan? span) => span is null
+      ? Location.None
+      : Location.Create(
+        span.FilePath,
+        new TextSpan(span.Start, span.Length),
+        new LinePositionSpan(
+          new LinePosition(span.StartLine, span.StartCharacter),
+          new LinePosition(span.EndLine, span.EndCharacter)));
 }

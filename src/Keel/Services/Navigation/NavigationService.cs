@@ -439,8 +439,9 @@ public sealed class NavigationService : INavigationService, IDisposable
     /// the screen that owns the nested stack is destroyed. Safe to call more than once.
     /// </summary>
     /// <remarks>
-    /// A caller on the UI thread frees the screens inline; another thread queues the work. A caller that has to
-    /// know when the screens are gone uses <see cref="ShutdownAsync"/>.
+    /// A caller on the UI thread frees the screens inline; another thread queues the work. A navigation that is
+    /// still running finishes first, so the screen it creates is part of the release. A caller that has to know
+    /// when the screens are gone uses <see cref="ShutdownAsync"/>.
     /// </remarks>
     public void Dispose()
     {
@@ -451,15 +452,7 @@ public sealed class NavigationService : INavigationService, IDisposable
             return;
         }
 
-        var elements = _release.DetachAll();
-
-        if (elements.Count == 0 && _owner is null)
-        {
-            _release.Complete();
-            return;
-        }
-
-        ReleaseOnOwnerThread(() => _release.ReleaseAll(elements));
+        NavigationLifetime.Start(ShutdownCoreAsync());
     }
 
     /// <summary>
@@ -474,7 +467,9 @@ public sealed class NavigationService : INavigationService, IDisposable
     /// <para>
     /// A dispatcher that refuses the work is reported to <see cref="Keel.Runtime.KeelRuntime.UnhandledError"/>
     /// and the release runs inline, so the returned task always completes unless
-    /// <paramref name="cancellationToken"/> cancels it.
+    /// <paramref name="cancellationToken"/> cancels it. The shutdown waits for a running navigation, so the
+    /// screen it creates is released too; like the queue itself, that wait is not reentrant, and a shutdown
+    /// started inside a hook of the same stack must not be awaited.
     /// </para>
     /// </remarks>
     /// <param name="cancellationToken">Stops waiting for the UI thread; the shutdown itself is not undone.</param>
@@ -486,15 +481,33 @@ public sealed class NavigationService : INavigationService, IDisposable
             return _release.Completion.WaitAsync(cancellationToken);
         }
 
-        var elements = _release.DetachAll();
+        return ShutdownCoreAsync().WaitAsync(cancellationToken);
+    }
 
-        if (elements.Count == 0 && _owner is null)
+    /// <summary>
+    /// Takes the mutation queue before detaching the screens: a navigation that is still running may create and
+    /// push a screen after this shutdown has been requested, and that screen has to be part of the release.
+    /// </summary>
+    private async Task ShutdownCoreAsync()
+    {
+        await _mutations.WaitAsync().ConfigureAwait(false);
+
+        try
         {
-            _release.Complete();
-            return Task.CompletedTask;
-        }
+            var elements = _release.DetachAll();
 
-        return ReleaseOnOwnerThreadAsync(elements, cancellationToken);
+            if (elements.Count == 0 && _owner is null)
+            {
+                _release.Complete();
+                return;
+            }
+
+            await ReleaseOnOwnerThreadAsync(elements, CancellationToken.None).ConfigureAwait(false);
+        }
+        finally
+        {
+            _mutations.Release();
+        }
     }
 
     /// <summary>

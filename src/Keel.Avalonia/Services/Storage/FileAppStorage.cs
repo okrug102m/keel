@@ -26,7 +26,6 @@ public sealed class FileAppStorage : IAppStorage, IKeelDefault
     private const int MaxAttempts = 5;
 
     private static readonly TimeSpan ReadDeadline = TimeSpan.FromSeconds(5);
-    private static readonly TimeSpan MissingGrace = TimeSpan.FromMilliseconds(250);
 
     private readonly string _appData;
     private readonly string _cache;
@@ -327,10 +326,10 @@ public sealed class FileAppStorage : IAppStorage, IKeelDefault
 
         var path = PathFor(root, key);
         // A writer that replaces the file can make it briefly absent, including between this check and the
-        // open. A key that never appeared is still given a short grace, so a real miss does not
-        // wait for the full read deadline.
+        // open. Only a file that was already visible gets the retry grace: a key that never appeared is a
+        // miss and must not pay for the write window at all.
         var sawFile = File.Exists(path);
-        var started = KeelRuntime.TimeProvider.GetTimestamp();
+        var started = KeelRuntime.TimeProvider.GetUtcNow();
 
         for (var attempt = 0; ; attempt++)
         {
@@ -357,8 +356,7 @@ public sealed class FileAppStorage : IAppStorage, IKeelDefault
 
                 return ReadOutcome.Found(await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false));
             }
-            catch (FileNotFoundException) when (!DeadlineReached(started)
-                                                     && (sawFile || !MissingGraceReached(started)))
+            catch (FileNotFoundException) when (!DeadlineReached(started) && sawFile)
             {
                 sawFile |= File.Exists(path);
                 await DelayReadAsync(attempt, Remaining(started), cancellationToken).ConfigureAwait(false);
@@ -378,15 +376,14 @@ public sealed class FileAppStorage : IAppStorage, IKeelDefault
         }
     }
 
-    private static bool DeadlineReached(long started) =>
-      KeelRuntime.TimeProvider.GetElapsedTime(started) >= ReadDeadline;
+    // The wall-clock source is the only clock a TimeProvider lets a test replace: GetElapsedTime would
+    // keep using the real Stopwatch and a fake clock could never reach the deadline.
+    private static bool DeadlineReached(DateTimeOffset started) =>
+      KeelRuntime.TimeProvider.GetUtcNow() - started >= ReadDeadline;
 
-    private static bool MissingGraceReached(long started) =>
-      KeelRuntime.TimeProvider.GetElapsedTime(started) >= MissingGrace;
-
-    private static TimeSpan Remaining(long started)
+    private static TimeSpan Remaining(DateTimeOffset started)
     {
-        var remaining = ReadDeadline - KeelRuntime.TimeProvider.GetElapsedTime(started);
+        var remaining = ReadDeadline - (KeelRuntime.TimeProvider.GetUtcNow() - started);
 
         return remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero;
     }
@@ -410,26 +407,11 @@ public sealed class FileAppStorage : IAppStorage, IKeelDefault
       Path.Combine(PathFor(root), AppStorageKey.Normalize(key).Replace('/', Path.DirectorySeparatorChar));
 
     /// <summary>
-    /// Replaces the target in one step. Windows refuses <see cref="File.Replace(string, string, string?)"/>
-    /// when the target does not exist yet, so a first write uses a plain move; Unix has an atomic overwrite
-    /// move and does not need the distinction.
+    /// Replaces the target in one step. The overwriting move is atomic on both systems: on Windows it is
+    /// MoveFileEx with REPLACE_EXISTING, so the name never disappears between two renames.
     /// </summary>
-    private static void Replace(string temporary, string path)
-    {
-        if (OperatingSystem.IsWindows())
-        {
-            if (File.Exists(path))
-            {
-                File.Replace(temporary, path, destinationBackupFileName: null);
-                return;
-            }
-
-            File.Move(temporary, path);
-            return;
-        }
-
-        File.Move(temporary, path, overwrite: true);
-    }
+    private static void Replace(string temporary, string path) =>
+      File.Move(temporary, path, overwrite: true);
 
     private static Task DelayAsync(int attempt, CancellationToken cancellationToken)
     {

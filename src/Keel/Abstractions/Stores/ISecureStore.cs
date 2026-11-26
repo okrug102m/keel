@@ -16,8 +16,9 @@ namespace Keel.Abstractions.Stores;
 /// <para>
 /// A missing entry, an entry written by another machine account, a corrupted payload and a refusal of the
 /// platform all read as <c>null</c>: a secret that cannot be recovered is a secret the application does not have
-/// and has to ask the user for again. Only a cancelled call and an invalid key — empty, rooted or containing
-/// <c>..</c> — raise.
+/// and has to ask the user for again. An entry that exists but cannot be read is also <c>null</c> and is reported
+/// once to <see cref="Keel.Runtime.KeelRuntime.UnhandledError"/>. Only a cancelled call and an invalid key — empty,
+/// rooted or containing <c>..</c> — raise.
 /// </para>
 /// <para>
 /// This is not a replacement for the system settings of a platform and not a general-purpose key-value store:

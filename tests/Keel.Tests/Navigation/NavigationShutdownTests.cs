@@ -251,6 +251,79 @@ public class NavigationShutdownTests
         Assert.True(reported > 0);
     }
 
+    [Fact]
+    public async Task Dispose_WaitsForTheNavigationThatIsCreatingTheScreen()
+    {
+        var created = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var services = new ServiceCollection();
+        services.AddSingleton(created);
+        services.AddScoped<GatedCreateScreen>();
+        services.AddScoped<FragmentService>();
+        services.AddScoped<IFragmentService>(provider => provider.GetRequiredService<FragmentService>());
+
+        using var container = services.BuildServiceProvider();
+        var navigation = new NavigationService(container.GetRequiredService<IServiceScopeFactory>());
+
+        var navigationTask = navigation.NavigateToAsync<GatedCreateScreen>();
+        var screen = Assert.IsType<GatedCreateScreen>(navigation.Current);
+        await screen.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        navigation.Dispose();
+
+        // The fire-and-forget shutdown still waits for the navigation that holds the mutation queue.
+        Assert.Equal(0, screen.Destroyed);
+
+        created.TrySetResult();
+
+        await navigationTask.WaitAsync(TimeSpan.FromSeconds(5));
+        await screen.DestroyedSignal.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.True(screen.CreatedFinished);
+        Assert.Equal(1, screen.Destroyed);
+        Assert.Null(navigation.Current);
+    }
+
+    [Fact]
+    public async Task ShutdownAsync_WaitsForTheNavigationThatIsCreatingTheScreen()
+    {
+        var created = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var services = new ServiceCollection();
+        services.AddSingleton(created);
+        services.AddScoped<GatedCreateScreen>();
+        services.AddScoped<FragmentService>();
+        services.AddScoped<IFragmentService>(provider => provider.GetRequiredService<FragmentService>());
+
+        using var container = services.BuildServiceProvider();
+        var navigation = new NavigationService(container.GetRequiredService<IServiceScopeFactory>());
+
+        var navigationTask = navigation.NavigateToAsync<GatedCreateScreen>();
+        var screen = Assert.IsType<GatedCreateScreen>(navigation.Current);
+        await screen.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        var shutdown = navigation.ShutdownAsync();
+
+        try
+        {
+            // The screen is still being created by a navigation that holds the mutation queue: the shutdown
+            // must wait for that operation instead of detaching the stack under it.
+            Assert.False(shutdown.IsCompleted);
+            Assert.Equal(0, screen.Destroyed);
+        }
+        finally
+        {
+            created.TrySetResult();
+        }
+
+        await navigationTask.WaitAsync(TimeSpan.FromSeconds(5));
+        await shutdown.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.True(screen.CreatedFinished);
+        Assert.Equal(1, screen.Destroyed);
+        Assert.Null(navigation.Current);
+    }
+
     /// <summary>
     /// A dispatcher of a host that is already shutting down: both marshalling paths refuse the work.
     /// </summary>
@@ -269,6 +342,40 @@ public class NavigationShutdownTests
         public void Send(Action action) => throw new InvalidOperationException("The dispatcher is gone.");
 
         public T Send<T>(Func<T> action) => throw new InvalidOperationException("The dispatcher is gone.");
+    }
+}
+
+/// <summary>
+/// Screen whose creation is held open by the test, so a shutdown racing with the navigation is visible.
+/// </summary>
+public sealed class GatedCreateScreen : ViewModel
+{
+    private readonly TaskCompletionSource _created;
+
+    public GatedCreateScreen(TaskCompletionSource created) => _created = created;
+
+    public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public bool CreatedFinished { get; private set; }
+
+    public TaskCompletionSource DestroyedSignal { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public int Destroyed { get; private set; }
+
+    public override async Task OnCreatedAsync(CancellationToken cancellationToken)
+    {
+        _ = cancellationToken;
+
+        Started.TrySetResult();
+        await _created.Task.ConfigureAwait(true);
+
+        CreatedFinished = true;
+    }
+
+    public override void OnDestroy()
+    {
+        Destroyed++;
+        DestroyedSignal.TrySetResult();
     }
 }
 

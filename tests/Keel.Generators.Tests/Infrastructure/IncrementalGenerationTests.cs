@@ -82,6 +82,42 @@ public class IncrementalGenerationTests
     }
 
     /// <summary>
+    /// The assembly scan is the expensive part of the registration and validation pipelines. An edit of an
+    /// unrelated file must leave every step of those two pipelines cached, not only the output step.
+    /// </summary>
+    [Fact]
+    public void AnUnrelatedEdit_DoesNotRerunTheAssemblyScan()
+    {
+        List<string> problems = [];
+
+        foreach (var (name, generator, source) in Pipelines().Where(pipeline => pipeline.Name is "registration" or "validation plan"))
+        {
+            var (steps, before, after) = RunWithAnUnrelatedFileSteps(source, generator);
+
+            if (before.Length == 0 || before != after)
+            {
+                problems.Add(name + ": the unrelated file changed the result");
+                continue;
+            }
+
+            var rerun = steps
+              .Where(step => step.Reason is IncrementalStepRunReason.Modified or IncrementalStepRunReason.New)
+              // The reference list is a cheap provider and a new Compilation instance recreates its array.
+              .Where(step => !step.Name.StartsWith("MetadataReferences", StringComparison.Ordinal))
+              .Select(step => step.Name)
+              .Distinct(StringComparer.Ordinal)
+              .ToArray();
+
+            if (rerun.Length > 0)
+            {
+                problems.Add(name + ": the unrelated file reran " + string.Join(", ", rerun));
+            }
+        }
+
+        Assert.Empty(problems);
+    }
+
+    /// <summary>
     /// The other half of the contract: the cache must not be so eager that a real edit goes unnoticed.
     /// </summary>
     [Fact]
@@ -241,6 +277,33 @@ public class IncrementalGenerationTests
               .SelectMany(step => step.Value)
               .SelectMany(step => step.Outputs)
               .Select(output => output.Reason)],
+          before,
+          Text(result));
+    }
+
+    private static (ImmutableArray<(string Name, IncrementalStepRunReason Reason)> Steps, string Before, string After) RunWithAnUnrelatedFileSteps(
+      string source,
+      IIncrementalGenerator generator)
+    {
+        var tree = GeneratorHarness.Parse(source);
+        var unrelated = CSharpSyntaxTree.ParseText("namespace Sample;\n\npublic sealed class Unrelated\n{\n    public int Value { get; set; }\n}\n");
+
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(
+          [generator.AsSourceGenerator()],
+          driverOptions: new GeneratorDriverOptions(
+            IncrementalGeneratorOutputKind.None,
+            trackIncrementalGeneratorSteps: true));
+
+        driver = driver.RunGenerators(GeneratorHarness.Compilation(tree));
+        var before = Text(driver.GetRunResult());
+
+        driver = driver.RunGenerators(GeneratorHarness.Compilation(tree, unrelated));
+        var result = driver.GetRunResult();
+
+        return (
+          [.. result.Results
+              .SelectMany(run => run.TrackedSteps)
+              .SelectMany(step => step.Value.SelectMany(run => run.Outputs).Select(output => (step.Key, output.Reason)))],
           before,
           Text(result));
     }

@@ -2,6 +2,7 @@ using System.Text;
 using Keel.Generators.Infrastructure;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 
 namespace Keel.Generators.Validation;
@@ -34,7 +35,18 @@ public sealed class ValidationPlanGenerator : IIncrementalGenerator
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        var plans = context.CompilationProvider.Select(static (compilation, _) => CreatePlans(compilation));
+        // Only a type with a base list can derive from ValidatableBase; the semantic model then checks the chain.
+        var plans = context.SyntaxProvider
+          .CreateSyntaxProvider(
+            static (node, _) => node is TypeDeclarationSyntax { BaseList.Types.Count: > 0 },
+            static (syntax, cancellationToken) => CreatePlan(syntax, cancellationToken))
+          .Where(static plan => plan is not null)
+          .Select(static (plan, _) => plan!)
+          .Collect()
+          .Select(static (items, _) => EquatableArray.Create(items
+              .GroupBy(plan => plan.HintName, StringComparer.Ordinal)
+              .Select(group => group.First())
+              .OrderBy(plan => plan.TypeName, StringComparer.Ordinal)));
 
         context.RegisterSourceOutput(
           plans,
@@ -47,79 +59,36 @@ public sealed class ValidationPlanGenerator : IIncrementalGenerator
           });
     }
 
-    private static EquatableArray<PlanModel> CreatePlans(Compilation compilation)
+    private static PlanModel? CreatePlan(GeneratorSyntaxContext context, CancellationToken cancellationToken)
     {
-        var baseType = compilation.GetTypeByMetadataName(BaseTypeName);
-        var attributeType = compilation.GetTypeByMetadataName(ValidationAttributeName);
-
-        if (baseType is null || attributeType is null)
+        if (context.SemanticModel.GetDeclaredSymbol(context.Node, cancellationToken) is not INamedTypeSymbol type
+          || !Derives(type, BaseTypeName)
+          || !Partial(type))
         {
-            return EquatableArray<PlanModel>.Empty;
-        }
-
-        List<PlanModel> plans = [];
-        Collect(compilation.Assembly.GlobalNamespace, baseType, attributeType, plans);
-
-        return EquatableArray.Create(plans.OrderBy(plan => plan.TypeName, StringComparer.Ordinal));
-    }
-
-    private static void Collect(
-      INamespaceSymbol @namespace,
-      INamedTypeSymbol baseType,
-      INamedTypeSymbol attributeType,
-      List<PlanModel> plans)
-    {
-        foreach (var member in @namespace.GetMembers())
-        {
-            switch (member)
-            {
-                case INamespaceSymbol nested:
-                    Collect(nested, baseType, attributeType, plans);
-                    break;
-                case INamedTypeSymbol type:
-                    Collect(type, baseType, attributeType, plans);
-                    break;
-            }
-        }
-    }
-
-    private static void Collect(
-      INamedTypeSymbol type,
-      INamedTypeSymbol baseType,
-      INamedTypeSymbol attributeType,
-      List<PlanModel> plans)
-    {
-        foreach (var nested in type.GetTypeMembers())
-        {
-            Collect(nested, baseType, attributeType, plans);
-        }
-
-        if (!Derives(type, baseType) || !Partial(type))
-        {
-            return;
+            return null;
         }
 
         // An application that writes the override itself keeps it: a second declaration would not compile.
         if (type.GetMembers(PlanPropertyName).Length > 0)
         {
-            return;
+            return null;
         }
 
-        var members = AnnotatedMembers(type, baseType, attributeType);
+        var members = AnnotatedMembers(type);
 
         if (members.Count == 0)
         {
-            return;
+            return null;
         }
 
-        plans.Add(new PlanModel(
+        return new PlanModel(
           Namespace: type.ContainingNamespace.IsGlobalNamespace ? null : type.ContainingNamespace.ToDisplayString(),
           Headers: TypeWriter.Headers(type),
           TypeName: TypeWriter.DisplayName(type),
           Members: members,
           HintName: type.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat)
             .Replace('<', '_')
-            .Replace('>', '_') + ".ValidationPlan.g.cs"));
+            .Replace('>', '_') + ".ValidationPlan.g.cs");
     }
 
     /// <summary>
@@ -130,17 +99,14 @@ public sealed class ValidationPlanGenerator : IIncrementalGenerator
     /// The plan, or an empty array when an attribute cannot be written as code — the type then keeps the
     /// reflected plan instead of a plan that judges a value by some of its rules.
     /// </returns>
-    private static EquatableArray<MemberModel> AnnotatedMembers(
-      INamedTypeSymbol type,
-      INamedTypeSymbol baseType,
-      INamedTypeSymbol attributeType)
+    private static EquatableArray<MemberModel> AnnotatedMembers(INamedTypeSymbol type)
     {
         List<MemberModel> names = [];
         HashSet<string> seen = new(StringComparer.Ordinal);
 
         for (var current = type; current is not null; current = current.BaseType)
         {
-            if (SymbolEqualityComparer.Default.Equals(current, baseType))
+            if (current.ToDisplayString() == BaseTypeName)
             {
                 break;
             }
@@ -160,7 +126,7 @@ public sealed class ValidationPlanGenerator : IIncrementalGenerator
 
                 foreach (var attribute in property.GetAttributes())
                 {
-                    if (!Derives(attribute.AttributeClass, attributeType))
+                    if (!Derives(attribute.AttributeClass, ValidationAttributeName))
                     {
                         continue;
                     }
@@ -301,11 +267,11 @@ public sealed class ValidationPlanGenerator : IIncrementalGenerator
     private static string FullyQualified(ITypeSymbol type) =>
       type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
-    private static bool Derives(INamedTypeSymbol? type, INamedTypeSymbol baseType)
+    private static bool Derives(INamedTypeSymbol? type, string baseTypeName)
     {
         for (var current = type; current is not null; current = current.BaseType)
         {
-            if (SymbolEqualityComparer.Default.Equals(current, baseType))
+            if (current.ToDisplayString() == baseTypeName)
             {
                 return true;
             }

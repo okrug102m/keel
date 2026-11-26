@@ -210,9 +210,18 @@ public abstract class SettingsStoreBehaviorTests : IDisposable
 
         foreach (var folder in _folders)
         {
-            if (Directory.Exists(folder))
+            if (!Directory.Exists(folder))
+            {
+                continue;
+            }
+
+            try
             {
                 Directory.Delete(folder, recursive: true);
+            }
+            catch (IOException)
+            {
+                // A failed assertion can leave a reader holding a document; the test result is already known.
             }
         }
     }

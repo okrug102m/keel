@@ -11,9 +11,10 @@ takes the plumbing: change notification, commands, a navigation stack, reusable 
 channel, dialogs, windows and overlays.
 
 Everything that can be computed at compile time is computed by a source generator: `[Observable]`, `[Command]`,
-`[DependsOn]`, `[View]` and `[DesignData]` use no reflection at run time. The framework polls nothing on a
-timer, looks up no property by name and starts no background thread. The core knows no operating system, so
-the screen code is the same on the desktop and on a phone.
+`[DependsOn]` and `[DesignData]` use no reflection at run time. `[View]` is resolved through the table the
+generator writes (`IViewTable`); the old reflective `ViewLocator` is obsolete and will be removed in v6. The
+framework polls nothing on a timer, looks up no property by name and starts no background thread. The core
+knows no operating system, so the screen code is the same on the desktop and on a phone.
 
 The framework depends on `Avalonia`, `Microsoft.Extensions.DependencyInjection` and
 `System.Security.Cryptography.ProtectedData`. `Keel.Avalonia` is self-contained: the core and both generators
@@ -581,7 +582,7 @@ itself off while the form is invalid and re-evaluates on every validation change
 Without the generator a command is an ordinary field: `new RelayCommand(Save, () => CanSave)`.
 
 Markup mistakes are caught by the compiler: a non-`partial` class, a method with two parameters or an unknown
-name in `CanExecute` are diagnostics `KEEL001`…`KEEL019`.
+name in `CanExecute` are diagnostics `KEEL001`…`KEEL053`.
 
 ## Validation
 
@@ -2416,9 +2417,10 @@ The core is marked as AOT compatible: `[Observable]`, `[Command]`, `[DependsOn]`
 `[Accessible]`, `[Route]`, `[Dialog]` work at compile time, the validation plan of a form is generated as
 delegates and attribute instances over its members, the route and dialog tables are `switch` over literals, the view table compares `Type` values, weak channel subscriptions fall back from `Expression.Compile` to
 `MethodInfo.CreateDelegate` when dynamic code is unavailable. The generator writes a `DynamicDependency` for
-every `[View]` type, so a trimmed build keeps the constructors the view factory creates views with. The only
-place where the framework reflects over types it did not create is the assembly scan in `AddKeel`; a trimmed
-application uses the generated registration and keeps its models rooted.
+every `[View]` type, so a trimmed build keeps the constructors the view factory creates views with. In the
+working path, the only place where the framework reflects over types it did not create is the assembly scan in
+`AddKeel`; a trimmed application uses the generated registration and keeps its models rooted. The legacy
+`ViewLocator` is outside that path and is obsolete until v6.
 
 Both assemblies are marked as trimming and AOT compatible, and the analyzers run on every build. The one
 exception is `EventToCommand` and `EventTrigger`: the event and the type of its arguments are only known from

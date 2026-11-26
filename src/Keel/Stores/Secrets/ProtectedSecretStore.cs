@@ -47,17 +47,24 @@ public sealed class ProtectedSecretStore : SecureStoreBase, IKeelDefault
       string key,
       CancellationToken cancellationToken)
     {
-        var text = await _storage
-          .ReadTextAsync(AppStorageRoot.AppData, KeyFor(key), cancellationToken)
+        var result = await _storage
+          .TryReadTextAsync(AppStorageRoot.AppData, KeyFor(key), cancellationToken)
           .ConfigureAwait(false);
 
-        if (string.IsNullOrEmpty(text))
+        if (result.IsUnavailable)
+        {
+            KeelRuntime.UnhandledError?.Invoke(new IOException($"The secret '{key}' is unavailable."));
+
+            return null;
+        }
+
+        if (string.IsNullOrEmpty(result.Text))
         {
             return null;
         }
 
         // A broken Base64 string is a payload of another version or of an interrupted write: it reads as absent.
-        var payload = Convert.FromBase64String(text);
+        var payload = Convert.FromBase64String(result.Text);
         var secret = await _protector
           .UnprotectAsync(key, payload, cancellationToken)
           .ConfigureAwait(false);
