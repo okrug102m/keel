@@ -160,8 +160,9 @@ survive trimming; `x:DataType` on the root of the view is all a view needs, and 
 some markup can go back to reflection with `AvaloniaUseCompiledBindingsByDefault=false`.
 
 `UseKeelDataTemplates()` turns every pair into a `DataTemplate`, so a `HomeViewModel` renders `HomeView` in any
-`ContentControl`. Without the attribute the `HomeViewModel` → `HomeView` convention in the `.Views` namespace
-applies; when that fails too, a visible `FallbackView` is shown instead of a blank area.
+`ContentControl`. The pair comes from the table the registration generator writes from `[View]` at compile time:
+the factory compares types and reads no attributes or type names at run time. A model without a pair gets a
+visible `FallbackView` instead of a blank area.
 
 ## Everyday tasks: without Keel and with Keel
 
@@ -2413,7 +2414,7 @@ model fails the test instead of leaking until the process ends.
 
 The core is marked as AOT compatible: `[Observable]`, `[Command]`, `[DependsOn]`, `[View]`, `[DesignData]` and
 `[Accessible]`, `[Route]`, `[Dialog]` work at compile time, the validation plan of a form is generated as
-delegates and attribute instances over its members, the route and dialog tables are `switch` over literals, weak channel subscriptions fall back from `Expression.Compile` to
+delegates and attribute instances over its members, the route and dialog tables are `switch` over literals, the view table compares `Type` values, weak channel subscriptions fall back from `Expression.Compile` to
 `MethodInfo.CreateDelegate` when dynamic code is unavailable. The generator writes a `DynamicDependency` for
 every `[View]` type, so a trimmed build keeps the constructors the view factory creates views with. The only
 place where the framework reflects over types it did not create is the assembly scan in `AddKeel`; a trimmed

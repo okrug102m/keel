@@ -11,6 +11,8 @@
     <!-- The interop is declared, not reflected: the trimming and AOT analyzers run on every build. -->
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
+  <!-- Public API tracking of the shipped surface: PublicAPI.Shipped.txt and PublicAPI.Unshipped.txt. -->
+  <Import Project="$(KeelRoot)build/PublicApi.props" />
   <ItemGroup>
     <!-- The core is compiled but not packed: Keel.Avalonia brings it. -->
     <ProjectReference Include="../Keel/Keel.csproj" PrivateAssets="all" />

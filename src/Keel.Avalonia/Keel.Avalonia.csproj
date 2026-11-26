@@ -9,6 +9,8 @@
     <!-- The trimming and AOT analyzers run on every build: a reflection path has to declare itself. -->
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
+  <!-- Public API tracking of the shipped surface: PublicAPI.Shipped.txt and PublicAPI.Unshipped.txt. -->
+  <Import Project="$(KeelRoot)build/PublicApi.props" />
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="12.1.6" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.14" />

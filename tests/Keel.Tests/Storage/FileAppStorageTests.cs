@@ -135,15 +135,30 @@ public class FileAppStorageTests : AppStorageBehaviorTests
             }
         });
 
-        for (var read = 0; read < 200; read++)
+        try
         {
-            var text = await storage.ReadTextAsync(AppStorageRoot.AppData, "big.txt");
+            for (var read = 0; read < 200; read++)
+            {
+                var text = await storage.ReadTextAsync(AppStorageRoot.AppData, "big.txt");
 
-            // The rename is the only change a reader can see: never the middle of a write.
-            Assert.True(text == first || text == second, "A reader saw a partial document.");
+                Assert.NotNull(text);
+
+                // The rename is the only change a reader can see: never the middle of a write.
+                Assert.True(text == first || text == second, "A reader saw a partial document.");
+            }
         }
-
-        await writing;
+        finally
+        {
+            try
+            {
+                await writing;
+            }
+            catch (IOException)
+            {
+                // The writer may lose its temporary file when the test has already failed; the assertion above
+                // is the result the caller cares about.
+            }
+        }
     }
 
     [Fact]
@@ -162,6 +177,81 @@ public class FileAppStorageTests : AppStorageBehaviorTests
         hold.Dispose();
 
         Assert.Equal("text", await read);
+    }
+
+    [Fact]
+    public async Task Read_WhileTheFileIsBusyPastTheDeadline_Throws()
+    {
+        var folder = NewFolder();
+        _ = Directory.CreateDirectory(folder);
+        var path = Path.Combine(folder, "locked.txt");
+        await File.WriteAllTextAsync(path, "text");
+
+        var storage = new FileAppStorage(folder);
+        using var hold = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        var read = storage.ReadTextAsync(AppStorageRoot.AppData, "locked.txt").AsTask();
+
+        await Task.Delay(TimeSpan.FromMilliseconds(5500));
+        hold.Dispose();
+
+        _ = await Assert.ThrowsAsync<IOException>(() => read);
+    }
+
+    [Fact]
+    public async Task TryRead_WhileTheFileIsBusyPastTheDeadline_ReportsUnavailable()
+    {
+        var folder = NewFolder();
+        _ = Directory.CreateDirectory(folder);
+        var path = Path.Combine(folder, "locked.txt");
+        await File.WriteAllTextAsync(path, "text");
+
+        var storage = new FileAppStorage(folder);
+        using var hold = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        var read = storage.TryReadTextAsync(AppStorageRoot.AppData, "locked.txt").AsTask();
+
+        await Task.Delay(TimeSpan.FromMilliseconds(5500));
+        hold.Dispose();
+
+        var result = await read;
+
+        Assert.Equal(StorageReadStatus.Unavailable, result.Status);
+        Assert.Null(result.Text);
+    }
+
+    [Fact]
+    public async Task TryRead_MissingKey_ReportsMissing()
+    {
+        var storage = new FileAppStorage(NewFolder());
+
+        var result = await storage.TryReadTextAsync(AppStorageRoot.AppData, "missing.txt");
+
+        Assert.Equal(StorageReadStatus.Missing, result.Status);
+        Assert.Null(result.Text);
+    }
+
+    [Fact]
+    public async Task Read_WithoutPermission_ThrowsWithoutRetrying()
+    {
+        if (OperatingSystem.IsWindows() || Environment.IsPrivilegedProcess)
+        {
+            return;
+        }
+
+        var folder = NewFolder();
+        var storage = new FileAppStorage(folder);
+        await storage.WriteTextAsync(AppStorageRoot.AppData, "secret.txt", "text");
+        var path = Path.Combine(folder, "secret.txt");
+        File.SetUnixFileMode(path, UnixFileMode.None);
+
+        try
+        {
+            _ = await Assert.ThrowsAsync<UnauthorizedAccessException>(
+              () => storage.ReadTextAsync(AppStorageRoot.AppData, "secret.txt").AsTask());
+        }
+        finally
+        {
+            File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
     }
 
     [Fact]

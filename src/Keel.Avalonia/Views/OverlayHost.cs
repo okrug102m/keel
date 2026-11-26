@@ -17,7 +17,7 @@ namespace Keel.Views;
 /// all. Escape is handled while the key travels down the tree, so a text field inside an overlay cannot
 /// swallow it.
 /// </remarks>
-public class OverlayHost : Panel
+public class OverlayHost : Panel, IOverlayHost
 {
     /// <summary>
     /// Identifies the <see cref="Backdrop"/> property.
@@ -225,17 +225,14 @@ public class OverlayHost : Panel
             return false;
         }
 
+        var wasTopMost = entry.Options.TopMost;
         entry.Options = options;
         entry.Placement = options.Placement;
         entry.DraggedBox = null;
         ApplyBackdrop(entry);
 
-        if (options.TopMost)
-        {
-            MoveToEnd(entry);
-        }
-
-        RaiseTopMost();
+        Place(entry, wasTopMost);
+        SyncChildren();
         InvalidateMeasure();
         InvalidateArrange();
 
@@ -302,7 +299,7 @@ public class OverlayHost : Panel
     {
         var entry = new OverlayEntry(content, options, close, legacy ? null : CreateBackdrop(options));
 
-        _entries.Add(entry);
+        OverlayStack.Add(_entries, entry, candidate => candidate.Options.TopMost);
 
         if (entry.Backdrop is not null)
         {
@@ -311,17 +308,13 @@ public class OverlayHost : Panel
 
         Children.Add(content);
 
-        if (options.TopMost)
-        {
-            MoveToEnd(entry);
-        }
+        SyncChildren();
 
         if (options.Modal)
         {
             Focus(entry);
         }
 
-        RaiseTopMost();
         InvalidateMeasure();
         InvalidateArrange();
     }
@@ -372,39 +365,52 @@ public class OverlayHost : Panel
     }
 
     /// <summary>
-    /// Keeps every overlay marked <see cref="OverlayOptions.TopMost"/> above the ones opened after it, in the
-    /// stack order used by Escape and by <c>CloseTop</c>.
+    /// Puts an overlay back into the stack once its <see cref="OverlayOptions.TopMost"/> changed, so Escape and
+    /// the drawing keep the same order; the other layers keep the place they were opened in.
     /// </summary>
-    private void RaiseTopMost()
+    private void Place(OverlayEntry entry, bool wasTopMost) =>
+      OverlayStack.Place(_entries, entry, candidate => candidate.Options.TopMost, wasTopMost);
+
+    /// <summary>
+    /// Draws the overlays in the order of the stack: the children of the application stay under them, and a
+    /// top-most layer stays above the ones added after it.
+    /// </summary>
+    private void SyncChildren()
     {
-        foreach (var entry in _entries.Where(candidate => candidate.Options.TopMost).ToArray())
+        var expected = new List<Control>(Children.Count);
+
+        foreach (var child in Children)
         {
-            _entries.Remove(entry);
-            _entries.Add(entry);
-            MoveToEnd(entry);
+            if (!IsOverlay(child))
+            {
+                expected.Add(child);
+            }
+        }
+
+        foreach (var entry in _entries)
+        {
+            if (entry.Backdrop is not null)
+            {
+                expected.Add(entry.Backdrop);
+            }
+
+            expected.Add(entry.Content);
+        }
+
+        for (var index = 0; index < expected.Count; index++)
+        {
+            if (!ReferenceEquals(Children[index], expected[index]))
+            {
+                Children.Remove(expected[index]);
+                Children.Insert(index, expected[index]);
+            }
         }
     }
 
-    private void MoveToEnd(OverlayEntry entry)
+    private bool IsOverlay(Control child)
     {
-        MoveToEnd(entry.Backdrop);
-        MoveToEnd(entry.Content);
-    }
-
-    private void MoveToEnd(Control? child)
-    {
-        if (child is null)
-        {
-            return;
-        }
-
-        var index = Children.IndexOf(child);
-
-        if (index >= 0 && index != Children.Count - 1)
-        {
-            Children.RemoveAt(index);
-            Children.Add(child);
-        }
+        return _entries.Exists(candidate =>
+          ReferenceEquals(candidate.Content, child) || ReferenceEquals(candidate.Backdrop, child));
     }
 
     private OverlayEntry? Find(Control content)
@@ -537,7 +543,15 @@ public class OverlayHost : Panel
             return;
         }
 
-        var target = _entries.LastOrDefault(entry => entry.Options.CloseOnEscape);
+        // The service owns the stack, so the key closes the layer the back button would close. A host that was
+        // given overlays without a service still dismisses its own.
+        if (_service?.TryCloseTopOnEscape(this) == true)
+        {
+            args.Handled = true;
+            return;
+        }
+
+        var target = _entries.FindLast(entry => entry.Options.CloseOnEscape);
 
         if (target is null)
         {

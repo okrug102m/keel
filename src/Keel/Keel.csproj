@@ -11,6 +11,9 @@
     <IsAotCompatible>true</IsAotCompatible>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
+  <!-- Public API tracking of the shipped surface: PublicAPI.Shipped.txt and PublicAPI.Unshipped.txt. -->
+  <Import Project="$(KeelRoot)build/PublicApi.props" />
+
   <ItemGroup>
     <!-- The generator is built here and embedded into the platform package. -->
     <ProjectReference Include="../Keel.Generators/Keel.Generators.csproj"
@@ -32,6 +35,8 @@
     <InternalsVisibleTo Include="Keel.Avalonia.Tests" />
     <!-- The core tests compile the storage files and check the marker of the defaults. -->
     <InternalsVisibleTo Include="Keel.Tests" />
+    <!-- The overlay double keeps the same layer order as the real stack. -->
+    <InternalsVisibleTo Include="Keel.Testing" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework'">
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />

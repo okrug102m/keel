@@ -415,14 +415,14 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
             source.Append("    partial void On").Append(model.PropertyName).Append("Changing(").Append(model.PropertyType).AppendLine(" value);");
             source.AppendLine();
             source.Append("    partial void On").Append(model.PropertyName).Append("Changed(").Append(model.PropertyType).AppendLine(" value);");
-            WriteTypeClosing(source, model.Headers.Length);
+            WriteTypeClosing(source, model.Headers.Count);
 
             var hintName = model.TypeName.Replace('<', '_').Replace('>', '_') + "." + model.PropertyName + ".g.cs";
             context.AddSource(hintName, SourceText.From(source.ToString(), Encoding.UTF8));
         }
     }
 
-    private static void WriteTypeOpening(StringBuilder source, string? @namespace, ImmutableArray<string> headers)
+    private static void WriteTypeOpening(StringBuilder source, string? @namespace, EquatableArray<string> headers)
     {
         if (@namespace is not null)
         {
@@ -450,19 +450,19 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
     /// </summary>
     internal sealed record PropertyModel(
         string? Namespace,
-        ImmutableArray<string> Headers,
+        EquatableArray<string> Headers,
         string TypeName,
         string PropertyName,
         string PropertyType,
         string FieldName,
         bool DeclaresField,
         bool Validates,
-        ImmutableArray<string> ChangedFor,
-        ImmutableArray<string> Commands,
-        ImmutableArray<string> RevalidateFor,
+        EquatableArray<string> ChangedFor,
+        EquatableArray<string> Commands,
+        EquatableArray<string> RevalidateFor,
         Location? Location,
         DiagnosticDescriptor? Error,
-        ImmutableArray<string> ErrorArguments)
+        EquatableArray<string> ErrorArguments)
     {
         public static PropertyModel Failed(DiagnosticDescriptor error, Location? location, params string[] arguments)
         {

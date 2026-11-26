@@ -11,6 +11,9 @@ public abstract class WindowViewModel : ManagedObject, IWindowViewModel
     protected WindowViewModel(INavigationService navigationService)
     {
         NavigationService = navigationService ?? throw new ArgumentNullException(nameof(navigationService));
+
+        // The shell may be created after the first screen: start from the screen the stack already shows.
+        _current = NavigationService.Current;
         NavigationService.Navigated += NavigationServiceOnNavigated;
     }
 

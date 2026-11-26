@@ -1,15 +1,15 @@
 namespace Keel.Abstractions.Services;
 
 /// <summary>
-/// Turns a view model into its view. The platform package implements it: the mapping comes from
-/// <see cref="Attributes.ViewAttribute"/> first, then from the <c>FooViewModel</c> → <c>FooView</c>
-/// convention, then from a fallback view that tells which type has no view.
+/// Turns a view model into its view. The platform package implements it: the mapping comes from the table the
+/// registration generator writes from <see cref="Attributes.ViewAttribute"/>, then from a fallback view that
+/// tells which type has no view.
 /// </summary>
 public interface IViewFactory
 {
     /// <summary>
     /// Resolves the view type for <paramref name="viewModelType"/> without creating it; <c>null</c> when the
-    /// convention finds nothing and the caller should use the fallback.
+    /// table has no pair and the caller should use the fallback.
     /// </summary>
     Type? ResolveViewType(Type viewModelType);
 

@@ -57,16 +57,28 @@ internal static class GeneratorHarness
           .ToImmutableArray();
     }
 
-    private static CSharpCompilation Compilation(string source)
+    /// <summary>
+    /// The source as a tree with the namespace the tests write attributes from. An incremental check builds both
+    /// compilations over the same tree, so a <c>Location</c> compares equal and the check is about the models.
+    /// </summary>
+    public static SyntaxTree Parse(string source)
+    {
+        return CSharpSyntaxTree.ParseText(
+          source.Contains("using Keel.Attributes;") ? source : "using Keel.Attributes;\n" + source);
+    }
+
+    public static CSharpCompilation Compilation(params SyntaxTree[] trees)
     {
         return CSharpCompilation.Create(
           "Generated",
-          [CSharpSyntaxTree.ParseText(source.Contains("using Keel.Attributes;") ? source : "using Keel.Attributes;\n" + source)],
+          trees,
           References(),
           new CSharpCompilationOptions(
             OutputKind.DynamicallyLinkedLibrary,
             nullableContextOptions: NullableContextOptions.Enable));
     }
+
+    private static CSharpCompilation Compilation(string source) => Compilation(Parse(source));
 
     private static ImmutableArray<MetadataReference> References()
     {

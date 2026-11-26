@@ -6,9 +6,12 @@ using System.Reflection;
 namespace Keel.Services.Composition;
 
 /// <summary>
-/// Pure reflection mapping from a view model type to a view type, shared by the platform packages so the
-/// convention lives in one place.
+/// Legacy reflection mapping from a view model type to a view type, kept for source compatibility.
 /// </summary>
+/// <remarks>
+/// The application path no longer calls this type: <c>ViewFactory</c> reads the table the registration generator
+/// writes from <c>[View]</c> attributes (<c>IViewTable</c>), and an unknown type gets <c>FallbackView</c>.
+/// </remarks>
 public static class ViewLocator
 {
     private const string ViewModelSuffix = "ViewModel";

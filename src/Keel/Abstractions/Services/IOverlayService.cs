@@ -51,10 +51,26 @@ public interface IOverlayService
     /// <summary>
     /// Closes the overlay on top of the stack, which is what the system back button asks for on Android.
     /// </summary>
-    /// <remarks>Implementations that do not support this do nothing.</remarks>
+    /// <remarks>
+    /// The top of the stack is the layer the user sees above the others: a layer marked
+    /// <see cref="OverlayOptions.TopMost"/> stays there even when another layer opened after it. Implementations
+    /// that do not support this do nothing.
+    /// </remarks>
     void CloseTop()
     {
     }
+
+    /// <summary>
+    /// Closes the layer on top of <paramref name="host"/> that may be dismissed with Escape, which is what the
+    /// Escape key asks for.
+    /// </summary>
+    /// <param name="host">Host that received the key.</param>
+    /// <returns><c>true</c> when a layer was closed.</returns>
+    /// <remarks>
+    /// The layer is taken from the same stack order as <see cref="CloseTop"/>, so the key and the system back
+    /// button never close different layers. Implementations that draw nowhere report <c>false</c>.
+    /// </remarks>
+    bool TryCloseTopOnEscape(IOverlayHost host) => false;
 
     /// <summary>
     /// True while at least one overlay is open.
@@ -72,11 +88,23 @@ public interface IOverlayService
     }
 
     /// <summary>
+    /// Typed form of <see cref="AttachHost(object?)"/>: the host says what it is instead of being inspected.
+    /// </summary>
+    /// <param name="host">Host that draws the overlays.</param>
+    void AttachHost(IOverlayHost host) => AttachHost((object?)host);
+
+    /// <summary>
     /// Takes the host back when it leaves the visual tree, so a host that is gone never receives the next
     /// overlay. The service returns to the host that was attached before it.
     /// </summary>
-    /// <param name="host">Host that was passed to <see cref="AttachHost"/>.</param>
+    /// <param name="host">Host that was passed to <see cref="AttachHost(object?)"/>.</param>
     void DetachHost(object? host)
     {
     }
+
+    /// <summary>
+    /// Typed form of <see cref="DetachHost(object?)"/>.
+    /// </summary>
+    /// <param name="host">Host that was passed to <see cref="AttachHost(IOverlayHost)"/>.</param>
+    void DetachHost(IOverlayHost host) => DetachHost((object?)host);
 }

@@ -31,8 +31,8 @@ public static class RegistrationHelpers
             host.AttachServices(provider);
         }
 
-        provider.GetRequiredService<WindowViewModelLifetime>().Track(viewModel);
-        viewModel.OnCreated();
+        var lifetime = provider.GetRequiredService<WindowViewModelLifetime>().Track(viewModel);
+        lifetime.Created();
 
         return viewModel;
     }

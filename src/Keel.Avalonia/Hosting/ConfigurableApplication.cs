@@ -26,9 +26,8 @@ public abstract class ConfigurableApplication : Application, IKeelApplication
     IServiceProvider? IKeelApplication.Services => AppContainer;
 
     /// <summary>
-    /// View model and fragment types found by assembly scanning.
-    /// <c>UseKeelDataTemplates</c> turns the ones
-    /// marked with <see cref="Keel.Attributes.ViewAttribute"/> into data templates.
+    /// View model and fragment types found by the registration (or by the assembly scan for plugins).
+    /// <c>UseKeelDataTemplates</c> turns the pairs of the generated view table into data templates.
     /// </summary>
     public IReadOnlyList<Type> ViewModels { get; private set; } = Array.Empty<Type>();
 

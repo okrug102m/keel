@@ -1,0 +1,4 @@
+#nullable enable
+Keel.Services.Composition.ViewFactory.ViewFactory(System.IServiceProvider! services, Keel.Abstractions.Views.IViewTable! views) -> void
+Keel.Services.Overlays.OverlayService.TryCloseTopOnEscape(Keel.Abstractions.Services.IOverlayHost! host) -> bool
+Keel.Services.Storage.FileAppStorage.TryReadTextAsync(Keel.Models.Storage.AppStorageRoot root, string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Keel.Abstractions.Stores.StorageReadResult>

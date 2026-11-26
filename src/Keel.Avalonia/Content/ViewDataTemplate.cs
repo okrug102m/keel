@@ -8,11 +8,10 @@ namespace Keel.Content;
 
 /// <summary>
 /// Data template that renders <see cref="ViewModelType"/> with <see cref="ViewType"/>. The mapping
-/// comes from the <see cref="Attributes.ViewAttribute"/>, not from naming conventions.
+/// comes from the generated view table, not from naming conventions.
 /// </summary>
 /// <remarks>
-/// The view is created by <see cref="IViewFactory"/>, so it can take services from the container exactly like
-/// a view found by the naming convention.
+/// The view is created by <see cref="IViewFactory"/>, so it can take services from the container.
 /// </remarks>
 public sealed class ViewDataTemplate : IDataTemplate
 {

@@ -9,14 +9,18 @@ namespace Keel.Services.Windows;
 /// </summary>
 public sealed class WindowViewModelLifetime : IDisposable
 {
-    private readonly List<IWindowViewModel> _viewModels = [];
+    private readonly List<ObjectLifetime> _lifetimes = [];
     private bool _disposed;
 
-    internal void Track(IWindowViewModel viewModel)
+    internal ObjectLifetime Track(IWindowViewModel viewModel)
     {
+        ArgumentNullException.ThrowIfNull(viewModel);
         ObjectDisposedException.ThrowIf(_disposed, this);
 
-        _viewModels.Add(viewModel);
+        var lifetime = new ObjectLifetime(viewModel);
+        _lifetimes.Add(lifetime);
+
+        return lifetime;
     }
 
     public void Dispose()
@@ -29,11 +33,11 @@ public sealed class WindowViewModelLifetime : IDisposable
         }
 
         _disposed = true;
-        for (var index = _viewModels.Count - 1; index >= 0; index--)
+        for (var index = _lifetimes.Count - 1; index >= 0; index--)
         {
             try
             {
-                _viewModels[index].OnDestroy();
+                _lifetimes[index].Dispose();
             }
             catch
             {
@@ -41,6 +45,6 @@ public sealed class WindowViewModelLifetime : IDisposable
             }
         }
 
-        _viewModels.Clear();
+        _lifetimes.Clear();
     }
 }

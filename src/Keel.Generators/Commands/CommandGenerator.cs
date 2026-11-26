@@ -354,7 +354,7 @@ public sealed class CommandGenerator : IIncrementalGenerator
 
             WritePublish(source, model);
 
-            WriteTypeClosing(source, model.Headers.Length);
+            WriteTypeClosing(source, model.Headers.Count);
 
             // The file name comes from the method, not the command: Save and SaveAsync give the same command name,
             // and a duplicate hint name would crash the generator instead of giving a clear compiler error.
@@ -596,7 +596,7 @@ public sealed class CommandGenerator : IIncrementalGenerator
         return settings.Count == 0 ? string.Empty : " { " + string.Join(", ", settings) + " }";
     }
 
-    private static void WriteTypeOpening(StringBuilder source, string? @namespace, ImmutableArray<string> headers)
+    private static void WriteTypeOpening(StringBuilder source, string? @namespace, EquatableArray<string> headers)
     {
         if (@namespace is not null)
         {
@@ -633,7 +633,7 @@ public sealed class CommandGenerator : IIncrementalGenerator
     /// </summary>
     internal sealed record CommandModel(
         string? Namespace,
-        ImmutableArray<string> Headers,
+        EquatableArray<string> Headers,
         string TypeName,
         string MethodName,
         string CommandName,
@@ -653,7 +653,7 @@ public sealed class CommandGenerator : IIncrementalGenerator
         bool WithCancelCommand,
         Location? Location,
         DiagnosticDescriptor? Error,
-        ImmutableArray<string> ErrorArguments)
+        EquatableArray<string> ErrorArguments)
     {
         public static CommandModel Failed(DiagnosticDescriptor error, Location? location, params string[] arguments)
         {

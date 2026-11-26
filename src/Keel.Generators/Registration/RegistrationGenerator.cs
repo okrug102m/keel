@@ -35,6 +35,8 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
     private const string DialogTableInterfaceName = "Keel.Abstractions.Views.IDialogTable";
     private const string DialogTableClassName = "KeelDialogs";
     private const string DialogSourceName = "Keel.Abstractions.Models.IDialogResultSource`1";
+    private const string ViewTableInterfaceName = "Keel.Abstractions.Views.IViewTable";
+    private const string ViewTableClassName = "KeelViews";
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -82,7 +84,7 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
 
         // A view is created by its type through the factory, which a trimmer cannot see; the dependency makes the
         // constructors of every declared view part of the registration, so a trimmed or AOT build keeps them.
-        List<string> views = [];
+        List<RegisteredView> views = [];
         var viewAttribute = compilation.GetTypeByMetadataName(ViewAttributeName);
 
         if (viewAttribute is not null)
@@ -98,7 +100,10 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
           types.OrderBy(type => type.Name, StringComparer.Ordinal).ToImmutableArray(),
           routes.OrderBy(route => route.Route, StringComparer.Ordinal).ToImmutableArray(),
           dialogs.OrderBy(dialog => dialog.Route, StringComparer.Ordinal).ToImmutableArray(),
-          [.. views.Distinct(StringComparer.Ordinal).OrderBy(view => view, StringComparer.Ordinal)]);
+          EquatableArray.Create(views
+              .GroupBy(view => view.ViewModelType, StringComparer.Ordinal)
+              .Select(group => group.First())
+              .OrderBy(view => view.ViewModelType, StringComparer.Ordinal)));
     }
 
     private static void CollectNamespace(
@@ -266,11 +271,11 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
           || SymbolEqualityComparer.Default.Equals(candidate.OriginalDefinition, @interface));
     }
 
-    /// <summary>Collects the views the assembly declares, as the names a dependency attribute uses.</summary>
+    /// <summary>Collects the view pairs and the view types a dependency attribute has to root.</summary>
     private static void CollectViews(
       INamespaceSymbol @namespace,
       INamedTypeSymbol viewAttribute,
-      List<string> views)
+      List<RegisteredView> views)
     {
         foreach (var member in @namespace.GetMembers())
         {
@@ -289,19 +294,26 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
     private static void CollectViews(
       INamedTypeSymbol type,
       INamedTypeSymbol viewAttribute,
-      List<string> views)
+      List<RegisteredView> views)
     {
-        foreach (var attribute in type.GetAttributes())
+        if (IsCandidate(type) && IsAccessible(type))
         {
-            if (!SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, viewAttribute)
-              || attribute.ConstructorArguments.Length != 1
-              || attribute.ConstructorArguments[0].Value is not INamedTypeSymbol view
-              || view.TypeKind == TypeKind.Error)
+            foreach (var attribute in type.GetAttributes())
             {
-                continue;
-            }
+                if (!SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, viewAttribute)
+                  || attribute.ConstructorArguments.Length != 1
+                  || attribute.ConstructorArguments[0].Value is not INamedTypeSymbol view
+                  || view.TypeKind != TypeKind.Class
+                  || view.IsGenericType
+                  || !IsAccessible(view))
+                {
+                    continue;
+                }
 
-            views.Add(view.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
+                views.Add(new RegisteredView(
+                  type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+                  view.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)));
+            }
         }
 
         foreach (var nested in type.GetTypeMembers())
@@ -336,10 +348,10 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
         source.AppendLine();
         source.AppendLine("    /// <inheritdoc />");
 
-        foreach (var view in model.ViewTypes)
+        foreach (var view in model.Views)
         {
             source.Append("    [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors, typeof(")
-              .Append(view)
+              .Append(view.ViewType)
               .AppendLine("))]");
         }
 
@@ -359,8 +371,9 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
 
         // Added, not tried: the container of an application holds the empty tables from AddKeel already, and the
         // last registration answers a lookup — the generated table has to win over the fallback.
-        WriteTableRegistration(source, RouteTableInterfaceName, RouteTableClassName, routes.Length > 0);
-        WriteTableRegistration(source, DialogTableInterfaceName, DialogTableClassName, dialogs.Length > 0);
+        WriteTableRegistration(source, RouteTableInterfaceName, RouteTableClassName, routes.Count > 0);
+        WriteTableRegistration(source, DialogTableInterfaceName, DialogTableClassName, dialogs.Count > 0);
+        WriteTableRegistration(source, ViewTableInterfaceName, ViewTableClassName, model.Views.Count > 0);
 
         WriteReturn(source, model.Types);
 
@@ -368,6 +381,7 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
 
         WriteTable(source, RouteTableInterfaceName, RouteTableClassName, routes);
         WriteTable(source, DialogTableInterfaceName, DialogTableClassName, dialogs);
+        WriteViewTable(source, model.Views);
 
         source.AppendLine("}");
 
@@ -399,9 +413,9 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
     }
 
     /// <summary>Reports the routes that cannot be used and returns the ones that can.</summary>
-    private static ImmutableArray<RegisteredRoute> Usable(
+    private static EquatableArray<RegisteredRoute> Usable(
       SourceProductionContext context,
-      ImmutableArray<RegisteredRoute> routes)
+      EquatableArray<RegisteredRoute> routes)
     {
         List<RegisteredRoute> usable = [];
 
@@ -417,7 +431,45 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
             usable.Add(route);
         }
 
-        return [.. usable];
+        return EquatableArray.Create(usable);
+    }
+
+    private static void WriteViewTable(StringBuilder source, EquatableArray<RegisteredView> views)
+    {
+        if (views.Count == 0)
+        {
+            return;
+        }
+
+        source.AppendLine();
+        source.AppendLine("    /// <summary>Views declared with [View]: the model type and the view behind it.</summary>");
+        source.Append("    internal sealed class ").Append(ViewTableClassName).Append(" : global::").Append(ViewTableInterfaceName).AppendLine();
+        source.AppendLine("    {");
+        source.AppendLine("        /// <summary>The single instance: the table holds no state.</summary>");
+        source.Append("        public static ").Append(ViewTableClassName).AppendLine(" Instance { get; } = new();");
+        source.AppendLine();
+        source.AppendLine("        /// <inheritdoc />");
+        source.AppendLine("        public bool TryResolve(");
+        source.AppendLine("            global::System.Type viewModelType,");
+        source.AppendLine("            [global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(");
+        source.AppendLine("                global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors)]");
+        source.AppendLine("            out global::System.Type viewType)");
+        source.AppendLine("        {");
+
+        foreach (var view in views)
+        {
+            source.Append("            if (viewModelType == typeof(").Append(view.ViewModelType).AppendLine("))");
+            source.AppendLine("            {");
+            source.Append("                viewType = typeof(").Append(view.ViewType).AppendLine(");");
+            source.AppendLine("                return true;");
+            source.AppendLine("            }");
+        }
+
+        source.AppendLine();
+        source.AppendLine("            viewType = null!;");
+        source.AppendLine("            return false;");
+        source.AppendLine("        }");
+        source.AppendLine("    }");
     }
 
     private static void WriteTableRegistration(
@@ -444,9 +496,9 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
       StringBuilder source,
       string interfaceName,
       string className,
-      ImmutableArray<RegisteredRoute> routes)
+      EquatableArray<RegisteredRoute> routes)
     {
-        if (routes.Length == 0)
+        if (routes.Count == 0)
         {
             return;
         }
@@ -514,7 +566,7 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
     /// The list a data template is built from: the same filter the assembly scan applies — a screen or a
     /// fragment, but not a root window view model, which the application binds by name.
     /// </summary>
-    private static void WriteReturn(StringBuilder source, ImmutableArray<RegisteredType> types)
+    private static void WriteReturn(StringBuilder source, EquatableArray<RegisteredType> types)
     {
         var renderable = types.Where(type => type.Kind != RegistrationKind.WindowViewModel).ToArray();
 
@@ -548,10 +600,13 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
     private sealed record RegisteredType(string Name, RegistrationKind Kind);
 
     private sealed record RegistrationModel(
-      ImmutableArray<RegisteredType> Types,
-      ImmutableArray<RegisteredRoute> Routes,
-      ImmutableArray<RegisteredRoute> Dialogs,
-      ImmutableArray<string> ViewTypes);
+      EquatableArray<RegisteredType> Types,
+      EquatableArray<RegisteredRoute> Routes,
+      EquatableArray<RegisteredRoute> Dialogs,
+      EquatableArray<RegisteredView> Views);
+
+    /// <summary>One <c>[View]</c> pair of the assembly.</summary>
+    private sealed record RegisteredView(string ViewModelType, string ViewType);
 
     /// <summary>One <c>[Route]</c> of the assembly, or the reason it cannot be used.</summary>
     private sealed record RegisteredRoute(

@@ -12,10 +12,7 @@ internal static class NavigationLifetime
         try
         {
             await element.PauseAsync().ConfigureAwait(true);
-            element.ViewModel.OnDestroy();
-
-            // The lifetime token is still alive here: the hook may still need it to finish.
-            await element.ViewModel.OnDestroyAsync(element.LifetimeToken).ConfigureAwait(true);
+            await element.DestroyAsync().ConfigureAwait(true);
         }
         finally
         {
@@ -35,8 +32,7 @@ internal static class NavigationLifetime
         try
         {
             element.Pause();
-            element.ViewModel.OnDestroy();
-            await element.ViewModel.OnDestroyAsync(element.LifetimeToken).ConfigureAwait(true);
+            await element.DestroyAsync().ConfigureAwait(true);
         }
         catch
         {
@@ -66,8 +62,7 @@ internal static class NavigationLifetime
         try
         {
             element.Pause();
-            element.ViewModel.OnDestroy();
-            await element.ViewModel.OnDestroyAsync(element.LifetimeToken).ConfigureAwait(true);
+            await element.DestroyAsync().ConfigureAwait(true);
         }
         catch (Exception exception)
         {
@@ -82,30 +77,12 @@ internal static class NavigationLifetime
         }
     }
 
-    /// <summary>
-    /// Destroys a screen whose stack is going away. The caller is not the UI thread necessarily; the task
-    /// finishes on its own and every failure goes to <see cref="KeelRuntime.UnhandledError"/>, never back to
-    /// the shutdown path.
-    /// </summary>
-    public static void StartShutdown(NavigationElement element)
-    {
-        try
-        {
-            Start(ShutdownElementAsync(element));
-        }
-        catch (Exception exception)
-        {
-            Report(exception);
-        }
-    }
-
     public static async Task DestroyCachedAsync(NavigationElement element)
     {
         try
         {
             element.Pause();
-            element.ViewModel.OnDestroy();
-            await element.ViewModel.OnDestroyAsync(element.LifetimeToken).ConfigureAwait(true);
+            await element.DestroyAsync().ConfigureAwait(true);
         }
         finally
         {

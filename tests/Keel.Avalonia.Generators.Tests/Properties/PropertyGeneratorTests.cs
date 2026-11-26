@@ -1,43 +1,11 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
 
 namespace Keel.Avalonia.Generators.Tests;
 
 public class PropertyGeneratorTests
 {
-    private const string Attributes = """
-        namespace Keel.Attributes
-        {
-            [System.AttributeUsage(System.AttributeTargets.Property)]
-            public sealed class StyledPropertyAttribute : System.Attribute
-            {
-                public object? DefaultValue { get; set; }
-                public bool Inherits { get; set; }
-                public string? Changed { get; set; }
-                public string? Coerce { get; set; }
-                public bool AffectsRender { get; set; }
-                public bool AffectsMeasure { get; set; }
-            }
-
-            [System.AttributeUsage(System.AttributeTargets.Property)]
-            public sealed class DirectPropertyAttribute : System.Attribute
-            {
-                public string? Changed { get; set; }
-            }
-
-            [System.AttributeUsage(System.AttributeTargets.Method)]
-            public sealed class AttachedPropertyAttribute : System.Attribute
-            {
-                public object? DefaultValue { get; set; }
-                public bool Inherits { get; set; }
-                public string? Changed { get; set; }
-                public System.Type? Host { get; set; }
-            }
-        }
-        """;
-
     [Fact]
     public void StyledProperty_IsGeneratedWithDefaultCoercionAndHooks()
     {
@@ -236,71 +204,9 @@ public class PropertyGeneratorTests
         Assert.Contains(Compile(source), diagnostic => diagnostic.Id == "KEEL204");
     }
 
-    private static ImmutableArray<Diagnostic> Compile(string source)
-    {
-        var compilation = CSharpCompilation.Create(
-          "Generated",
-          [CSharpSyntaxTree.ParseText(source), CSharpSyntaxTree.ParseText(Attributes)],
-          References(),
-          new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+    private static ImmutableArray<Diagnostic> Compile(string source) => PropertyGeneratorHarness.Compile(source);
 
-        var driver = CSharpGeneratorDriver.Create(new PropertyGenerator());
-        var run = driver.RunGeneratorsAndUpdateCompilation(compilation, out var output, out var driverDiagnostics);
+    private static string Generate(string source) => PropertyGeneratorHarness.Generate(source);
 
-        return driverDiagnostics
-          .Concat(run.GetRunResult().Diagnostics)
-          .Concat(output.GetDiagnostics())
-          .Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning && diagnostic.Id != "CS0436")
-          .ToImmutableArray();
-    }
-
-    private static string Generate(string source)
-    {
-        var result = Run(source);
-
-        return string.Join(
-          "\n",
-          result.Results.Single().GeneratedSources.Select(generated => generated.SourceText.ToString()));
-    }
-
-    private static GeneratorDriverRunResult Run(string source)
-    {
-        var compilation = CSharpCompilation.Create(
-          "Generated",
-          [CSharpSyntaxTree.ParseText(source), CSharpSyntaxTree.ParseText(Attributes)],
-          References(),
-          new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
-
-        var driver = CSharpGeneratorDriver.Create(new PropertyGenerator());
-
-        return driver.RunGenerators(compilation).GetRunResult();
-    }
-
-    private static ImmutableArray<MetadataReference> References()
-    {
-        var trusted = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
-
-        List<string> paths = trusted
-          .Split(Path.PathSeparator)
-          .Where(path => path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
-          .ToList();
-
-        foreach (var assembly in new[]
-        {
-            typeof(global::Avalonia.AvaloniaObject).Assembly,
-            typeof(global::Avalonia.Controls.Control).Assembly,
-            typeof(global::Avalonia.Visual).Assembly,
-            typeof(global::Avalonia.Layout.Layoutable).Assembly,
-        })
-        {
-            if (!paths.Contains(assembly.Location, StringComparer.Ordinal))
-            {
-                paths.Add(assembly.Location);
-            }
-        }
-
-        return paths
-          .Select(path => (MetadataReference)MetadataReference.CreateFromFile(path))
-          .ToImmutableArray();
-    }
+    private static GeneratorDriverRunResult Run(string source) => PropertyGeneratorHarness.Run(source);
 }

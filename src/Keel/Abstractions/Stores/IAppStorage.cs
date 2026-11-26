@@ -11,10 +11,12 @@ namespace Keel.Abstractions.Stores;
 /// on its own. Two roots never see each other's keys.
 /// </para>
 /// <para>
-/// Nothing here throws because of a missing file: reading answers <c>null</c>, checking and deleting answer
-/// <c>false</c>. A write that the platform refuses (a read-only folder, a full disk, a private browser window)
-/// completes without an exception as well, and <see cref="TryWriteAsync"/> answers <c>false</c> so an application
-/// can tell that nothing was saved. Cancellation is the only call that fails on purpose.
+/// A missing file reads as <c>null</c>, and checking or deleting it answers <c>false</c>. An entry that exists
+/// but cannot be read is not reported as missing: <see cref="ReadTextAsync"/> raises the file-system exception,
+/// while <see cref="TryReadTextAsync"/> reports <see cref="StorageReadStatus.Unavailable"/>. A write that the
+/// platform refuses (a read-only folder, a full disk, a private browser window) completes without an exception,
+/// and <see cref="TryWriteAsync"/> answers <c>false</c> so an application can tell that nothing was saved.
+/// Cancellation and a broken key are the only calls that fail on purpose.
 /// </para>
 /// </remarks>
 public interface IAppStorage
@@ -25,11 +27,50 @@ public interface IAppStorage
     /// <param name="root">Folder the key belongs to.</param>
     /// <param name="key">Relative key; folders inside it are allowed.</param>
     /// <param name="cancellationToken">Cancels the call.</param>
-    /// <returns>The text, or <c>null</c> when the entry does not exist or cannot be read.</returns>
+    /// <returns>The text, or <c>null</c> only when the entry does not exist.</returns>
+    /// <exception cref="IOException">The entry exists but the platform could not read it.</exception>
+    /// <exception cref="UnauthorizedAccessException">The platform refused access to the entry.</exception>
     ValueTask<string?> ReadTextAsync(
       AppStorageRoot root,
       string key,
       CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads the text and tells a missing entry from an entry the platform could not read.
+    /// </summary>
+    /// <remarks>
+    /// The default implementation calls <see cref="ReadTextAsync"/>: a <c>null</c> becomes
+    /// <see cref="StorageReadStatus.Missing"/> and an exception becomes
+    /// <see cref="StorageReadStatus.Unavailable"/>. An implementation that can tell the states apart overrides
+    /// this method. Cancellation and a broken key still raise.
+    /// </remarks>
+    /// <param name="root">Folder the key belongs to.</param>
+    /// <param name="key">Relative key; folders inside it are allowed.</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    /// <returns>The text, a missing entry or an unavailable entry.</returns>
+    async ValueTask<StorageReadResult> TryReadTextAsync(
+      AppStorageRoot root,
+      string key,
+      CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var text = await ReadTextAsync(root, key, cancellationToken).ConfigureAwait(false);
+
+            return text is null ? StorageReadResult.Missing : StorageReadResult.Found(text);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception exception) when (exception is IOException
+                                            or UnauthorizedAccessException
+                                            or NotSupportedException
+                                            or System.Security.SecurityException)
+        {
+            return StorageReadResult.Unavailable;
+        }
+    }
 
     /// <summary>
     /// Writes the text under the key, replacing what was there. A file implementation writes a temporary file

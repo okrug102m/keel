@@ -1,0 +1,60 @@
+#nullable enable
+Keel.Extensions.DependencyInjection.WebServiceCollectionExtensions
+Keel.Services.Capabilities.WebCapabilities
+Keel.Services.Capabilities.WebCapabilities.WebCapabilities(Keel.Abstractions.Services.INotificationService! notifications, Keel.Abstractions.Services.IShareService! share, Keel.Abstractions.Services.IPhotoService! photo) -> void
+Keel.Services.Connectivity.WebConnectivityService
+Keel.Services.Connectivity.WebConnectivityService.WebConnectivityService() -> void
+Keel.Services.Connectivity.WebConnectivityService.WebConnectivityService(Keel.Abstractions.Services.IUiDispatcher? dispatcher) -> void
+Keel.Services.Navigation.WebBackRouter
+Keel.Services.Navigation.WebBackRouter.GoBack() -> bool
+Keel.Services.Navigation.WebBackRouter.WebBackRouter(Keel.Services.Navigation.BackRouter! router) -> void
+Keel.Services.Notifications.WebNotificationService
+Keel.Services.Notifications.WebNotificationService.Activated -> System.EventHandler<Keel.Models.Notifications.NotificationActivation!>?
+Keel.Services.Notifications.WebNotificationService.CancelAllAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Keel.Services.Notifications.WebNotificationService.CancelAsync(string! id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Keel.Services.Notifications.WebNotificationService.IsSupported.get -> bool
+Keel.Services.Notifications.WebNotificationService.RequestPermissionAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Keel.Services.Notifications.WebNotificationService.ShowAsync(Keel.Models.Notifications.NotificationMessage! message, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Keel.Services.Notifications.WebNotificationService.TakeActivation() -> Keel.Models.Notifications.NotificationActivation?
+Keel.Services.Notifications.WebNotificationService.WebNotificationService(Keel.Abstractions.Services.IUiDispatcher! dispatcher) -> void
+Keel.Services.Permissions.WebPermissionService
+Keel.Services.Permissions.WebPermissionService.WebPermissionService() -> void
+Keel.Services.Photos.WebPhotoService
+Keel.Services.Photos.WebPhotoService.WebPhotoService() -> void
+Keel.Services.Secrets.WebCryptoSecretProtector
+Keel.Services.Secrets.WebCryptoSecretProtector.IsSupported.get -> bool
+Keel.Services.Secrets.WebCryptoSecretProtector.ProtectAsync(string! key, System.ReadOnlyMemory<byte> secret, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<byte[]?>
+Keel.Services.Secrets.WebCryptoSecretProtector.UnprotectAsync(string! key, System.ReadOnlyMemory<byte> payload, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.ReadOnlyMemory<byte>?>
+Keel.Services.Secrets.WebCryptoSecretProtector.WebCryptoSecretProtector() -> void
+Keel.Services.Sharing.WebShareService
+Keel.Services.Sharing.WebShareService.WebShareService() -> void
+Keel.Services.Storage.WebAppStorage
+Keel.Services.Storage.WebAppStorage.DeleteAsync(Keel.Models.Storage.AppStorageRoot root, string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
+Keel.Services.Storage.WebAppStorage.ExistsAsync(Keel.Models.Storage.AppStorageRoot root, string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
+Keel.Services.Storage.WebAppStorage.ListAsync(Keel.Models.Storage.AppStorageRoot root, string? prefix = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<string!>!>
+Keel.Services.Storage.WebAppStorage.ReadTextAsync(Keel.Models.Storage.AppStorageRoot root, string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<string?>
+Keel.Services.Storage.WebAppStorage.TryWriteAsync(Keel.Models.Storage.AppStorageRoot root, string! key, string! text, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
+Keel.Services.Storage.WebAppStorage.WebAppStorage(Keel.Abstractions.Stores.IWebStorage! storage) -> void
+Keel.Services.Storage.WebAppStorage.WriteTextAsync(Keel.Models.Storage.AppStorageRoot root, string! key, string! text, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Keel.Services.Storage.WebSettingsStore
+Keel.Services.Storage.WebSettingsStore.GetAsync<T>(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<T?>
+Keel.Services.Storage.WebSettingsStore.RemoveAsync(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Keel.Services.Storage.WebSettingsStore.SchemaVersion.get -> int
+Keel.Services.Storage.WebSettingsStore.SetAsync<T>(string! key, T? value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Keel.Services.Storage.WebSettingsStore.WebSettingsStore(Keel.Abstractions.Stores.IAppStorage! storage, System.Text.Json.Serialization.JsonSerializerContext? context = null, int schemaVersion = 1) -> void
+Keel.Services.Storage.WebStorage
+Keel.Services.Storage.WebStorage.GetAsync(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<string?>
+Keel.Services.Storage.WebStorage.KeysAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<string!>!>
+Keel.Services.Storage.WebStorage.RemoveAsync(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Keel.Services.Storage.WebStorage.SetAsync(string! key, string! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Keel.Services.Storage.WebStorage.TrySetAsync(string! key, string! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
+Keel.Services.Storage.WebStorage.WebStorage() -> void
+Keel.Services.WindowPlacement.WebWindowPlacementStore
+Keel.Services.WindowPlacement.WebWindowPlacementStore.Save(string! id, Keel.Models.Windows.WindowPlacementState! state) -> void
+Keel.Services.WindowPlacement.WebWindowPlacementStore.TryGet(string! id) -> Keel.Models.Windows.WindowPlacementState?
+Keel.Services.WindowPlacement.WebWindowPlacementStore.WebWindowPlacementStore(Keel.Abstractions.Stores.IWebStorage! storage) -> void
+override Keel.Services.Photos.WebPhotoService.IsSupported.get -> bool
+override Keel.Services.Sharing.WebShareService.IsSupported.get -> bool
+static Keel.Extensions.DependencyInjection.WebServiceCollectionExtensions.AddKeelWeb(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Keel.Abstractions.Runtime.IKeelRegistration! registration, params System.Reflection.Assembly![]! assemblies) -> System.Collections.Generic.IReadOnlyList<System.Type!>!
+static Keel.Extensions.DependencyInjection.WebServiceCollectionExtensions.AddKeelWeb(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Keel.Runtime.KeelOptions!>! configure, params System.Reflection.Assembly![]! assemblies) -> System.Collections.Generic.IReadOnlyList<System.Type!>!
+static Keel.Extensions.DependencyInjection.WebServiceCollectionExtensions.AddKeelWeb(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, params System.Reflection.Assembly![]! assemblies) -> System.Collections.Generic.IReadOnlyList<System.Type!>!

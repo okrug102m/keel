@@ -41,6 +41,30 @@ public abstract class AppStorageBehaviorTests : IDisposable
     }
 
     [Fact]
+    public async Task MissingKey_TryReadReportsMissing()
+    {
+        var storage = CreateStorage();
+
+        var result = await storage.TryReadTextAsync(AppStorageRoot.AppData, "missing.txt");
+
+        Assert.Equal(StorageReadStatus.Missing, result.Status);
+        Assert.Null(result.Text);
+    }
+
+    [Fact]
+    public async Task WrittenText_TryReadReportsFound()
+    {
+        var storage = CreateStorage();
+
+        await storage.WriteTextAsync(AppStorageRoot.AppData, "try-read.txt", "text");
+
+        var result = await storage.TryReadTextAsync(AppStorageRoot.AppData, "try-read.txt");
+
+        Assert.Equal(StorageReadStatus.Found, result.Status);
+        Assert.Equal("text", result.Text);
+    }
+
+    [Fact]
     public async Task WrittenText_IsReadBack()
     {
         var storage = CreateStorage();
@@ -207,9 +231,19 @@ public abstract class AppStorageBehaviorTests : IDisposable
 
         foreach (var folder in _folders)
         {
-            if (Directory.Exists(folder))
+            if (!Directory.Exists(folder))
+            {
+                continue;
+            }
+
+            try
             {
                 Directory.Delete(folder, recursive: true);
+            }
+            catch (IOException)
+            {
+                // A failed assertion can leave a writer holding a temporary file; the test result is already
+                // known and the folder lives under the temporary directory.
             }
         }
     }

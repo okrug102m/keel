@@ -117,7 +117,7 @@ public sealed class DesignDataGenerator : IIncrementalGenerator
             source.Append("    public static ").Append(model.TypeName).Append(" DesignInstance { get; } = ")
               .Append(model.FactoryName).AppendLine("();");
 
-            for (var index = 0; index < model.Headers.Length; index++)
+            for (var index = 0; index < model.Headers.Count; index++)
             {
                 source.AppendLine("}");
             }
@@ -132,12 +132,12 @@ public sealed class DesignDataGenerator : IIncrementalGenerator
     /// </summary>
     internal sealed record DesignModel(
         string? Namespace,
-        ImmutableArray<string> Headers,
+        EquatableArray<string> Headers,
         string TypeName,
         string FactoryName,
         Location? Location,
         DiagnosticDescriptor? Error,
-        ImmutableArray<string> ErrorArguments)
+        EquatableArray<string> ErrorArguments)
     {
         public static DesignModel Failed(DiagnosticDescriptor error, Location? location, params string[] arguments)
         {

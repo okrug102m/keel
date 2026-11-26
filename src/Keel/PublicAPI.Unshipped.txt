@@ -1,0 +1,24 @@
+#nullable enable
+Keel.Abstractions.Services.INavigationService.ShutdownAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Keel.Abstractions.Services.IOverlayHost
+Keel.Abstractions.Services.IOverlayService.AttachHost(Keel.Abstractions.Services.IOverlayHost! host) -> void
+Keel.Abstractions.Services.IOverlayService.DetachHost(Keel.Abstractions.Services.IOverlayHost! host) -> void
+Keel.Abstractions.Services.IOverlayService.TryCloseTopOnEscape(Keel.Abstractions.Services.IOverlayHost! host) -> bool
+Keel.Abstractions.Stores.IAppStorage.TryReadTextAsync(Keel.Models.Storage.AppStorageRoot root, string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Keel.Abstractions.Stores.StorageReadResult>
+Keel.Abstractions.Stores.StorageReadResult
+Keel.Abstractions.Stores.StorageReadResult.IsFound.get -> bool
+Keel.Abstractions.Stores.StorageReadResult.IsMissing.get -> bool
+Keel.Abstractions.Stores.StorageReadResult.IsUnavailable.get -> bool
+Keel.Abstractions.Stores.StorageReadResult.Status.get -> Keel.Abstractions.Stores.StorageReadStatus
+Keel.Abstractions.Stores.StorageReadResult.StorageReadResult() -> void
+Keel.Abstractions.Stores.StorageReadResult.Text.get -> string?
+Keel.Abstractions.Stores.StorageReadStatus
+Keel.Abstractions.Stores.StorageReadStatus.Found = 1 -> Keel.Abstractions.Stores.StorageReadStatus
+Keel.Abstractions.Stores.StorageReadStatus.Missing = 0 -> Keel.Abstractions.Stores.StorageReadStatus
+Keel.Abstractions.Stores.StorageReadStatus.Unavailable = 2 -> Keel.Abstractions.Stores.StorageReadStatus
+Keel.Abstractions.Views.IViewTable
+Keel.Abstractions.Views.IViewTable.TryResolve(System.Type! viewModelType, out System.Type! viewType) -> bool
+Keel.Services.Navigation.NavigationService.ShutdownAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Keel.Abstractions.Stores.StorageReadResult.Found(string! text) -> Keel.Abstractions.Stores.StorageReadResult
+static Keel.Abstractions.Stores.StorageReadResult.Missing.get -> Keel.Abstractions.Stores.StorageReadResult
+static Keel.Abstractions.Stores.StorageReadResult.Unavailable.get -> Keel.Abstractions.Stores.StorageReadResult

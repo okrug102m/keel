@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Text;
+using Keel.Generators.Infrastructure;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -177,9 +178,16 @@ public sealed class PropertyGenerator : IIncrementalGenerator
             AffectsMeasure = affectsMeasure,
         };
 
-        return TryDefault(defaults, type, out var literal, out var error)
-          ? model with { DefaultLiteral = literal }
-          : model with { Error = BadDefault, ErrorArguments = [property.Name, error ?? "unknown"] };
+        if (TryDefault(defaults, type, out var literal, out var error))
+        {
+            return model with { DefaultLiteral = literal };
+        }
+
+        return model with
+        {
+            Error = BadDefault,
+            ErrorArguments = EquatableArray.Create(new object[] { property.Name, error ?? "unknown" }),
+        };
     }
 
     private static PropertyModel Direct(IPropertySymbol property, INamedTypeSymbol owner, string type, string? changed, Location? location)
@@ -505,11 +513,11 @@ public sealed class PropertyGenerator : IIncrementalGenerator
 
         public DiagnosticDescriptor? Error { get; init; }
 
-        public object[] ErrorArguments { get; init; } = [];
+        public EquatableArray<object> ErrorArguments { get; init; }
 
         public static PropertyModel Failed(DiagnosticDescriptor error, Location? location, params object[] arguments)
         {
-            return new PropertyModel { Error = error, Location = location, ErrorArguments = arguments };
+            return new PropertyModel { Error = error, Location = location, ErrorArguments = EquatableArray.Create(arguments) };
         }
     }
 

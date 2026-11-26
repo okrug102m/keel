@@ -18,6 +18,21 @@ namespace Keel.Services.Navigation;
 /// same container and ties it to the screen that asked for it. Cached screens live in the stack while they are
 /// in use and outlive the history: leaving them only pauses them.
 /// </para>
+/// <para>
+/// Operations that move the stack — navigation, going back and the cached variants — run one at a time. A call
+/// that arrives while another one is still running waits for its turn instead of being dropped or applied in
+/// the middle of the running operation, so the history and the cache are only ever changed by one operation at
+/// a time. The wait is asynchronous: the calling thread — the UI thread — is released, and the synchronous
+/// methods start the operation and return. The queue belongs to the stack, so the nested stack of a screen
+/// (<see cref="CreateScope"/>) is not held up by the stack around it.
+/// </para>
+/// <para>
+/// The queue is not reentrant. A navigation started from a hook of the operation that is running — an awaited
+/// <see cref="NavigateToAsync{T}"/> inside <c>OnCreatedAsync</c>, <c>CanLeaveAsync</c> or <c>OnPauseAsync</c>
+/// of a screen of the same stack — waits for that operation, which waits for the hook. Start it without
+/// awaiting it (the synchronous <see cref="NavigateTo{T}(bool)"/> starts the operation and returns) or move
+/// the nested stack instead.
+/// </para>
 /// </remarks>
 public sealed class NavigationService : INavigationService, IDisposable
 {
@@ -25,15 +40,44 @@ public sealed class NavigationService : INavigationService, IDisposable
     private readonly IRouteTable _routes;
     private readonly IUiDispatcher _dispatcher;
     private readonly NavigationElement? _owner;
-    private readonly List<NavigationElement> _history = [];
-    private readonly Dictionary<Type, NavigationElement> _cache = [];
+    private readonly NavigationStack _stack;
+    private readonly NavigationCache _cache;
+    private readonly NavigationRelease _release;
 
+    // Guards the history, the cache and the disposed flag: every read and write of the two collections happens
+    // under it, so a cache removal from another thread cannot corrupt the stack while a navigation is in
+    // flight. The stack and the cache lock it as well; Lock is reentrant, so a composite operation can hold it
+    // across several of their calls.
+    private readonly Lock _gate = new();
+
+    // One operation that moves the stack at a time. Held across the hooks, so a second caller waits for the
+    // whole operation instead of interleaving with it. Not disposed with the stack: a call may still be waiting
+    // for its turn when Dispose runs, and the semaphore allocates no handle until AvailableWaitHandle is used.
+    private readonly SemaphoreSlim _mutations = new(1, 1);
+    private bool _disposed;
+
+    /// <summary>
+    /// Creates the stack for a host without a UI thread: a test, a console host or a background service.
+    /// </summary>
+    /// <remarks>
+    /// The stack gets <see cref="ImmediateUiDispatcher"/>, so nothing is marshalled: every pause, resume and
+    /// destroy runs inline on the calling thread and <see cref="IUiDispatcher.IsOnUiThread"/> is always true.
+    /// A real UI application must pass its dispatcher through
+    /// <see cref="NavigationService(IServiceScopeFactory, IUiDispatcher)"/> or
+    /// <see cref="NavigationService(IServiceScopeFactory, IRouteTable, IUiDispatcher)"/>; with this constructor
+    /// a background thread would free the screens itself.
+    /// </remarks>
+    /// <param name="scopeFactory">Container that builds a scope per screen.</param>
     public NavigationService(IServiceScopeFactory scopeFactory)
       : this(scopeFactory, NoRoutes.Instance, null, new ImmediateUiDispatcher())
     {
     }
 
     /// <summary>Creates the stack over a container and the routes of the application.</summary>
+    /// <remarks>
+    /// Same non-UI contract as <see cref="NavigationService(IServiceScopeFactory)"/>: the empty dispatcher
+    /// runs every release inline. Pass <see cref="IUiDispatcher"/> for an application that has a UI thread.
+    /// </remarks>
     /// <param name="scopeFactory">Container that builds a scope per screen.</param>
     /// <param name="routes">Routes declared with <c>[Route]</c>; the empty table when the application has none.</param>
     public NavigationService(IServiceScopeFactory scopeFactory, IRouteTable routes)
@@ -68,33 +112,42 @@ public sealed class NavigationService : INavigationService, IDisposable
         _routes = routes ?? throw new ArgumentNullException(nameof(routes));
         _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
         _owner = owner;
+        _stack = new NavigationStack(_gate);
+        _cache = new NavigationCache(_gate);
+        _release = new NavigationRelease(_stack, _cache, _gate, DetachFromOwner);
     }
 
     public event Action<IViewModel>? Navigated;
 
-    public bool CanGoBack => _history.Count > 1;
+    public bool CanGoBack => _stack.CanGoBack;
 
     public IViewModel? Current => CurrentElement?.ViewModel;
 
-    public IReadOnlyList<object> Cached => [.. _cache.Values.Select(element => (object)element.ViewModel)];
+    public IReadOnlyList<object> Cached =>
+      [.. _cache.Snapshot().Select(element => (object)element.ViewModel)];
 
-    private NavigationElement? CurrentElement => _history.Count == 0 ? null : _history[^1];
+    private NavigationElement? CurrentElement => _stack.Current;
 
     public INavigationService CreateScope()
     {
-        var scope = new NavigationService(_scopeFactory, _routes, CurrentElement, _dispatcher);
-        CurrentElement?.AddScope(scope);
+        ThrowIfDisposed();
+
+        var current = CurrentElement;
+        var scope = new NavigationService(_scopeFactory, _routes, current, _dispatcher);
+        current?.AddScope(scope);
 
         return scope;
     }
 
     public void NavigateTo<T>(bool saveHistory = false) where T : IViewModel
     {
+        ThrowIfDisposed();
         NavigationLifetime.Start(NavigateToAsync<T>(null, saveHistory));
     }
 
     public void NavigateTo<T>(object? parameter, bool saveHistory = false) where T : IViewModel
     {
+        ThrowIfDisposed();
         NavigationLifetime.Start(NavigateToAsync<T>(parameter, saveHistory));
     }
 
@@ -103,6 +156,7 @@ public sealed class NavigationService : INavigationService, IDisposable
       bool saveHistory = false,
       CancellationToken cancellationToken = default) where T : IViewModel
     {
+        ThrowIfDisposed();
         _ = await NavigateCoreAsync(typeof(T), parameter, saveHistory, cancellationToken).ConfigureAwait(true);
     }
 
@@ -124,6 +178,7 @@ public sealed class NavigationService : INavigationService, IDisposable
       CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(route);
+        ThrowIfDisposed();
 
         return _routes.TryResolve(route, out var viewModelType)
           ? NavigateCoreAsync(viewModelType, parameter, saveHistory, cancellationToken)
@@ -131,6 +186,27 @@ public sealed class NavigationService : INavigationService, IDisposable
     }
 
     private async Task<bool> NavigateCoreAsync(
+      Type viewModelType,
+      object? parameter,
+      bool saveHistory,
+      CancellationToken cancellationToken)
+    {
+        await _mutations.WaitAsync(cancellationToken).ConfigureAwait(true);
+
+        try
+        {
+            ThrowIfDisposed();
+
+            return await NavigateCoreExclusiveAsync(viewModelType, parameter, saveHistory, cancellationToken)
+              .ConfigureAwait(true);
+        }
+        finally
+        {
+            _mutations.Release();
+        }
+    }
+
+    private async Task<bool> NavigateCoreExclusiveAsync(
       Type viewModelType,
       object? parameter,
       bool saveHistory,
@@ -167,23 +243,20 @@ public sealed class NavigationService : INavigationService, IDisposable
             cancellationToken.ThrowIfCancellationRequested();
 
             element = Create(viewModelType, parameter, cached: false);
-            _history.Add(element);
+            _stack.Push(element);
 
             element.NotifyNavigatedTo();
-            element.ViewModel.OnCreated();
+            element.NotifyCreated();
             Navigated?.Invoke(element.ViewModel);
 
-            await element.ViewModel.OnCreatedAsync(element.LifetimeToken).ConfigureAwait(true);
+            await element.NotifyCreatedAsync().ConfigureAwait(true);
         }
         catch
         {
             // A half-created screen must not stay on the stack with a live scope.
             if (element is not null)
             {
-                if (_history.Count > 0 && ReferenceEquals(_history[^1], element))
-                {
-                    _history.RemoveAt(_history.Count - 1);
-                }
+                _ = _stack.TryPop(element);
 
                 await NavigationLifetime.DestroyElementAsync(element).ConfigureAwait(true);
             }
@@ -202,55 +275,84 @@ public sealed class NavigationService : INavigationService, IDisposable
 
     public void NavigateToCached<T>(object? parameter = null) where T : IViewModel
     {
+        ThrowIfDisposed();
         NavigationLifetime.Start(NavigateToCachedAsync<T>(parameter));
     }
 
     public bool RemoveCached<T>() where T : IViewModel
     {
-        if (!_cache.Remove(typeof(T), out var element))
+        ThrowIfDisposed();
+
+        NavigationElement element;
+        bool wasCurrent;
+
+        lock (_gate)
         {
-            return false;
+            if (_cache.Remove(typeof(T)) is not { } cached)
+            {
+                return false;
+            }
+
+            element = cached;
+            wasCurrent = ReferenceEquals(_stack.Current, element);
+            _stack.Remove(element);
         }
 
-        var wasCurrent = ReferenceEquals(CurrentElement, element);
-        _history.Remove(element);
-        NavigationLifetime.DestroyCached(element);
-
-        if (wasCurrent)
+        // The stack forgets the screen at once, but only the thread that owns it may run its destroy.
+        ReleaseOnOwnerThread(() =>
         {
-            ResumeCurrent();
-        }
+            NavigationLifetime.DestroyCached(element);
+
+            if (wasCurrent)
+            {
+                ResumeCurrent();
+            }
+        });
 
         return true;
     }
 
     public void ClearCache()
     {
-        if (_cache.Count == 0)
+        ThrowIfDisposed();
+
+        NavigationElement[] elements;
+        bool wasCurrent;
+
+        lock (_gate)
         {
-            return;
+            if (_cache.Count == 0)
+            {
+                return;
+            }
+
+            elements = _cache.DetachAll();
+            wasCurrent = _stack.Current is { } top && elements.Contains(top);
+
+            foreach (var element in elements)
+            {
+                _stack.Remove(element);
+            }
         }
 
-        var elements = _cache.Values.ToArray();
-        _cache.Clear();
-
-        var wasCurrent = elements.Contains(CurrentElement);
-
-        foreach (var element in elements)
+        ReleaseOnOwnerThread(() =>
         {
-            _history.Remove(element);
-            NavigationLifetime.DestroyCached(element);
-        }
+            foreach (var element in elements)
+            {
+                NavigationLifetime.DestroyCached(element);
+            }
 
-        if (wasCurrent)
-        {
-            ResumeCurrent();
-        }
+            if (wasCurrent)
+            {
+                ResumeCurrent();
+            }
+        });
     }
 
     public void Back()
     {
-        NavigationLifetime.Start(BackAsync(null));
+        ThrowIfDisposed();
+        ReleaseOnOwnerThread(() => NavigationLifetime.Start(BackAsync(null)));
     }
 
     /// <summary>
@@ -260,6 +362,8 @@ public sealed class NavigationService : INavigationService, IDisposable
     /// <returns><c>true</c> when a screen was closed.</returns>
     public bool TryGoBack()
     {
+        ThrowIfDisposed();
+
         if (CurrentElement is { } element && element.TryGoBackInScopes())
         {
             return true;
@@ -276,10 +380,29 @@ public sealed class NavigationService : INavigationService, IDisposable
 
     public void Back(object? result)
     {
-        NavigationLifetime.Start(BackAsync(result));
+        ThrowIfDisposed();
+        ReleaseOnOwnerThread(() => NavigationLifetime.Start(BackAsync(result)));
     }
 
     public async Task BackAsync(object? result = null, CancellationToken cancellationToken = default)
+    {
+        ThrowIfDisposed();
+
+        await _mutations.WaitAsync(cancellationToken).ConfigureAwait(true);
+
+        try
+        {
+            ThrowIfDisposed();
+
+            await BackExclusiveAsync(result, cancellationToken).ConfigureAwait(true);
+        }
+        finally
+        {
+            _mutations.Release();
+        }
+    }
+
+    private async Task BackExclusiveAsync(object? result, CancellationToken cancellationToken)
     {
         if (!CanGoBack)
         {
@@ -313,61 +436,96 @@ public sealed class NavigationService : INavigationService, IDisposable
 
     /// <summary>
     /// Destroys every screen of the stack and the whole cache. Called when the application shuts down or when
-    /// the screen that owns the nested stack is destroyed.
+    /// the screen that owns the nested stack is destroyed. Safe to call more than once.
     /// </summary>
+    /// <remarks>
+    /// A caller on the UI thread frees the screens inline; another thread queues the work. A caller that has to
+    /// know when the screens are gone uses <see cref="ShutdownAsync"/>.
+    /// </remarks>
     public void Dispose()
     {
         GC.SuppressFinalize(this);
 
-        var elements = new List<NavigationElement>(_history);
-
-        foreach (var element in _cache.Values)
-        {
-            if (!elements.Contains(element))
-            {
-                elements.Add(element);
-            }
-        }
-
-        _history.Clear();
-        _cache.Clear();
-
-        if (elements.Count == 0 && _owner is null)
+        if (!MarkDisposed())
         {
             return;
         }
 
-        void releaseOnTheOwningThread()
-        {
-            try
-            {
-                _owner?.RemoveScope(this);
-            }
-            catch (Exception exception)
-            {
-                // The dispatcher action has no caller to return the failure to; the application sink owns it.
-                NavigationLifetime.Report(exception);
-            }
+        var elements = _release.DetachAll();
 
-            foreach (var element in elements)
-            {
-                // The task frees the screen itself: waiting for it here would block the thread the UI lives on.
-                NavigationLifetime.StartShutdown(element);
-            }
+        if (elements.Count == 0 && _owner is null)
+        {
+            _release.Complete();
+            return;
+        }
+
+        ReleaseOnOwnerThread(() => _release.ReleaseAll(elements));
+    }
+
+    /// <summary>
+    /// Destroys every screen of the stack and completes when the thread that owns them has done it. The way to
+    /// shut a stack down at exit and wait for the release; <see cref="Dispose"/> is the fire-and-forget form.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// After a <see cref="Dispose"/> the screens may still be queued on the dispatcher: this method awaits that
+    /// same release instead of starting a second one.
+    /// </para>
+    /// <para>
+    /// A dispatcher that refuses the work is reported to <see cref="Keel.Runtime.KeelRuntime.UnhandledError"/>
+    /// and the release runs inline, so the returned task always completes unless
+    /// <paramref name="cancellationToken"/> cancels it.
+    /// </para>
+    /// </remarks>
+    /// <param name="cancellationToken">Stops waiting for the UI thread; the shutdown itself is not undone.</param>
+    /// <returns>A task that completes when the screens are paused and destroyed.</returns>
+    public Task ShutdownAsync(CancellationToken cancellationToken = default)
+    {
+        if (!MarkDisposed())
+        {
+            return _release.Completion.WaitAsync(cancellationToken);
+        }
+
+        var elements = _release.DetachAll();
+
+        if (elements.Count == 0 && _owner is null)
+        {
+            _release.Complete();
+            return Task.CompletedTask;
+        }
+
+        return ReleaseOnOwnerThreadAsync(elements, cancellationToken);
+    }
+
+    /// <summary>
+    /// Freeing a screen is the work of the thread that owns its UI objects: a caller already there runs it
+    /// inline, another thread queues it. When the dispatcher refuses the work — it is already gone during
+    /// shutdown — the failure goes to <see cref="Keel.Runtime.KeelRuntime.UnhandledError"/> and the work runs
+    /// inline, so a dead dispatcher cannot keep a screen alive.
+    /// </summary>
+    private void ReleaseOnOwnerThread(Action release)
+    {
+        ArgumentNullException.ThrowIfNull(release);
+
+        if (_dispatcher.IsOnUiThread)
+        {
+            release();
+            return;
         }
 
         try
         {
-            if (_dispatcher.IsOnUiThread)
-            {
-                releaseOnTheOwningThread();
-            }
-            else
-            {
-                // Disposal may come from the process exit handler or a background host: the scope owns UI
-                // objects, so only the UI thread may destroy it.
-                _dispatcher.Post(releaseOnTheOwningThread);
-            }
+            _dispatcher.Post(release);
+            return;
+        }
+        catch (Exception exception)
+        {
+            NavigationLifetime.Report(exception);
+        }
+
+        try
+        {
+            release();
         }
         catch (Exception exception)
         {
@@ -375,7 +533,81 @@ public sealed class NavigationService : INavigationService, IDisposable
         }
     }
 
+    private async Task ReleaseOnOwnerThreadAsync(
+      List<NavigationElement> elements,
+      CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (!_dispatcher.IsOnUiThread)
+        {
+            try
+            {
+                await _dispatcher.InvokeAsync(() => _release.ReleaseAll(elements))
+                  .WaitAsync(cancellationToken)
+                  .ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception exception)
+            {
+                // The dispatcher failed to run the work: the fallback still frees the screens.
+                NavigationLifetime.Report(exception);
+                _release.ReleaseAll(elements);
+            }
+        }
+        else
+        {
+            _release.ReleaseAll(elements);
+        }
+
+        // The screens are started on the thread that owns them, but their asynchronous destroy hooks and the
+        // scope disposal may still be running: this is the point the caller asked to wait for.
+        await _release.Completion.WaitAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private bool MarkDisposed()
+    {
+        lock (_gate)
+        {
+            if (_disposed)
+            {
+                return false;
+            }
+
+            _disposed = true;
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// Detaches the nested stack from the screen that created it: the screen must not own a stack whose
+    /// screens are being destroyed.
+    /// </summary>
+    private void DetachFromOwner() => _owner?.RemoveScope(this);
+
+    private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(_disposed, this);
+
     private async Task NavigateToCachedAsync<T>(object? parameter, CancellationToken cancellationToken = default)
+      where T : IViewModel
+    {
+        await _mutations.WaitAsync(cancellationToken).ConfigureAwait(true);
+
+        try
+        {
+            ThrowIfDisposed();
+
+            await NavigateToCachedExclusiveAsync<T>(parameter, cancellationToken).ConfigureAwait(true);
+        }
+        finally
+        {
+            _mutations.Release();
+        }
+    }
+
+    private async Task NavigateToCachedExclusiveAsync<T>(object? parameter, CancellationToken cancellationToken)
       where T : IViewModel
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -385,14 +617,27 @@ public sealed class NavigationService : INavigationService, IDisposable
             return;
         }
 
-        if (!_cache.TryGetValue(typeof(T), out var element))
+        if (_cache.Find(typeof(T)) is not { } element)
         {
             element = Create(typeof(T), parameter, cached: true);
             _cache.Add(typeof(T), element);
 
-            element.NotifyNavigatedTo();
-            element.ViewModel.OnCreated();
-            await element.ViewModel.OnCreatedAsync(element.LifetimeToken).ConfigureAwait(true);
+            try
+            {
+                element.NotifyNavigatedTo();
+                element.NotifyCreated();
+                await element.NotifyCreatedAsync().ConfigureAwait(true);
+            }
+            catch
+            {
+                // A screen that failed to open must not stay cached: the next call would receive the same
+                // half-created instance with a live scope, and nothing would ever destroy it.
+                _ = _cache.Remove(typeof(T));
+
+                await NavigationLifetime.DestroyElementAsync(element).ConfigureAwait(true);
+
+                throw;
+            }
         }
 
         if (ReferenceEquals(CurrentElement, element))
@@ -402,11 +647,11 @@ public sealed class NavigationService : INavigationService, IDisposable
 
         // The screen is already in the history: destroy everything above it and return to it. Cached
         // screens are only paused, so the state of the section stays alive.
-        var index = _history.IndexOf(element);
+        var index = _stack.IndexOf(element);
 
         if (index >= 0)
         {
-            while (_history.Count > index + 1)
+            while (_stack.Count > index + 1)
             {
                 await RemoveTopAsync().ConfigureAwait(true);
             }
@@ -418,7 +663,7 @@ public sealed class NavigationService : INavigationService, IDisposable
                 await previous.PauseAsync().ConfigureAwait(true);
             }
 
-            _history.Add(element);
+            _stack.Push(element);
         }
 
         element.Resume();
@@ -431,11 +676,8 @@ public sealed class NavigationService : INavigationService, IDisposable
     /// </summary>
     private async Task ClearHistoryAsync()
     {
-        while (_history.Count > 0)
+        while (_stack.Pop() is { } element)
         {
-            var element = _history[^1];
-            _history.RemoveAt(_history.Count - 1);
-
             if (element.IsCached)
             {
                 await element.PauseAsync().ConfigureAwait(true);
@@ -448,8 +690,7 @@ public sealed class NavigationService : INavigationService, IDisposable
 
     private async Task RemoveTopAsync()
     {
-        var element = _history[^1];
-        _history.RemoveAt(_history.Count - 1);
+        var element = _stack.Pop()!;
 
         if (element.IsCached)
         {

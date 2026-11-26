@@ -20,4 +20,8 @@
     <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Keel.Generators.Tests" />
+  </ItemGroup>
+
 </Project>

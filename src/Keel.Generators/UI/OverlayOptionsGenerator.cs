@@ -150,20 +150,20 @@ public sealed class OverlayOptionsGenerator : IIncrementalGenerator
 
             source.Append("    public ").Append(OptionsType).Append(" Options => new()");
 
-            if (model.Arguments.Length > 0)
+            if (model.Arguments.Count > 0)
             {
                 source.Append(" { ").Append(string.Join(", ", model.Arguments)).Append(" }");
             }
 
             source.AppendLine(";");
-            WriteTypeClosing(source, model.Headers.Length);
+            WriteTypeClosing(source, model.Headers.Count);
 
             var hintName = model.TypeName.Replace('<', '_').Replace('>', '_') + ".OverlayOptions.g.cs";
             context.AddSource(hintName, SourceText.From(source.ToString(), Encoding.UTF8));
         }
     }
 
-    private static void WriteTypeOpening(StringBuilder source, string? @namespace, ImmutableArray<string> headers)
+    private static void WriteTypeOpening(StringBuilder source, string? @namespace, EquatableArray<string> headers)
     {
         if (@namespace is not null)
         {
@@ -191,12 +191,12 @@ public sealed class OverlayOptionsGenerator : IIncrementalGenerator
     /// </summary>
     internal sealed record OverlayModel(
         string? Namespace,
-        ImmutableArray<string> Headers,
+        EquatableArray<string> Headers,
         string TypeName,
-        ImmutableArray<string> Arguments,
+        EquatableArray<string> Arguments,
         Location? Location,
         DiagnosticDescriptor? Error,
-        ImmutableArray<string> ErrorArguments)
+        EquatableArray<string> ErrorArguments)
     {
         public static OverlayModel Failed(DiagnosticDescriptor error, Location? location, params string[] arguments)
         {

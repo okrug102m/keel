@@ -41,6 +41,7 @@ global using Keel.Services.Connectivity;
 global using Keel.Services.Dialogs;
 global using Keel.Services.Fragments;
 global using Keel.Services.Layout;
+global using Keel.Services.Lifetime;
 global using Keel.Services.Media;
 global using Keel.Services.Messaging;
 global using Keel.Services.Navigation;

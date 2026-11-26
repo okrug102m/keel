@@ -94,6 +94,32 @@ public class RegistrationGeneratorTests
     }
 
     [Fact]
+    public void Registration_WritesTheViewTable()
+    {
+        const string source = """
+            namespace Sample;
+
+            [Keel.Attributes.View(typeof(Sample.ScreenView))]
+            public sealed class Screen : Keel.ViewModels.ViewModel
+            {
+            }
+
+            public sealed class ScreenView
+            {
+            }
+            """;
+
+        var text = GeneratorHarness.Generate(source, new RegistrationGenerator());
+
+        Assert.Contains("global::Keel.Abstractions.Views.IViewTable", text, StringComparison.Ordinal);
+        Assert.Contains("internal sealed class KeelViews", text, StringComparison.Ordinal);
+        Assert.Contains("if (viewModelType == typeof(global::Sample.Screen))", text, StringComparison.Ordinal);
+        Assert.Contains("viewType = typeof(global::Sample.ScreenView);", text, StringComparison.Ordinal);
+        Assert.Contains("AddSingleton<", text, StringComparison.Ordinal);
+        Assert.Contains("KeelViews>(services);", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Registration_GeneratesCodeThatCompiles()
     {
         var diagnostics = GeneratorHarness.Compile(Source, new RegistrationGenerator());

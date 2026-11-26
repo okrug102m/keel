@@ -4,11 +4,29 @@ namespace Keel.Tests;
 
 /// <summary>
 /// Shutting a navigation stack down after its container is gone must not throw: the screens still have to be
-/// paused and destroyed, and no failure may reach the application receiver.
+/// paused and destroyed, and no failure may reach the application receiver. Freeing a screen is always the
+/// work of the thread that owns its UI objects, whatever thread asked for it.
 /// </summary>
 [Collection(KeelRuntimeSharedState.Name)]
 public class NavigationShutdownTests
 {
+    private static ServiceProvider BuildContainer(IUiDispatcher? dispatcher = null)
+    {
+        var services = new ServiceCollection();
+        services.AddScoped<TestScreen>();
+        services.AddScoped<OtherScreen>();
+        services.AddScoped<FragmentService>();
+        services.AddScoped<IFragmentService>(provider => provider.GetRequiredService<FragmentService>());
+        services.AddSingleton<NavigationService>();
+
+        if (dispatcher is not null)
+        {
+            services.AddSingleton<IUiDispatcher>(dispatcher);
+        }
+
+        return services.BuildServiceProvider();
+    }
+
     [Fact]
     public void Dispose_AfterTheContainerIsDisposed_ReportsNothing()
     {
@@ -36,14 +54,7 @@ public class NavigationShutdownTests
     {
         var dispatcher = new RecordingUiDispatcher();
 
-        var services = new ServiceCollection();
-        services.AddSingleton<IUiDispatcher>(dispatcher);
-        services.AddScoped<TestScreen>();
-        services.AddScoped<FragmentService>();
-        services.AddScoped<IFragmentService>(provider => provider.GetRequiredService<FragmentService>());
-        services.AddSingleton<NavigationService>();
-
-        using var container = services.BuildServiceProvider();
+        using var container = BuildContainer(dispatcher);
         var navigation = container.GetRequiredService<NavigationService>();
         navigation.NavigateTo<TestScreen>();
         var screen = Assert.IsType<TestScreen>(navigation.Current);
@@ -57,5 +68,260 @@ public class NavigationShutdownTests
         dispatcher.RunPending();
 
         Assert.Equal(1, screen.Destroyed);
+    }
+
+    [Fact]
+    public void Dispose_Twice_ReleasesTheScreensOnce()
+    {
+        using var container = BuildContainer();
+        var navigation = container.GetRequiredService<NavigationService>();
+        navigation.NavigateTo<TestScreen>();
+        var screen = Assert.IsType<TestScreen>(navigation.Current);
+
+        navigation.Dispose();
+        var second = Record.Exception(navigation.Dispose);
+
+        Assert.Null(second);
+        Assert.Equal(1, screen.Destroyed);
+    }
+
+    [Fact]
+    public void NavigateTo_AfterDispose_DoesNotRestoreTheStack()
+    {
+        using var container = BuildContainer();
+        var navigation = container.GetRequiredService<NavigationService>();
+        navigation.NavigateTo<TestScreen>();
+        var screen = Assert.IsType<TestScreen>(navigation.Current);
+
+        navigation.Dispose();
+
+        Assert.Throws<ObjectDisposedException>(() => navigation.NavigateTo<TestScreen>());
+        Assert.Throws<ObjectDisposedException>(() => navigation.NavigateToCached<TestScreen>());
+        Assert.Null(navigation.Current);
+        Assert.False(navigation.CanGoBack);
+        Assert.Empty(navigation.Cached);
+        Assert.Equal(1, screen.Destroyed);
+    }
+
+    [Fact]
+    public async Task Back_FromBackground_ReleasesTheScreenOnTheUiDispatcher()
+    {
+        var dispatcher = new RecordingUiDispatcher();
+
+        using var container = BuildContainer(dispatcher);
+        var navigation = container.GetRequiredService<NavigationService>();
+        navigation.NavigateTo<TestScreen>();
+        var previous = Assert.IsType<TestScreen>(navigation.Current);
+        navigation.NavigateTo<OtherScreen>(saveHistory: true);
+        var top = Assert.IsType<OtherScreen>(navigation.Current);
+
+        await Task.Run(navigation.Back);
+
+        // The screen below is resumed by the UI thread as well: the background caller only queues the work.
+        Assert.Equal(0, top.Destroyed);
+        Assert.Equal(0, previous.Resumed);
+        Assert.True(dispatcher.Posted > 0);
+
+        dispatcher.RunPending();
+
+        Assert.Same(previous, navigation.Current);
+        Assert.Equal(1, top.Destroyed);
+        Assert.Equal(1, previous.Resumed);
+    }
+
+    [Fact]
+    public async Task RemoveCached_FromBackground_ReleasesTheScreenOnTheUiDispatcher()
+    {
+        var dispatcher = new RecordingUiDispatcher();
+
+        using var container = BuildContainer(dispatcher);
+        var navigation = container.GetRequiredService<NavigationService>();
+        navigation.NavigateToCached<TestScreen>();
+        var screen = Assert.IsType<TestScreen>(navigation.Current);
+
+        var removed = await Task.Run(navigation.RemoveCached<TestScreen>);
+
+        Assert.True(removed);
+        Assert.Equal(0, screen.Destroyed);
+        Assert.True(dispatcher.Posted > 0);
+
+        dispatcher.RunPending();
+
+        Assert.Equal(1, screen.Destroyed);
+    }
+
+    [Fact]
+    public async Task ClearCache_FromBackground_ReleasesTheScreensOnTheUiDispatcher()
+    {
+        var dispatcher = new RecordingUiDispatcher();
+
+        using var container = BuildContainer(dispatcher);
+        var navigation = container.GetRequiredService<NavigationService>();
+        navigation.NavigateToCached<TestScreen>();
+        navigation.NavigateToCached<OtherScreen>();
+        var screen = Assert.IsType<OtherScreen>(navigation.Current);
+
+        await Task.Run(navigation.ClearCache);
+
+        Assert.Equal(0, screen.Destroyed);
+        Assert.True(dispatcher.Posted > 0);
+
+        dispatcher.RunPending();
+
+        Assert.Equal(1, screen.Destroyed);
+    }
+
+    [Fact]
+    public async Task ShutdownAsync_WaitsForTheReleaseOnTheUiDispatcher()
+    {
+        var dispatcher = new RecordingUiDispatcher();
+
+        using var container = BuildContainer(dispatcher);
+        var navigation = container.GetRequiredService<NavigationService>();
+        navigation.NavigateTo<TestScreen>();
+        var screen = Assert.IsType<TestScreen>(navigation.Current);
+
+        var shutdown = navigation.ShutdownAsync();
+
+        Assert.Equal(0, screen.Destroyed);
+
+        dispatcher.RunPending();
+        await shutdown;
+
+        Assert.Equal(1, screen.Destroyed);
+    }
+
+    [Fact]
+    public async Task ShutdownAsync_WaitsForTheAsynchronousDestroyHooks_AndTheScopeDisposal()
+    {
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var tracker = new ScopedProbeTracker();
+
+        var services = new ServiceCollection();
+        services.AddSingleton(release);
+        services.AddSingleton(tracker);
+        services.AddScoped<ScopedProbe>();
+        services.AddScoped<AsyncDestroyScreen>();
+        services.AddScoped<FragmentService>();
+        services.AddScoped<IFragmentService>(provider => provider.GetRequiredService<FragmentService>());
+
+        using var container = services.BuildServiceProvider();
+        var navigation = new NavigationService(container.GetRequiredService<IServiceScopeFactory>());
+        navigation.NavigateTo<AsyncDestroyScreen>();
+        var screen = Assert.IsType<AsyncDestroyScreen>(navigation.Current);
+
+        var shutdown = navigation.ShutdownAsync();
+
+        try
+        {
+            // The asynchronous destroy hook and the scope disposal are part of the shutdown: a caller that
+            // awaits it must not see a finished task while they are still running.
+            Assert.False(shutdown.IsCompleted);
+            Assert.False(screen.DestroyHookFinished);
+            Assert.Equal(0, tracker.Disposed);
+        }
+        finally
+        {
+            release.TrySetResult();
+        }
+
+        await shutdown.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.True(screen.DestroyHookFinished);
+        Assert.Equal(1, tracker.Disposed);
+    }
+
+    [Fact]
+    public void Dispose_WhenTheDispatcherCannotPost_ReleasesInlineAndReports()
+    {
+        var reported = 0;
+        using var scope = RuntimeScope.With(unhandledError: _ => Interlocked.Increment(ref reported));
+
+        var dispatcher = new UnavailableDispatcher();
+
+        using var container = BuildContainer(dispatcher);
+        var navigation = container.GetRequiredService<NavigationService>();
+        navigation.NavigateTo<TestScreen>();
+        var screen = Assert.IsType<TestScreen>(navigation.Current);
+
+        navigation.Dispose();
+
+        // The documented fallback: a dispatcher that cannot take the work does not keep the screen alive.
+        Assert.Equal(1, screen.Destroyed);
+        Assert.True(reported > 0);
+    }
+
+    /// <summary>
+    /// A dispatcher of a host that is already shutting down: both marshalling paths refuse the work.
+    /// </summary>
+    private sealed class UnavailableDispatcher : IUiDispatcher
+    {
+        public bool IsOnUiThread => false;
+
+        public void Post(Action action) => throw new InvalidOperationException("The dispatcher is gone.");
+
+        public Task InvokeAsync(Action action) => throw new InvalidOperationException("The dispatcher is gone.");
+
+        public Task<T> InvokeAsync<T>(Func<T> action) => throw new InvalidOperationException("The dispatcher is gone.");
+
+        public Task InvokeAsync(Func<Task> action) => throw new InvalidOperationException("The dispatcher is gone.");
+
+        public void Send(Action action) => throw new InvalidOperationException("The dispatcher is gone.");
+
+        public T Send<T>(Func<T> action) => throw new InvalidOperationException("The dispatcher is gone.");
+    }
+}
+
+/// <summary>
+/// Screen whose tear-down is not finished by the synchronous hook: the async part waits for the test, so a
+/// shutdown that completes too early is visible.
+/// </summary>
+public sealed class AsyncDestroyScreen : ViewModel
+{
+    private readonly TaskCompletionSource _release;
+
+    public AsyncDestroyScreen(TaskCompletionSource release, ScopedProbe probe)
+    {
+        _release = release;
+        _ = probe;
+    }
+
+    public bool DestroyHookFinished { get; private set; }
+
+    public override async Task OnDestroyAsync(CancellationToken cancellationToken)
+    {
+        _ = cancellationToken;
+
+        await _release.Task.ConfigureAwait(true);
+
+        DestroyHookFinished = true;
+    }
+}
+
+/// <summary>
+/// Counts the disposed scopes for the test: a scoped dependency cannot be a singleton the test holds.
+/// </summary>
+public sealed class ScopedProbeTracker
+{
+    private int _disposed;
+
+    public int Disposed => Volatile.Read(ref _disposed);
+
+    public void Increment() => Interlocked.Increment(ref _disposed);
+}
+
+/// <summary>
+/// Scoped dependency of a screen: the scope of the screen is what has to dispose it.
+/// </summary>
+public sealed class ScopedProbe : IDisposable
+{
+    private readonly ScopedProbeTracker _tracker;
+
+    public ScopedProbe(ScopedProbeTracker tracker) => _tracker = tracker;
+
+    public void Dispose()
+    {
+        _tracker.Increment();
+        GC.SuppressFinalize(this);
     }
 }

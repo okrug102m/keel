@@ -68,7 +68,10 @@ public sealed class TestOverlayService : IOverlayService
         ArgumentNullException.ThrowIfNull(viewModel);
 
         var entry = new Entry(viewModel, options ?? new OverlayOptions());
-        _entries.Add(entry);
+
+        // The double keeps the same order as the real stack, so a test sees the layer the user sees on top.
+        OverlayStack.Add(_entries, entry, candidate => candidate.Options.TopMost);
+
         Opened?.Invoke(viewModel);
 
         return WaitAsync<TResult>(entry, cancellationToken);
@@ -112,7 +115,9 @@ public sealed class TestOverlayService : IOverlayService
             return false;
         }
 
+        var wasTopMost = entry.Options.TopMost;
         entry.Options = options;
+        OverlayStack.Place(_entries, entry, candidate => candidate.Options.TopMost, wasTopMost);
 
         return true;
     }

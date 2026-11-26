@@ -18,6 +18,8 @@ public sealed class OverlayService : IOverlayService
     private readonly IServiceProvider _services;
     private readonly IViewFactory _views;
     private readonly IUiDispatcher _dispatcher;
+
+    // Open layers in stack order, bottom to top: CloseTop, Escape and the hosts all read this one list.
     private readonly List<Entry> _entries = [];
     private readonly object _gate = new();
 
@@ -92,7 +94,7 @@ public sealed class OverlayService : IOverlayService
     }
 
     /// <summary>
-    /// Typed form of <see cref="IOverlayService.AttachHost"/>: the host is this platform's control, so the
+    /// Typed form of <see cref="IOverlayService.AttachHost(object?)"/>: the host is this platform's control, so the
     /// cast stays here and not in the host, which must not know the implementation.
     /// </summary>
     void IOverlayService.AttachHost(object? host)
@@ -104,7 +106,7 @@ public sealed class OverlayService : IOverlayService
     }
 
     /// <summary>
-    /// Typed form of <see cref="IOverlayService.DetachHost"/>.
+    /// Typed form of <see cref="IOverlayService.DetachHost(object?)"/>.
     /// </summary>
     void IOverlayService.DetachHost(object? host)
     {
@@ -112,6 +114,29 @@ public sealed class OverlayService : IOverlayService
         {
             Detach(overlayHost);
         }
+    }
+
+    /// <summary>
+    /// Closes the layer on top of <paramref name="host"/> that may be dismissed with Escape; the layer comes
+    /// from the same stack as <see cref="CloseTop"/>, so the key and the system back button agree.
+    /// </summary>
+    /// <param name="host">Host that received the key.</param>
+    /// <returns><c>true</c> when a layer was closed.</returns>
+    public bool TryCloseTopOnEscape(IOverlayHost host)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+
+        Entry? entry;
+
+        lock (_gate)
+        {
+            entry = _entries.FindLast(candidate =>
+              ReferenceEquals(candidate.Host, host) && candidate.Options.CloseOnEscape);
+        }
+
+        entry?.Result.TrySetResult(null);
+
+        return entry is not null;
     }
 
     /// <inheritdoc />
@@ -122,8 +147,18 @@ public sealed class OverlayService : IOverlayService
     {
         using var scope = _services.GetRequiredService<IServiceScopeFactory>().CreateScope();
         var viewModel = scope.ServiceProvider.GetRequiredService<TViewModel>();
+        var lifetime = new ObjectLifetime(viewModel, scope.ServiceProvider);
 
-        return await ShowCoreAsync<TViewModel, TResult>(viewModel, options, cancellationToken).ConfigureAwait(true);
+        try
+        {
+            await lifetime.CreatedAsync().ConfigureAwait(true);
+
+            return await ShowCoreAsync<TViewModel, TResult>(viewModel, options, cancellationToken).ConfigureAwait(true);
+        }
+        finally
+        {
+            await lifetime.DestroyAndReleaseAsync().ConfigureAwait(true);
+        }
     }
 
     /// <inheritdoc />
@@ -160,6 +195,7 @@ public sealed class OverlayService : IOverlayService
 
         lock (_gate)
         {
+            // The stack is kept in layer order, so the last entry is the one drawn on top.
             entry = _entries.Count > 0 ? _entries[^1] : null;
         }
 
@@ -188,9 +224,22 @@ public sealed class OverlayService : IOverlayService
                 return false;
             }
 
+            var wasTopMost = entry.Options.TopMost;
             entry.Options = options;
 
-            return entry.Host.Update(entry.Container, options);
+            if (!entry.Host.Update(entry.Container, options))
+            {
+                return false;
+            }
+
+            // A new TopMost changes the place of the layer in the stack: the host drew it there, the service
+            // closes it from the same place.
+            lock (_gate)
+            {
+                OverlayStack.Place(_entries, entry, candidate => candidate.Options.TopMost, wasTopMost);
+            }
+
+            return true;
         });
     }
 
@@ -219,7 +268,9 @@ public sealed class OverlayService : IOverlayService
 
             lock (_gate)
             {
-                _entries.Add(opened);
+                // The stack keeps the drawn order: a TopMost layer stays above the layers opened after it, and
+                // CloseTop, Escape and the drawing all read this one list.
+                OverlayStack.Add(_entries, opened, candidate => candidate.Options.TopMost);
             }
 
             try

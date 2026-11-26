@@ -130,6 +130,21 @@ public class KeelTestingPackageTests
     }
 
     [Fact]
+    public void TestOverlayService_ClosesTheTopMostLayerBeforeTheOneOpenedLater()
+    {
+        var overlays = new TestOverlayService();
+        var pinned = new object();
+        var modal = new object();
+        _ = overlays.ShowAsync<object, object>(pinned, new OverlayOptions { TopMost = true });
+        _ = overlays.ShowAsync<object, object>(modal, new OverlayOptions());
+
+        // The double keeps the order of the real stack, otherwise a view model test would check a wrong layer.
+        overlays.CloseTop();
+
+        Assert.Same(modal, Assert.Single(overlays.Shown));
+    }
+
+    [Fact]
     public async Task TestOverlayService_CancellationClosesTheOverlay()
     {
         var overlays = new TestOverlayService();

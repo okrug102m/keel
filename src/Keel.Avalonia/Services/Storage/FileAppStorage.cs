@@ -1,6 +1,5 @@
+using System.Runtime.ExceptionServices;
 using System.Text;
-
-
 
 namespace Keel.Services.Storage;
 
@@ -15,15 +14,19 @@ namespace Keel.Services.Storage;
 /// with the <c>0600</c> mode: settings of an application are not for other accounts.
 /// </para>
 /// <para>
-/// Nothing here throws because of the file system: a missing file reads as <c>null</c>, a folder without write
-/// access only means the value was not saved and <see cref="TryWriteAsync"/> answers <c>false</c>. Only a broken
-/// key — a rooted one or one with <c>..</c> — and a cancelled call raise.
+/// A missing file reads as <c>null</c>; an entry that exists but cannot be read raises, and
+/// <see cref="TryReadTextAsync"/> reports it as <see cref="StorageReadStatus.Unavailable"/> instead. A folder
+/// without write access only means the value was not saved and <see cref="TryWriteAsync"/> answers <c>false</c>.
+/// A broken key — a rooted one or one with <c>..</c> — and a cancelled call always raise.
 /// </para>
 /// </remarks>
 public sealed class FileAppStorage : IAppStorage, IKeelDefault
 {
     private const string TemporaryMarker = ".keel-tmp-";
     private const int MaxAttempts = 5;
+
+    private static readonly TimeSpan ReadDeadline = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan MissingGrace = TimeSpan.FromMilliseconds(250);
 
     private readonly string _appData;
     private readonly string _cache;
@@ -113,46 +116,30 @@ public sealed class FileAppStorage : IAppStorage, IKeelDefault
       string key,
       CancellationToken cancellationToken = default)
     {
-        cancellationToken.ThrowIfCancellationRequested();
+        var outcome = await ReadCoreAsync(root, key, cancellationToken).ConfigureAwait(false);
 
-        var path = PathFor(root, key);
-
-        for (var attempt = 0; ; attempt++)
+        return outcome.Status switch
         {
-            try
-            {
-                await using var stream = new FileStream(
-                  path,
-                  new FileStreamOptions
-                  {
-                      Mode = FileMode.Open,
-                      Access = FileAccess.Read,
-                      Share = FileShare.ReadWrite | FileShare.Delete,
-                      Options = FileOptions.Asynchronous | FileOptions.SequentialScan,
-                  });
+            ReadStatus.Found => outcome.Text,
+            ReadStatus.Missing => null,
+            _ => ThrowUnavailable(outcome.Error!),
+        };
+    }
 
-                using var reader = new StreamReader(
-                  stream,
-                  Encoding.UTF8,
-                  detectEncodingFromByteOrderMarks: true,
-                  bufferSize: 4096,
-                  leaveOpen: false);
+    /// <inheritdoc />
+    public async ValueTask<StorageReadResult> TryReadTextAsync(
+      AppStorageRoot root,
+      string key,
+      CancellationToken cancellationToken = default)
+    {
+        var outcome = await ReadCoreAsync(root, key, cancellationToken).ConfigureAwait(false);
 
-                return await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
-            }
-            catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
-            {
-                return null;
-            }
-            catch (Exception exception) when (IsTransient(exception) && attempt < MaxAttempts - 1)
-            {
-                await DelayAsync(attempt, cancellationToken).ConfigureAwait(false);
-            }
-            catch (Exception exception) when (IsFileSystemFailure(exception))
-            {
-                return null;
-            }
-        }
+        return outcome.Status switch
+        {
+            ReadStatus.Found => StorageReadResult.Found(outcome.Text!),
+            ReadStatus.Missing => StorageReadResult.Missing,
+            _ => StorageReadResult.Unavailable,
+        };
     }
 
     /// <inheritdoc />
@@ -331,6 +318,86 @@ public sealed class FileAppStorage : IAppStorage, IKeelDefault
         return keys;
     }
 
+    private async ValueTask<ReadOutcome> ReadCoreAsync(
+      AppStorageRoot root,
+      string key,
+      CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var path = PathFor(root, key);
+        // A writer that replaces the file can make it briefly absent, including between this check and the
+        // open. A key that never appeared is still given a short grace, so a real miss does not
+        // wait for the full read deadline.
+        var sawFile = File.Exists(path);
+        var started = KeelRuntime.TimeProvider.GetTimestamp();
+
+        for (var attempt = 0; ; attempt++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            try
+            {
+                await using var stream = new FileStream(
+                  path,
+                  new FileStreamOptions
+                  {
+                      Mode = FileMode.Open,
+                      Access = FileAccess.Read,
+                      Share = FileShare.ReadWrite | FileShare.Delete,
+                      Options = FileOptions.Asynchronous | FileOptions.SequentialScan,
+                  });
+
+                using var reader = new StreamReader(
+                  stream,
+                  Encoding.UTF8,
+                  detectEncodingFromByteOrderMarks: true,
+                  bufferSize: 4096,
+                  leaveOpen: false);
+
+                return ReadOutcome.Found(await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false));
+            }
+            catch (FileNotFoundException) when (!DeadlineReached(started)
+                                                     && (sawFile || !MissingGraceReached(started)))
+            {
+                sawFile |= File.Exists(path);
+                await DelayReadAsync(attempt, Remaining(started), cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
+            {
+                return ReadOutcome.Missing;
+            }
+            catch (IOException) when (!DeadlineReached(started))
+            {
+                await DelayReadAsync(attempt, Remaining(started), cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception exception) when (IsFileSystemFailure(exception))
+            {
+                return ReadOutcome.Unavailable(exception);
+            }
+        }
+    }
+
+    private static bool DeadlineReached(long started) =>
+      KeelRuntime.TimeProvider.GetElapsedTime(started) >= ReadDeadline;
+
+    private static bool MissingGraceReached(long started) =>
+      KeelRuntime.TimeProvider.GetElapsedTime(started) >= MissingGrace;
+
+    private static TimeSpan Remaining(long started)
+    {
+        var remaining = ReadDeadline - KeelRuntime.TimeProvider.GetElapsedTime(started);
+
+        return remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero;
+    }
+
+    private static string? ThrowUnavailable(Exception error)
+    {
+        ExceptionDispatchInfo.Capture(error).Throw();
+
+        return null;
+    }
+
     private string PathFor(AppStorageRoot root) => root switch
     {
         AppStorageRoot.AppData => _appData,
@@ -371,6 +438,20 @@ public sealed class FileAppStorage : IAppStorage, IKeelDefault
         return Task.Delay(TimeSpan.FromMilliseconds(milliseconds), KeelRuntime.TimeProvider, cancellationToken);
     }
 
+    private static Task DelayReadAsync(int attempt, TimeSpan remaining, CancellationToken cancellationToken)
+    {
+        var backoff = TimeSpan.FromMilliseconds(Math.Min(500, 25 * (1 << Math.Min(attempt, 10))));
+        var jitter = TimeSpan.FromMilliseconds(Random.Shared.Next(0, 25));
+        var delay = backoff + jitter;
+
+        if (delay > remaining)
+        {
+            delay = remaining;
+        }
+
+        return Task.Delay(delay, KeelRuntime.TimeProvider, cancellationToken);
+    }
+
     private static bool IsInside(string folder, string path)
     {
         var relative = Path.GetRelativePath(folder, path);
@@ -391,9 +472,37 @@ public sealed class FileAppStorage : IAppStorage, IKeelDefault
         }
     }
 
-    private static bool IsTransient(Exception exception) =>
-      exception is IOException or UnauthorizedAccessException;
+    private static bool IsTransient(Exception exception) => exception is IOException;
 
     private static bool IsFileSystemFailure(Exception exception) =>
       exception is IOException or UnauthorizedAccessException or NotSupportedException or System.Security.SecurityException;
+
+    private enum ReadStatus
+    {
+        Found,
+        Missing,
+        Unavailable,
+    }
+
+    private readonly struct ReadOutcome
+    {
+        private ReadOutcome(ReadStatus status, string? text, Exception? error)
+        {
+            Status = status;
+            Text = text;
+            Error = error;
+        }
+
+        public ReadStatus Status { get; }
+
+        public string? Text { get; }
+
+        public Exception? Error { get; }
+
+        public static ReadOutcome Found(string text) => new(ReadStatus.Found, text, null);
+
+        public static ReadOutcome Missing { get; } = new(ReadStatus.Missing, null, null);
+
+        public static ReadOutcome Unavailable(Exception error) => new(ReadStatus.Unavailable, null, error);
+    }
 }

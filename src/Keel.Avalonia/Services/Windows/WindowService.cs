@@ -20,6 +20,7 @@ public sealed class WindowService : IWindowService, IKeelDefault
     private readonly IViewFactory _views;
     private readonly IWindowPlacementStore _placements;
     private readonly IUiDispatcher _dispatcher;
+    private readonly bool? _supported;
     private readonly List<OpenWindow> _open = [];
     private readonly object _gate = new();
 
@@ -32,6 +33,20 @@ public sealed class WindowService : IWindowService, IKeelDefault
       IViewFactory views,
       IWindowPlacementStore placements,
       IUiDispatcher dispatcher)
+      : this(services, views, placements, dispatcher, supported: null)
+    {
+    }
+
+    /// <summary>
+    /// Same as the public constructor with an explicit answer for <see cref="IsSupported"/>: a host without a
+    /// desktop lifetime — a test — can still exercise the window path.
+    /// </summary>
+    internal WindowService(
+      IServiceProvider services,
+      IViewFactory views,
+      IWindowPlacementStore placements,
+      IUiDispatcher dispatcher,
+      bool? supported)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(views);
@@ -42,11 +57,12 @@ public sealed class WindowService : IWindowService, IKeelDefault
         _views = views;
         _placements = placements;
         _dispatcher = dispatcher;
+        _supported = supported;
     }
 
     /// <inheritdoc />
     public bool IsSupported =>
-      Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime;
+      _supported ?? Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime;
 
     /// <inheritdoc />
     public IReadOnlyList<object> OpenWindows
@@ -169,14 +185,12 @@ public sealed class WindowService : IWindowService, IKeelDefault
         }
 
         // A window view model is owned by the container: its hooks already run with the application.
-        var managed = viewModel is IWindowViewModel ? null : viewModel as IManagedObject;
+        var lifetime = viewModel is IWindowViewModel ? null : new ObjectLifetime(viewModel, provider);
 
-        if (managed is IServiceProviderHost host && provider is not null)
+        if (lifetime is not null)
         {
-            host.AttachServices(provider);
+            await lifetime.CreatedAsync().ConfigureAwait(true);
         }
-
-        managed?.OnCreated();
 
         // A window is a UI object and the caller may be on another thread: the window is built and added to the
         // open list where it lives.
@@ -219,16 +233,26 @@ public sealed class WindowService : IWindowService, IKeelDefault
         }
         finally
         {
-            await _dispatcher.InvokeAsync(() =>
+            try
             {
-                lock (_gate)
+                await _dispatcher.InvokeAsync(() =>
                 {
-                    _open.Remove(entry);
-                }
+                    lock (_gate)
+                    {
+                        _open.Remove(entry);
+                    }
 
-                Remember(entry.Window, options);
-                managed?.OnDestroy();
-            }).ConfigureAwait(true);
+                    Remember(entry.Window, options);
+                }).ConfigureAwait(true);
+            }
+            finally
+            {
+                // The destroy hook runs where the window lived, and the token is cancelled after it returns.
+                if (lifetime is not null)
+                {
+                    await _dispatcher.InvokeAsync(() => lifetime.DestroyAndReleaseAsync()).ConfigureAwait(true);
+                }
+            }
         }
 
         return entry;

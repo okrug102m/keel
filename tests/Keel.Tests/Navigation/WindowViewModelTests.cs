@@ -11,6 +11,17 @@ public class WindowViewModelTests
     }
 
     [Fact]
+    public void Current_IsReadFromTheNavigationServiceAtConstruction()
+    {
+        var screen = new TestScreen();
+        var navigation = new FakeNavigationService { Current = screen };
+
+        var viewModel = new TestWindowViewModel(navigation);
+
+        Assert.Same(screen, viewModel.Current);
+    }
+
+    [Fact]
     public void Current_FollowsNavigatedEvent()
     {
         var navigation = new FakeNavigationService();

@@ -245,6 +245,13 @@ dotnet_diagnostic.IDE0300.severity = suggestion
 dotnet_diagnostic.IDE0305.severity = suggestion
 dotnet_diagnostic.IDE1006.severity = warning
 
+# Public API tracking (build/PublicApi.props). A member that is not in PublicAPI.Shipped.txt
+# or PublicAPI.Unshipped.txt stops the build instead of waiting for a review of the diff.
+dotnet_diagnostic.RS0016.severity = error
+dotnet_diagnostic.RS0017.severity = error
+dotnet_diagnostic.RS0024.severity = error
+dotnet_diagnostic.RS0025.severity = error
+
 # Strings and localisation (CS-413, CS-414) are not checked mechanically: the CA1300 series
 # does not fire in SDK 10 (checked with AnalysisMode=All and EnableGlobalizationAnalyzers),
 # so these settings are not kept here — resources and constants are kept by review.

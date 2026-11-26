@@ -1,0 +1,624 @@
+#nullable enable
+Keel.Attributes.AttachedPropertyAttribute
+Keel.Attributes.AttachedPropertyAttribute.AttachedPropertyAttribute() -> void
+Keel.Attributes.AttachedPropertyAttribute.Changed.get -> string?
+Keel.Attributes.AttachedPropertyAttribute.Changed.set -> void
+Keel.Attributes.AttachedPropertyAttribute.DefaultValue.get -> object?
+Keel.Attributes.AttachedPropertyAttribute.DefaultValue.set -> void
+Keel.Attributes.AttachedPropertyAttribute.Host.get -> System.Type?
+Keel.Attributes.AttachedPropertyAttribute.Host.set -> void
+Keel.Attributes.AttachedPropertyAttribute.Inherits.get -> bool
+Keel.Attributes.AttachedPropertyAttribute.Inherits.set -> void
+Keel.Attributes.DirectPropertyAttribute
+Keel.Attributes.DirectPropertyAttribute.Changed.get -> string?
+Keel.Attributes.DirectPropertyAttribute.Changed.set -> void
+Keel.Attributes.DirectPropertyAttribute.DirectPropertyAttribute() -> void
+Keel.Attributes.StyledPropertyAttribute
+Keel.Attributes.StyledPropertyAttribute.AffectsMeasure.get -> bool
+Keel.Attributes.StyledPropertyAttribute.AffectsMeasure.set -> void
+Keel.Attributes.StyledPropertyAttribute.AffectsRender.get -> bool
+Keel.Attributes.StyledPropertyAttribute.AffectsRender.set -> void
+Keel.Attributes.StyledPropertyAttribute.Changed.get -> string?
+Keel.Attributes.StyledPropertyAttribute.Changed.set -> void
+Keel.Attributes.StyledPropertyAttribute.Coerce.get -> string?
+Keel.Attributes.StyledPropertyAttribute.Coerce.set -> void
+Keel.Attributes.StyledPropertyAttribute.DefaultValue.get -> object?
+Keel.Attributes.StyledPropertyAttribute.DefaultValue.set -> void
+Keel.Attributes.StyledPropertyAttribute.Inherits.get -> bool
+Keel.Attributes.StyledPropertyAttribute.Inherits.set -> void
+Keel.Attributes.StyledPropertyAttribute.StyledPropertyAttribute() -> void
+Keel.Behaviors.Accessible
+Keel.Behaviors.CollapsedWhen
+Keel.Behaviors.DismissOnClick
+Keel.Behaviors.DoubleClickCommand
+Keel.Behaviors.DropFilesCommand
+Keel.Behaviors.EnterKeyCommand
+Keel.Behaviors.EventToCommand
+Keel.Behaviors.Focus
+Keel.Behaviors.FocusTrigger
+Keel.Behaviors.FocusWhen
+Keel.Behaviors.HoldCommand
+Keel.Behaviors.HorizontalScroll
+Keel.Behaviors.HorizontalScrollDirection
+Keel.Behaviors.HorizontalScrollDirection.Left = 1 -> Keel.Behaviors.HorizontalScrollDirection
+Keel.Behaviors.HorizontalScrollDirection.None = 0 -> Keel.Behaviors.HorizontalScrollDirection
+Keel.Behaviors.HorizontalScrollDirection.Right = 2 -> Keel.Behaviors.HorizontalScrollDirection
+Keel.Behaviors.KeyBinding
+Keel.Behaviors.KeyGesture
+Keel.Behaviors.LongPressCommand
+Keel.Behaviors.PasteFiles
+Keel.Behaviors.ScrollToEnd
+Keel.Behaviors.ScrollToItem
+Keel.Behaviors.SelectAllOnFocus
+Keel.Behaviors.VisibleWhen
+Keel.Content.FragmentContent
+Keel.Content.FragmentContent.FindService<T>() -> T?
+Keel.Content.FragmentContent.FragmentContent() -> void
+Keel.Content.KeyContent
+Keel.Content.KeyContent.Key.get -> string?
+Keel.Content.KeyContent.Key.set -> void
+Keel.Content.KeyContent.KeyContent() -> void
+Keel.Content.TypeContent
+Keel.Content.TypeContent.Data.get -> System.Type?
+Keel.Content.TypeContent.Data.set -> void
+Keel.Content.TypeContent.TypeContent() -> void
+Keel.Content.ViewDataTemplate
+Keel.Content.ViewDataTemplate.Build(object? param) -> Avalonia.Controls.Control?
+Keel.Content.ViewDataTemplate.Match(object? data) -> bool
+Keel.Content.ViewDataTemplate.ViewDataTemplate(Keel.Abstractions.Services.IViewFactory! views, System.Type! viewModelType, System.Type! viewType) -> void
+Keel.Content.ViewDataTemplate.ViewModelType.get -> System.Type!
+Keel.Content.ViewDataTemplate.ViewType.get -> System.Type!
+Keel.Converters.BoolToVisibility
+Keel.Converters.BoolToVisibility.BoolToVisibility() -> void
+Keel.Converters.BoolToVisibilityConverter
+Keel.Converters.BoolToVisibilityConverter.BoolToVisibilityConverter() -> void
+Keel.Converters.ByteSize
+Keel.Converters.ByteSize.ByteSize() -> void
+Keel.Converters.ByteSizeConverter
+Keel.Converters.ByteSizeConverter.ByteSizeConverter() -> void
+Keel.Converters.Compare
+Keel.Converters.Compare.Compare() -> void
+Keel.Converters.CompareConverter
+Keel.Converters.CompareConverter.CompareConverter() -> void
+Keel.Converters.CompareConverter.Operator.get -> Keel.Converters.ComparisonOperator
+Keel.Converters.CompareConverter.Operator.set -> void
+Keel.Converters.ComparisonOperator
+Keel.Converters.ComparisonOperator.Equal = 0 -> Keel.Converters.ComparisonOperator
+Keel.Converters.ComparisonOperator.Greater = 2 -> Keel.Converters.ComparisonOperator
+Keel.Converters.ComparisonOperator.GreaterOrEqual = 3 -> Keel.Converters.ComparisonOperator
+Keel.Converters.ComparisonOperator.Less = 4 -> Keel.Converters.ComparisonOperator
+Keel.Converters.ComparisonOperator.LessOrEqual = 5 -> Keel.Converters.ComparisonOperator
+Keel.Converters.ComparisonOperator.NotEqual = 1 -> Keel.Converters.ComparisonOperator
+Keel.Converters.ConverterBase<TIn, TOut>
+Keel.Converters.ConverterBase<TIn, TOut>.Convert(object? value, System.Type! targetType, object? parameter, System.Globalization.CultureInfo! culture) -> object?
+Keel.Converters.ConverterBase<TIn, TOut>.ConvertBack(object? value, System.Type! targetType, object? parameter, System.Globalization.CultureInfo! culture) -> object?
+Keel.Converters.ConverterBase<TIn, TOut>.ConverterBase() -> void
+Keel.Converters.ConverterHelpers
+Keel.Converters.ConverterMarkupExtension<TConverter>
+Keel.Converters.ConverterMarkupExtension<TConverter>.ConverterMarkupExtension() -> void
+Keel.Converters.EnumToBool
+Keel.Converters.EnumToBool.EnumToBool() -> void
+Keel.Converters.EnumToBoolConverter
+Keel.Converters.EnumToBoolConverter.EnumToBoolConverter() -> void
+Keel.Converters.InverseBool
+Keel.Converters.InverseBool.InverseBool() -> void
+Keel.Converters.InverseBoolConverter
+Keel.Converters.InverseBoolConverter.InverseBoolConverter() -> void
+Keel.Converters.NullToBool
+Keel.Converters.NullToBool.NullToBool() -> void
+Keel.Converters.NullToBoolConverter
+Keel.Converters.NullToBoolConverter.NullToBoolConverter() -> void
+Keel.Converters.NullToVisibility
+Keel.Converters.NullToVisibility.NullToVisibility() -> void
+Keel.Converters.NullToVisibilityConverter
+Keel.Converters.NullToVisibilityConverter.NullToVisibilityConverter() -> void
+Keel.Converters.StringEmptyToBool
+Keel.Converters.StringEmptyToBool.StringEmptyToBool() -> void
+Keel.Converters.StringEmptyToBoolConverter
+Keel.Converters.StringEmptyToBoolConverter.StringEmptyToBoolConverter() -> void
+Keel.Extensions.Application.CommonAppExt
+Keel.Extensions.DependencyInjection.MobileServiceCollectionExtensions
+Keel.Extensions.DependencyInjection.ServiceCollectionExtensions
+Keel.Extensions.Templates.DataTemplatesBuilderExt
+Keel.Hosting.ConfigurableApplication
+Keel.Hosting.ConfigurableApplication.AppContainer.get -> System.IServiceProvider?
+Keel.Hosting.ConfigurableApplication.BuildContainer() -> void
+Keel.Hosting.ConfigurableApplication.ConfigurableApplication() -> void
+Keel.Hosting.ConfigurableApplication.ViewModels.get -> System.Collections.Generic.IReadOnlyList<System.Type!>!
+Keel.Services.Capabilities.DesktopCapabilities
+Keel.Services.Capabilities.DesktopCapabilities.DesktopCapabilities() -> void
+Keel.Services.Capabilities.DesktopCapabilities.Supported.get -> Keel.Models.Platform.Capability
+Keel.Services.Capabilities.MobileCapabilities
+Keel.Services.Capabilities.MobileCapabilities.MobileCapabilities(bool notifications, bool share = false, bool takePhoto = false) -> void
+Keel.Services.Capabilities.MobileCapabilities.Supported.get -> Keel.Models.Platform.Capability
+Keel.Services.Composition.ViewFactory
+Keel.Services.Composition.ViewFactory.Create(object! viewModel) -> object!
+Keel.Services.Composition.ViewFactory.ResolveViewType(System.Type! viewModelType) -> System.Type?
+Keel.Services.Composition.ViewFactory.ViewFactory(System.IServiceProvider! services) -> void
+Keel.Services.Composition.ViewModelTemplateSelector
+Keel.Services.Composition.ViewModelTemplateSelector.Build(object? param) -> Avalonia.Controls.Control?
+Keel.Services.Composition.ViewModelTemplateSelector.Match(object? data) -> bool
+Keel.Services.Composition.ViewModelTemplateSelector.ViewModelTemplateSelector(Keel.Abstractions.Services.IViewFactory! views) -> void
+Keel.Services.Connectivity.ConnectivityService
+Keel.Services.Connectivity.ConnectivityService.ConnectivityService() -> void
+Keel.Services.Connectivity.ConnectivityService.ConnectivityService(Keel.Abstractions.Services.IUiDispatcher! dispatcher) -> void
+Keel.Services.Dialogs.DialogHost
+Keel.Services.Dialogs.DialogHost.DialogHost() -> void
+Keel.Services.Dialogs.DialogHost.ShowAsync(object! dialog, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Keel.Services.Media.FileMediaBlobStore
+Keel.Services.Media.FileMediaBlobStore.BudgetBytes.get -> long
+Keel.Services.Media.FileMediaBlobStore.ClearAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Keel.Services.Media.FileMediaBlobStore.Dispose() -> void
+Keel.Services.Media.FileMediaBlobStore.FileMediaBlobStore() -> void
+Keel.Services.Media.FileMediaBlobStore.FileMediaBlobStore(string! folder) -> void
+Keel.Services.Media.FileMediaBlobStore.FileMediaBlobStore(string! folder, long budgetBytes) -> void
+Keel.Services.Media.FileMediaBlobStore.Folder.get -> string!
+Keel.Services.Media.FileMediaBlobStore.GetAsync(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<byte[]?>
+Keel.Services.Media.FileMediaBlobStore.GetSizeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<long>
+Keel.Services.Media.FileMediaBlobStore.RemoveAsync(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Keel.Services.Media.FileMediaBlobStore.SetAsync(string! key, byte[]! bytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Keel.Services.Overlays.OverlayDialogHost
+Keel.Services.Overlays.OverlayDialogHost.OverlayDialogHost(Keel.Abstractions.Services.IOverlayService! overlays) -> void
+Keel.Services.Overlays.OverlayDialogHost.ShowAsync(object! dialog, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Keel.Services.Overlays.OverlayService
+Keel.Services.Overlays.OverlayService.Attach(Keel.Views.OverlayHost! host) -> void
+Keel.Services.Overlays.OverlayService.Close(object! viewModel, object? result = null) -> void
+Keel.Services.Overlays.OverlayService.CloseTop() -> void
+Keel.Services.Overlays.OverlayService.Detach(Keel.Views.OverlayHost! host) -> void
+Keel.Services.Overlays.OverlayService.IsOpen.get -> bool
+Keel.Services.Overlays.OverlayService.OverlayService(System.IServiceProvider! services, Keel.Abstractions.Services.IViewFactory! views, Keel.Abstractions.Services.IUiDispatcher! dispatcher) -> void
+Keel.Services.Overlays.OverlayService.ShowAsync<TViewModel, TResult>(Keel.Models.Overlays.OverlayOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult?>!
+Keel.Services.Overlays.OverlayService.ShowAsync<TViewModel, TResult>(TViewModel! viewModel, Keel.Models.Overlays.OverlayOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult?>!
+Keel.Services.Overlays.OverlayService.Update(object! viewModel, Keel.Models.Overlays.OverlayOptions! options) -> bool
+Keel.Services.Permissions.DesktopPermissionService
+Keel.Services.Permissions.DesktopPermissionService.DesktopPermissionService() -> void
+Keel.Services.Secrets.DpapiSecretProtector
+Keel.Services.Secrets.DpapiSecretProtector.DpapiSecretProtector() -> void
+Keel.Services.Secrets.DpapiSecretProtector.IsSupported.get -> bool
+Keel.Services.Secrets.DpapiSecretProtector.ProtectAsync(string! key, System.ReadOnlyMemory<byte> secret, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<byte[]?>
+Keel.Services.Secrets.DpapiSecretProtector.UnprotectAsync(string! key, System.ReadOnlyMemory<byte> payload, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.ReadOnlyMemory<byte>?>
+Keel.Services.Secrets.MacKeychainSecretStore
+Keel.Services.Secrets.MacKeychainSecretStore.MacKeychainSecretStore() -> void
+Keel.Services.Secrets.PlatformSecretStore
+Keel.Services.Secrets.UnencryptedSecretProtector
+Keel.Services.Secrets.UnencryptedSecretProtector.IsSupported.get -> bool
+Keel.Services.Secrets.UnencryptedSecretProtector.ProtectAsync(string! key, System.ReadOnlyMemory<byte> secret, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<byte[]?>
+Keel.Services.Secrets.UnencryptedSecretProtector.UnencryptedSecretProtector() -> void
+Keel.Services.Secrets.UnencryptedSecretProtector.UnprotectAsync(string! key, System.ReadOnlyMemory<byte> payload, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.ReadOnlyMemory<byte>?>
+Keel.Services.Storage.FileAppStorage
+Keel.Services.Storage.FileAppStorage.DeleteAsync(Keel.Models.Storage.AppStorageRoot root, string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
+Keel.Services.Storage.FileAppStorage.ExistsAsync(Keel.Models.Storage.AppStorageRoot root, string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
+Keel.Services.Storage.FileAppStorage.FileAppStorage(string! appDataFolder) -> void
+Keel.Services.Storage.FileAppStorage.FileAppStorage(string! appDataFolder, string! cacheFolder, string! temporaryFolder) -> void
+Keel.Services.Storage.FileAppStorage.ListAsync(Keel.Models.Storage.AppStorageRoot root, string? prefix = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<string!>!>
+Keel.Services.Storage.FileAppStorage.ReadTextAsync(Keel.Models.Storage.AppStorageRoot root, string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<string?>
+Keel.Services.Storage.FileAppStorage.TryWriteAsync(Keel.Models.Storage.AppStorageRoot root, string! key, string! text, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
+Keel.Services.Storage.FileAppStorage.WriteTextAsync(Keel.Models.Storage.AppStorageRoot root, string! key, string! text, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Keel.Services.Storage.FileSettingsStore
+Keel.Services.Storage.FileSettingsStore.FileSettingsStore(Keel.Abstractions.Stores.IAppStorage! storage, System.Text.Json.Serialization.JsonSerializerContext? context = null, int schemaVersion = 1) -> void
+Keel.Services.Storage.FileSettingsStore.GetAsync<T>(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<T?>
+Keel.Services.Storage.FileSettingsStore.RemoveAsync(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Keel.Services.Storage.FileSettingsStore.SchemaVersion.get -> int
+Keel.Services.Storage.FileSettingsStore.SetAsync<T>(string! key, T? value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Keel.Services.Threading.UiDispatcher
+Keel.Services.Threading.UiDispatcher.CheckAccess() -> bool
+Keel.Services.Threading.UiDispatcher.InvokeAsync(System.Action! action) -> System.Threading.Tasks.Task!
+Keel.Services.Threading.UiDispatcher.InvokeAsync(System.Func<System.Threading.Tasks.Task!>! action) -> System.Threading.Tasks.Task!
+Keel.Services.Threading.UiDispatcher.InvokeAsync<T>(System.Func<T>! action) -> System.Threading.Tasks.Task<T>!
+Keel.Services.Threading.UiDispatcher.IsOnUiThread.get -> bool
+Keel.Services.Threading.UiDispatcher.Post(System.Action! action) -> void
+Keel.Services.Threading.UiDispatcher.Send(System.Action! action) -> void
+Keel.Services.Threading.UiDispatcher.Send<T>(System.Func<T>! action) -> T
+Keel.Services.Threading.UiDispatcher.UiDispatcher() -> void
+Keel.Services.Windows.WindowService
+Keel.Services.Windows.WindowService.Close(object! viewModel, object? result = null) -> bool
+Keel.Services.Windows.WindowService.IsSupported.get -> bool
+Keel.Services.Windows.WindowService.OpenWindows.get -> System.Collections.Generic.IReadOnlyList<object!>!
+Keel.Services.Windows.WindowService.ShowAsync(object! viewModel, Keel.Models.Windows.WindowOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Keel.Services.Windows.WindowService.ShowAsync<TViewModel>(Keel.Models.Windows.WindowOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Keel.Services.Windows.WindowService.ShowAsync<TViewModel>(bool modal, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Keel.Services.Windows.WindowService.ShowDialogAsync<TResult>(object! viewModel, Keel.Models.Windows.WindowOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult?>!
+Keel.Services.Windows.WindowService.WindowService(System.IServiceProvider! services, Keel.Abstractions.Services.IViewFactory! views, Keel.Abstractions.Stores.IWindowPlacementStore! placements, Keel.Abstractions.Services.IUiDispatcher! dispatcher) -> void
+Keel.Triggers.ConditionalStyle
+Keel.Triggers.ConditionalStyle.Condition.get -> object?
+Keel.Triggers.ConditionalStyle.Condition.set -> void
+Keel.Triggers.ConditionalStyle.ConditionalStyle() -> void
+Keel.Triggers.DataTrigger
+Keel.Triggers.EventTrigger
+Keel.Triggers.MultiDataTrigger
+Keel.Triggers.PropertyTrigger
+Keel.Triggers.When
+Keel.Views.Adaptive
+Keel.Views.ApplicationRoot
+Keel.Views.ApplicationRoot.ApplicationRoot() -> void
+Keel.Views.ApplicationRoot.Attach(System.IServiceProvider! services) -> void
+Keel.Views.ApplicationRoot.Back.get -> Keel.Views.BackRequestHandler!
+Keel.Views.ApplicationRoot.Backdrop.get -> Avalonia.Media.IBrush?
+Keel.Views.ApplicationRoot.Backdrop.set -> void
+Keel.Views.ApplicationRoot.Content.get -> object?
+Keel.Views.ApplicationRoot.Content.set -> void
+Keel.Views.ApplicationRoot.Overlays.get -> Keel.Views.OverlayHost!
+Keel.Views.ApplicationRoot.SafeArea.get -> bool
+Keel.Views.ApplicationRoot.SafeArea.set -> void
+Keel.Views.BackRequestHandler
+Keel.Views.BackRequestHandler.Attach(Keel.Abstractions.Services.IBackRouter! router) -> void
+Keel.Views.BackRequestHandler.BackRequestHandler() -> void
+Keel.Views.BusyHost
+Keel.Views.BusyHost.BusyContent.get -> object?
+Keel.Views.BusyHost.BusyContent.set -> void
+Keel.Views.BusyHost.BusyHost() -> void
+Keel.Views.BusyHost.Content.get -> object?
+Keel.Views.BusyHost.Content.set -> void
+Keel.Views.BusyHost.ErrorTemplate.get -> Avalonia.Controls.Templates.IDataTemplate?
+Keel.Views.BusyHost.ErrorTemplate.set -> void
+Keel.Views.BusyHost.HideContentWhileBusy.get -> bool
+Keel.Views.BusyHost.HideContentWhileBusy.set -> void
+Keel.Views.BusyHost.RetryCommand.get -> System.Windows.Input.ICommand?
+Keel.Views.BusyHost.RetryCommand.set -> void
+Keel.Views.BusyHost.RetryContent.get -> object?
+Keel.Views.BusyHost.RetryContent.set -> void
+Keel.Views.BusyHost.State.get -> Keel.Models.Common.BusyState?
+Keel.Views.BusyHost.State.set -> void
+Keel.Views.Capabilities
+Keel.Views.EmptyState
+Keel.Views.EmptyState.Command.get -> System.Windows.Input.ICommand?
+Keel.Views.EmptyState.Command.set -> void
+Keel.Views.EmptyState.CommandContent.get -> object?
+Keel.Views.EmptyState.CommandContent.set -> void
+Keel.Views.EmptyState.Description.get -> string?
+Keel.Views.EmptyState.Description.set -> void
+Keel.Views.EmptyState.EmptyState() -> void
+Keel.Views.EmptyState.IsActive.get -> bool
+Keel.Views.EmptyState.IsActive.set -> void
+Keel.Views.EmptyState.Title.get -> string?
+Keel.Views.EmptyState.Title.set -> void
+Keel.Views.FallbackView
+Keel.Views.FallbackView.FallbackView() -> void
+Keel.Views.FallbackView.FallbackView(System.Type! viewModelType) -> void
+Keel.Views.FallbackView.ViewModelType.get -> System.Type?
+Keel.Views.FallbackView.ViewModelType.set -> void
+Keel.Views.Field
+Keel.Views.Field.Editor.get -> object?
+Keel.Views.Field.Editor.set -> void
+Keel.Views.Field.Error.get -> string?
+Keel.Views.Field.Field() -> void
+Keel.Views.Field.HasError.get -> bool
+Keel.Views.Field.Label.get -> string?
+Keel.Views.Field.Label.set -> void
+Keel.Views.Field.Member.get -> string?
+Keel.Views.Field.Member.set -> void
+Keel.Views.Field.Required.get -> bool
+Keel.Views.Field.Required.set -> void
+Keel.Views.Field.Spacing.get -> double
+Keel.Views.Field.Spacing.set -> void
+Keel.Views.MasterDetail
+Keel.Views.MasterDetail.CanGoBack.get -> bool
+Keel.Views.MasterDetail.Detail.get -> object?
+Keel.Views.MasterDetail.Detail.set -> void
+Keel.Views.MasterDetail.GoBackRequested -> System.EventHandler?
+Keel.Views.MasterDetail.Master.get -> object?
+Keel.Views.MasterDetail.Master.set -> void
+Keel.Views.MasterDetail.MasterDetail() -> void
+Keel.Views.MasterDetail.MasterWidth.get -> double
+Keel.Views.MasterDetail.MasterWidth.set -> void
+Keel.Views.MasterDetail.SizeClass.get -> Keel.Views.SizeClass
+Keel.Views.MasterDetail.TryGoBack() -> bool
+Keel.Views.NativeSurface
+Keel.Views.NativeSurface.Content.get -> object?
+Keel.Views.NativeSurface.Content.set -> void
+Keel.Views.NativeSurface.NativeSurface() -> void
+Keel.Views.NativeSurface.Surface.get -> object?
+Keel.Views.NativeSurface.Surface.set -> void
+Keel.Views.NavigationHost
+Keel.Views.NavigationHost.NavigationHost() -> void
+Keel.Views.NavigationHost.Service.get -> Keel.Abstractions.Services.INavigationService?
+Keel.Views.NavigationHost.Service.set -> void
+Keel.Views.OverlayHost
+Keel.Views.OverlayHost.Attach(Keel.Abstractions.Services.IOverlayService! overlays) -> void
+Keel.Views.OverlayHost.Backdrop.get -> Avalonia.Media.IBrush?
+Keel.Views.OverlayHost.Backdrop.set -> void
+Keel.Views.OverlayHost.Detach(Keel.Abstractions.Services.IOverlayService! overlays) -> void
+Keel.Views.OverlayHost.Hide(Avalonia.Controls.Control! overlay) -> void
+Keel.Views.OverlayHost.OverlayHost() -> void
+Keel.Views.OverlayHost.Show(Avalonia.Controls.Control! content, Keel.Models.Overlays.OverlayOptions! options, System.Action! close) -> void
+Keel.Views.OverlayHost.Show(Avalonia.Controls.Control! overlay, bool closeOnEscape, bool closeOnOutsideClick, System.Action! close) -> void
+Keel.Views.OverlayHost.Update(Avalonia.Controls.Control! overlay, Keel.Models.Overlays.OverlayOptions! options) -> bool
+Keel.Views.ResponsiveContent
+Keel.Views.ResponsiveContent.CompactContent.get -> object?
+Keel.Views.ResponsiveContent.CompactContent.set -> void
+Keel.Views.ResponsiveContent.NormalContent.get -> object?
+Keel.Views.ResponsiveContent.NormalContent.set -> void
+Keel.Views.ResponsiveContent.ResponsiveContent() -> void
+Keel.Views.ResponsiveContent.SizeClass.get -> Keel.Views.SizeClass
+Keel.Views.ResponsiveContent.WideContent.get -> object?
+Keel.Views.ResponsiveContent.WideContent.set -> void
+Keel.Views.WindowView
+Keel.Views.WindowView.WindowView(Avalonia.Controls.Control! content) -> void
+abstract Keel.Content.FragmentContent.Update() -> void
+abstract Keel.Converters.ConverterBase<TIn, TOut>.Convert(TIn value, object? parameter, System.Globalization.CultureInfo! culture) -> TOut
+const Keel.Services.Media.FileMediaBlobStore.DefaultBudgetBytes = 268435456 -> long
+override Keel.Content.FragmentContent.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override Keel.Content.FragmentContent.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override Keel.Content.FragmentContent.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override Keel.Converters.ConverterMarkupExtension<TConverter>.ProvideValue(System.IServiceProvider! serviceProvider) -> object!
+override Keel.Hosting.ConfigurableApplication.OnFrameworkInitializationCompleted() -> void
+override Keel.Services.Secrets.MacKeychainSecretStore.IsSupported.get -> bool
+override Keel.Views.ApplicationRoot.MeasureOverride(Avalonia.Size availableSize) -> Avalonia.Size
+override Keel.Views.ApplicationRoot.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override Keel.Views.ApplicationRoot.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override Keel.Views.BackRequestHandler.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override Keel.Views.BackRequestHandler.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override Keel.Views.BusyHost.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override Keel.Views.BusyHost.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override Keel.Views.Field.ArrangeOverride(Avalonia.Size finalSize) -> Avalonia.Size
+override Keel.Views.Field.MeasureOverride(Avalonia.Size availableSize) -> Avalonia.Size
+override Keel.Views.Field.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override Keel.Views.Field.OnDataContextChanged(System.EventArgs! e) -> void
+override Keel.Views.Field.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override Keel.Views.Field.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override Keel.Views.MasterDetail.ArrangeOverride(Avalonia.Size finalSize) -> Avalonia.Size
+override Keel.Views.MasterDetail.MeasureOverride(Avalonia.Size availableSize) -> Avalonia.Size
+override Keel.Views.MasterDetail.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override Keel.Views.NativeSurface.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override Keel.Views.NavigationHost.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override Keel.Views.NavigationHost.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override Keel.Views.NavigationHost.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override Keel.Views.OverlayHost.ArrangeOverride(Avalonia.Size finalSize) -> Avalonia.Size
+override Keel.Views.OverlayHost.MeasureOverride(Avalonia.Size availableSize) -> Avalonia.Size
+override Keel.Views.OverlayHost.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override Keel.Views.OverlayHost.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override Keel.Views.OverlayHost.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override Keel.Views.ResponsiveContent.ArrangeOverride(Avalonia.Size finalSize) -> Avalonia.Size
+override Keel.Views.ResponsiveContent.MeasureOverride(Avalonia.Size availableSize) -> Avalonia.Size
+override Keel.Views.ResponsiveContent.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+static Keel.Behaviors.Accessible.GetHelp(Avalonia.AvaloniaObject! target) -> string?
+static Keel.Behaviors.Accessible.GetMember(Avalonia.AvaloniaObject! target) -> string?
+static Keel.Behaviors.Accessible.GetName(Avalonia.AvaloniaObject! target) -> string?
+static Keel.Behaviors.Accessible.GetRequired(Avalonia.AvaloniaObject! target) -> bool
+static Keel.Behaviors.Accessible.SetHelp(Avalonia.AvaloniaObject! target, string? value) -> void
+static Keel.Behaviors.Accessible.SetMember(Avalonia.AvaloniaObject! target, string? value) -> void
+static Keel.Behaviors.Accessible.SetName(Avalonia.AvaloniaObject! target, string? value) -> void
+static Keel.Behaviors.Accessible.SetRequired(Avalonia.AvaloniaObject! target, bool value) -> void
+static Keel.Behaviors.CollapsedWhen.GetValue(Avalonia.AvaloniaObject! target) -> bool
+static Keel.Behaviors.CollapsedWhen.SetValue(Avalonia.AvaloniaObject! target, bool value) -> void
+static Keel.Behaviors.DismissOnClick.GetCommand(Avalonia.AvaloniaObject! target) -> System.Windows.Input.ICommand?
+static Keel.Behaviors.DismissOnClick.GetCommandParameter(Avalonia.AvaloniaObject! target) -> object?
+static Keel.Behaviors.DismissOnClick.SetCommand(Avalonia.AvaloniaObject! target, System.Windows.Input.ICommand? value) -> void
+static Keel.Behaviors.DismissOnClick.SetCommandParameter(Avalonia.AvaloniaObject! target, object? value) -> void
+static Keel.Behaviors.DoubleClickCommand.GetCommand(Avalonia.AvaloniaObject! target) -> System.Windows.Input.ICommand?
+static Keel.Behaviors.DoubleClickCommand.GetCommandParameter(Avalonia.AvaloniaObject! target) -> object?
+static Keel.Behaviors.DoubleClickCommand.SetCommand(Avalonia.AvaloniaObject! target, System.Windows.Input.ICommand? value) -> void
+static Keel.Behaviors.DoubleClickCommand.SetCommandParameter(Avalonia.AvaloniaObject! target, object? value) -> void
+static Keel.Behaviors.DropFilesCommand.GetCommand(Avalonia.AvaloniaObject! target) -> System.Windows.Input.ICommand?
+static Keel.Behaviors.DropFilesCommand.GetCommandParameter(Avalonia.AvaloniaObject! target) -> object?
+static Keel.Behaviors.DropFilesCommand.SetCommand(Avalonia.AvaloniaObject! target, System.Windows.Input.ICommand? value) -> void
+static Keel.Behaviors.DropFilesCommand.SetCommandParameter(Avalonia.AvaloniaObject! target, object? value) -> void
+static Keel.Behaviors.EnterKeyCommand.GetCommand(Avalonia.AvaloniaObject! target) -> System.Windows.Input.ICommand?
+static Keel.Behaviors.EnterKeyCommand.GetCommandParameter(Avalonia.AvaloniaObject! target) -> object?
+static Keel.Behaviors.EnterKeyCommand.SetCommand(Avalonia.AvaloniaObject! target, System.Windows.Input.ICommand? value) -> void
+static Keel.Behaviors.EnterKeyCommand.SetCommandParameter(Avalonia.AvaloniaObject! target, object? value) -> void
+static Keel.Behaviors.EventToCommand.GetCommand(Avalonia.AvaloniaObject! target) -> System.Windows.Input.ICommand?
+static Keel.Behaviors.EventToCommand.GetCommandParameter(Avalonia.AvaloniaObject! target) -> object?
+static Keel.Behaviors.EventToCommand.GetEvent(Avalonia.AvaloniaObject! target) -> string?
+static Keel.Behaviors.EventToCommand.SetCommand(Avalonia.AvaloniaObject! target, System.Windows.Input.ICommand? value) -> void
+static Keel.Behaviors.EventToCommand.SetCommandParameter(Avalonia.AvaloniaObject! target, object? value) -> void
+static Keel.Behaviors.EventToCommand.SetEvent(Avalonia.AvaloniaObject! target, string? value) -> void
+static Keel.Behaviors.Focus.GetOnAttach(Avalonia.AvaloniaObject! target) -> bool
+static Keel.Behaviors.Focus.SetOnAttach(Avalonia.AvaloniaObject! target, bool value) -> void
+static Keel.Behaviors.FocusTrigger.GetValue(Avalonia.AvaloniaObject! target) -> int
+static Keel.Behaviors.FocusTrigger.SetValue(Avalonia.AvaloniaObject! target, int value) -> void
+static Keel.Behaviors.FocusWhen.GetSelectAll(Avalonia.AvaloniaObject! target) -> bool
+static Keel.Behaviors.FocusWhen.GetValue(Avalonia.AvaloniaObject! target) -> bool
+static Keel.Behaviors.FocusWhen.SetSelectAll(Avalonia.AvaloniaObject! target, bool value) -> void
+static Keel.Behaviors.FocusWhen.SetValue(Avalonia.AvaloniaObject! target, bool value) -> void
+static Keel.Behaviors.HoldCommand.GetCommand(Avalonia.AvaloniaObject! target) -> System.Windows.Input.ICommand?
+static Keel.Behaviors.HoldCommand.GetCommandParameter(Avalonia.AvaloniaObject! target) -> object?
+static Keel.Behaviors.HoldCommand.GetReleaseCommand(Avalonia.AvaloniaObject! target) -> System.Windows.Input.ICommand?
+static Keel.Behaviors.HoldCommand.SetCommand(Avalonia.AvaloniaObject! target, System.Windows.Input.ICommand? value) -> void
+static Keel.Behaviors.HoldCommand.SetCommandParameter(Avalonia.AvaloniaObject! target, object? value) -> void
+static Keel.Behaviors.HoldCommand.SetReleaseCommand(Avalonia.AvaloniaObject! target, System.Windows.Input.ICommand? value) -> void
+static Keel.Behaviors.HorizontalScroll.GetDirection(Avalonia.AvaloniaObject! target) -> Keel.Behaviors.HorizontalScrollDirection
+static Keel.Behaviors.HorizontalScroll.GetStep(Avalonia.AvaloniaObject! target) -> double
+static Keel.Behaviors.HorizontalScroll.GetTarget(Avalonia.AvaloniaObject! target) -> Avalonia.Controls.ScrollViewer?
+static Keel.Behaviors.HorizontalScroll.SetDirection(Avalonia.AvaloniaObject! target, Keel.Behaviors.HorizontalScrollDirection value) -> void
+static Keel.Behaviors.HorizontalScroll.SetStep(Avalonia.AvaloniaObject! target, double value) -> void
+static Keel.Behaviors.HorizontalScroll.SetTarget(Avalonia.AvaloniaObject! target, Avalonia.Controls.ScrollViewer? value) -> void
+static Keel.Behaviors.KeyBinding.GetCommand(Avalonia.AvaloniaObject! target) -> System.Windows.Input.ICommand?
+static Keel.Behaviors.KeyBinding.GetCommandParameter(Avalonia.AvaloniaObject! target) -> object?
+static Keel.Behaviors.KeyBinding.GetGesture(Avalonia.AvaloniaObject! target) -> Avalonia.Input.KeyGesture?
+static Keel.Behaviors.KeyBinding.SetCommand(Avalonia.AvaloniaObject! target, System.Windows.Input.ICommand? value) -> void
+static Keel.Behaviors.KeyBinding.SetCommandParameter(Avalonia.AvaloniaObject! target, object? value) -> void
+static Keel.Behaviors.KeyBinding.SetGesture(Avalonia.AvaloniaObject! target, Avalonia.Input.KeyGesture? value) -> void
+static Keel.Behaviors.KeyGesture.GetCommand(Avalonia.AvaloniaObject! target) -> System.Windows.Input.ICommand?
+static Keel.Behaviors.KeyGesture.GetKey(Avalonia.AvaloniaObject! target) -> string?
+static Keel.Behaviors.KeyGesture.GetModifiers(Avalonia.AvaloniaObject! target) -> string?
+static Keel.Behaviors.KeyGesture.GetScope(Avalonia.AvaloniaObject! target) -> Keel.Models.Navigation.KeyGestureScope
+static Keel.Behaviors.KeyGesture.SetCommand(Avalonia.AvaloniaObject! target, System.Windows.Input.ICommand? value) -> void
+static Keel.Behaviors.KeyGesture.SetKey(Avalonia.AvaloniaObject! target, string? value) -> void
+static Keel.Behaviors.KeyGesture.SetModifiers(Avalonia.AvaloniaObject! target, string? value) -> void
+static Keel.Behaviors.KeyGesture.SetScope(Avalonia.AvaloniaObject! target, Keel.Models.Navigation.KeyGestureScope value) -> void
+static Keel.Behaviors.LongPressCommand.GetCommand(Avalonia.AvaloniaObject! target) -> System.Windows.Input.ICommand?
+static Keel.Behaviors.LongPressCommand.GetCommandParameter(Avalonia.AvaloniaObject! target) -> object?
+static Keel.Behaviors.LongPressCommand.GetDelay(Avalonia.AvaloniaObject! target) -> int
+static Keel.Behaviors.LongPressCommand.SetCommand(Avalonia.AvaloniaObject! target, System.Windows.Input.ICommand? value) -> void
+static Keel.Behaviors.LongPressCommand.SetCommandParameter(Avalonia.AvaloniaObject! target, object? value) -> void
+static Keel.Behaviors.LongPressCommand.SetDelay(Avalonia.AvaloniaObject! target, int value) -> void
+static Keel.Behaviors.PasteFiles.GetCommand(Avalonia.AvaloniaObject! target) -> System.Windows.Input.ICommand?
+static Keel.Behaviors.PasteFiles.SetCommand(Avalonia.AvaloniaObject! target, System.Windows.Input.ICommand? value) -> void
+static Keel.Behaviors.ScrollToEnd.GetEnabled(Avalonia.AvaloniaObject! target) -> bool
+static Keel.Behaviors.ScrollToEnd.GetOnlyWhenAtBottom(Avalonia.AvaloniaObject! target) -> bool
+static Keel.Behaviors.ScrollToEnd.GetTolerance(Avalonia.AvaloniaObject! target) -> double
+static Keel.Behaviors.ScrollToEnd.SetEnabled(Avalonia.AvaloniaObject! target, bool value) -> void
+static Keel.Behaviors.ScrollToEnd.SetOnlyWhenAtBottom(Avalonia.AvaloniaObject! target, bool value) -> void
+static Keel.Behaviors.ScrollToEnd.SetTolerance(Avalonia.AvaloniaObject! target, double value) -> void
+static Keel.Behaviors.ScrollToItem.GetValue(Avalonia.AvaloniaObject! target) -> object?
+static Keel.Behaviors.ScrollToItem.SetValue(Avalonia.AvaloniaObject! target, object? value) -> void
+static Keel.Behaviors.SelectAllOnFocus.GetEnabled(Avalonia.AvaloniaObject! target) -> bool
+static Keel.Behaviors.SelectAllOnFocus.SetEnabled(Avalonia.AvaloniaObject! target, bool value) -> void
+static Keel.Behaviors.VisibleWhen.GetCapability(Avalonia.AvaloniaObject! target) -> Keel.Models.Platform.Capability?
+static Keel.Behaviors.VisibleWhen.GetClass(Avalonia.AvaloniaObject! target) -> Keel.Views.SizeClass?
+static Keel.Behaviors.VisibleWhen.GetValue(Avalonia.AvaloniaObject! target) -> bool
+static Keel.Behaviors.VisibleWhen.SetCapability(Avalonia.AvaloniaObject! target, Keel.Models.Platform.Capability? value) -> void
+static Keel.Behaviors.VisibleWhen.SetClass(Avalonia.AvaloniaObject! target, Keel.Views.SizeClass? value) -> void
+static Keel.Behaviors.VisibleWhen.SetValue(Avalonia.AvaloniaObject! target, bool value) -> void
+static Keel.Converters.ConverterHelpers.IsInverted(object? parameter) -> bool
+static Keel.Converters.ConverterHelpers.Parameter<T>(object? parameter, T fallback, System.Globalization.CultureInfo? culture = null) -> T
+static Keel.Extensions.Application.CommonAppExt.ForceLoadAssemblies(this Keel.Hosting.ConfigurableApplication! app) -> void
+static Keel.Extensions.DependencyInjection.MobileServiceCollectionExtensions.AddKeelMobileCapabilities(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Keel.Abstractions.Services.ICapabilityService! capabilities) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Keel.Extensions.DependencyInjection.ServiceCollectionExtensions.AddKeelAvalonia(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Keel.Abstractions.Runtime.IKeelRegistration! registration, params System.Reflection.Assembly![]! assemblies) -> System.Collections.Generic.IReadOnlyList<System.Type!>!
+static Keel.Extensions.DependencyInjection.ServiceCollectionExtensions.AddKeelAvalonia(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Keel.Runtime.KeelOptions!>! configure, params System.Reflection.Assembly![]! assemblies) -> System.Collections.Generic.IReadOnlyList<System.Type!>!
+static Keel.Extensions.DependencyInjection.ServiceCollectionExtensions.AddKeelAvalonia(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, params System.Reflection.Assembly![]! assemblies) -> System.Collections.Generic.IReadOnlyList<System.Type!>!
+static Keel.Extensions.Templates.DataTemplatesBuilderExt.UseDataTemplatesBuilderByAttributes(this Keel.Hosting.ConfigurableApplication! app) -> void
+static Keel.Extensions.Templates.DataTemplatesBuilderExt.UseKeelDataTemplates(this Keel.Hosting.ConfigurableApplication! app) -> void
+static Keel.Services.Media.FileMediaBlobStore.CreateDefault() -> Keel.Services.Media.FileMediaBlobStore!
+static Keel.Services.Media.FileMediaBlobStore.CreateDefault(string! appName) -> Keel.Services.Media.FileMediaBlobStore!
+static Keel.Services.Media.FileMediaBlobStore.OrphanedTempFileAge.get -> System.TimeSpan
+static Keel.Services.Secrets.PlatformSecretStore.CreateDefault(Keel.Abstractions.Stores.IAppStorage! storage) -> Keel.Abstractions.Stores.ISecureStore!
+static Keel.Services.Storage.FileAppStorage.CreateDefault() -> Keel.Services.Storage.FileAppStorage!
+static Keel.Services.Storage.FileAppStorage.CreateDefault(string! appName) -> Keel.Services.Storage.FileAppStorage!
+static Keel.Triggers.DataTrigger.GetEqual(Avalonia.AvaloniaObject! target) -> object?
+static Keel.Triggers.DataTrigger.GetStyle(Avalonia.AvaloniaObject! target) -> Avalonia.Styling.Style?
+static Keel.Triggers.DataTrigger.GetValue(Avalonia.AvaloniaObject! target) -> object?
+static Keel.Triggers.DataTrigger.SetEqual(Avalonia.AvaloniaObject! target, object? value) -> void
+static Keel.Triggers.DataTrigger.SetStyle(Avalonia.AvaloniaObject! target, Avalonia.Styling.Style? value) -> void
+static Keel.Triggers.DataTrigger.SetValue(Avalonia.AvaloniaObject! target, object? value) -> void
+static Keel.Triggers.EventTrigger.GetDuration(Avalonia.AvaloniaObject! target) -> int
+static Keel.Triggers.EventTrigger.GetEvent(Avalonia.AvaloniaObject! target) -> string?
+static Keel.Triggers.EventTrigger.GetStyle(Avalonia.AvaloniaObject! target) -> Avalonia.Styling.Style?
+static Keel.Triggers.EventTrigger.SetDuration(Avalonia.AvaloniaObject! target, int value) -> void
+static Keel.Triggers.EventTrigger.SetEvent(Avalonia.AvaloniaObject! target, string? value) -> void
+static Keel.Triggers.EventTrigger.SetStyle(Avalonia.AvaloniaObject! target, Avalonia.Styling.Style? value) -> void
+static Keel.Triggers.MultiDataTrigger.GetFirst(Avalonia.AvaloniaObject! target) -> object?
+static Keel.Triggers.MultiDataTrigger.GetSecond(Avalonia.AvaloniaObject! target) -> object?
+static Keel.Triggers.MultiDataTrigger.GetStyle(Avalonia.AvaloniaObject! target) -> Avalonia.Styling.Style?
+static Keel.Triggers.MultiDataTrigger.GetThird(Avalonia.AvaloniaObject! target) -> object?
+static Keel.Triggers.MultiDataTrigger.SetFirst(Avalonia.AvaloniaObject! target, object? value) -> void
+static Keel.Triggers.MultiDataTrigger.SetSecond(Avalonia.AvaloniaObject! target, object? value) -> void
+static Keel.Triggers.MultiDataTrigger.SetStyle(Avalonia.AvaloniaObject! target, Avalonia.Styling.Style? value) -> void
+static Keel.Triggers.MultiDataTrigger.SetThird(Avalonia.AvaloniaObject! target, object? value) -> void
+static Keel.Triggers.PropertyTrigger.GetEqual(Avalonia.AvaloniaObject! target) -> object?
+static Keel.Triggers.PropertyTrigger.GetProperty(Avalonia.AvaloniaObject! target) -> string?
+static Keel.Triggers.PropertyTrigger.GetStyle(Avalonia.AvaloniaObject! target) -> Avalonia.Styling.Style?
+static Keel.Triggers.PropertyTrigger.SetEqual(Avalonia.AvaloniaObject! target, object? value) -> void
+static Keel.Triggers.PropertyTrigger.SetProperty(Avalonia.AvaloniaObject! target, string? value) -> void
+static Keel.Triggers.PropertyTrigger.SetStyle(Avalonia.AvaloniaObject! target, Avalonia.Styling.Style? value) -> void
+static Keel.Triggers.When.GetCondition(Avalonia.AvaloniaObject! target) -> object?
+static Keel.Triggers.When.GetStyle(Avalonia.AvaloniaObject! target) -> Avalonia.Styling.Style?
+static Keel.Triggers.When.SetCondition(Avalonia.AvaloniaObject! target, object? value) -> void
+static Keel.Triggers.When.SetStyle(Avalonia.AvaloniaObject! target, Avalonia.Styling.Style? value) -> void
+static Keel.Views.Adaptive.GetClass(Avalonia.AvaloniaObject! target) -> Keel.Views.SizeClass
+static Keel.Views.Adaptive.GetOrientation(Avalonia.AvaloniaObject! target) -> Avalonia.Layout.Orientation
+static Keel.Views.Adaptive.SetClass(Avalonia.AvaloniaObject! target, Keel.Views.SizeClass value) -> void
+static Keel.Views.Adaptive.SetOrientation(Avalonia.AvaloniaObject! target, Avalonia.Layout.Orientation value) -> void
+static Keel.Views.Capabilities.GetSupported(Avalonia.AvaloniaObject! target) -> Keel.Models.Platform.Capability
+static Keel.Views.Capabilities.SetSupported(Avalonia.AvaloniaObject! target, Keel.Models.Platform.Capability value) -> void
+static Keel.Views.Capabilities.Supports(Avalonia.AvaloniaObject! target, Keel.Models.Platform.Capability capability) -> bool
+static Keel.Views.Field.FocusFirstInvalid(Avalonia.Controls.Control! scope) -> bool
+static readonly Keel.Behaviors.Accessible.HelpProperty -> Avalonia.AttachedProperty<string?>!
+static readonly Keel.Behaviors.Accessible.MemberProperty -> Avalonia.AttachedProperty<string?>!
+static readonly Keel.Behaviors.Accessible.NameProperty -> Avalonia.AttachedProperty<string?>!
+static readonly Keel.Behaviors.Accessible.RequiredProperty -> Avalonia.AttachedProperty<bool>!
+static readonly Keel.Behaviors.CollapsedWhen.ValueProperty -> Avalonia.AttachedProperty<bool>!
+static readonly Keel.Behaviors.DismissOnClick.CommandParameterProperty -> Avalonia.AttachedProperty<object?>!
+static readonly Keel.Behaviors.DismissOnClick.CommandProperty -> Avalonia.AttachedProperty<System.Windows.Input.ICommand?>!
+static readonly Keel.Behaviors.DoubleClickCommand.CommandParameterProperty -> Avalonia.AttachedProperty<object?>!
+static readonly Keel.Behaviors.DoubleClickCommand.CommandProperty -> Avalonia.AttachedProperty<System.Windows.Input.ICommand?>!
+static readonly Keel.Behaviors.DropFilesCommand.CommandParameterProperty -> Avalonia.AttachedProperty<object?>!
+static readonly Keel.Behaviors.DropFilesCommand.CommandProperty -> Avalonia.AttachedProperty<System.Windows.Input.ICommand?>!
+static readonly Keel.Behaviors.EnterKeyCommand.CommandParameterProperty -> Avalonia.AttachedProperty<object?>!
+static readonly Keel.Behaviors.EnterKeyCommand.CommandProperty -> Avalonia.AttachedProperty<System.Windows.Input.ICommand?>!
+static readonly Keel.Behaviors.EventToCommand.CommandParameterProperty -> Avalonia.AttachedProperty<object?>!
+static readonly Keel.Behaviors.EventToCommand.CommandProperty -> Avalonia.AttachedProperty<System.Windows.Input.ICommand?>!
+static readonly Keel.Behaviors.EventToCommand.EventProperty -> Avalonia.AttachedProperty<string?>!
+static readonly Keel.Behaviors.Focus.OnAttachProperty -> Avalonia.AttachedProperty<bool>!
+static readonly Keel.Behaviors.FocusTrigger.ValueProperty -> Avalonia.AttachedProperty<int>!
+static readonly Keel.Behaviors.FocusWhen.SelectAllProperty -> Avalonia.AttachedProperty<bool>!
+static readonly Keel.Behaviors.FocusWhen.ValueProperty -> Avalonia.AttachedProperty<bool>!
+static readonly Keel.Behaviors.HoldCommand.CommandParameterProperty -> Avalonia.AttachedProperty<object?>!
+static readonly Keel.Behaviors.HoldCommand.CommandProperty -> Avalonia.AttachedProperty<System.Windows.Input.ICommand?>!
+static readonly Keel.Behaviors.HoldCommand.ReleaseCommandProperty -> Avalonia.AttachedProperty<System.Windows.Input.ICommand?>!
+static readonly Keel.Behaviors.HorizontalScroll.DirectionProperty -> Avalonia.AttachedProperty<Keel.Behaviors.HorizontalScrollDirection>!
+static readonly Keel.Behaviors.HorizontalScroll.StepProperty -> Avalonia.AttachedProperty<double>!
+static readonly Keel.Behaviors.HorizontalScroll.TargetProperty -> Avalonia.AttachedProperty<Avalonia.Controls.ScrollViewer?>!
+static readonly Keel.Behaviors.KeyBinding.CommandParameterProperty -> Avalonia.AttachedProperty<object?>!
+static readonly Keel.Behaviors.KeyBinding.CommandProperty -> Avalonia.AttachedProperty<System.Windows.Input.ICommand?>!
+static readonly Keel.Behaviors.KeyBinding.GestureProperty -> Avalonia.AttachedProperty<Avalonia.Input.KeyGesture?>!
+static readonly Keel.Behaviors.KeyGesture.CommandProperty -> Avalonia.AttachedProperty<System.Windows.Input.ICommand?>!
+static readonly Keel.Behaviors.KeyGesture.KeyProperty -> Avalonia.AttachedProperty<string?>!
+static readonly Keel.Behaviors.KeyGesture.ModifiersProperty -> Avalonia.AttachedProperty<string?>!
+static readonly Keel.Behaviors.KeyGesture.ScopeProperty -> Avalonia.AttachedProperty<Keel.Models.Navigation.KeyGestureScope>!
+static readonly Keel.Behaviors.LongPressCommand.CommandParameterProperty -> Avalonia.AttachedProperty<object?>!
+static readonly Keel.Behaviors.LongPressCommand.CommandProperty -> Avalonia.AttachedProperty<System.Windows.Input.ICommand?>!
+static readonly Keel.Behaviors.LongPressCommand.DelayProperty -> Avalonia.AttachedProperty<int>!
+static readonly Keel.Behaviors.PasteFiles.CommandProperty -> Avalonia.AttachedProperty<System.Windows.Input.ICommand?>!
+static readonly Keel.Behaviors.ScrollToEnd.EnabledProperty -> Avalonia.AttachedProperty<bool>!
+static readonly Keel.Behaviors.ScrollToEnd.OnlyWhenAtBottomProperty -> Avalonia.AttachedProperty<bool>!
+static readonly Keel.Behaviors.ScrollToEnd.ToleranceProperty -> Avalonia.AttachedProperty<double>!
+static readonly Keel.Behaviors.ScrollToItem.ValueProperty -> Avalonia.AttachedProperty<object?>!
+static readonly Keel.Behaviors.SelectAllOnFocus.EnabledProperty -> Avalonia.AttachedProperty<bool>!
+static readonly Keel.Behaviors.VisibleWhen.CapabilityProperty -> Avalonia.AttachedProperty<Keel.Models.Platform.Capability?>!
+static readonly Keel.Behaviors.VisibleWhen.ClassProperty -> Avalonia.AttachedProperty<Keel.Views.SizeClass?>!
+static readonly Keel.Behaviors.VisibleWhen.ValueProperty -> Avalonia.AttachedProperty<bool>!
+static readonly Keel.Content.KeyContent.KeyProperty -> Avalonia.StyledProperty<string?>!
+static readonly Keel.Content.TypeContent.DataProperty -> Avalonia.StyledProperty<System.Type?>!
+static readonly Keel.Triggers.DataTrigger.EqualProperty -> Avalonia.AttachedProperty<object?>!
+static readonly Keel.Triggers.DataTrigger.StyleProperty -> Avalonia.AttachedProperty<Avalonia.Styling.Style?>!
+static readonly Keel.Triggers.DataTrigger.ValueProperty -> Avalonia.AttachedProperty<object?>!
+static readonly Keel.Triggers.EventTrigger.DurationProperty -> Avalonia.AttachedProperty<int>!
+static readonly Keel.Triggers.EventTrigger.EventProperty -> Avalonia.AttachedProperty<string?>!
+static readonly Keel.Triggers.EventTrigger.StyleProperty -> Avalonia.AttachedProperty<Avalonia.Styling.Style?>!
+static readonly Keel.Triggers.MultiDataTrigger.FirstProperty -> Avalonia.AttachedProperty<object?>!
+static readonly Keel.Triggers.MultiDataTrigger.SecondProperty -> Avalonia.AttachedProperty<object?>!
+static readonly Keel.Triggers.MultiDataTrigger.StyleProperty -> Avalonia.AttachedProperty<Avalonia.Styling.Style?>!
+static readonly Keel.Triggers.MultiDataTrigger.ThirdProperty -> Avalonia.AttachedProperty<object?>!
+static readonly Keel.Triggers.PropertyTrigger.EqualProperty -> Avalonia.AttachedProperty<object?>!
+static readonly Keel.Triggers.PropertyTrigger.PropertyProperty -> Avalonia.AttachedProperty<string?>!
+static readonly Keel.Triggers.PropertyTrigger.StyleProperty -> Avalonia.AttachedProperty<Avalonia.Styling.Style?>!
+static readonly Keel.Triggers.When.ConditionProperty -> Avalonia.AttachedProperty<object?>!
+static readonly Keel.Triggers.When.StyleProperty -> Avalonia.AttachedProperty<Avalonia.Styling.Style?>!
+static readonly Keel.Views.Adaptive.ClassProperty -> Avalonia.AttachedProperty<Keel.Views.SizeClass>!
+static readonly Keel.Views.Adaptive.OrientationProperty -> Avalonia.AttachedProperty<Avalonia.Layout.Orientation>!
+static readonly Keel.Views.ApplicationRoot.BackdropProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly Keel.Views.ApplicationRoot.ContentProperty -> Avalonia.StyledProperty<object?>!
+static readonly Keel.Views.ApplicationRoot.SafeAreaProperty -> Avalonia.StyledProperty<bool>!
+static readonly Keel.Views.BusyHost.BusyContentProperty -> Avalonia.StyledProperty<object?>!
+static readonly Keel.Views.BusyHost.ContentProperty -> Avalonia.StyledProperty<object?>!
+static readonly Keel.Views.BusyHost.ErrorTemplateProperty -> Avalonia.StyledProperty<Avalonia.Controls.Templates.IDataTemplate?>!
+static readonly Keel.Views.BusyHost.HideContentWhileBusyProperty -> Avalonia.StyledProperty<bool>!
+static readonly Keel.Views.BusyHost.RetryCommandProperty -> Avalonia.StyledProperty<System.Windows.Input.ICommand?>!
+static readonly Keel.Views.BusyHost.RetryContentProperty -> Avalonia.StyledProperty<object?>!
+static readonly Keel.Views.BusyHost.StateProperty -> Avalonia.StyledProperty<Keel.Models.Common.BusyState?>!
+static readonly Keel.Views.Capabilities.SupportedProperty -> Avalonia.AttachedProperty<Keel.Models.Platform.Capability>!
+static readonly Keel.Views.EmptyState.CommandContentProperty -> Avalonia.StyledProperty<object?>!
+static readonly Keel.Views.EmptyState.CommandProperty -> Avalonia.StyledProperty<System.Windows.Input.ICommand?>!
+static readonly Keel.Views.EmptyState.DescriptionProperty -> Avalonia.StyledProperty<string?>!
+static readonly Keel.Views.EmptyState.IsActiveProperty -> Avalonia.StyledProperty<bool>!
+static readonly Keel.Views.EmptyState.TitleProperty -> Avalonia.StyledProperty<string?>!
+static readonly Keel.Views.Field.EditorProperty -> Avalonia.StyledProperty<object?>!
+static readonly Keel.Views.Field.ErrorProperty -> Avalonia.DirectProperty<Keel.Views.Field!, string?>!
+static readonly Keel.Views.Field.HasErrorProperty -> Avalonia.DirectProperty<Keel.Views.Field!, bool>!
+static readonly Keel.Views.Field.LabelProperty -> Avalonia.StyledProperty<string?>!
+static readonly Keel.Views.Field.MemberProperty -> Avalonia.StyledProperty<string?>!
+static readonly Keel.Views.Field.RequiredProperty -> Avalonia.StyledProperty<bool>!
+static readonly Keel.Views.Field.SpacingProperty -> Avalonia.StyledProperty<double>!
+static readonly Keel.Views.MasterDetail.CanGoBackProperty -> Avalonia.DirectProperty<Keel.Views.MasterDetail!, bool>!
+static readonly Keel.Views.MasterDetail.DetailProperty -> Avalonia.StyledProperty<object?>!
+static readonly Keel.Views.MasterDetail.MasterProperty -> Avalonia.StyledProperty<object?>!
+static readonly Keel.Views.MasterDetail.MasterWidthProperty -> Avalonia.StyledProperty<double>!
+static readonly Keel.Views.MasterDetail.SizeClassProperty -> Avalonia.DirectProperty<Keel.Views.MasterDetail!, Keel.Views.SizeClass>!
+static readonly Keel.Views.NativeSurface.ContentProperty -> Avalonia.StyledProperty<object?>!
+static readonly Keel.Views.NativeSurface.SurfaceProperty -> Avalonia.StyledProperty<object?>!
+static readonly Keel.Views.NavigationHost.ServiceProperty -> Avalonia.StyledProperty<Keel.Abstractions.Services.INavigationService?>!
+static readonly Keel.Views.OverlayHost.BackdropProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly Keel.Views.ResponsiveContent.CompactContentProperty -> Avalonia.StyledProperty<object?>!
+static readonly Keel.Views.ResponsiveContent.NormalContentProperty -> Avalonia.StyledProperty<object?>!
+static readonly Keel.Views.ResponsiveContent.SizeClassProperty -> Avalonia.DirectProperty<Keel.Views.ResponsiveContent!, Keel.Views.SizeClass>!
+static readonly Keel.Views.ResponsiveContent.WideContentProperty -> Avalonia.StyledProperty<object?>!
+virtual Keel.Content.FragmentContent.Detach() -> void
+virtual Keel.Converters.ConverterBase<TIn, TOut>.ConvertBackCore(TOut value, object? parameter, System.Globalization.CultureInfo! culture) -> TIn?
+virtual Keel.Hosting.ConfigurableApplication.ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+virtual Keel.Hosting.ConfigurableApplication.PluginAssemblies.get -> System.Reflection.Assembly![]!
+virtual Keel.Hosting.ConfigurableApplication.RegisterServices(Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> System.Collections.Generic.IReadOnlyList<System.Type!>!
+virtual Keel.Hosting.ConfigurableApplication.Registration.get -> Keel.Abstractions.Runtime.IKeelRegistration?
+virtual Keel.Views.ApplicationRoot.SafeAreaPadding.get -> Avalonia.Thickness
+virtual Keel.Views.OverlayHost.SafeAreaPadding.get -> Avalonia.Thickness

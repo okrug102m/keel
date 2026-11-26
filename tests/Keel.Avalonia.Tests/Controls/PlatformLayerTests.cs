@@ -67,9 +67,10 @@ public class PlatformLayerTests
     }
 
     [Fact]
-    public void ViewFactory_ResolvesByAttributeThenByConvention() => AvaloniaTestHost.Run(() =>
+    public void ViewFactory_ResolvesFromTheTableThenFallsBack() => AvaloniaTestHost.Run(() =>
     {
-        var factory = new ViewFactory(new ServiceCollection().BuildServiceProvider());
+        var provider = new ServiceCollection().BuildServiceProvider();
+        var factory = new ViewFactory(provider, TestViewTable.Instance);
 
         Assert.Equal(typeof(ConventionView), factory.ResolveViewType(typeof(ConventionViewModel)));
         Assert.IsType<ConventionView>(factory.Create(new ConventionViewModel()));
@@ -102,7 +103,10 @@ public class PlatformLayerTests
         services.AddSingleton(new ViewDependency("from container"));
         using var provider = services.BuildServiceProvider();
 
-        var template = new ViewDataTemplate(new ViewFactory(provider), typeof(NeedsServiceViewModel), typeof(NeedsServiceView));
+        var template = new ViewDataTemplate(
+          new ViewFactory(provider, TestViewTable.Instance),
+          typeof(NeedsServiceViewModel),
+          typeof(NeedsServiceView));
 
         var view = Assert.IsType<NeedsServiceView>(template.Build(new NeedsServiceViewModel()));
 

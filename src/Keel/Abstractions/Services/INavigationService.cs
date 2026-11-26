@@ -67,6 +67,11 @@ public interface INavigationService
     /// <summary>
     /// Navigates and waits for <see cref="Keel.Abstractions.Models.IManagedLifetimeObject.OnCreatedAsync"/> of the new screen.
     /// </summary>
+    /// <remarks>
+    /// A stack runs one operation at a time: a call made while another navigation, <see cref="BackAsync"/> or a
+    /// cached navigation is still running waits for it instead of being dropped or applied in the middle of it.
+    /// The wait is asynchronous, so the calling thread stays free.
+    /// </remarks>
     Task NavigateToAsync<T>(
       object? parameter = null,
       bool saveHistory = false,
@@ -112,6 +117,10 @@ public interface INavigationService
     /// <summary>
     /// Destroys the current screen and waits for the pause and destroy hooks of the closed screen.
     /// </summary>
+    /// <remarks>
+    /// Follows the same rule as <see cref="NavigateToAsync{T}"/>: a call made while another operation of the
+    /// stack is still running waits for it and is not dropped.
+    /// </remarks>
     Task BackAsync(object? result = null, CancellationToken cancellationToken = default)
     {
         Back(result);
@@ -150,4 +159,12 @@ public interface INavigationService
     /// Screens held by the cache of this stack.
     /// </summary>
     IReadOnlyList<object> Cached => [];
+
+    /// <summary>
+    /// Destroys every screen of the stack and completes when the thread that owns them has done it, so an
+    /// application can await the release at exit. A stack that keeps no screens completes immediately.
+    /// </summary>
+    /// <param name="cancellationToken">Stops waiting for the UI thread; the shutdown itself is not undone.</param>
+    /// <returns>A task that completes when the screens are paused and destroyed.</returns>
+    Task ShutdownAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 }

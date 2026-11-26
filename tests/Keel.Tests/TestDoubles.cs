@@ -53,6 +53,8 @@ public sealed class FakeNavigationService : INavigationService
 
     public bool CanGoBack { get; set; }
 
+    public IViewModel? Current { get; set; }
+
     public List<Type> NavigatedTo { get; } = [];
 
     public int BackCalls { get; private set; }

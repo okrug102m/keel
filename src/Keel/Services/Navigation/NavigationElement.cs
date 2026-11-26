@@ -8,9 +8,8 @@ namespace Keel.Services.Navigation;
 /// </summary>
 internal sealed class NavigationElement : IDisposable
 {
-    private readonly CancellationTokenSource _lifetime = new();
+    private readonly ObjectLifetime _lifetime;
     private readonly List<NavigationService> _scopes = [];
-    private bool _paused;
 
     private NavigationElement(IServiceScope scope, IViewModel viewModel, object? parameter, bool cached)
     {
@@ -18,6 +17,7 @@ internal sealed class NavigationElement : IDisposable
         ViewModel = viewModel;
         Parameter = parameter;
         IsCached = cached;
+        _lifetime = new ObjectLifetime(viewModel, scope.ServiceProvider);
     }
 
     public IServiceScope Scope { get; }
@@ -30,7 +30,7 @@ internal sealed class NavigationElement : IDisposable
 
     public CancellationToken LifetimeToken => _lifetime.Token;
 
-    public bool IsPaused => _paused;
+    public bool IsPaused => _lifetime.IsPaused;
 
     public static NavigationElement Create<T>(IServiceScope scope, object? parameter, bool cached)
       where T : IViewModel
@@ -50,19 +50,7 @@ internal sealed class NavigationElement : IDisposable
         {
             var viewModel = (IViewModel)scope.ServiceProvider.GetRequiredService(viewModelType);
 
-            if (viewModel is IServiceProviderHost host)
-            {
-                host.AttachServices(scope.ServiceProvider);
-            }
-
-            var element = new NavigationElement(scope, viewModel, parameter, cached);
-
-            if (viewModel is ILifetimeHost lifetimeHost)
-            {
-                lifetimeHost.AttachLifetime(element.LifetimeToken);
-            }
-
-            return element;
+            return new NavigationElement(scope, viewModel, parameter, cached);
         }
         catch
         {
@@ -127,12 +115,22 @@ internal sealed class NavigationElement : IDisposable
 
     public void Pause()
     {
-        if (_paused)
+        if (IsPaused || _lifetime.IsDestroyed)
         {
             return;
         }
 
-        MarkPaused();
+        Fragments?.PauseAll();
+
+        if (!_lifetime.Pause())
+        {
+            return;
+        }
+
+        if (ViewModel is INavigationAware aware)
+        {
+            aware.OnNavigatedFrom();
+        }
 
         foreach (var scope in _scopes.ToArray())
         {
@@ -142,13 +140,24 @@ internal sealed class NavigationElement : IDisposable
 
     public async Task PauseAsync()
     {
-        if (_paused)
+        if (IsPaused || _lifetime.IsDestroyed)
         {
             return;
         }
 
-        MarkPaused();
-        await ViewModel.OnPauseAsync(LifetimeToken).ConfigureAwait(true);
+        Fragments?.PauseAll();
+
+        if (!_lifetime.Pause())
+        {
+            return;
+        }
+
+        if (ViewModel is INavigationAware aware)
+        {
+            aware.OnNavigatedFrom();
+        }
+
+        await _lifetime.PauseAsync().ConfigureAwait(true);
 
         foreach (var scope in _scopes.ToArray())
         {
@@ -158,13 +167,11 @@ internal sealed class NavigationElement : IDisposable
 
     public void Resume()
     {
-        if (!_paused)
+        if (!_lifetime.Resume())
         {
             return;
         }
 
-        _paused = false;
-        ViewModel.OnResume();
         Fragments?.ResumeAll();
 
         foreach (var scope in _scopes.ToArray())
@@ -173,25 +180,24 @@ internal sealed class NavigationElement : IDisposable
         }
     }
 
-    public void CancelLifetime()
-    {
-        _lifetime.Cancel();
-        _lifetime.Dispose();
-    }
+    /// <summary>
+    /// Runs the synchronous created hook of the screen once.
+    /// </summary>
+    public void NotifyCreated() => _lifetime.Created();
 
-    public void Dispose() => CancelLifetime();
+    /// <summary>
+    /// Runs the created hooks of the screen once, the synchronous part first.
+    /// </summary>
+    public Task NotifyCreatedAsync() => _lifetime.CreatedAsync();
 
-    private void MarkPaused()
-    {
-        _paused = true;
-        Fragments?.PauseAll();
-        ViewModel.OnPause();
+    /// <summary>
+    /// Destroys the screen: the destroy hooks run once, then the lifetime token is cancelled.
+    /// </summary>
+    public Task DestroyAsync() => _lifetime.DestroyAsync();
 
-        if (ViewModel is INavigationAware aware)
-        {
-            aware.OnNavigatedFrom();
-        }
-    }
+    public void CancelLifetime() => _lifetime.Release();
+
+    public void Dispose() => _lifetime.Dispose();
 
     private IFragmentService? _fragments;
     private bool _fragmentsResolved;

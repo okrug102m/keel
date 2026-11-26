@@ -20,6 +20,7 @@ public sealed class TestApp : ConfigurableApplication
 
     protected override void ConfigureServices(IServiceCollection services)
     {
+        services.AddSingleton<IViewTable>(TestViewTable.Instance);
         services.AddScoped<DetailsViewModel>();
     }
 

@@ -100,10 +100,11 @@ public static class ServiceCollectionExtensions
     {
         services.TryAddSingleton<ITypeFactory>(TypeFactory.Instance);
         services.TryAddSingleton<INavigationService, NavigationService>();
-        // The generated registration of the application replaces these with the tables of its [Route]s and
-        // [Dialog]s.
+        // The generated registration of the application replaces these with the tables of its [Route]s,
+        // [Dialog]s and [View]s.
         services.TryAddSingleton<IRouteTable>(NoRoutes.Instance);
         services.TryAddSingleton<IDialogTable>(NoDialogs.Instance);
+        services.TryAddSingleton<IViewTable>(NoViews.Instance);
         // Every port below is registered through the policy of the heads: a head replaces only this default, and
         // a registration of the application — before or after the call — stays and answers.
         // Overridden by the platform packages: the core has no UI thread of its own.

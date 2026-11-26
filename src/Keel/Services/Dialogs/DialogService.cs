@@ -107,17 +107,11 @@ public sealed class DialogService : IDialogService
         {
             var provider = scope?.ServiceProvider ?? _services;
             var dialog = _factory.Create(dialogType, provider);
-
-            if (dialog is IServiceProviderHost providerHost)
-            {
-                providerHost.AttachServices(provider);
-            }
-
-            var managed = dialog as IManagedObject;
+            var lifetime = new ObjectLifetime(dialog, provider);
 
             try
             {
-                managed?.OnCreated();
+                await lifetime.CreatedAsync().ConfigureAwait(true);
 
                 var host = _host.ShowAsync(dialog, cancellationToken);
 
@@ -139,8 +133,9 @@ public sealed class DialogService : IDialogService
             }
             finally
             {
-                // Always destroy the dialog, even when construction or the host threw.
-                managed?.OnDestroy();
+                // Always destroy the dialog, even when construction or the host threw. The token is cancelled
+                // after the asynchronous hook, so the hook may still use it.
+                await lifetime.DestroyAndReleaseAsync().ConfigureAwait(true);
             }
         }
         finally

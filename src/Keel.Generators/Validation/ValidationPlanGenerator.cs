@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using System.Text;
 using Keel.Generators.Infrastructure;
 using Microsoft.CodeAnalysis;
@@ -48,20 +47,20 @@ public sealed class ValidationPlanGenerator : IIncrementalGenerator
           });
     }
 
-    private static ImmutableArray<PlanModel> CreatePlans(Compilation compilation)
+    private static EquatableArray<PlanModel> CreatePlans(Compilation compilation)
     {
         var baseType = compilation.GetTypeByMetadataName(BaseTypeName);
         var attributeType = compilation.GetTypeByMetadataName(ValidationAttributeName);
 
         if (baseType is null || attributeType is null)
         {
-            return ImmutableArray<PlanModel>.Empty;
+            return EquatableArray<PlanModel>.Empty;
         }
 
         List<PlanModel> plans = [];
         Collect(compilation.Assembly.GlobalNamespace, baseType, attributeType, plans);
 
-        return plans.OrderBy(plan => plan.TypeName, StringComparer.Ordinal).ToImmutableArray();
+        return EquatableArray.Create(plans.OrderBy(plan => plan.TypeName, StringComparer.Ordinal));
     }
 
     private static void Collect(
@@ -108,7 +107,7 @@ public sealed class ValidationPlanGenerator : IIncrementalGenerator
 
         var members = AnnotatedMembers(type, baseType, attributeType);
 
-        if (members.IsEmpty)
+        if (members.Count == 0)
         {
             return;
         }
@@ -131,7 +130,7 @@ public sealed class ValidationPlanGenerator : IIncrementalGenerator
     /// The plan, or an empty array when an attribute cannot be written as code — the type then keeps the
     /// reflected plan instead of a plan that judges a value by some of its rules.
     /// </returns>
-    private static ImmutableArray<MemberModel> AnnotatedMembers(
+    private static EquatableArray<MemberModel> AnnotatedMembers(
       INamedTypeSymbol type,
       INamedTypeSymbol baseType,
       INamedTypeSymbol attributeType)
@@ -179,17 +178,17 @@ public sealed class ValidationPlanGenerator : IIncrementalGenerator
 
                 if (!expressible)
                 {
-                    return [];
+                    return EquatableArray<MemberModel>.Empty;
                 }
 
                 if (rules.Count > 0)
                 {
-                    names.Add(new MemberModel(property.Name, [.. rules]));
+                    names.Add(new MemberModel(property.Name, EquatableArray.Create(rules)));
                 }
             }
         }
 
-        return [.. names];
+        return EquatableArray.Create(names);
     }
 
     /// <summary>
@@ -352,7 +351,7 @@ public sealed class ValidationPlanGenerator : IIncrementalGenerator
         source.Append("    protected override ").Append(PlanType).Append(' ').Append(PlanPropertyName).AppendLine();
         source.AppendLine("      => _validationMembers;");
 
-        for (var index = 0; index < plan.Headers.Length; index++)
+        for (var index = 0; index < plan.Headers.Count; index++)
         {
             source.AppendLine("}");
         }
@@ -361,13 +360,13 @@ public sealed class ValidationPlanGenerator : IIncrementalGenerator
     }
 
     /// <summary>One validated member and the code that judges it.</summary>
-    internal sealed record MemberModel(string Name, ImmutableArray<string> Rules);
+    internal sealed record MemberModel(string Name, EquatableArray<string> Rules);
 
     /// <summary>Everything the emitter needs for one type.</summary>
     internal sealed record PlanModel(
       string? Namespace,
-      ImmutableArray<string> Headers,
+      EquatableArray<string> Headers,
       string TypeName,
-      ImmutableArray<MemberModel> Members,
+      EquatableArray<MemberModel> Members,
       string HintName);
 }

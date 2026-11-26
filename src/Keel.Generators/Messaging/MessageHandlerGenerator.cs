@@ -177,7 +177,7 @@ public sealed class MessageHandlerGenerator : IIncrementalGenerator
         WriteGroup(source, handlers, application: true, "application");
         source.AppendLine("        return bag;");
         source.AppendLine("    }");
-        WriteTypeClosing(source, type.Headers.Length);
+        WriteTypeClosing(source, type.Headers.Count);
 
         var hintName = type.TypeName.Replace('<', '_').Replace('>', '_') + ".MessageHandlers.g.cs";
         context.AddSource(hintName, SourceText.From(source.ToString(), Encoding.UTF8));
@@ -235,7 +235,7 @@ public sealed class MessageHandlerGenerator : IIncrementalGenerator
         source.AppendLine();
     }
 
-    private static void WriteTypeOpening(StringBuilder source, string? @namespace, ImmutableArray<string> headers)
+    private static void WriteTypeOpening(StringBuilder source, string? @namespace, EquatableArray<string> headers)
     {
         if (@namespace is not null)
         {
@@ -264,7 +264,7 @@ public sealed class MessageHandlerGenerator : IIncrementalGenerator
     internal sealed record HandlerMember(
         string TypeKey,
         string? Namespace,
-        ImmutableArray<string> Headers,
+        EquatableArray<string> Headers,
         string TypeName,
         string MethodName,
         string MessageType,
@@ -275,7 +275,7 @@ public sealed class MessageHandlerGenerator : IIncrementalGenerator
         bool Application,
         Location? Location,
         DiagnosticDescriptor? Error,
-        ImmutableArray<string> ErrorArguments)
+        EquatableArray<string> ErrorArguments)
     {
         public static HandlerMember Failed(
           string typeKey,

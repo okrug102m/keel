@@ -1,0 +1,1029 @@
+#nullable enable
+Keel.Abstractions.Hosts.IMessageHandlerHost
+Keel.Abstractions.Hosts.IMessageHandlerHost.AttachMessages(Keel.Abstractions.Services.IMessengerService? screen, Keel.Abstractions.Services.IApplicationMessenger? application) -> System.IDisposable!
+Keel.Abstractions.Models.IDialogResultSource
+Keel.Abstractions.Models.IDialogResultSource.BoxedResult.get -> System.Threading.Tasks.Task<object?>!
+Keel.Abstractions.Models.IDialogResultSource.Result.get -> System.Threading.Tasks.Task!
+Keel.Abstractions.Models.IDialogResultSource<TResult>
+Keel.Abstractions.Models.IDialogResultSource<TResult>.Result.get -> System.Threading.Tasks.Task<TResult?>!
+Keel.Abstractions.Models.IFragment
+Keel.Abstractions.Models.IItemChangeSource
+Keel.Abstractions.Models.IItemChangeSource.ItemChanged -> System.EventHandler?
+Keel.Abstractions.Models.IManagedLifetimeObject
+Keel.Abstractions.Models.IManagedLifetimeObject.OnCreatedAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Keel.Abstractions.Models.IManagedLifetimeObject.OnDestroyAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Keel.Abstractions.Models.IManagedLifetimeObject.OnPause() -> void
+Keel.Abstractions.Models.IManagedLifetimeObject.OnPauseAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Keel.Abstractions.Models.IManagedLifetimeObject.OnResume() -> void
+Keel.Abstractions.Models.IManagedObject
+Keel.Abstractions.Models.IManagedObject.OnCreated() -> void
+Keel.Abstractions.Models.IManagedObject.OnDestroy() -> void
+Keel.Abstractions.Models.IManagedObject.Services.get -> System.IServiceProvider!
+Keel.Abstractions.Models.INavigationAware
+Keel.Abstractions.Models.INavigationAware.OnNavigatedBack(object? result) -> void
+Keel.Abstractions.Models.INavigationAware.OnNavigatedFrom() -> void
+Keel.Abstractions.Models.INavigationAware.OnNavigatedTo(object? parameter) -> void
+Keel.Abstractions.Models.INavigationGuard
+Keel.Abstractions.Models.INavigationGuard.CanLeaveAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Keel.Abstractions.Models.IOverlayOptionsSource
+Keel.Abstractions.Models.IOverlayOptionsSource.Options.get -> Keel.Models.Overlays.OverlayOptions!
+Keel.Abstractions.Models.IRouteTable
+Keel.Abstractions.Models.IRouteTable.TryResolve(string! route, out System.Type! viewModelType) -> bool
+Keel.Abstractions.Models.ITypedFragments
+Keel.Abstractions.Models.ITypedFragments.GetOrCreate(System.Type! fragmentType) -> Keel.Abstractions.Models.IFragment!
+Keel.Abstractions.Models.ITypedFragments.GetOrCreate<T>() -> T
+Keel.Abstractions.Models.ITypedFragments.Remove(System.Type! fragmentType) -> bool
+Keel.Abstractions.Models.ITypedFragments.Remove<T>() -> bool
+Keel.Abstractions.Models.ITypedFragments.Require<T>() -> T
+Keel.Abstractions.Models.ITypedFragments.TryGet<T>(out T? fragment) -> bool
+Keel.Abstractions.Models.IValidatable
+Keel.Abstractions.Models.IValidatable.ValidateAllProperties() -> void
+Keel.Abstractions.Models.IValidatable.ValidateProperty(object? value, string! propertyName) -> void
+Keel.Abstractions.Models.IViewModel
+Keel.Abstractions.Models.IWindowViewModel
+Keel.Abstractions.Models.IWindowViewModel.Current.get -> Keel.Abstractions.Models.IViewModel?
+Keel.Abstractions.Models.IWindowViewModel.NavigationService.get -> Keel.Abstractions.Services.INavigationService!
+Keel.Abstractions.Runtime.IKeelApplication
+Keel.Abstractions.Runtime.IKeelApplication.Services.get -> System.IServiceProvider?
+Keel.Abstractions.Runtime.IKeelRegistration
+Keel.Abstractions.Runtime.IKeelRegistration.Register(Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> System.Collections.Generic.IReadOnlyList<System.Type!>!
+Keel.Abstractions.Services.IApplicationMessenger
+Keel.Abstractions.Services.IBackRouter
+Keel.Abstractions.Services.IBackRouter.GoBack() -> bool
+Keel.Abstractions.Services.IBackgroundSession
+Keel.Abstractions.Services.IBackgroundSession.IsRunning.get -> bool
+Keel.Abstractions.Services.IBackgroundSession.IsSupported.get -> bool
+Keel.Abstractions.Services.IBackgroundSession.StartAsync(Keel.Models.Sessions.BackgroundSessionRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Keel.Abstractions.Services.IBackgroundSession.StopAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Keel.Abstractions.Services.IBackgroundSession.Stopped -> System.EventHandler<Keel.Models.Sessions.BackgroundSessionStoppedEventArgs!>?
+Keel.Abstractions.Services.ICapabilityService
+Keel.Abstractions.Services.ICapabilityService.IsAvailable(Keel.Models.Platform.Capability capability) -> bool
+Keel.Abstractions.Services.ICapabilityService.Supported.get -> Keel.Models.Platform.Capability
+Keel.Abstractions.Services.IConnectivityService
+Keel.Abstractions.Services.IConnectivityService.ConnectivityChanged -> System.EventHandler<Keel.Models.Platform.ConnectivityChangedEventArgs!>?
+Keel.Abstractions.Services.IConnectivityService.IsOnline.get -> bool
+Keel.Abstractions.Services.IConnectivityService.IsSupported.get -> bool
+Keel.Abstractions.Services.IDialogService
+Keel.Abstractions.Services.IDialogService.ShowAsync(System.Type! dialogType, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<object?>!
+Keel.Abstractions.Services.IDialogService.ShowAsync(string! route, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<object?>!
+Keel.Abstractions.Services.IDialogService.ShowAsync<TDialog, TResult>(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult?>!
+Keel.Abstractions.Services.IFragmentService
+Keel.Abstractions.Services.IFragmentService.KeyFragment.get -> Keel.Abstractions.Views.IFragmentSlots!
+Keel.Abstractions.Services.IFragmentService.PauseAll() -> void
+Keel.Abstractions.Services.IFragmentService.ResumeAll() -> void
+Keel.Abstractions.Services.IFragmentService.TypeFragment.get -> Keel.Abstractions.Models.ITypedFragments!
+Keel.Abstractions.Services.IMessengerService
+Keel.Abstractions.Services.IMessengerService.Publish<T>(T message) -> void
+Keel.Abstractions.Services.IMessengerService.PublishAsync<T>(T message, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Keel.Abstractions.Services.IMessengerService.RequestAsync<TRequest, TResponse>(TRequest request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResponse>!
+Keel.Abstractions.Services.IMessengerService.Respond<TRequest, TResponse>(System.Func<TRequest, TResponse>! responder) -> System.IDisposable!
+Keel.Abstractions.Services.IMessengerService.Subscribe<T>(System.Action<T>! handler) -> System.IDisposable!
+Keel.Abstractions.Services.IMessengerService.Subscribe<T>(System.Action<T>! handler, Keel.Models.Messaging.MessageSubscription! options) -> System.IDisposable!
+Keel.Abstractions.Services.IMessengerService.Subscribe<T>(System.Action<T>! handler, Keel.Models.Messaging.MessageSubscription<T>! options) -> System.IDisposable!
+Keel.Abstractions.Services.IMessengerService.Subscribe<T>(System.Func<T, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! handler, Keel.Models.Messaging.MessageSubscription? options = null) -> System.IDisposable!
+Keel.Abstractions.Services.IMessengerService.Unsubscribe<T>(System.Action<T>! handler) -> void
+Keel.Abstractions.Services.INavigationService
+Keel.Abstractions.Services.INavigationService.Back() -> void
+Keel.Abstractions.Services.INavigationService.Back(object? result) -> void
+Keel.Abstractions.Services.INavigationService.BackAsync(object? result = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Keel.Abstractions.Services.INavigationService.Cached.get -> System.Collections.Generic.IReadOnlyList<object!>!
+Keel.Abstractions.Services.INavigationService.CanGoBack.get -> bool
+Keel.Abstractions.Services.INavigationService.ClearCache() -> void
+Keel.Abstractions.Services.INavigationService.CreateScope() -> Keel.Abstractions.Services.INavigationService!
+Keel.Abstractions.Services.INavigationService.Current.get -> Keel.Abstractions.Models.IViewModel?
+Keel.Abstractions.Services.INavigationService.NavigateTo<T>(bool saveHistory = false) -> void
+Keel.Abstractions.Services.INavigationService.NavigateTo<T>(object? parameter, bool saveHistory = false) -> void
+Keel.Abstractions.Services.INavigationService.NavigateToAsync(string! route, object? parameter = null, bool saveHistory = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Keel.Abstractions.Services.INavigationService.NavigateToAsync<T>(object? parameter = null, bool saveHistory = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Keel.Abstractions.Services.INavigationService.NavigateToCached<T>(object? parameter = null) -> void
+Keel.Abstractions.Services.INavigationService.Navigated -> System.Action<Keel.Abstractions.Models.IViewModel!>?
+Keel.Abstractions.Services.INavigationService.RemoveCached<T>() -> bool
+Keel.Abstractions.Services.INavigationService.TryGoBack() -> bool
+Keel.Abstractions.Services.INotificationService
+Keel.Abstractions.Services.INotificationService.Activated -> System.EventHandler<Keel.Models.Notifications.NotificationActivation!>?
+Keel.Abstractions.Services.INotificationService.CancelAllAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Keel.Abstractions.Services.INotificationService.CancelAsync(string! id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Keel.Abstractions.Services.INotificationService.IsSupported.get -> bool
+Keel.Abstractions.Services.INotificationService.RequestPermissionAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Keel.Abstractions.Services.INotificationService.ShowAsync(Keel.Models.Notifications.NotificationMessage! message, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Keel.Abstractions.Services.INotificationService.TakeActivation() -> Keel.Models.Notifications.NotificationActivation?
+Keel.Abstractions.Services.IOverlayService
+Keel.Abstractions.Services.IOverlayService.AttachHost(object? host) -> void
+Keel.Abstractions.Services.IOverlayService.Close(object! viewModel, object? result = null) -> void
+Keel.Abstractions.Services.IOverlayService.CloseTop() -> void
+Keel.Abstractions.Services.IOverlayService.DetachHost(object? host) -> void
+Keel.Abstractions.Services.IOverlayService.IsOpen.get -> bool
+Keel.Abstractions.Services.IOverlayService.ShowAsync<TViewModel, TResult>(Keel.Models.Overlays.OverlayOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult?>!
+Keel.Abstractions.Services.IOverlayService.ShowAsync<TViewModel, TResult>(TViewModel! viewModel, Keel.Models.Overlays.OverlayOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult?>!
+Keel.Abstractions.Services.IOverlayService.Update(object! viewModel, Keel.Models.Overlays.OverlayOptions! options) -> bool
+Keel.Abstractions.Services.IPermissionService
+Keel.Abstractions.Services.IPermissionService.RequestAsync(Keel.Models.Platform.Capability capability, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Keel.Models.Permissions.PermissionResult>!
+Keel.Abstractions.Services.IPhotoService
+Keel.Abstractions.Services.IPhotoService.IsSupported.get -> bool
+Keel.Abstractions.Services.IPhotoService.TakePhotoAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Keel.Models.Photos.PhotoResult?>!
+Keel.Abstractions.Services.IPictureInPictureHost
+Keel.Abstractions.Services.IPictureInPictureHost.Exit() -> void
+Keel.Abstractions.Services.IPictureInPictureHost.IsSupported.get -> bool
+Keel.Abstractions.Services.IPictureInPictureHost.TryEnter(object! viewModel) -> bool
+Keel.Abstractions.Services.ISecretProtector
+Keel.Abstractions.Services.ISecretProtector.IsSupported.get -> bool
+Keel.Abstractions.Services.ISecretProtector.ProtectAsync(string! key, System.ReadOnlyMemory<byte> secret, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<byte[]?>
+Keel.Abstractions.Services.ISecretProtector.UnprotectAsync(string! key, System.ReadOnlyMemory<byte> payload, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.ReadOnlyMemory<byte>?>
+Keel.Abstractions.Services.IShareService
+Keel.Abstractions.Services.IShareService.IsSupported.get -> bool
+Keel.Abstractions.Services.IShareService.ShareAsync(Keel.Models.Sharing.ShareRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Keel.Models.Sharing.ShareResult>!
+Keel.Abstractions.Services.ITypeFactory
+Keel.Abstractions.Services.ITypeFactory.Create(System.Type! type, System.IServiceProvider! services, params object?[]! arguments) -> object!
+Keel.Abstractions.Services.IUiDispatcher
+Keel.Abstractions.Services.IUiDispatcher.CheckAccess() -> bool
+Keel.Abstractions.Services.IUiDispatcher.InvokeAsync(System.Action! action) -> System.Threading.Tasks.Task!
+Keel.Abstractions.Services.IUiDispatcher.InvokeAsync(System.Func<System.Threading.Tasks.Task!>! action) -> System.Threading.Tasks.Task!
+Keel.Abstractions.Services.IUiDispatcher.InvokeAsync<T>(System.Func<T>! action) -> System.Threading.Tasks.Task<T>!
+Keel.Abstractions.Services.IUiDispatcher.IsOnUiThread.get -> bool
+Keel.Abstractions.Services.IUiDispatcher.Post(System.Action! action) -> void
+Keel.Abstractions.Services.IUiDispatcher.Send(System.Action! action) -> void
+Keel.Abstractions.Services.IUiDispatcher.Send<T>(System.Func<T>! action) -> T
+Keel.Abstractions.Services.IViewFactory
+Keel.Abstractions.Services.IViewFactory.Create(object! viewModel) -> object!
+Keel.Abstractions.Services.IViewFactory.ResolveViewType(System.Type! viewModelType) -> System.Type?
+Keel.Abstractions.Services.IWindowService
+Keel.Abstractions.Services.IWindowService.Close(object! viewModel, object? result = null) -> bool
+Keel.Abstractions.Services.IWindowService.IsSupported.get -> bool
+Keel.Abstractions.Services.IWindowService.OpenWindows.get -> System.Collections.Generic.IReadOnlyList<object!>!
+Keel.Abstractions.Services.IWindowService.ShowAsync(object! viewModel, Keel.Models.Windows.WindowOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Keel.Abstractions.Services.IWindowService.ShowAsync<TViewModel>(Keel.Models.Windows.WindowOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Keel.Abstractions.Services.IWindowService.ShowAsync<TViewModel>(bool modal, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Keel.Abstractions.Services.IWindowService.ShowDialogAsync<TResult>(object! viewModel, Keel.Models.Windows.WindowOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult?>!
+Keel.Abstractions.Stores.IAppStorage
+Keel.Abstractions.Stores.IAppStorage.DeleteAsync(Keel.Models.Storage.AppStorageRoot root, string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
+Keel.Abstractions.Stores.IAppStorage.ExistsAsync(Keel.Models.Storage.AppStorageRoot root, string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
+Keel.Abstractions.Stores.IAppStorage.ListAsync(Keel.Models.Storage.AppStorageRoot root, string? prefix = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<string!>!>
+Keel.Abstractions.Stores.IAppStorage.ReadTextAsync(Keel.Models.Storage.AppStorageRoot root, string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<string?>
+Keel.Abstractions.Stores.IAppStorage.TryWriteAsync(Keel.Models.Storage.AppStorageRoot root, string! key, string! text, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
+Keel.Abstractions.Stores.IAppStorage.WriteTextAsync(Keel.Models.Storage.AppStorageRoot root, string! key, string! text, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Keel.Abstractions.Stores.IFragmentStore
+Keel.Abstractions.Stores.IFragmentStore.Instances.get -> System.Collections.Generic.IReadOnlyCollection<Keel.Abstractions.Models.IFragment!>!
+Keel.Abstractions.Stores.IMediaBlobStore
+Keel.Abstractions.Stores.IMediaBlobStore.ClearAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Keel.Abstractions.Stores.IMediaBlobStore.GetAsync(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<byte[]?>
+Keel.Abstractions.Stores.IMediaBlobStore.GetSizeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<long>
+Keel.Abstractions.Stores.IMediaBlobStore.IsSupported.get -> bool
+Keel.Abstractions.Stores.IMediaBlobStore.RemoveAsync(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Keel.Abstractions.Stores.IMediaBlobStore.SetAsync(string! key, byte[]! bytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Keel.Abstractions.Stores.IMediaBlobStore.TryWriteAsync(string! key, byte[]! bytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
+Keel.Abstractions.Stores.ISecureStore
+Keel.Abstractions.Stores.ISecureStore.GetAsync(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<string?>
+Keel.Abstractions.Stores.ISecureStore.IsSupported.get -> bool
+Keel.Abstractions.Stores.ISecureStore.RemoveAsync(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Keel.Abstractions.Stores.ISecureStore.SetAsync(string! key, string! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Keel.Abstractions.Stores.ISecureStore.TrySetAsync(string! key, string! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
+Keel.Abstractions.Stores.ISettingsStore
+Keel.Abstractions.Stores.ISettingsStore.GetAsync<T>(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<T?>
+Keel.Abstractions.Stores.ISettingsStore.RemoveAsync(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Keel.Abstractions.Stores.ISettingsStore.SchemaVersion.get -> int
+Keel.Abstractions.Stores.ISettingsStore.SetAsync<T>(string! key, T? value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Keel.Abstractions.Stores.IWebStorage
+Keel.Abstractions.Stores.IWebStorage.GetAsync(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<string?>
+Keel.Abstractions.Stores.IWebStorage.KeysAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<string!>!>
+Keel.Abstractions.Stores.IWebStorage.RemoveAsync(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Keel.Abstractions.Stores.IWebStorage.SetAsync(string! key, string! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Keel.Abstractions.Stores.IWebStorage.TrySetAsync(string! key, string! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
+Keel.Abstractions.Stores.IWindowPlacementStore
+Keel.Abstractions.Stores.IWindowPlacementStore.Save(string! id, Keel.Models.Windows.WindowPlacementState! state) -> void
+Keel.Abstractions.Stores.IWindowPlacementStore.TryGet(string! id) -> Keel.Models.Windows.WindowPlacementState?
+Keel.Abstractions.Views.IAccessibleNames
+Keel.Abstractions.Views.IAccessibleNames.NameFor(string! member) -> string?
+Keel.Abstractions.Views.IDialogHost
+Keel.Abstractions.Views.IDialogHost.ShowAsync(object! dialog, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Keel.Abstractions.Views.IDialogTable
+Keel.Abstractions.Views.IDialogTable.TryResolve(string! route, out System.Type! dialogType) -> bool
+Keel.Abstractions.Views.IFragmentSlots
+Keel.Abstractions.Views.IFragmentSlots.CreateFragment(string! key, System.Type! type, params object?[]! arguments) -> object!
+Keel.Abstractions.Views.IFragmentSlots.CreateFragment<T>(string! key, params object?[]! arguments) -> T
+Keel.Abstractions.Views.IFragmentSlots.Find(string! key) -> Keel.Abstractions.Models.IFragment?
+Keel.Abstractions.Views.IFragmentSlots.Fragments.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Keel.Abstractions.Models.IFragment!>!
+Keel.Abstractions.Views.IFragmentSlots.RemoveFragment(string! key) -> bool
+Keel.Abstractions.Views.IFragmentSlots.Require<T>(string! key) -> T
+Keel.Abstractions.Views.IFragmentSlots.SetFragment(string! key, Keel.Abstractions.Models.IFragment? fragment) -> void
+Keel.Abstractions.Views.IFragmentSlots.TryGet<T>(string! key, out T? fragment) -> bool
+Keel.Abstractions.Views.IWindowTitle
+Keel.Abstractions.Views.IWindowTitle.Title.get -> string?
+Keel.Attributes.AccessibleAttribute
+Keel.Attributes.AccessibleAttribute.AccessibleAttribute(string! name) -> void
+Keel.Attributes.AccessibleAttribute.Name.get -> string!
+Keel.Attributes.CommandAttribute
+Keel.Attributes.CommandAttribute.AllowConcurrent.get -> bool
+Keel.Attributes.CommandAttribute.AllowConcurrent.set -> void
+Keel.Attributes.CommandAttribute.CanExecute.get -> string?
+Keel.Attributes.CommandAttribute.CanExecute.set -> void
+Keel.Attributes.CommandAttribute.CommandAttribute() -> void
+Keel.Attributes.CommandAttribute.RequiresValid.get -> bool
+Keel.Attributes.CommandAttribute.RequiresValid.set -> void
+Keel.Attributes.CommandAttribute.RethrowOnTask.get -> bool
+Keel.Attributes.CommandAttribute.RethrowOnTask.set -> void
+Keel.Attributes.CommandAttribute.WithCancelCommand.get -> bool
+Keel.Attributes.CommandAttribute.WithCancelCommand.set -> void
+Keel.Attributes.CompareWithAttribute
+Keel.Attributes.CompareWithAttribute.CompareWithAttribute(string! otherProperty) -> void
+Keel.Attributes.CompareWithAttribute.OtherProperty.get -> string!
+Keel.Attributes.DependsOnAttribute
+Keel.Attributes.DependsOnAttribute.DependsOnAttribute(params string![]! properties) -> void
+Keel.Attributes.DependsOnAttribute.Properties.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Keel.Attributes.DesignDataAttribute
+Keel.Attributes.DesignDataAttribute.DesignDataAttribute(string! factoryName) -> void
+Keel.Attributes.DesignDataAttribute.FactoryName.get -> string!
+Keel.Attributes.DialogAttribute
+Keel.Attributes.DialogAttribute.DialogAttribute(string! route) -> void
+Keel.Attributes.DialogAttribute.Route.get -> string!
+Keel.Attributes.MessageHandlerAttribute
+Keel.Attributes.MessageHandlerAttribute.DispatchToUi.get -> bool
+Keel.Attributes.MessageHandlerAttribute.DispatchToUi.set -> void
+Keel.Attributes.MessageHandlerAttribute.MessageHandlerAttribute() -> void
+Keel.Attributes.MessageHandlerAttribute.Scope.get -> Keel.Models.Messaging.MessageScope
+Keel.Attributes.MessageHandlerAttribute.Scope.set -> void
+Keel.Attributes.MessageHandlerAttribute.Weak.get -> bool
+Keel.Attributes.MessageHandlerAttribute.Weak.set -> void
+Keel.Attributes.NotifiesAttribute
+Keel.Attributes.NotifiesAttribute.MemberName.get -> string!
+Keel.Attributes.NotifiesAttribute.NotifiesAttribute(string! memberName) -> void
+Keel.Attributes.ObservableAttribute
+Keel.Attributes.ObservableAttribute.ObservableAttribute() -> void
+Keel.Attributes.OverlayAttribute
+Keel.Attributes.OverlayAttribute.CloseOnClickOutside.get -> bool
+Keel.Attributes.OverlayAttribute.CloseOnClickOutside.set -> void
+Keel.Attributes.OverlayAttribute.CloseOnEscape.get -> bool
+Keel.Attributes.OverlayAttribute.CloseOnEscape.set -> void
+Keel.Attributes.OverlayAttribute.Draggable.get -> bool
+Keel.Attributes.OverlayAttribute.Draggable.set -> void
+Keel.Attributes.OverlayAttribute.Height.get -> double
+Keel.Attributes.OverlayAttribute.Height.set -> void
+Keel.Attributes.OverlayAttribute.IgnoreSafeArea.get -> bool
+Keel.Attributes.OverlayAttribute.IgnoreSafeArea.set -> void
+Keel.Attributes.OverlayAttribute.Inset.get -> double
+Keel.Attributes.OverlayAttribute.Inset.set -> void
+Keel.Attributes.OverlayAttribute.Modal.get -> bool
+Keel.Attributes.OverlayAttribute.Modal.set -> void
+Keel.Attributes.OverlayAttribute.OverlayAttribute() -> void
+Keel.Attributes.OverlayAttribute.Placement.get -> Keel.Models.Overlays.OverlayPlacement
+Keel.Attributes.OverlayAttribute.Placement.set -> void
+Keel.Attributes.OverlayAttribute.TopMost.get -> bool
+Keel.Attributes.OverlayAttribute.TopMost.set -> void
+Keel.Attributes.OverlayAttribute.Width.get -> double
+Keel.Attributes.OverlayAttribute.Width.set -> void
+Keel.Attributes.PublishesAttribute
+Keel.Attributes.PublishesAttribute.MessageType.get -> System.Type!
+Keel.Attributes.PublishesAttribute.PublishesAttribute(System.Type! messageType) -> void
+Keel.Attributes.RouteAttribute
+Keel.Attributes.RouteAttribute.Route.get -> string!
+Keel.Attributes.RouteAttribute.RouteAttribute(string! route) -> void
+Keel.Attributes.ViewAttribute
+Keel.Attributes.ViewAttribute.ViewAttribute(System.Type! viewType) -> void
+Keel.Attributes.ViewAttribute.ViewType.get -> System.Type!
+Keel.Collections.ObservableRangeCollection<T>
+Keel.Collections.ObservableRangeCollection<T>.AddRange(System.Collections.Generic.IEnumerable<T>! items) -> void
+Keel.Collections.ObservableRangeCollection<T>.ApplySort(System.Collections.Generic.IComparer<T>! comparer) -> void
+Keel.Collections.ObservableRangeCollection<T>.ApplySort(System.Comparison<T>! comparison) -> void
+Keel.Collections.ObservableRangeCollection<T>.Batch() -> System.IDisposable!
+Keel.Collections.ObservableRangeCollection<T>.ItemChanged -> System.EventHandler?
+Keel.Collections.ObservableRangeCollection<T>.ObservableRangeCollection() -> void
+Keel.Collections.ObservableRangeCollection<T>.RemoveAll(System.Predicate<T>! predicate) -> int
+Keel.Collections.ObservableRangeCollection<T>.ReplaceAll(System.Collections.Generic.IEnumerable<T>! items) -> void
+Keel.Collections.ObservableRangeCollection<T>.SyncBy<TKey>(System.Collections.Generic.IEnumerable<T>! items, System.Func<T, TKey>! keySelector, System.Action<T, T>? update = null) -> void
+Keel.Collections.PagedSource<T>
+Keel.Collections.PagedSource<T>.HasMore.get -> bool
+Keel.Collections.PagedSource<T>.IsLoading.get -> bool
+Keel.Collections.PagedSource<T>.Items.get -> Keel.Collections.ObservableRangeCollection<T>!
+Keel.Collections.PagedSource<T>.LoadMoreAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Keel.Collections.PagedSource<T>.PageSize.get -> int
+Keel.Collections.PagedSource<T>.PagedSource(System.Func<int, int, System.Threading.CancellationToken, System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<T>!>!>! loader, int pageSize = 20) -> void
+Keel.Collections.PagedSource<T>.PropertyChanged -> System.ComponentModel.PropertyChangedEventHandler?
+Keel.Collections.PagedSource<T>.RefreshAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Keel.Commands.AsyncRelayCommand
+Keel.Commands.AsyncRelayCommand.AllowConcurrent.get -> bool
+Keel.Commands.AsyncRelayCommand.AllowConcurrent.init -> void
+Keel.Commands.AsyncRelayCommand.AsyncRelayCommand(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! execute) -> void
+Keel.Commands.AsyncRelayCommand.AsyncRelayCommand(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! execute, System.Func<bool>? canExecute) -> void
+Keel.Commands.AsyncRelayCommand.AsyncRelayCommand(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.ValueTask>! execute, System.Func<bool>? canExecute = null) -> void
+Keel.Commands.AsyncRelayCommand.AsyncRelayCommand(System.Func<System.Threading.Tasks.Task!>! execute) -> void
+Keel.Commands.AsyncRelayCommand.AsyncRelayCommand(System.Func<System.Threading.Tasks.Task!>! execute, System.Func<bool>? canExecute) -> void
+Keel.Commands.AsyncRelayCommand.AsyncRelayCommand(System.Func<System.Threading.Tasks.ValueTask>! execute, System.Func<bool>? canExecute = null) -> void
+Keel.Commands.AsyncRelayCommand.CanBeCanceled.get -> bool
+Keel.Commands.AsyncRelayCommand.CanExecute(object? parameter) -> bool
+Keel.Commands.AsyncRelayCommand.CanExecuteChanged -> System.EventHandler?
+Keel.Commands.AsyncRelayCommand.Cancel() -> void
+Keel.Commands.AsyncRelayCommand.Execute(object? parameter) -> void
+Keel.Commands.AsyncRelayCommand.ExecuteAsync(object? parameter) -> System.Threading.Tasks.Task!
+Keel.Commands.AsyncRelayCommand.ExecutionFailed -> System.Action<System.Exception!>?
+Keel.Commands.AsyncRelayCommand.ExecutionTask.get -> System.Threading.Tasks.Task?
+Keel.Commands.AsyncRelayCommand.IsExecuting.get -> bool
+Keel.Commands.AsyncRelayCommand.IsRunning.get -> bool
+Keel.Commands.AsyncRelayCommand.NotifyCanExecuteChanged() -> void
+Keel.Commands.AsyncRelayCommand.RaiseCanExecuteChanged() -> void
+Keel.Commands.AsyncRelayCommand.RethrowOnTask.get -> bool
+Keel.Commands.AsyncRelayCommand.RethrowOnTask.init -> void
+Keel.Commands.AsyncRelayCommand<T>
+Keel.Commands.AsyncRelayCommand<T>.AllowConcurrent.get -> bool
+Keel.Commands.AsyncRelayCommand<T>.AllowConcurrent.init -> void
+Keel.Commands.AsyncRelayCommand<T>.AsyncRelayCommand(System.Func<T?, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! execute, System.Predicate<T?>? canExecute = null) -> void
+Keel.Commands.AsyncRelayCommand<T>.AsyncRelayCommand(System.Func<T?, System.Threading.Tasks.Task!>! execute) -> void
+Keel.Commands.AsyncRelayCommand<T>.AsyncRelayCommand(System.Func<T?, System.Threading.Tasks.Task!>! execute, System.Predicate<T?>? canExecute) -> void
+Keel.Commands.AsyncRelayCommand<T>.AsyncRelayCommand(System.Func<T?, System.Threading.Tasks.ValueTask>! execute, System.Predicate<T?>? canExecute = null) -> void
+Keel.Commands.AsyncRelayCommand<T>.CanBeCanceled.get -> bool
+Keel.Commands.AsyncRelayCommand<T>.CanExecute(T? parameter) -> bool
+Keel.Commands.AsyncRelayCommand<T>.CanExecute(object? parameter) -> bool
+Keel.Commands.AsyncRelayCommand<T>.CanExecuteChanged -> System.EventHandler?
+Keel.Commands.AsyncRelayCommand<T>.Cancel() -> void
+Keel.Commands.AsyncRelayCommand<T>.Execute(T? parameter) -> void
+Keel.Commands.AsyncRelayCommand<T>.Execute(object? parameter) -> void
+Keel.Commands.AsyncRelayCommand<T>.ExecuteAsync(T? parameter) -> System.Threading.Tasks.Task!
+Keel.Commands.AsyncRelayCommand<T>.ExecuteAsync(object? parameter) -> System.Threading.Tasks.Task!
+Keel.Commands.AsyncRelayCommand<T>.ExecutionFailed -> System.Action<System.Exception!>?
+Keel.Commands.AsyncRelayCommand<T>.ExecutionTask.get -> System.Threading.Tasks.Task?
+Keel.Commands.AsyncRelayCommand<T>.IsExecuting.get -> bool
+Keel.Commands.AsyncRelayCommand<T>.IsRunning.get -> bool
+Keel.Commands.AsyncRelayCommand<T>.NotifyCanExecuteChanged() -> void
+Keel.Commands.AsyncRelayCommand<T>.RaiseCanExecuteChanged() -> void
+Keel.Commands.AsyncRelayCommand<T>.RethrowOnTask.get -> bool
+Keel.Commands.AsyncRelayCommand<T>.RethrowOnTask.init -> void
+Keel.Commands.IAsyncRelayCommand
+Keel.Commands.IAsyncRelayCommand.AllowConcurrent.get -> bool
+Keel.Commands.IAsyncRelayCommand.CanBeCanceled.get -> bool
+Keel.Commands.IAsyncRelayCommand.Cancel() -> void
+Keel.Commands.IAsyncRelayCommand.ExecuteAsync(object? parameter) -> System.Threading.Tasks.Task!
+Keel.Commands.IAsyncRelayCommand.ExecutionFailed -> System.Action<System.Exception!>?
+Keel.Commands.IAsyncRelayCommand.ExecutionTask.get -> System.Threading.Tasks.Task?
+Keel.Commands.IAsyncRelayCommand.IsRunning.get -> bool
+Keel.Commands.IAsyncRelayCommand<T>
+Keel.Commands.IAsyncRelayCommand<T>.ExecuteAsync(T? parameter) -> System.Threading.Tasks.Task!
+Keel.Commands.IRelayCommand
+Keel.Commands.IRelayCommand.NotifyCanExecuteChanged() -> void
+Keel.Commands.IRelayCommand<T>
+Keel.Commands.IRelayCommand<T>.CanExecute(T? parameter) -> bool
+Keel.Commands.IRelayCommand<T>.Execute(T? parameter) -> void
+Keel.Commands.RelayCommand
+Keel.Commands.RelayCommand.CanExecute(object? parameter) -> bool
+Keel.Commands.RelayCommand.CanExecuteChanged -> System.EventHandler?
+Keel.Commands.RelayCommand.Execute(object? parameter) -> void
+Keel.Commands.RelayCommand.NotifyCanExecuteChanged() -> void
+Keel.Commands.RelayCommand.RaiseCanExecuteChanged() -> void
+Keel.Commands.RelayCommand.RelayCommand(System.Action! execute) -> void
+Keel.Commands.RelayCommand.RelayCommand(System.Action! execute, System.Func<bool>? canExecute) -> void
+Keel.Commands.RelayCommand<T>
+Keel.Commands.RelayCommand<T>.CanExecute(T? parameter) -> bool
+Keel.Commands.RelayCommand<T>.CanExecute(object? parameter) -> bool
+Keel.Commands.RelayCommand<T>.CanExecuteChanged -> System.EventHandler?
+Keel.Commands.RelayCommand<T>.Execute(T? parameter) -> void
+Keel.Commands.RelayCommand<T>.Execute(object? parameter) -> void
+Keel.Commands.RelayCommand<T>.NotifyCanExecuteChanged() -> void
+Keel.Commands.RelayCommand<T>.RaiseCanExecuteChanged() -> void
+Keel.Commands.RelayCommand<T>.RelayCommand(System.Action<T?>! execute) -> void
+Keel.Commands.RelayCommand<T>.RelayCommand(System.Action<T?>! execute, System.Predicate<T?>? canExecute) -> void
+Keel.Diagnostics.UiThreadGuard
+Keel.Extensions.Defaults.KeelDefaults
+Keel.Extensions.DependencyInjection.ServiceCollectionExtensions
+Keel.Extensions.Loading.AssemblyLoader
+Keel.Models.Common.AsyncState<T>
+Keel.Models.Common.AsyncState<T>.AsyncState(System.Func<System.Exception!, string!>? errorText = null, System.Action<System.Exception!>? onError = null) -> void
+Keel.Models.Common.AsyncState<T>.Clear() -> void
+Keel.Models.Common.AsyncState<T>.HasValue.get -> bool
+Keel.Models.Common.AsyncState<T>.RunAsync(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<T>!>! operation, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Keel.Models.Common.AsyncState<T>.UpdatedAt.get -> System.DateTimeOffset?
+Keel.Models.Common.AsyncState<T>.Value.get -> T?
+Keel.Models.Common.BindableBase
+Keel.Models.Common.BindableBase.BindableBase() -> void
+Keel.Models.Common.BindableBase.EnsureDependentSources() -> void
+Keel.Models.Common.BindableBase.MarkDependentNotified(string! memberName) -> bool
+Keel.Models.Common.BindableBase.OnPropertyChanged(string? propertyName = null) -> void
+Keel.Models.Common.BindableBase.OnPropertyChanging(string? propertyName = null) -> void
+Keel.Models.Common.BindableBase.PropertyChanged -> System.ComponentModel.PropertyChangedEventHandler?
+Keel.Models.Common.BindableBase.PropertyChanging -> System.ComponentModel.PropertyChangingEventHandler?
+Keel.Models.Common.BindableBase.ReleaseDependentSources() -> void
+Keel.Models.Common.BindableBase.SetProperty<T>(ref T storage, T value, System.Action<T>? onChanging, System.Action? onChanged, string? propertyName = null) -> bool
+Keel.Models.Common.BindableBase.SetProperty<T>(ref T storage, T value, System.Action? onChanged, string? propertyName = null) -> bool
+Keel.Models.Common.BindableBase.SetProperty<T>(ref T storage, T value, System.Collections.Generic.IEqualityComparer<T>? comparer, System.Action<T>? onChanging, System.Action? onChanged, string? propertyName = null) -> bool
+Keel.Models.Common.BindableBase.SetProperty<T>(ref T storage, T value, System.Collections.Generic.IEqualityComparer<T>? comparer, string? propertyName = null) -> bool
+Keel.Models.Common.BindableBase.SetProperty<T>(ref T storage, T value, string? propertyName = null) -> bool
+Keel.Models.Common.BindableBase.SubscribeToSource(string! sourceName, object? source) -> void
+Keel.Models.Common.BusyState
+Keel.Models.Common.BusyState.BusyState(System.Func<System.Exception!, string!>? errorText = null, System.Action<System.Exception!>? onError = null) -> void
+Keel.Models.Common.BusyState.ClearError() -> void
+Keel.Models.Common.BusyState.Error.get -> string?
+Keel.Models.Common.BusyState.Exception.get -> System.Exception?
+Keel.Models.Common.BusyState.IsBusy.get -> bool
+Keel.Models.Common.BusyState.RunAsync(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! operation, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Keel.Models.Common.BusyState.RunAsync(System.Func<System.Threading.Tasks.Task!>! operation) -> System.Threading.Tasks.Task<bool>!
+Keel.Models.Common.DisposableBag
+Keel.Models.Common.DisposableBag.Add<T>(T disposable) -> T
+Keel.Models.Common.DisposableBag.DisposableBag() -> void
+Keel.Models.Common.DisposableBag.Dispose() -> void
+Keel.Models.Common.ManagedObject
+Keel.Models.Common.ManagedObject.LifetimeToken.get -> System.Threading.CancellationToken
+Keel.Models.Common.ManagedObject.ManagedObject() -> void
+Keel.Models.Common.ManagedObject.Services.get -> System.IServiceProvider!
+Keel.Models.Common.ObservableDictionary<TKey, TValue>
+Keel.Models.Common.ObservableDictionary<TKey, TValue>.Add(System.Collections.Generic.KeyValuePair<TKey, TValue> item) -> void
+Keel.Models.Common.ObservableDictionary<TKey, TValue>.Add(TKey key, TValue value) -> void
+Keel.Models.Common.ObservableDictionary<TKey, TValue>.AddRange(System.Collections.Generic.IDictionary<TKey, TValue>! items) -> void
+Keel.Models.Common.ObservableDictionary<TKey, TValue>.Clear() -> void
+Keel.Models.Common.ObservableDictionary<TKey, TValue>.CollectionChanged -> System.Collections.Specialized.NotifyCollectionChangedEventHandler?
+Keel.Models.Common.ObservableDictionary<TKey, TValue>.Contains(System.Collections.Generic.KeyValuePair<TKey, TValue> item) -> bool
+Keel.Models.Common.ObservableDictionary<TKey, TValue>.ContainsKey(TKey key) -> bool
+Keel.Models.Common.ObservableDictionary<TKey, TValue>.CopyTo(System.Collections.Generic.KeyValuePair<TKey, TValue>[]! array, int arrayIndex) -> void
+Keel.Models.Common.ObservableDictionary<TKey, TValue>.Count.get -> int
+Keel.Models.Common.ObservableDictionary<TKey, TValue>.GetEnumerator() -> System.Collections.Generic.IEnumerator<System.Collections.Generic.KeyValuePair<TKey, TValue>>!
+Keel.Models.Common.ObservableDictionary<TKey, TValue>.IsReadOnly.get -> bool
+Keel.Models.Common.ObservableDictionary<TKey, TValue>.Keys.get -> System.Collections.Generic.ICollection<TKey>!
+Keel.Models.Common.ObservableDictionary<TKey, TValue>.ObservableDictionary() -> void
+Keel.Models.Common.ObservableDictionary<TKey, TValue>.ObservableDictionary(System.Collections.Generic.IDictionary<TKey, TValue>! source) -> void
+Keel.Models.Common.ObservableDictionary<TKey, TValue>.ObservableDictionary(System.Collections.Generic.IDictionary<TKey, TValue>! source, System.Collections.Generic.IEqualityComparer<TKey>! comparer) -> void
+Keel.Models.Common.ObservableDictionary<TKey, TValue>.ObservableDictionary(System.Collections.Generic.IEqualityComparer<TKey>! comparer) -> void
+Keel.Models.Common.ObservableDictionary<TKey, TValue>.ObservableDictionary(int capacity) -> void
+Keel.Models.Common.ObservableDictionary<TKey, TValue>.ObservableDictionary(int capacity, System.Collections.Generic.IEqualityComparer<TKey>! comparer) -> void
+Keel.Models.Common.ObservableDictionary<TKey, TValue>.PropertyChanged -> System.ComponentModel.PropertyChangedEventHandler?
+Keel.Models.Common.ObservableDictionary<TKey, TValue>.Remove(System.Collections.Generic.KeyValuePair<TKey, TValue> item) -> bool
+Keel.Models.Common.ObservableDictionary<TKey, TValue>.Remove(TKey key) -> bool
+Keel.Models.Common.ObservableDictionary<TKey, TValue>.TryGetValue(TKey key, out TValue value) -> bool
+Keel.Models.Common.ObservableDictionary<TKey, TValue>.Values.get -> System.Collections.Generic.ICollection<TValue>!
+Keel.Models.Common.ObservableDictionary<TKey, TValue>.this[TKey key].get -> TValue
+Keel.Models.Common.ObservableDictionary<TKey, TValue>.this[TKey key].set -> void
+Keel.Models.Fragments.Fragment
+Keel.Models.Fragments.Fragment.Fragment() -> void
+Keel.Models.Messaging.MessageErrorPolicy
+Keel.Models.Messaging.MessageErrorPolicy.Ignore = 1 -> Keel.Models.Messaging.MessageErrorPolicy
+Keel.Models.Messaging.MessageErrorPolicy.Throw = 0 -> Keel.Models.Messaging.MessageErrorPolicy
+Keel.Models.Messaging.MessageScope
+Keel.Models.Messaging.MessageScope.Application = 1 -> Keel.Models.Messaging.MessageScope
+Keel.Models.Messaging.MessageScope.Screen = 0 -> Keel.Models.Messaging.MessageScope
+Keel.Models.Messaging.MessageSubscription
+Keel.Models.Messaging.MessageSubscription.<Clone>$() -> Keel.Models.Messaging.MessageSubscription!
+Keel.Models.Messaging.MessageSubscription.DispatchToUi.get -> bool
+Keel.Models.Messaging.MessageSubscription.DispatchToUi.init -> void
+Keel.Models.Messaging.MessageSubscription.Equals(Keel.Models.Messaging.MessageSubscription? other) -> bool
+Keel.Models.Messaging.MessageSubscription.Errors.get -> Keel.Models.Messaging.MessageErrorPolicy
+Keel.Models.Messaging.MessageSubscription.Errors.init -> void
+Keel.Models.Messaging.MessageSubscription.Filter.get -> System.Func<object!, bool>?
+Keel.Models.Messaging.MessageSubscription.Filter.init -> void
+Keel.Models.Messaging.MessageSubscription.MessageSubscription() -> void
+Keel.Models.Messaging.MessageSubscription.Weak.get -> bool
+Keel.Models.Messaging.MessageSubscription.Weak.init -> void
+Keel.Models.Messaging.MessageSubscription<T>
+Keel.Models.Messaging.MessageSubscription<T>.<Clone>$() -> Keel.Models.Messaging.MessageSubscription<T>!
+Keel.Models.Messaging.MessageSubscription<T>.DispatchToUi.get -> bool
+Keel.Models.Messaging.MessageSubscription<T>.DispatchToUi.init -> void
+Keel.Models.Messaging.MessageSubscription<T>.Equals(Keel.Models.Messaging.MessageSubscription<T>? other) -> bool
+Keel.Models.Messaging.MessageSubscription<T>.Errors.get -> Keel.Models.Messaging.MessageErrorPolicy
+Keel.Models.Messaging.MessageSubscription<T>.Errors.init -> void
+Keel.Models.Messaging.MessageSubscription<T>.Filter.get -> System.Func<T, bool>?
+Keel.Models.Messaging.MessageSubscription<T>.Filter.init -> void
+Keel.Models.Messaging.MessageSubscription<T>.MessageSubscription() -> void
+Keel.Models.Messaging.MessageSubscription<T>.Weak.get -> bool
+Keel.Models.Messaging.MessageSubscription<T>.Weak.init -> void
+Keel.Models.Navigation.KeyGestureScope
+Keel.Models.Navigation.KeyGestureScope.Element = 0 -> Keel.Models.Navigation.KeyGestureScope
+Keel.Models.Navigation.KeyGestureScope.Window = 1 -> Keel.Models.Navigation.KeyGestureScope
+Keel.Models.Notifications.NotificationActivation
+Keel.Models.Notifications.NotificationActivation.<Clone>$() -> Keel.Models.Notifications.NotificationActivation!
+Keel.Models.Notifications.NotificationActivation.Deconstruct(out string! Id, out string? Payload) -> void
+Keel.Models.Notifications.NotificationActivation.Equals(Keel.Models.Notifications.NotificationActivation? other) -> bool
+Keel.Models.Notifications.NotificationActivation.Id.get -> string!
+Keel.Models.Notifications.NotificationActivation.Id.init -> void
+Keel.Models.Notifications.NotificationActivation.NotificationActivation(string! Id, string? Payload = null) -> void
+Keel.Models.Notifications.NotificationActivation.Payload.get -> string?
+Keel.Models.Notifications.NotificationActivation.Payload.init -> void
+Keel.Models.Notifications.NotificationMessage
+Keel.Models.Notifications.NotificationMessage.<Clone>$() -> Keel.Models.Notifications.NotificationMessage!
+Keel.Models.Notifications.NotificationMessage.Body.get -> string?
+Keel.Models.Notifications.NotificationMessage.Body.init -> void
+Keel.Models.Notifications.NotificationMessage.Deconstruct(out string! Id, out string! Title, out string? Body, out string? Payload, out bool Silent) -> void
+Keel.Models.Notifications.NotificationMessage.Equals(Keel.Models.Notifications.NotificationMessage? other) -> bool
+Keel.Models.Notifications.NotificationMessage.Id.get -> string!
+Keel.Models.Notifications.NotificationMessage.Id.init -> void
+Keel.Models.Notifications.NotificationMessage.NotificationMessage(string! Id, string! Title, string? Body = null, string? Payload = null, bool Silent = false) -> void
+Keel.Models.Notifications.NotificationMessage.Payload.get -> string?
+Keel.Models.Notifications.NotificationMessage.Payload.init -> void
+Keel.Models.Notifications.NotificationMessage.Silent.get -> bool
+Keel.Models.Notifications.NotificationMessage.Silent.init -> void
+Keel.Models.Notifications.NotificationMessage.Title.get -> string!
+Keel.Models.Notifications.NotificationMessage.Title.init -> void
+Keel.Models.Overlays.OverlayOptions
+Keel.Models.Overlays.OverlayOptions.<Clone>$() -> Keel.Models.Overlays.OverlayOptions!
+Keel.Models.Overlays.OverlayOptions.CloseOnClickOutside.get -> bool
+Keel.Models.Overlays.OverlayOptions.CloseOnClickOutside.init -> void
+Keel.Models.Overlays.OverlayOptions.CloseOnEscape.get -> bool
+Keel.Models.Overlays.OverlayOptions.CloseOnEscape.init -> void
+Keel.Models.Overlays.OverlayOptions.Draggable.get -> bool
+Keel.Models.Overlays.OverlayOptions.Draggable.init -> void
+Keel.Models.Overlays.OverlayOptions.Equals(Keel.Models.Overlays.OverlayOptions? other) -> bool
+Keel.Models.Overlays.OverlayOptions.Height.get -> double?
+Keel.Models.Overlays.OverlayOptions.Height.init -> void
+Keel.Models.Overlays.OverlayOptions.IgnoreSafeArea.get -> bool
+Keel.Models.Overlays.OverlayOptions.IgnoreSafeArea.init -> void
+Keel.Models.Overlays.OverlayOptions.Inset.get -> double
+Keel.Models.Overlays.OverlayOptions.Inset.init -> void
+Keel.Models.Overlays.OverlayOptions.Modal.get -> bool
+Keel.Models.Overlays.OverlayOptions.Modal.init -> void
+Keel.Models.Overlays.OverlayOptions.OverlayOptions() -> void
+Keel.Models.Overlays.OverlayOptions.Placement.get -> Keel.Models.Overlays.OverlayPlacement
+Keel.Models.Overlays.OverlayOptions.Placement.init -> void
+Keel.Models.Overlays.OverlayOptions.TopMost.get -> bool
+Keel.Models.Overlays.OverlayOptions.TopMost.init -> void
+Keel.Models.Overlays.OverlayOptions.Width.get -> double?
+Keel.Models.Overlays.OverlayOptions.Width.init -> void
+Keel.Models.Overlays.OverlayPlacement
+Keel.Models.Overlays.OverlayPlacement.Bottom = 1 -> Keel.Models.Overlays.OverlayPlacement
+Keel.Models.Overlays.OverlayPlacement.BottomLeft = 7 -> Keel.Models.Overlays.OverlayPlacement
+Keel.Models.Overlays.OverlayPlacement.BottomRight = 8 -> Keel.Models.Overlays.OverlayPlacement
+Keel.Models.Overlays.OverlayPlacement.Center = 0 -> Keel.Models.Overlays.OverlayPlacement
+Keel.Models.Overlays.OverlayPlacement.Fill = 4 -> Keel.Models.Overlays.OverlayPlacement
+Keel.Models.Overlays.OverlayPlacement.Left = 3 -> Keel.Models.Overlays.OverlayPlacement
+Keel.Models.Overlays.OverlayPlacement.Right = 2 -> Keel.Models.Overlays.OverlayPlacement
+Keel.Models.Overlays.OverlayPlacement.TopLeft = 5 -> Keel.Models.Overlays.OverlayPlacement
+Keel.Models.Overlays.OverlayPlacement.TopRight = 6 -> Keel.Models.Overlays.OverlayPlacement
+Keel.Models.Permissions.PermissionResult
+Keel.Models.Permissions.PermissionResult.Denied = 1 -> Keel.Models.Permissions.PermissionResult
+Keel.Models.Permissions.PermissionResult.Granted = 0 -> Keel.Models.Permissions.PermissionResult
+Keel.Models.Permissions.PermissionResult.NotSupported = 3 -> Keel.Models.Permissions.PermissionResult
+Keel.Models.Permissions.PermissionResult.PermanentlyDenied = 2 -> Keel.Models.Permissions.PermissionResult
+Keel.Models.Photos.PhotoResult
+Keel.Models.Photos.PhotoResult.<Clone>$() -> Keel.Models.Photos.PhotoResult!
+Keel.Models.Photos.PhotoResult.Bytes.get -> System.ReadOnlyMemory<byte>
+Keel.Models.Photos.PhotoResult.Bytes.init -> void
+Keel.Models.Photos.PhotoResult.ContentType.get -> string!
+Keel.Models.Photos.PhotoResult.ContentType.init -> void
+Keel.Models.Photos.PhotoResult.Deconstruct(out System.ReadOnlyMemory<byte> Bytes, out string! ContentType) -> void
+Keel.Models.Photos.PhotoResult.Equals(Keel.Models.Photos.PhotoResult? other) -> bool
+Keel.Models.Photos.PhotoResult.PhotoResult(System.ReadOnlyMemory<byte> Bytes, string! ContentType) -> void
+Keel.Models.Platform.Capability
+Keel.Models.Platform.Capability.Camera = 128 -> Keel.Models.Platform.Capability
+Keel.Models.Platform.Capability.Clipboard = 4 -> Keel.Models.Platform.Capability
+Keel.Models.Platform.Capability.Microphone = 64 -> Keel.Models.Platform.Capability
+Keel.Models.Platform.Capability.None = 0 -> Keel.Models.Platform.Capability
+Keel.Models.Platform.Capability.Notifications = 8 -> Keel.Models.Platform.Capability
+Keel.Models.Platform.Capability.OpenLink = 1 -> Keel.Models.Platform.Capability
+Keel.Models.Platform.Capability.PickFiles = 16 -> Keel.Models.Platform.Capability
+Keel.Models.Platform.Capability.Share = 2 -> Keel.Models.Platform.Capability
+Keel.Models.Platform.Capability.TakePhoto = 32 -> Keel.Models.Platform.Capability
+Keel.Models.Platform.ConnectivityChangedEventArgs
+Keel.Models.Platform.ConnectivityChangedEventArgs.ConnectivityChangedEventArgs(bool isOnline) -> void
+Keel.Models.Platform.ConnectivityChangedEventArgs.IsOnline.get -> bool
+Keel.Models.Sessions.BackgroundSessionRequest
+Keel.Models.Sessions.BackgroundSessionRequest.<Clone>$() -> Keel.Models.Sessions.BackgroundSessionRequest!
+Keel.Models.Sessions.BackgroundSessionRequest.BackgroundSessionRequest(string! reason, string! title, string? body = null) -> void
+Keel.Models.Sessions.BackgroundSessionRequest.Body.get -> string?
+Keel.Models.Sessions.BackgroundSessionRequest.Equals(Keel.Models.Sessions.BackgroundSessionRequest? other) -> bool
+Keel.Models.Sessions.BackgroundSessionRequest.Reason.get -> string!
+Keel.Models.Sessions.BackgroundSessionRequest.Title.get -> string!
+Keel.Models.Sessions.BackgroundSessionStopReason
+Keel.Models.Sessions.BackgroundSessionStopReason.Interrupted = 4 -> Keel.Models.Sessions.BackgroundSessionStopReason
+Keel.Models.Sessions.BackgroundSessionStopReason.PermissionDenied = 1 -> Keel.Models.Sessions.BackgroundSessionStopReason
+Keel.Models.Sessions.BackgroundSessionStopReason.ServiceLimit = 3 -> Keel.Models.Sessions.BackgroundSessionStopReason
+Keel.Models.Sessions.BackgroundSessionStopReason.SystemRestricted = 2 -> Keel.Models.Sessions.BackgroundSessionStopReason
+Keel.Models.Sessions.BackgroundSessionStopReason.Unknown = 0 -> Keel.Models.Sessions.BackgroundSessionStopReason
+Keel.Models.Sessions.BackgroundSessionStoppedEventArgs
+Keel.Models.Sessions.BackgroundSessionStoppedEventArgs.BackgroundSessionStoppedEventArgs(Keel.Models.Sessions.BackgroundSessionStopReason reason, string? message = null) -> void
+Keel.Models.Sessions.BackgroundSessionStoppedEventArgs.Message.get -> string?
+Keel.Models.Sessions.BackgroundSessionStoppedEventArgs.Reason.get -> Keel.Models.Sessions.BackgroundSessionStopReason
+Keel.Models.Sharing.ShareFile
+Keel.Models.Sharing.ShareFile.<Clone>$() -> Keel.Models.Sharing.ShareFile!
+Keel.Models.Sharing.ShareFile.Bytes.get -> System.ReadOnlyMemory<byte>
+Keel.Models.Sharing.ShareFile.Bytes.init -> void
+Keel.Models.Sharing.ShareFile.ContentType.get -> string!
+Keel.Models.Sharing.ShareFile.ContentType.init -> void
+Keel.Models.Sharing.ShareFile.Deconstruct(out string! Name, out string! ContentType, out System.ReadOnlyMemory<byte> Bytes) -> void
+Keel.Models.Sharing.ShareFile.Equals(Keel.Models.Sharing.ShareFile? other) -> bool
+Keel.Models.Sharing.ShareFile.Name.get -> string!
+Keel.Models.Sharing.ShareFile.Name.init -> void
+Keel.Models.Sharing.ShareFile.ShareFile(string! Name, string! ContentType, System.ReadOnlyMemory<byte> Bytes) -> void
+Keel.Models.Sharing.ShareRequest
+Keel.Models.Sharing.ShareRequest.<Clone>$() -> Keel.Models.Sharing.ShareRequest!
+Keel.Models.Sharing.ShareRequest.Equals(Keel.Models.Sharing.ShareRequest? other) -> bool
+Keel.Models.Sharing.ShareRequest.File.get -> Keel.Models.Sharing.ShareFile?
+Keel.Models.Sharing.ShareRequest.Link.get -> System.Uri?
+Keel.Models.Sharing.ShareRequest.ShareRequest(string? text = null, string? title = null, System.Uri? link = null, Keel.Models.Sharing.ShareFile? file = null) -> void
+Keel.Models.Sharing.ShareRequest.Text.get -> string?
+Keel.Models.Sharing.ShareRequest.Title.get -> string?
+Keel.Models.Sharing.ShareResult
+Keel.Models.Sharing.ShareResult.Cancelled = 2 -> Keel.Models.Sharing.ShareResult
+Keel.Models.Sharing.ShareResult.Declined = 1 -> Keel.Models.Sharing.ShareResult
+Keel.Models.Sharing.ShareResult.Shared = 0 -> Keel.Models.Sharing.ShareResult
+Keel.Models.Storage.AppStorageRoot
+Keel.Models.Storage.AppStorageRoot.AppData = 0 -> Keel.Models.Storage.AppStorageRoot
+Keel.Models.Storage.AppStorageRoot.Cache = 1 -> Keel.Models.Storage.AppStorageRoot
+Keel.Models.Storage.AppStorageRoot.Temporary = 2 -> Keel.Models.Storage.AppStorageRoot
+Keel.Models.Validation.ValidatableBase
+Keel.Models.Validation.ValidatableBase.ClearErrors() -> void
+Keel.Models.Validation.ValidatableBase.ErrorsChanged -> System.EventHandler<System.ComponentModel.DataErrorsChangedEventArgs!>?
+Keel.Models.Validation.ValidatableBase.GetErrors(string? propertyName) -> System.Collections.IEnumerable!
+Keel.Models.Validation.ValidatableBase.HasErrors.get -> bool
+Keel.Models.Validation.ValidatableBase.ValidatableBase() -> void
+Keel.Models.Validation.ValidatableBase.ValidateAllProperties() -> void
+Keel.Models.Validation.ValidatableBase.ValidateProperty(object? value, string! propertyName) -> void
+Keel.Models.Validation.ValidationMember
+Keel.Models.Validation.ValidationMember.Name.get -> string!
+Keel.Models.Validation.ValidationMember.Read(Keel.Models.Validation.ValidatableBase! owner) -> object?
+Keel.Models.Validation.ValidationMember.Rules.get -> System.Collections.Immutable.ImmutableArray<System.ComponentModel.DataAnnotations.ValidationAttribute!>
+Keel.Models.Validation.ValidationMember.ValidationMember() -> void
+Keel.Models.Validation.ValidationMember.ValidationMember(string! name, System.Func<Keel.Models.Validation.ValidatableBase!, object?>! read) -> void
+Keel.Models.Validation.ValidationMember.ValidationMember(string! name, System.Func<Keel.Models.Validation.ValidatableBase!, object?>! read, System.Collections.Immutable.ImmutableArray<System.ComponentModel.DataAnnotations.ValidationAttribute!> rules) -> void
+Keel.Models.Windows.WindowOptions
+Keel.Models.Windows.WindowOptions.<Clone>$() -> Keel.Models.Windows.WindowOptions!
+Keel.Models.Windows.WindowOptions.Equals(Keel.Models.Windows.WindowOptions? other) -> bool
+Keel.Models.Windows.WindowOptions.Height.get -> double?
+Keel.Models.Windows.WindowOptions.Height.init -> void
+Keel.Models.Windows.WindowOptions.Id.get -> string?
+Keel.Models.Windows.WindowOptions.Id.init -> void
+Keel.Models.Windows.WindowOptions.MinHeight.get -> double?
+Keel.Models.Windows.WindowOptions.MinHeight.init -> void
+Keel.Models.Windows.WindowOptions.MinWidth.get -> double?
+Keel.Models.Windows.WindowOptions.MinWidth.init -> void
+Keel.Models.Windows.WindowOptions.Modal.get -> bool
+Keel.Models.Windows.WindowOptions.Modal.init -> void
+Keel.Models.Windows.WindowOptions.Placement.get -> Keel.Models.Windows.WindowPlacement
+Keel.Models.Windows.WindowOptions.Placement.init -> void
+Keel.Models.Windows.WindowOptions.RememberPlacement.get -> bool
+Keel.Models.Windows.WindowOptions.RememberPlacement.init -> void
+Keel.Models.Windows.WindowOptions.Resizable.get -> bool
+Keel.Models.Windows.WindowOptions.Resizable.init -> void
+Keel.Models.Windows.WindowOptions.SizeToContent.get -> bool
+Keel.Models.Windows.WindowOptions.SizeToContent.init -> void
+Keel.Models.Windows.WindowOptions.Title.get -> string?
+Keel.Models.Windows.WindowOptions.Title.init -> void
+Keel.Models.Windows.WindowOptions.Width.get -> double?
+Keel.Models.Windows.WindowOptions.Width.init -> void
+Keel.Models.Windows.WindowOptions.WindowOptions() -> void
+Keel.Models.Windows.WindowPlacement
+Keel.Models.Windows.WindowPlacement.CenterOwner = 0 -> Keel.Models.Windows.WindowPlacement
+Keel.Models.Windows.WindowPlacement.CenterScreen = 1 -> Keel.Models.Windows.WindowPlacement
+Keel.Models.Windows.WindowPlacement.Manual = 2 -> Keel.Models.Windows.WindowPlacement
+Keel.Models.Windows.WindowPlacementState
+Keel.Models.Windows.WindowPlacementState.<Clone>$() -> Keel.Models.Windows.WindowPlacementState!
+Keel.Models.Windows.WindowPlacementState.Equals(Keel.Models.Windows.WindowPlacementState? other) -> bool
+Keel.Models.Windows.WindowPlacementState.Height.get -> double
+Keel.Models.Windows.WindowPlacementState.Height.init -> void
+Keel.Models.Windows.WindowPlacementState.IsEmpty.get -> bool
+Keel.Models.Windows.WindowPlacementState.Left.get -> double
+Keel.Models.Windows.WindowPlacementState.Left.init -> void
+Keel.Models.Windows.WindowPlacementState.Top.get -> double
+Keel.Models.Windows.WindowPlacementState.Top.init -> void
+Keel.Models.Windows.WindowPlacementState.Width.get -> double
+Keel.Models.Windows.WindowPlacementState.Width.init -> void
+Keel.Models.Windows.WindowPlacementState.WindowPlacementState() -> void
+Keel.Runtime.KeelOptions
+Keel.Runtime.KeelOptions.ApplicationName.get -> string?
+Keel.Runtime.KeelOptions.ApplicationName.set -> void
+Keel.Runtime.KeelOptions.ErrorText.get -> System.Func<System.Exception!, string!>?
+Keel.Runtime.KeelOptions.ErrorText.set -> void
+Keel.Runtime.KeelOptions.KeelOptions() -> void
+Keel.Runtime.KeelOptions.RaisePortEventsOnUiThread.get -> bool?
+Keel.Runtime.KeelOptions.RaisePortEventsOnUiThread.set -> void
+Keel.Runtime.KeelOptions.TimeProvider.get -> System.TimeProvider?
+Keel.Runtime.KeelOptions.TimeProvider.set -> void
+Keel.Runtime.KeelOptions.UnhandledError.get -> System.Action<System.Exception!>?
+Keel.Runtime.KeelOptions.UnhandledError.set -> void
+Keel.Runtime.KeelRuntime
+Keel.Services.Composition.RegistrationHelpers
+Keel.Services.Composition.TypeFactory
+Keel.Services.Composition.TypeFactory.Create(System.Type! type, System.IServiceProvider! services, params object?[]! arguments) -> object!
+Keel.Services.Composition.TypeFactory.TypeFactory() -> void
+Keel.Services.Composition.ViewLocator
+Keel.Services.Connectivity.ConnectivityServiceBase
+Keel.Services.Connectivity.ConnectivityServiceBase.ConnectivityChanged -> System.EventHandler<Keel.Models.Platform.ConnectivityChangedEventArgs!>?
+Keel.Services.Connectivity.ConnectivityServiceBase.ConnectivityServiceBase(bool isOnline) -> void
+Keel.Services.Connectivity.ConnectivityServiceBase.ConnectivityServiceBase(bool isOnline, Keel.Abstractions.Services.IUiDispatcher? dispatcher) -> void
+Keel.Services.Connectivity.ConnectivityServiceBase.IsOnline.get -> bool
+Keel.Services.Connectivity.ConnectivityServiceBase.Update(bool isOnline) -> void
+Keel.Services.Connectivity.NoopConnectivityService
+Keel.Services.Connectivity.NoopConnectivityService.ConnectivityChanged -> System.EventHandler<Keel.Models.Platform.ConnectivityChangedEventArgs!>?
+Keel.Services.Connectivity.NoopConnectivityService.IsOnline.get -> bool
+Keel.Services.Connectivity.NoopConnectivityService.IsSupported.get -> bool
+Keel.Services.Connectivity.NoopConnectivityService.NoopConnectivityService() -> void
+Keel.Services.Dialogs.DialogService
+Keel.Services.Dialogs.DialogService.DialogService(System.IServiceProvider! services, Keel.Abstractions.Views.IDialogHost! host) -> void
+Keel.Services.Dialogs.DialogService.DialogService(System.IServiceProvider! services, Keel.Abstractions.Views.IDialogHost! host, Keel.Abstractions.Views.IDialogTable! dialogs) -> void
+Keel.Services.Dialogs.DialogService.DialogService(System.IServiceProvider! services, Keel.Abstractions.Views.IDialogHost! host, Keel.Abstractions.Views.IDialogTable! dialogs, Keel.Abstractions.Services.ITypeFactory! factory) -> void
+Keel.Services.Dialogs.DialogService.ShowAsync(System.Type! dialogType, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<object?>!
+Keel.Services.Dialogs.DialogService.ShowAsync(string! route, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<object?>!
+Keel.Services.Dialogs.DialogService.ShowAsync<TDialog, TResult>(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult?>!
+Keel.Services.Dialogs.UnsupportedDialogHost
+Keel.Services.Dialogs.UnsupportedDialogHost.ShowAsync(object! dialog, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Keel.Services.Dialogs.UnsupportedDialogHost.UnsupportedDialogHost() -> void
+Keel.Services.Fragments.FragmentService
+Keel.Services.Fragments.FragmentService.CreateFragment(string! key, System.Type! type, params object?[]! arguments) -> object!
+Keel.Services.Fragments.FragmentService.CreateFragment<T>(string! key, params object?[]! arguments) -> T
+Keel.Services.Fragments.FragmentService.Dispose() -> void
+Keel.Services.Fragments.FragmentService.Find(string! key) -> Keel.Abstractions.Models.IFragment?
+Keel.Services.Fragments.FragmentService.FragmentService(System.IServiceProvider! provider) -> void
+Keel.Services.Fragments.FragmentService.FragmentService(System.IServiceProvider! provider, Keel.Abstractions.Services.ITypeFactory! factory) -> void
+Keel.Services.Fragments.FragmentService.Fragments.get -> System.Collections.Generic.IReadOnlyDictionary<string!, Keel.Abstractions.Models.IFragment!>!
+Keel.Services.Fragments.FragmentService.GetOrCreate(System.Type! fragmentType) -> Keel.Abstractions.Models.IFragment!
+Keel.Services.Fragments.FragmentService.GetOrCreate<T>() -> T
+Keel.Services.Fragments.FragmentService.Instances.get -> System.Collections.Generic.IReadOnlyCollection<Keel.Abstractions.Models.IFragment!>!
+Keel.Services.Fragments.FragmentService.KeyFragment.get -> Keel.Abstractions.Views.IFragmentSlots!
+Keel.Services.Fragments.FragmentService.PauseAll() -> void
+Keel.Services.Fragments.FragmentService.Remove(System.Type! fragmentType) -> bool
+Keel.Services.Fragments.FragmentService.Remove<T>() -> bool
+Keel.Services.Fragments.FragmentService.RemoveFragment(string! key) -> bool
+Keel.Services.Fragments.FragmentService.Require<T>() -> T
+Keel.Services.Fragments.FragmentService.Require<T>(string! key) -> T
+Keel.Services.Fragments.FragmentService.ResumeAll() -> void
+Keel.Services.Fragments.FragmentService.SetFragment(string! key, Keel.Abstractions.Models.IFragment? fragment) -> void
+Keel.Services.Fragments.FragmentService.TryGet<T>(out T? fragment) -> bool
+Keel.Services.Fragments.FragmentService.TryGet<T>(string! key, out T? fragment) -> bool
+Keel.Services.Fragments.FragmentService.TypeFragment.get -> Keel.Abstractions.Models.ITypedFragments!
+Keel.Services.Messaging.MessageService
+Keel.Services.Messaging.MessageService.Dispose() -> void
+Keel.Services.Messaging.MessageService.MessageService() -> void
+Keel.Services.Messaging.MessageService.MessageService(Keel.Abstractions.Services.IUiDispatcher! dispatcher) -> void
+Keel.Services.Messaging.MessageService.Publish<T>(T message) -> void
+Keel.Services.Messaging.MessageService.PublishAsync<T>(T message, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Keel.Services.Messaging.MessageService.RequestAsync<TRequest, TResponse>(TRequest request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResponse>!
+Keel.Services.Messaging.MessageService.Respond<TRequest, TResponse>(System.Func<TRequest, TResponse>! responder) -> System.IDisposable!
+Keel.Services.Messaging.MessageService.Subscribe<T>(System.Action<T>! handler) -> System.IDisposable!
+Keel.Services.Messaging.MessageService.Subscribe<T>(System.Action<T>! handler, Keel.Models.Messaging.MessageSubscription! options) -> System.IDisposable!
+Keel.Services.Messaging.MessageService.Subscribe<T>(System.Action<T>! handler, Keel.Models.Messaging.MessageSubscription<T>! options) -> System.IDisposable!
+Keel.Services.Messaging.MessageService.Subscribe<T>(System.Func<T, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! handler, Keel.Models.Messaging.MessageSubscription? options = null) -> System.IDisposable!
+Keel.Services.Messaging.MessageService.Unsubscribe<T>(System.Action<T>! handler) -> void
+Keel.Services.Navigation.BackRouter
+Keel.Services.Navigation.BackRouter.BackRouter(Keel.Abstractions.Services.IOverlayService! overlays, Keel.Abstractions.Services.INavigationService! navigation) -> void
+Keel.Services.Navigation.BackRouter.GoBack() -> bool
+Keel.Services.Navigation.NavigationService
+Keel.Services.Navigation.NavigationService.Back() -> void
+Keel.Services.Navigation.NavigationService.Back(object? result) -> void
+Keel.Services.Navigation.NavigationService.BackAsync(object? result = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Keel.Services.Navigation.NavigationService.Cached.get -> System.Collections.Generic.IReadOnlyList<object!>!
+Keel.Services.Navigation.NavigationService.CanGoBack.get -> bool
+Keel.Services.Navigation.NavigationService.ClearCache() -> void
+Keel.Services.Navigation.NavigationService.CreateScope() -> Keel.Abstractions.Services.INavigationService!
+Keel.Services.Navigation.NavigationService.Current.get -> Keel.Abstractions.Models.IViewModel?
+Keel.Services.Navigation.NavigationService.Dispose() -> void
+Keel.Services.Navigation.NavigationService.NavigateTo<T>(bool saveHistory = false) -> void
+Keel.Services.Navigation.NavigationService.NavigateTo<T>(object? parameter, bool saveHistory = false) -> void
+Keel.Services.Navigation.NavigationService.NavigateToAsync(string! route, object? parameter = null, bool saveHistory = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Keel.Services.Navigation.NavigationService.NavigateToAsync<T>(object? parameter = null, bool saveHistory = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Keel.Services.Navigation.NavigationService.NavigateToCached<T>(object? parameter = null) -> void
+Keel.Services.Navigation.NavigationService.Navigated -> System.Action<Keel.Abstractions.Models.IViewModel!>?
+Keel.Services.Navigation.NavigationService.NavigationService(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopeFactory) -> void
+Keel.Services.Navigation.NavigationService.NavigationService(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopeFactory, Keel.Abstractions.Models.IRouteTable! routes) -> void
+Keel.Services.Navigation.NavigationService.NavigationService(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopeFactory, Keel.Abstractions.Models.IRouteTable! routes, Keel.Abstractions.Services.IUiDispatcher! dispatcher) -> void
+Keel.Services.Navigation.NavigationService.NavigationService(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopeFactory, Keel.Abstractions.Services.IUiDispatcher! dispatcher) -> void
+Keel.Services.Navigation.NavigationService.RemoveCached<T>() -> bool
+Keel.Services.Navigation.NavigationService.TryGoBack() -> bool
+Keel.Services.Notifications.NoopNotificationService
+Keel.Services.Notifications.NoopNotificationService.Activated -> System.EventHandler<Keel.Models.Notifications.NotificationActivation!>?
+Keel.Services.Notifications.NoopNotificationService.CancelAllAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Keel.Services.Notifications.NoopNotificationService.CancelAsync(string! id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Keel.Services.Notifications.NoopNotificationService.IsSupported.get -> bool
+Keel.Services.Notifications.NoopNotificationService.NoopNotificationService() -> void
+Keel.Services.Notifications.NoopNotificationService.RequestPermissionAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Keel.Services.Notifications.NoopNotificationService.ShowAsync(Keel.Models.Notifications.NotificationMessage! message, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Keel.Services.Notifications.NoopNotificationService.TakeActivation() -> Keel.Models.Notifications.NotificationActivation?
+Keel.Services.Permissions.NoopPermissionService
+Keel.Services.Permissions.NoopPermissionService.NoopPermissionService() -> void
+Keel.Services.Permissions.NoopPermissionService.RequestAsync(Keel.Models.Platform.Capability capability, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Keel.Models.Permissions.PermissionResult>!
+Keel.Services.Permissions.PermissionResults
+Keel.Services.Permissions.PermissionServiceBase
+Keel.Services.Permissions.PermissionServiceBase.PermissionServiceBase() -> void
+Keel.Services.Permissions.PermissionServiceBase.RequestAsync(Keel.Models.Platform.Capability capability, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Keel.Models.Permissions.PermissionResult>!
+Keel.Services.Photos.NoopPhotoService
+Keel.Services.Photos.NoopPhotoService.IsSupported.get -> bool
+Keel.Services.Photos.NoopPhotoService.NoopPhotoService() -> void
+Keel.Services.Photos.NoopPhotoService.TakePhotoAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Keel.Models.Photos.PhotoResult?>!
+Keel.Services.Photos.PhotoResults
+Keel.Services.Photos.PhotoServiceBase
+Keel.Services.Photos.PhotoServiceBase.PhotoServiceBase() -> void
+Keel.Services.Photos.PhotoServiceBase.TakePhotoAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Keel.Models.Photos.PhotoResult?>!
+Keel.Services.PictureInPicture.UnsupportedPictureInPictureHost
+Keel.Services.PictureInPicture.UnsupportedPictureInPictureHost.Exit() -> void
+Keel.Services.PictureInPicture.UnsupportedPictureInPictureHost.IsSupported.get -> bool
+Keel.Services.PictureInPicture.UnsupportedPictureInPictureHost.TryEnter(object! viewModel) -> bool
+Keel.Services.PictureInPicture.UnsupportedPictureInPictureHost.UnsupportedPictureInPictureHost() -> void
+Keel.Services.Sessions.BackgroundSessionBase
+Keel.Services.Sessions.BackgroundSessionBase.BackgroundSessionBase() -> void
+Keel.Services.Sessions.BackgroundSessionBase.BackgroundSessionBase(Keel.Abstractions.Services.IUiDispatcher? dispatcher) -> void
+Keel.Services.Sessions.BackgroundSessionBase.Dispose() -> void
+Keel.Services.Sessions.BackgroundSessionBase.IsRunning.get -> bool
+Keel.Services.Sessions.BackgroundSessionBase.ReportStopped(Keel.Models.Sessions.BackgroundSessionStopReason reason, string? message = null) -> void
+Keel.Services.Sessions.BackgroundSessionBase.StartAsync(Keel.Models.Sessions.BackgroundSessionRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Keel.Services.Sessions.BackgroundSessionBase.StopAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Keel.Services.Sessions.BackgroundSessionBase.Stopped -> System.EventHandler<Keel.Models.Sessions.BackgroundSessionStoppedEventArgs!>?
+Keel.Services.Sessions.NoopBackgroundSession
+Keel.Services.Sessions.NoopBackgroundSession.IsRunning.get -> bool
+Keel.Services.Sessions.NoopBackgroundSession.IsSupported.get -> bool
+Keel.Services.Sessions.NoopBackgroundSession.NoopBackgroundSession() -> void
+Keel.Services.Sessions.NoopBackgroundSession.StartAsync(Keel.Models.Sessions.BackgroundSessionRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Keel.Services.Sessions.NoopBackgroundSession.StopAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Keel.Services.Sessions.NoopBackgroundSession.Stopped -> System.EventHandler<Keel.Models.Sessions.BackgroundSessionStoppedEventArgs!>?
+Keel.Services.Sharing.NoopShareService
+Keel.Services.Sharing.NoopShareService.IsSupported.get -> bool
+Keel.Services.Sharing.NoopShareService.NoopShareService() -> void
+Keel.Services.Sharing.NoopShareService.ShareAsync(Keel.Models.Sharing.ShareRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Keel.Models.Sharing.ShareResult>!
+Keel.Services.Sharing.ShareResults
+Keel.Services.Sharing.ShareServiceBase
+Keel.Services.Sharing.ShareServiceBase.ShareAsync(Keel.Models.Sharing.ShareRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Keel.Models.Sharing.ShareResult>!
+Keel.Services.Sharing.ShareServiceBase.ShareServiceBase() -> void
+Keel.Services.Threading.Debouncer
+Keel.Services.Threading.Debouncer.Cancel() -> void
+Keel.Services.Threading.Debouncer.Debounce(System.TimeSpan delay, System.Action! action) -> void
+Keel.Services.Threading.Debouncer.Debouncer(System.TimeProvider? timeProvider = null) -> void
+Keel.Services.Threading.Debouncer.Dispose() -> void
+Keel.Services.Threading.ImmediateUiDispatcher
+Keel.Services.Threading.ImmediateUiDispatcher.ImmediateUiDispatcher() -> void
+Keel.Services.Threading.ImmediateUiDispatcher.InvokeAsync(System.Action! action) -> System.Threading.Tasks.Task!
+Keel.Services.Threading.ImmediateUiDispatcher.InvokeAsync(System.Func<System.Threading.Tasks.Task!>! action) -> System.Threading.Tasks.Task!
+Keel.Services.Threading.ImmediateUiDispatcher.InvokeAsync<T>(System.Func<T>! action) -> System.Threading.Tasks.Task<T>!
+Keel.Services.Threading.ImmediateUiDispatcher.IsOnUiThread.get -> bool
+Keel.Services.Threading.ImmediateUiDispatcher.Post(System.Action! action) -> void
+Keel.Services.Threading.ImmediateUiDispatcher.Send(System.Action! action) -> void
+Keel.Services.Threading.ImmediateUiDispatcher.Send<T>(System.Func<T>! action) -> T
+Keel.Services.Threading.LatestOperation
+Keel.Services.Threading.LatestOperation.Cancel() -> void
+Keel.Services.Threading.LatestOperation.Completion.get -> System.Threading.Tasks.Task!
+Keel.Services.Threading.LatestOperation.Dispose() -> void
+Keel.Services.Threading.LatestOperation.IsRunning.get -> bool
+Keel.Services.Threading.LatestOperation.LatestOperation(System.Action<System.Exception!>? onError = null) -> void
+Keel.Services.Threading.LatestOperation.Run(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! operation) -> void
+Keel.Services.Threading.LatestOperation.RunAsync(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! operation) -> System.Threading.Tasks.Task!
+Keel.Services.Threading.Throttler
+Keel.Services.Threading.Throttler.Throttle(System.TimeSpan interval, System.Action! action) -> bool
+Keel.Services.Threading.Throttler.Throttler(System.TimeProvider? timeProvider = null) -> void
+Keel.Services.Windows.WindowViewModelLifetime
+Keel.Services.Windows.WindowViewModelLifetime.Dispose() -> void
+Keel.Services.Windows.WindowViewModelLifetime.WindowViewModelLifetime() -> void
+Keel.Stores.Media.NoopMediaBlobStore
+Keel.Stores.Media.NoopMediaBlobStore.ClearAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Keel.Stores.Media.NoopMediaBlobStore.GetAsync(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<byte[]?>
+Keel.Stores.Media.NoopMediaBlobStore.GetSizeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<long>
+Keel.Stores.Media.NoopMediaBlobStore.IsSupported.get -> bool
+Keel.Stores.Media.NoopMediaBlobStore.NoopMediaBlobStore() -> void
+Keel.Stores.Media.NoopMediaBlobStore.RemoveAsync(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Keel.Stores.Media.NoopMediaBlobStore.SetAsync(string! key, byte[]! bytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Keel.Stores.Media.NoopMediaBlobStore.TryWriteAsync(string! key, byte[]! bytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
+Keel.Stores.Secrets.NoopSecureStore
+Keel.Stores.Secrets.NoopSecureStore.GetAsync(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<string?>
+Keel.Stores.Secrets.NoopSecureStore.IsSupported.get -> bool
+Keel.Stores.Secrets.NoopSecureStore.NoopSecureStore() -> void
+Keel.Stores.Secrets.NoopSecureStore.RemoveAsync(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Keel.Stores.Secrets.NoopSecureStore.SetAsync(string! key, string! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Keel.Stores.Secrets.NoopSecureStore.TrySetAsync(string! key, string! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
+Keel.Stores.Secrets.ProtectedSecretStore
+Keel.Stores.Secrets.ProtectedSecretStore.ProtectedSecretStore(Keel.Abstractions.Stores.IAppStorage! storage, Keel.Abstractions.Services.ISecretProtector! protector) -> void
+Keel.Stores.Secrets.SecureStoreBase
+Keel.Stores.Secrets.SecureStoreBase.GetAsync(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<string?>
+Keel.Stores.Secrets.SecureStoreBase.RemoveAsync(string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Keel.Stores.Secrets.SecureStoreBase.SecureStoreBase() -> void
+Keel.Stores.Secrets.SecureStoreBase.SetAsync(string! key, string! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+Keel.Stores.Secrets.SecureStoreBase.TrySetAsync(string! key, string! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
+Keel.Stores.WindowPlacement.JsonWindowPlacementStore
+Keel.Stores.WindowPlacement.JsonWindowPlacementStore.JsonWindowPlacementStore() -> void
+Keel.Stores.WindowPlacement.JsonWindowPlacementStore.JsonWindowPlacementStore(string! path) -> void
+Keel.Stores.WindowPlacement.JsonWindowPlacementStore.Save(string! id, Keel.Models.Windows.WindowPlacementState! state) -> void
+Keel.Stores.WindowPlacement.JsonWindowPlacementStore.TryGet(string! id) -> Keel.Models.Windows.WindowPlacementState?
+Keel.Tasks.TaskExtensions
+Keel.ViewModels.DialogViewModel<TResult>
+Keel.ViewModels.DialogViewModel<TResult>.Cancel() -> void
+Keel.ViewModels.DialogViewModel<TResult>.Close(TResult? result) -> void
+Keel.ViewModels.DialogViewModel<TResult>.DialogViewModel() -> void
+Keel.ViewModels.DialogViewModel<TResult>.Result.get -> System.Threading.Tasks.Task<TResult?>!
+Keel.ViewModels.ViewModel
+Keel.ViewModels.ViewModel.ViewModel() -> void
+Keel.ViewModels.WindowViewModel
+Keel.ViewModels.WindowViewModel.Current.get -> Keel.Abstractions.Models.IViewModel?
+Keel.ViewModels.WindowViewModel.NavigationService.get -> Keel.Abstractions.Services.INavigationService!
+Keel.ViewModels.WindowViewModel.WindowViewModel(Keel.Abstractions.Services.INavigationService! navigationService) -> void
+Keel.Views.SizeClass
+Keel.Views.SizeClass.Compact = 0 -> Keel.Views.SizeClass
+Keel.Views.SizeClass.Normal = 1 -> Keel.Views.SizeClass
+Keel.Views.SizeClass.Wide = 2 -> Keel.Views.SizeClass
+abstract Keel.Services.Connectivity.ConnectivityServiceBase.StartListening() -> void
+abstract Keel.Services.Connectivity.ConnectivityServiceBase.StopListening() -> void
+abstract Keel.Services.Permissions.PermissionServiceBase.RequestOneAsync(Keel.Models.Platform.Capability capability, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Keel.Models.Permissions.PermissionResult>!
+abstract Keel.Services.Photos.PhotoServiceBase.IsSupported.get -> bool
+abstract Keel.Services.Photos.PhotoServiceBase.TakePhotoCoreAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Keel.Models.Photos.PhotoResult?>!
+abstract Keel.Services.Sessions.BackgroundSessionBase.StartCoreAsync(Keel.Models.Sessions.BackgroundSessionRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+abstract Keel.Services.Sessions.BackgroundSessionBase.StopCoreAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+abstract Keel.Services.Sharing.ShareServiceBase.IsSupported.get -> bool
+abstract Keel.Services.Sharing.ShareServiceBase.ShareCoreAsync(Keel.Models.Sharing.ShareRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Keel.Models.Sharing.ShareResult>!
+abstract Keel.Stores.Secrets.SecureStoreBase.DeleteSecretAsync(string! key, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+abstract Keel.Stores.Secrets.SecureStoreBase.IsSupported.get -> bool
+abstract Keel.Stores.Secrets.SecureStoreBase.ReadSecretAsync(string! key, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<byte[]?>
+abstract Keel.Stores.Secrets.SecureStoreBase.WriteSecretAsync(string! key, System.ReadOnlyMemory<byte> secret, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+const Keel.Models.Overlays.OverlayOptions.DefaultInset = 12 -> double
+const Keel.Services.Sharing.ShareResults.CancelledStatus = "cancelled" -> string!
+const Keel.Services.Sharing.ShareResults.DeclinedStatus = "declined" -> string!
+const Keel.Services.Sharing.ShareResults.SharedStatus = "shared" -> string!
+override Keel.Models.Messaging.MessageSubscription.Equals(object? obj) -> bool
+override Keel.Models.Messaging.MessageSubscription.GetHashCode() -> int
+override Keel.Models.Messaging.MessageSubscription.ToString() -> string!
+override Keel.Models.Messaging.MessageSubscription<T>.Equals(object? obj) -> bool
+override Keel.Models.Messaging.MessageSubscription<T>.GetHashCode() -> int
+override Keel.Models.Messaging.MessageSubscription<T>.ToString() -> string!
+override Keel.Models.Notifications.NotificationActivation.Equals(object? obj) -> bool
+override Keel.Models.Notifications.NotificationActivation.GetHashCode() -> int
+override Keel.Models.Notifications.NotificationActivation.ToString() -> string!
+override Keel.Models.Notifications.NotificationMessage.Equals(object? obj) -> bool
+override Keel.Models.Notifications.NotificationMessage.GetHashCode() -> int
+override Keel.Models.Notifications.NotificationMessage.ToString() -> string!
+override Keel.Models.Overlays.OverlayOptions.Equals(object? obj) -> bool
+override Keel.Models.Overlays.OverlayOptions.GetHashCode() -> int
+override Keel.Models.Overlays.OverlayOptions.ToString() -> string!
+override Keel.Models.Photos.PhotoResult.Equals(object? obj) -> bool
+override Keel.Models.Photos.PhotoResult.GetHashCode() -> int
+override Keel.Models.Photos.PhotoResult.ToString() -> string!
+override Keel.Models.Sessions.BackgroundSessionRequest.Equals(object? obj) -> bool
+override Keel.Models.Sessions.BackgroundSessionRequest.GetHashCode() -> int
+override Keel.Models.Sessions.BackgroundSessionRequest.ToString() -> string!
+override Keel.Models.Sharing.ShareFile.Equals(object? obj) -> bool
+override Keel.Models.Sharing.ShareFile.GetHashCode() -> int
+override Keel.Models.Sharing.ShareFile.ToString() -> string!
+override Keel.Models.Sharing.ShareRequest.Equals(object? obj) -> bool
+override Keel.Models.Sharing.ShareRequest.GetHashCode() -> int
+override Keel.Models.Sharing.ShareRequest.ToString() -> string!
+override Keel.Models.Windows.WindowOptions.Equals(object? obj) -> bool
+override Keel.Models.Windows.WindowOptions.GetHashCode() -> int
+override Keel.Models.Windows.WindowOptions.ToString() -> string!
+override Keel.Models.Windows.WindowPlacementState.Equals(object? obj) -> bool
+override Keel.Models.Windows.WindowPlacementState.GetHashCode() -> int
+override Keel.Models.Windows.WindowPlacementState.ToString() -> string!
+override Keel.Stores.Secrets.ProtectedSecretStore.IsSupported.get -> bool
+override Keel.ViewModels.WindowViewModel.OnCreated() -> void
+override Keel.ViewModels.WindowViewModel.OnDestroy() -> void
+static Keel.Diagnostics.UiThreadGuard.Enabled.get -> bool
+static Keel.Diagnostics.UiThreadGuard.Enabled.set -> void
+static Keel.Diagnostics.UiThreadGuard.IsUiThread.get -> System.Func<bool>?
+static Keel.Diagnostics.UiThreadGuard.IsUiThread.set -> void
+static Keel.Diagnostics.UiThreadGuard.Reset() -> void
+static Keel.Diagnostics.UiThreadGuard.Verify(string? member) -> void
+static Keel.Extensions.Defaults.KeelDefaults.ForceKeelDefault(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Microsoft.Extensions.DependencyInjection.ServiceDescriptor! descriptor) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Keel.Extensions.Defaults.KeelDefaults.IsDefault(Microsoft.Extensions.DependencyInjection.ServiceDescriptor! descriptor) -> bool
+static Keel.Extensions.Defaults.KeelDefaults.ReplaceKeelDefault(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Microsoft.Extensions.DependencyInjection.ServiceDescriptor! descriptor) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Keel.Extensions.Defaults.KeelDefaults.TryAddKeelDefault(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Microsoft.Extensions.DependencyInjection.ServiceDescriptor! descriptor) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Keel.Extensions.DependencyInjection.ServiceCollectionExtensions.AddKeel(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Keel.Abstractions.Runtime.IKeelRegistration! registration, params System.Reflection.Assembly![]! assemblies) -> System.Collections.Generic.IReadOnlyList<System.Type!>!
+static Keel.Extensions.DependencyInjection.ServiceCollectionExtensions.AddKeel(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Keel.Runtime.KeelOptions!>! configure, params System.Reflection.Assembly![]! assemblies) -> System.Collections.Generic.IReadOnlyList<System.Type!>!
+static Keel.Extensions.DependencyInjection.ServiceCollectionExtensions.AddKeel(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, params System.Reflection.Assembly![]! assemblies) -> System.Collections.Generic.IReadOnlyList<System.Type!>!
+static Keel.Extensions.DependencyInjection.ServiceCollectionExtensions.ConfigureKeel(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Keel.Runtime.KeelOptions!>! configure) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Keel.Extensions.Loading.AssemblyLoader.ForceLoadReferencedAssemblies() -> void
+static Keel.Models.Messaging.MessageSubscription.operator !=(Keel.Models.Messaging.MessageSubscription? left, Keel.Models.Messaging.MessageSubscription? right) -> bool
+static Keel.Models.Messaging.MessageSubscription.operator ==(Keel.Models.Messaging.MessageSubscription? left, Keel.Models.Messaging.MessageSubscription? right) -> bool
+static Keel.Models.Messaging.MessageSubscription<T>.operator !=(Keel.Models.Messaging.MessageSubscription<T>? left, Keel.Models.Messaging.MessageSubscription<T>? right) -> bool
+static Keel.Models.Messaging.MessageSubscription<T>.operator ==(Keel.Models.Messaging.MessageSubscription<T>? left, Keel.Models.Messaging.MessageSubscription<T>? right) -> bool
+static Keel.Models.Notifications.NotificationActivation.operator !=(Keel.Models.Notifications.NotificationActivation? left, Keel.Models.Notifications.NotificationActivation? right) -> bool
+static Keel.Models.Notifications.NotificationActivation.operator ==(Keel.Models.Notifications.NotificationActivation? left, Keel.Models.Notifications.NotificationActivation? right) -> bool
+static Keel.Models.Notifications.NotificationMessage.operator !=(Keel.Models.Notifications.NotificationMessage? left, Keel.Models.Notifications.NotificationMessage? right) -> bool
+static Keel.Models.Notifications.NotificationMessage.operator ==(Keel.Models.Notifications.NotificationMessage? left, Keel.Models.Notifications.NotificationMessage? right) -> bool
+static Keel.Models.Overlays.OverlayOptions.operator !=(Keel.Models.Overlays.OverlayOptions? left, Keel.Models.Overlays.OverlayOptions? right) -> bool
+static Keel.Models.Overlays.OverlayOptions.operator ==(Keel.Models.Overlays.OverlayOptions? left, Keel.Models.Overlays.OverlayOptions? right) -> bool
+static Keel.Models.Photos.PhotoResult.operator !=(Keel.Models.Photos.PhotoResult? left, Keel.Models.Photos.PhotoResult? right) -> bool
+static Keel.Models.Photos.PhotoResult.operator ==(Keel.Models.Photos.PhotoResult? left, Keel.Models.Photos.PhotoResult? right) -> bool
+static Keel.Models.Sessions.BackgroundSessionRequest.operator !=(Keel.Models.Sessions.BackgroundSessionRequest? left, Keel.Models.Sessions.BackgroundSessionRequest? right) -> bool
+static Keel.Models.Sessions.BackgroundSessionRequest.operator ==(Keel.Models.Sessions.BackgroundSessionRequest? left, Keel.Models.Sessions.BackgroundSessionRequest? right) -> bool
+static Keel.Models.Sharing.ShareFile.operator !=(Keel.Models.Sharing.ShareFile? left, Keel.Models.Sharing.ShareFile? right) -> bool
+static Keel.Models.Sharing.ShareFile.operator ==(Keel.Models.Sharing.ShareFile? left, Keel.Models.Sharing.ShareFile? right) -> bool
+static Keel.Models.Sharing.ShareRequest.operator !=(Keel.Models.Sharing.ShareRequest? left, Keel.Models.Sharing.ShareRequest? right) -> bool
+static Keel.Models.Sharing.ShareRequest.operator ==(Keel.Models.Sharing.ShareRequest? left, Keel.Models.Sharing.ShareRequest? right) -> bool
+static Keel.Models.Windows.WindowOptions.operator !=(Keel.Models.Windows.WindowOptions? left, Keel.Models.Windows.WindowOptions? right) -> bool
+static Keel.Models.Windows.WindowOptions.operator ==(Keel.Models.Windows.WindowOptions? left, Keel.Models.Windows.WindowOptions? right) -> bool
+static Keel.Models.Windows.WindowPlacementState.operator !=(Keel.Models.Windows.WindowPlacementState? left, Keel.Models.Windows.WindowPlacementState? right) -> bool
+static Keel.Models.Windows.WindowPlacementState.operator ==(Keel.Models.Windows.WindowPlacementState? left, Keel.Models.Windows.WindowPlacementState? right) -> bool
+static Keel.Runtime.KeelRuntime.ApplicationName.get -> string!
+static Keel.Runtime.KeelRuntime.ApplicationName.set -> void
+static Keel.Runtime.KeelRuntime.ErrorText.get -> System.Func<System.Exception!, string!>?
+static Keel.Runtime.KeelRuntime.ErrorText.set -> void
+static Keel.Runtime.KeelRuntime.RaisePortEventsOnUiThread.get -> bool
+static Keel.Runtime.KeelRuntime.RaisePortEventsOnUiThread.set -> void
+static Keel.Runtime.KeelRuntime.TimeProvider.get -> System.TimeProvider!
+static Keel.Runtime.KeelRuntime.TimeProvider.set -> void
+static Keel.Runtime.KeelRuntime.UnhandledError.get -> System.Action<System.Exception!>?
+static Keel.Runtime.KeelRuntime.UnhandledError.set -> void
+static Keel.Services.Composition.RegistrationHelpers.CreateFragment(System.IServiceProvider! provider, System.Type! type) -> object!
+static Keel.Services.Composition.RegistrationHelpers.CreateWindowViewModel(System.IServiceProvider! provider, System.Type! type) -> object!
+static Keel.Services.Composition.TypeFactory.Instance.get -> Keel.Services.Composition.TypeFactory!
+static Keel.Services.Composition.ViewLocator.Resolve(System.Type! viewModelType) -> System.Type?
+static Keel.Services.Permissions.PermissionResults.Combine(Keel.Models.Permissions.PermissionResult first, Keel.Models.Permissions.PermissionResult second) -> Keel.Models.Permissions.PermissionResult
+static Keel.Services.Permissions.PermissionResults.FromAnswer(bool granted, bool canAskAgain) -> Keel.Models.Permissions.PermissionResult
+static Keel.Services.Permissions.PermissionResults.FromWebPermissionState(string? state) -> Keel.Models.Permissions.PermissionResult?
+static Keel.Services.Permissions.PermissionResults.Split(Keel.Models.Platform.Capability capability) -> System.Collections.Generic.IEnumerable<Keel.Models.Platform.Capability>!
+static Keel.Services.Photos.PhotoResults.FromDataUrl(string? dataUrl) -> Keel.Models.Photos.PhotoResult?
+static Keel.Services.Sharing.ShareResults.FromWebStatus(string? status) -> Keel.Models.Sharing.ShareResult
+static Keel.Stores.WindowPlacement.JsonWindowPlacementStore.CreateDefault(string! appName) -> Keel.Stores.WindowPlacement.JsonWindowPlacementStore!
+static Keel.Tasks.TaskExtensions.FireAndForget(this System.Threading.Tasks.Task! task, System.Action<System.Exception!>? onError = null) -> void
+static Keel.Tasks.TaskExtensions.FireAndForget<T>(this System.Threading.Tasks.Task<T>! task, System.Action<System.Exception!>? onError = null) -> void
+virtual Keel.Models.Common.BindableBase.OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs! args) -> void
+virtual Keel.Models.Common.BindableBase.OnPropertyChanging(System.ComponentModel.PropertyChangingEventArgs! args) -> void
+virtual Keel.Models.Common.BindableBase.RaiseDependentNotifications(string? propertyName) -> void
+virtual Keel.Models.Common.BindableBase.SubscribeDependentSources() -> void
+virtual Keel.Models.Common.BusyState.OnSucceeded() -> void
+virtual Keel.Models.Common.ManagedObject.OnCreated() -> void
+virtual Keel.Models.Common.ManagedObject.OnCreatedAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+virtual Keel.Models.Common.ManagedObject.OnDestroy() -> void
+virtual Keel.Models.Common.ManagedObject.OnDestroyAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+virtual Keel.Models.Common.ManagedObject.OnPauseAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+virtual Keel.Models.Fragments.Fragment.OnPause() -> void
+virtual Keel.Models.Fragments.Fragment.OnResume() -> void
+virtual Keel.Models.Validation.ValidatableBase.ValidationMembers.get -> System.Collections.Generic.IReadOnlyList<Keel.Models.Validation.ValidationMember>!
+virtual Keel.Services.Connectivity.ConnectivityServiceBase.IsSupported.get -> bool
+virtual Keel.Services.Sessions.BackgroundSessionBase.IsSupported.get -> bool
+virtual Keel.Services.Sessions.BackgroundSessionBase.UpdateCoreAsync(Keel.Models.Sessions.BackgroundSessionRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+virtual Keel.Stores.Secrets.SecureStoreBase.IsPlatformFailure(System.Exception! exception) -> bool
+virtual Keel.Stores.Secrets.SecureStoreBase.TryWriteSecretAsync(string! key, System.ReadOnlyMemory<byte> secret, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>
+virtual Keel.ViewModels.ViewModel.OnPause() -> void
+virtual Keel.ViewModels.ViewModel.OnResume() -> void

@@ -358,7 +358,7 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
 
         source.AppendLine("        }");
         source.AppendLine("    }");
-        WriteTypeClosing(source, type.Headers.Length);
+        WriteTypeClosing(source, type.Headers.Count);
 
         var hintName = type.TypeName.Replace('<', '_').Replace('>', '_') + ".DependentNotifications.g.cs";
         context.AddSource(hintName, SourceText.From(source.ToString(), Encoding.UTF8));
@@ -413,7 +413,7 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
         source.AppendLine();
     }
 
-    private static void WriteTypeOpening(StringBuilder source, string? @namespace, ImmutableArray<string> headers)
+    private static void WriteTypeOpening(StringBuilder source, string? @namespace, EquatableArray<string> headers)
     {
         if (@namespace is not null)
         {
@@ -442,15 +442,15 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
     internal sealed record DependentMember(
         string TypeKey,
         string? Namespace,
-        ImmutableArray<string> Headers,
+        EquatableArray<string> Headers,
         string TypeName,
         string MemberName,
         bool IsCommand,
-        ImmutableArray<string> Sources,
-        ImmutableArray<string> NotifiableSources,
+        EquatableArray<string> Sources,
+        EquatableArray<string> NotifiableSources,
         Location? Location,
         DiagnosticDescriptor? Error,
-        ImmutableArray<string> ErrorArguments)
+        EquatableArray<string> ErrorArguments)
     {
         public static DependentMember Failed(
           string typeKey,
