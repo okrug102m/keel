@@ -4,8 +4,6 @@
 
 **English** · [Русский](README.ru.md)
 
-[Documentation](http://192.168.31.136:3000/rustam/Keel/wiki/Home) · [Feature matrix](http://192.168.31.136:3000/rustam/Keel/wiki/EN-feature-matrix)
-
 Keel is an MVVM framework for Avalonia. You write the view model of a screen and its markup; the framework
 takes the plumbing: change notification, commands, a navigation stack, reusable parts of a screen, a message
 channel, dialogs, windows and overlays.
