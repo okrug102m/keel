@@ -4,7 +4,7 @@
 
 **Русский** · [English](README.md)
 
-[Документация](https://github.com/okrug102m/Keel/wiki/RU-index) · [Матрица фич](https://github.com/okrug102m/Keel/wiki/RU-feature-matrix)
+[Документация](http://192.168.31.136:3000/rustam/Keel/wiki/RU-index) · [Матрица фич](http://192.168.31.136:3000/rustam/Keel/wiki/RU-feature-matrix)
 
 Keel — MVVM-фреймворк для Avalonia. Вы пишете модель экрана и его разметку, а фреймворк берёт на себя
 обвязку: уведомления об изменениях, команды, навигацию со стеком, части экрана, шину сообщений, диалоги,
@@ -16,8 +16,10 @@ Keel — MVVM-фреймворк для Avalonia. Вы пишете модель
 опрашивает по таймеру, не ищет свойства по имени и не запускает фоновых потоков. Ядро не знает ни одной ОС,
 поэтому код экрана один и тот же на десктопе и на телефоне.
 
-Единственная зависимость — `Microsoft.Extensions.DependencyInjection`. Все пакеты самодостаточны: ядро и
-генераторы лежат внутри, отдельного пакета с ядром нет.
+`Keel.Avalonia` зависит от `Avalonia`, `Microsoft.Extensions.DependencyInjection` и
+`System.Security.Cryptography.ProtectedData`; ядро — только от
+`Microsoft.Extensions.DependencyInjection.Abstractions`. Все пакеты самодостаточны: ядро и генераторы
+лежат внутри, отдельного пакета с ядром нет.
 
 ## Содержание
 
