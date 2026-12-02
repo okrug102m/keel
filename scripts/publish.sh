@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Publishes the packages from artifacts/ to a NuGet feed.
 #
-#   NUGET_SOURCE=https://nuget.pkg.github.com/<owner>/index.json \
-#   NUGET_TOKEN=<token> ./scripts/publish.sh
+#   NUGET_SOURCE=https://api.nuget.org/v3/index.json \
+#   NUGET_TOKEN=<api key> ./scripts/publish.sh
 #
 # Without NUGET_SOURCE or NUGET_TOKEN the script reports why it skipped and exits 0, so a local run
 # of the CI script never fails on a missing secret.
