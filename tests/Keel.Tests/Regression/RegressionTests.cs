@@ -30,7 +30,7 @@ public class RegressionTests
         services.AddScoped<TestScreen>();
         services.AddScoped<FailingScreen>();
         using var provider = services.BuildServiceProvider();
-        var navigation = new NavigationService(provider.GetRequiredService<IServiceScopeFactory>());
+        var navigation = new NavigationService(provider.GetRequiredService<IServiceScopeFactory>(), new ImmediateUiDispatcher());
         List<IViewModel> visited = [];
         navigation.Navigated += visited.Add;
 

@@ -14,7 +14,7 @@ public class PublishesCommandTests
 
     private static (PublishingScreen Screen, IDisposable Subscription, Counter Counter) Open(ServiceProvider container)
     {
-        var navigation = new NavigationService(container.GetRequiredService<IServiceScopeFactory>());
+        var navigation = new NavigationService(container.GetRequiredService<IServiceScopeFactory>(), new ImmediateUiDispatcher());
         IViewModel? opened = null;
         navigation.Navigated += visited => opened = visited;
         navigation.NavigateTo<PublishingScreen>();

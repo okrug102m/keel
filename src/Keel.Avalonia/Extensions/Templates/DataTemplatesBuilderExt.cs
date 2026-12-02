@@ -46,8 +46,8 @@ public static class DataTemplatesBuilderExt
     }
 
     /// <summary>
-    /// Name kept for the applications written before the view factory existed; same as
-    /// <see cref="UseKeelDataTemplates"/>.
+    /// Name kept for applications written before the view factory existed.
     /// </summary>
+    [Obsolete("Use UseKeelDataTemplates; this alias is removed in v6.")]
     public static void UseDataTemplatesBuilderByAttributes(this ConfigurableApplication app) => app.UseKeelDataTemplates();
 }

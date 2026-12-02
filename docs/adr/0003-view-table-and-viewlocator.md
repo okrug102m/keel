@@ -24,7 +24,15 @@ path no longer calls it.
 2. `ViewLocator` stays in the shipped API for source and binary compatibility, is marked
    `[Obsolete("Use IViewTable; this reflective helper will be removed in v6.")]` and is removed in the next
    major version. Removing a public type in a minor version is not allowed.
-3. An architecture test in `tests/Keel.Avalonia.Tests/Architecture/ReflectionGuardTests.cs` fails when
+3. The empty view table has one internal implementation: `NoViews`, used by the container and by
+   `ViewFactory` when no generated table is registered. `ViewFactory.EmptyViewTable` was removed.
+4. `UseDataTemplatesBuilderByAttributes` is the old name of `UseKeelDataTemplates`; it stays as an
+   `[Obsolete]` alias until v6.
+5. The object-typed `IOverlayService.AttachHost(object?)`/`DetachHost(object?)` and the one-argument
+   `NavigationService(IServiceScopeFactory)` constructor are obsolete in 5.2.1. The typed host methods and
+   the constructor that takes `IUiDispatcher` are the only application paths; the old members are removed
+   in v6.
+6. An architecture test in `tests/Keel.Avalonia.Tests/Architecture/ReflectionGuardTests.cs` fails when
    `System.Reflection`, `GetCustomAttribute`, `Assembly.GetType`, `Type.GetType` or
    `Activator.CreateInstance` appears in the desktop head outside three existing, documented places:
    `ConfigurableApplication` (the public `Assembly[]` of plugins), `ServiceCollectionExtensions` (the public

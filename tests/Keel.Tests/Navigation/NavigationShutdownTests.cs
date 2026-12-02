@@ -39,7 +39,7 @@ public class NavigationShutdownTests
         services.AddScoped<IFragmentService>(provider => provider.GetRequiredService<FragmentService>());
 
         var container = services.BuildServiceProvider();
-        var navigation = new NavigationService(container.GetRequiredService<IServiceScopeFactory>());
+        var navigation = new NavigationService(container.GetRequiredService<IServiceScopeFactory>(), new ImmediateUiDispatcher());
         navigation.NavigateTo<TestScreen>();
 
         // The container goes first: the screen still has to survive a pause and a destroy without throwing.
@@ -206,7 +206,7 @@ public class NavigationShutdownTests
         services.AddScoped<IFragmentService>(provider => provider.GetRequiredService<FragmentService>());
 
         using var container = services.BuildServiceProvider();
-        var navigation = new NavigationService(container.GetRequiredService<IServiceScopeFactory>());
+        var navigation = new NavigationService(container.GetRequiredService<IServiceScopeFactory>(), new ImmediateUiDispatcher());
         navigation.NavigateTo<AsyncDestroyScreen>();
         var screen = Assert.IsType<AsyncDestroyScreen>(navigation.Current);
 
@@ -263,7 +263,7 @@ public class NavigationShutdownTests
         services.AddScoped<IFragmentService>(provider => provider.GetRequiredService<FragmentService>());
 
         using var container = services.BuildServiceProvider();
-        var navigation = new NavigationService(container.GetRequiredService<IServiceScopeFactory>());
+        var navigation = new NavigationService(container.GetRequiredService<IServiceScopeFactory>(), new ImmediateUiDispatcher());
 
         var navigationTask = navigation.NavigateToAsync<GatedCreateScreen>();
         var screen = Assert.IsType<GatedCreateScreen>(navigation.Current);
@@ -296,7 +296,7 @@ public class NavigationShutdownTests
         services.AddScoped<IFragmentService>(provider => provider.GetRequiredService<FragmentService>());
 
         using var container = services.BuildServiceProvider();
-        var navigation = new NavigationService(container.GetRequiredService<IServiceScopeFactory>());
+        var navigation = new NavigationService(container.GetRequiredService<IServiceScopeFactory>(), new ImmediateUiDispatcher());
 
         var navigationTask = navigation.NavigateToAsync<GatedCreateScreen>();
         var screen = Assert.IsType<GatedCreateScreen>(navigation.Current);

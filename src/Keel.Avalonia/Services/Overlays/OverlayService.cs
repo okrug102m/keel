@@ -93,10 +93,23 @@ public sealed class OverlayService : IOverlayService
         }
     }
 
-    /// <summary>
-    /// Typed form of <see cref="IOverlayService.AttachHost(object?)"/>: the host is this platform's control, so the
-    /// cast stays here and not in the host, which must not know the implementation.
-    /// </summary>
+    void IOverlayService.AttachHost(IOverlayHost host)
+    {
+        if (host is OverlayHost overlayHost)
+        {
+            Attach(overlayHost);
+        }
+    }
+
+    void IOverlayService.DetachHost(IOverlayHost host)
+    {
+        if (host is OverlayHost overlayHost)
+        {
+            Detach(overlayHost);
+        }
+    }
+
+    [Obsolete("Use AttachHost(IOverlayHost); this overload is removed in v6.")]
     void IOverlayService.AttachHost(object? host)
     {
         if (host is OverlayHost overlayHost)
@@ -105,9 +118,7 @@ public sealed class OverlayService : IOverlayService
         }
     }
 
-    /// <summary>
-    /// Typed form of <see cref="IOverlayService.DetachHost(object?)"/>.
-    /// </summary>
+    [Obsolete("Use DetachHost(IOverlayHost); this overload is removed in v6.")]
     void IOverlayService.DetachHost(object? host)
     {
         if (host is OverlayHost overlayHost)

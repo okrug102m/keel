@@ -17,7 +17,7 @@ public class NavigationServiceTests
 
     private static NavigationService CreateNavigation(ServiceProvider container)
     {
-        return new NavigationService(container.GetRequiredService<IServiceScopeFactory>());
+        return new NavigationService(container.GetRequiredService<IServiceScopeFactory>(), new ImmediateUiDispatcher());
     }
 
     [Fact]

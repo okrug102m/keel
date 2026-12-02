@@ -25,7 +25,7 @@ public sealed class ViewFactory : IViewFactory
     /// </summary>
     /// <param name="services">Container that supplies the constructor arguments of a view.</param>
     public ViewFactory(IServiceProvider services)
-      : this(services, EmptyViewTable.Instance)
+      : this(services, NoViews.Instance)
     {
     }
 
@@ -69,23 +69,5 @@ public sealed class ViewFactory : IViewFactory
         view.DataContext = viewModel;
 
         return view;
-    }
-
-    private sealed class EmptyViewTable : IViewTable
-    {
-        public static readonly EmptyViewTable Instance = new();
-
-        private EmptyViewTable()
-        {
-        }
-
-        public bool TryResolve(
-          Type viewModelType,
-          [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] out Type viewType)
-        {
-            viewType = null!;
-
-            return false;
-        }
     }
 }

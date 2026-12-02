@@ -16,7 +16,7 @@ public class NavigationGuardTests
 
     private static NavigationService CreateNavigation(ServiceProvider container, out List<IViewModel> visited)
     {
-        var navigation = new NavigationService(container.GetRequiredService<IServiceScopeFactory>());
+        var navigation = new NavigationService(container.GetRequiredService<IServiceScopeFactory>(), new ImmediateUiDispatcher());
         List<IViewModel> screens = [];
         navigation.Navigated += screens.Add;
         visited = screens;

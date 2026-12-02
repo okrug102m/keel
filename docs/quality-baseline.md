@@ -35,6 +35,21 @@ Interpretation:
   loading, because `_isLoading` makes the nested `LoadMoreAsync` return `false`; the old page then appends.
 - `SyncBy` takes the reset path for a full reversal and stays in the same millisecond range as a small diff.
 
+## Stage 1 delta
+
+Stage 1 is behavior-preserving cleanup, not a performance stage.
+
+| Change | Before | After |
+| --- | ---: | ---: |
+| `NavigationService.cs` | 770 lines | 303 lines |
+| Navigation components | one facade + stack/cache/release | facade + `NavigationGate`, `NavigationFactory`, `NavigationHistory`, `NavigationMover`, `NavigationShutdown` |
+| `navigate + back` benchmark | 1.062 us / 702 B | 1.093 us / 702 B |
+| Empty view tables | `NoViews` and `ViewFactory.EmptyViewTable` | one internal `NoViews` |
+| Public alternatives | object host methods, one-argument constructor, alias | all marked `[Obsolete]` with a v6 removal note |
+
+The navigation benchmark difference is within short-job noise; allocations are unchanged and no performance gain
+is claimed. Full tests and the 10-run repeat are listed in `Verification`.
+
 ## Leak baseline
 
 Added tests, all green on this commit:
@@ -69,6 +84,18 @@ No leak was observed after the queue drained.
 - `dotnet format Keel.sln --verify-no-changes --no-restore`: exit 0.
 - `bash scripts/test-repeat.sh 10`: 10/10 runs passed, 205 s (logs in `artifacts/test-repeat`).
 - `git diff -- src`: empty; production source was not changed in Stage 0.
+
+## Stage 1 verification
+
+- `dotnet build Keel.sln -c Release`: succeeded, 0 errors; the same single `samples/AvaloniaWeb` warning as
+  the baseline.
+- `dotnet test` project by project: 1058 passed, 0 failed (`Keel.Tests` 749, `Keel.Avalonia.Tests` 204,
+  `Keel.Generators.Tests` 92, `Keel.Avalonia.Generators.Tests` 13).
+- `bash scripts/test-repeat.sh 10`: 10/10 passed, 209 s.
+- `dotnet format Keel.sln --verify-no-changes --no-restore`: exit 0.
+- `NavigationPerformanceTests` passes in isolation. The full parallel `dotnet test Keel.sln` run can exceed
+  its 500 ms budget when the four test projects compete for CPU; the same failure reproduces on the untouched
+  `611b9cb` tree, so it is a pre-existing timing guard, not a Stage 1 regression.
 
 ## Inventory
 

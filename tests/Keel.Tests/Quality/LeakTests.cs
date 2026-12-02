@@ -50,7 +50,7 @@ public class LeakTests
         services.AddScoped<LeakScreen>();
 
         using var provider = services.BuildServiceProvider();
-        var navigation = new NavigationService(provider.GetRequiredService<IServiceScopeFactory>());
+        var navigation = new NavigationService(provider.GetRequiredService<IServiceScopeFactory>(), new ImmediateUiDispatcher());
         var references = new WeakReference[count * 4];
 
         for (var index = 0; index < count; index++)

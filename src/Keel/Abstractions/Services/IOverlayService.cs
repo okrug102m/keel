@@ -83,6 +83,7 @@ public interface IOverlayService
     /// nowhere ignores the argument, and the core never inspects it.
     /// </summary>
     /// <param name="host">Platform host object, usually the <c>OverlayHost</c> control.</param>
+    [Obsolete("Use AttachHost(IOverlayHost); this overload is removed in v6.")]
     void AttachHost(object? host)
     {
     }
@@ -91,13 +92,16 @@ public interface IOverlayService
     /// Typed form of <see cref="AttachHost(object?)"/>: the host says what it is instead of being inspected.
     /// </summary>
     /// <param name="host">Host that draws the overlays.</param>
-    void AttachHost(IOverlayHost host) => AttachHost((object?)host);
+    void AttachHost(IOverlayHost host)
+    {
+    }
 
     /// <summary>
     /// Takes the host back when it leaves the visual tree, so a host that is gone never receives the next
     /// overlay. The service returns to the host that was attached before it.
     /// </summary>
     /// <param name="host">Host that was passed to <see cref="AttachHost(object?)"/>.</param>
+    [Obsolete("Use DetachHost(IOverlayHost); this overload is removed in v6.")]
     void DetachHost(object? host)
     {
     }
@@ -106,5 +110,7 @@ public interface IOverlayService
     /// Typed form of <see cref="DetachHost(object?)"/>.
     /// </summary>
     /// <param name="host">Host that was passed to <see cref="AttachHost(IOverlayHost)"/>.</param>
-    void DetachHost(IOverlayHost host) => DetachHost((object?)host);
+    void DetachHost(IOverlayHost host)
+    {
+    }
 }

@@ -32,7 +32,7 @@ public sealed class TestApp : ConfigurableApplication
         // neither content nor extent/viewport.
         Styles.Add(new FluentTheme());
 
-        this.UseDataTemplatesBuilderByAttributes();
+        this.UseKeelDataTemplates();
     }
 }
 

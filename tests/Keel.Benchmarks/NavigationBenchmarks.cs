@@ -22,7 +22,7 @@ public class NavigationBenchmarks : IDisposable
         services.AddScoped<BenchmarkRoot>();
         services.AddScoped<BenchmarkScreen>();
         _provider = services.BuildServiceProvider();
-        _navigation = new NavigationService(_provider.GetRequiredService<IServiceScopeFactory>());
+        _navigation = new NavigationService(_provider.GetRequiredService<IServiceScopeFactory>(), new ImmediateUiDispatcher());
         _navigation.NavigateTo<BenchmarkRoot>();
     }
 
