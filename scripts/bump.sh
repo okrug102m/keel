@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# The version of all packages lives in build/Version.props: the script edits and commits it there.
+# The version of all packages lives in build/Version.props, and the agent skill in .agents/skills/keel mirrors it:
+# the script edits and commits both.
 #
 #   scripts/bump.sh patch|minor|major   raise one part of the version
 #   scripts/bump.sh 1.4.0               set the version explicitly
@@ -28,8 +29,15 @@ esac
 
 sed -i "s:<Version>${current}</Version>:<Version>${next}</Version>:" "$file"
 
+skill=".agents/skills/keel/SKILL.md"
+
 echo "$current -> $next"
 git add "$file"
+
+if [[ -f "$skill" ]]; then
+  sed -i "s/^  version: .*/  version: ${next}/" "$skill"
+  git add "$skill"
+fi
 git commit -q -m "Release ${next}"
 git tag -a "v${next}" -m "Keel ${next}"
 
