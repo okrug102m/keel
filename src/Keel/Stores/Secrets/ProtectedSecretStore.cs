@@ -53,7 +53,14 @@ public sealed class ProtectedSecretStore : SecureStoreBase, IKeelDefault
 
         if (result.IsUnavailable)
         {
-            KeelRuntime.UnhandledError?.Invoke(new IOException($"The secret '{key}' is unavailable."));
+            try
+            {
+                KeelRuntime.UnhandledError?.Invoke(new IOException($"The secret '{key}' is unavailable."));
+            }
+            catch (Exception)
+            {
+                // The sink belongs to the application; a broken sink must not turn a missing secret into a failure.
+            }
 
             return null;
         }

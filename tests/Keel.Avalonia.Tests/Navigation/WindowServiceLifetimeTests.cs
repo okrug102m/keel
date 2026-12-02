@@ -41,6 +41,35 @@ public class WindowServiceLifetimeTests
         Assert.True(probe.LifetimeToken.IsCancellationRequested);
     });
 
+    [Fact]
+    public void WindowClosedWithoutResult_CompletesTheDialogResult() => AvaloniaTestHost.Run(() =>
+    {
+        var services = new ServiceCollection();
+        services.AddTransient<WindowDialog>();
+        using var provider = services.BuildServiceProvider();
+        var dialog = provider.GetRequiredService<WindowDialog>();
+        var views = new RecordingViewFactory();
+        var service = new WindowService(
+          provider,
+          views,
+          new NoPlacements(),
+          new UiDispatcher(),
+          supported: true);
+
+        var showing = service.ShowDialogAsync<string>(dialog);
+        var window = Assert.IsAssignableFrom<Window>(global::Avalonia.Controls.TopLevel.GetTopLevel(views.View!));
+
+        window.Close();
+        AvaloniaTestHost.Relay();
+
+        Assert.True(showing.IsCompletedSuccessfully);
+        Assert.Null(showing.Result);
+        Assert.True(dialog.Result.IsCompletedSuccessfully);
+        Assert.Null(dialog.Result.Result);
+    });
+
+    public sealed class WindowDialog : DialogViewModel<string>;
+
     public sealed class WindowProbe : ViewModel
     {
         public List<string> Log { get; } = [];
@@ -75,6 +104,20 @@ public class WindowServiceLifetimeTests
         public object Create(object viewModel)
         {
             return new Border { DataContext = viewModel, Background = Brushes.Transparent };
+        }
+    }
+
+    private sealed class RecordingViewFactory : IViewFactory
+    {
+        public Control? View { get; private set; }
+
+        public Type? ResolveViewType(Type viewModelType) => null;
+
+        public object Create(object viewModel)
+        {
+            View = new Border { DataContext = viewModel, Background = Brushes.Transparent };
+
+            return View;
         }
     }
 

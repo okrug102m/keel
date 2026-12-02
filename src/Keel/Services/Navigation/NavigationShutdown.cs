@@ -7,6 +7,8 @@ namespace Keel.Services.Navigation;
 /// </summary>
 internal sealed class NavigationShutdown
 {
+    private static readonly TimeSpan ShutdownTimeout = TimeSpan.FromSeconds(5);
+
     private readonly NavigationGate _gate;
     private readonly NavigationRelease _release;
     private readonly IUiDispatcher _dispatcher;
@@ -98,7 +100,7 @@ internal sealed class NavigationShutdown
             try
             {
                 await _dispatcher.InvokeAsync(() => _release.ReleaseAll(elements))
-                  .WaitAsync(cancellationToken)
+                  .WaitAsync(ShutdownTimeout, KeelRuntime.TimeProvider, cancellationToken)
                   .ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -107,14 +109,14 @@ internal sealed class NavigationShutdown
             }
             catch (Exception exception)
             {
+                // A dispatcher that accepted the work and disappeared must not keep the shutdown waiting:
+                // report it and release on this thread, the same fallback as a dispatcher that refused.
                 NavigationLifetime.Report(exception);
-                _release.ReleaseAll(elements);
             }
         }
-        else
-        {
-            _release.ReleaseAll(elements);
-        }
+
+        // The call is idempotent: it is the release when the dispatcher did not run it, and a no-op when it did.
+        _release.ReleaseAll(elements);
 
         await _release.Completion.WaitAsync(cancellationToken).ConfigureAwait(false);
     }

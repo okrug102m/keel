@@ -44,8 +44,15 @@ internal sealed class JsonSettingsStore : ISettingsStore
         {
             // A locked or broken file is not a reason to fail startup: the application runs on defaults and
             // the failure reaches the handler instead of disappearing.
-            KeelRuntime.UnhandledError?.Invoke(
-              new IOException($"The settings document '{key}' is unavailable."));
+            try
+            {
+                KeelRuntime.UnhandledError?.Invoke(
+                  new IOException($"The settings document '{key}' is unavailable."));
+            }
+            catch (Exception)
+            {
+                // The sink belongs to the application; a broken sink must not turn a default value into a failure.
+            }
 
             return default;
         }

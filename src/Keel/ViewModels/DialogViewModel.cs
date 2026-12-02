@@ -6,7 +6,7 @@ namespace Keel.ViewModels;
 /// <c>Close</c> and the caller gets the typed result.
 /// </summary>
 /// <typeparam name="TResult">Type the caller receives; <c>null</c> means cancelled.</typeparam>
-public abstract class DialogViewModel<TResult> : ViewModel, IDialogResultSource, IDialogResultSource<TResult>
+public abstract class DialogViewModel<TResult> : ViewModel, IDialogResultSource, IDialogResultSource<TResult>, IDialogResultCompletion
 {
     private readonly TaskCompletionSource<TResult?> _result = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private Task<object?>? _boxedResult;
@@ -29,6 +29,8 @@ public abstract class DialogViewModel<TResult> : ViewModel, IDialogResultSource,
     /// Closes the dialog without a result.
     /// </summary>
     protected void Cancel() => _result.TrySetResult(default);
+
+    void IDialogResultCompletion.CompleteWithoutResult() => _result.TrySetResult(default);
 
     private static async Task<object?> BoxAsync(Task<TResult?> result) => await result.ConfigureAwait(false);
 }

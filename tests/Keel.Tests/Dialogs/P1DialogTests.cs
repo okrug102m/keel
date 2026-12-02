@@ -36,6 +36,21 @@ public class P1DialogTests
     }
 
     [Fact]
+    public async Task Dialog_HostClosedWithoutResult_ReturnsDefaultAndCompletesSource()
+    {
+        using var provider = new ServiceCollection().BuildServiceProvider();
+        var host = new ClosingHost();
+        var service = new DialogService(provider, host);
+
+        var result = await service.ShowAsync<NameDialog, string>().WaitAsync(TimeSpan.FromSeconds(2));
+
+        Assert.Null(result);
+        var dialog = Assert.IsType<NameDialog>(host.Dialog);
+        Assert.True(dialog.Result.IsCompletedSuccessfully);
+        Assert.Null(await dialog.Result);
+    }
+
+    [Fact]
     public async Task AddKeel_RegistersDialogService_AndTheDefaultHostFailsLoudly()
     {
         var services = new ServiceCollection();
@@ -91,6 +106,18 @@ public class P1DialogTests
         public Task ShowAsync(object dialog, CancellationToken cancellationToken)
         {
             ((CustomDialog)dialog).Confirm("custom");
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class ClosingHost : IDialogHost
+    {
+        public object? Dialog { get; private set; }
+
+        public Task ShowAsync(object dialog, CancellationToken cancellationToken)
+        {
+            _ = cancellationToken;
+            Dialog = dialog;
             return Task.CompletedTask;
         }
     }

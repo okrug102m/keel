@@ -21,6 +21,9 @@ namespace Keel.Diagnostics;
 /// </remarks>
 public static class UiThreadGuard
 {
+    // A member name is normally finite, but generated or dynamic code can create names without a bound.
+    private const int MaxReported = 1024;
+
     private static readonly HashSet<string> Reported = new(StringComparer.Ordinal);
     private static readonly Lock Gate = new();
 
@@ -46,6 +49,11 @@ public static class UiThreadGuard
 
         lock (Gate)
         {
+            if (Reported.Count >= MaxReported)
+            {
+                Reported.Clear();
+            }
+
             if (!Reported.Add(key))
             {
                 return;

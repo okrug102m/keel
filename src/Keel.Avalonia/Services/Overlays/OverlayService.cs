@@ -315,6 +315,8 @@ public sealed class OverlayService : IOverlayService
                 _entries.Remove(entry);
             }
 
+            DialogResultCompletion.Complete(viewModel);
+
             // The continuation may run on any thread, and removing the view touches the tree.
             await _dispatcher.InvokeAsync(() => entry.Host.Hide(entry.Container)).ConfigureAwait(true);
         }
@@ -329,10 +331,12 @@ public sealed class OverlayService : IOverlayService
 
         _ = closeOnResultAsync(source.Result, result);
 
-        static async Task closeOnResultAsync(Task task, TaskCompletionSource<object?> result)
+        static async Task closeOnResultAsync(Task source, TaskCompletionSource<object?> result)
         {
-            await task.ConfigureAwait(true);
-            result.TrySetResult(null);
+            if (await Task.WhenAny(source, result.Task).ConfigureAwait(true) == source)
+            {
+                result.TrySetResult(null);
+            }
         }
     }
 

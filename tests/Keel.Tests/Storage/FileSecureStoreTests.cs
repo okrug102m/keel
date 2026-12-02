@@ -92,6 +92,29 @@ public class FileSecureStoreTests : SecureStoreBehaviorTests
     }
 
     [Fact]
+    public async Task UnavailableSecret_WithThrowingHandler_StillAnswersNull()
+    {
+        var time = new ManualTimeProvider();
+        using var runtime = RuntimeScope.With(
+          timeProvider: time,
+          unhandledError: _ => throw new InvalidOperationException("The application sink failed."));
+
+        var folder = NewFolder();
+        _ = Directory.CreateDirectory(folder);
+        var storage = new FileAppStorage(folder);
+        var store = new ProtectedSecretStore(storage, new SecretProtectorStub());
+        await store.SetAsync("session", "token");
+
+        var path = Path.Combine(folder, "secrets", "session");
+        using var hold = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+
+        var read = store.GetAsync("session").AsTask();
+        time.Advance(TimeSpan.FromSeconds(6));
+
+        Assert.Null(await read);
+    }
+
+    [Fact]
     public async Task MissingSecret_AnswersNullWithoutReporting()
     {
         var errors = new List<Exception>();

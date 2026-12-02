@@ -40,6 +40,57 @@ public class OverlayLifetimeTests
         Assert.True(probe.LifetimeToken.IsCancellationRequested);
     });
 
+    [Fact]
+    public void DetachingTheHost_CompletesOpenOverlays() => AvaloniaTestHost.Run(() =>
+    {
+        var host = new OverlayHost();
+        var services = new ServiceCollection();
+        services.AddTransient<OverlayProbe>();
+        services.AddSingleton<IViewFactory, BorderViewFactory>();
+        using var provider = services.BuildServiceProvider();
+        var overlays = new OverlayService(
+          provider,
+          provider.GetRequiredService<IViewFactory>(),
+          new UiDispatcher());
+        overlays.Attach(host);
+
+        var showing = overlays.ShowAsync<OverlayProbe, object>();
+
+        overlays.Detach(host);
+        AvaloniaTestHost.Relay();
+
+        Assert.True(showing.IsCompletedSuccessfully);
+        Assert.Null(showing.Result);
+    });
+
+    [Fact]
+    public void ClosingOverlayWithoutResult_CompletesTheDialogResult() => AvaloniaTestHost.Run(() =>
+    {
+        var host = new OverlayHost();
+        var services = new ServiceCollection();
+        services.AddTransient<ResultOverlay>();
+        services.AddSingleton<IViewFactory, BorderViewFactory>();
+        using var provider = services.BuildServiceProvider();
+        var overlays = new OverlayService(
+          provider,
+          provider.GetRequiredService<IViewFactory>(),
+          new UiDispatcher());
+        overlays.Attach(host);
+
+        var showing = overlays.ShowAsync<ResultOverlay, string>();
+        var viewModel = Assert.IsType<ResultOverlay>(host.Children.Single(child => child.DataContext is ResultOverlay).DataContext);
+
+        overlays.Close(viewModel);
+        AvaloniaTestHost.Relay();
+
+        Assert.True(showing.IsCompletedSuccessfully);
+        Assert.True(viewModel.Result.IsCompletedSuccessfully);
+        Assert.Null(viewModel.Result.Result);
+        Assert.Null(showing.Result);
+    });
+
+    public sealed class ResultOverlay : DialogViewModel<string>;
+
     public sealed class OverlayProbe : ViewModel
     {
         public List<string> Log { get; } = [];

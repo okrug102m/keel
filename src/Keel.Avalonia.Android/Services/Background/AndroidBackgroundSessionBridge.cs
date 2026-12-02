@@ -14,14 +14,17 @@ namespace Keel.Services.Background;
 internal static class AndroidBackgroundSessionBridge
 {
     private static readonly object Gate = new();
-    private static AndroidBackgroundSession? _session;
+
+    // The session owns the activity that created it; a strong static field would keep that activity alive for
+    // the whole process. The service is a system object and removes itself in OnDestroy.
+    private static WeakReference<AndroidBackgroundSession>? _session;
     private static KeelBackgroundService? _service;
 
     public static void AttachSession(AndroidBackgroundSession session)
     {
         lock (Gate)
         {
-            _session = session;
+            _session = new WeakReference<AndroidBackgroundSession>(session);
         }
     }
 
@@ -69,7 +72,7 @@ internal static class AndroidBackgroundSessionBridge
 
         lock (Gate)
         {
-            session = _session;
+            session = _session is { } reference && reference.TryGetTarget(out var target) ? target : null;
         }
 
         session?.HandleSystemStop(reason, message);

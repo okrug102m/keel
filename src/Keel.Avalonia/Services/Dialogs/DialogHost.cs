@@ -37,7 +37,11 @@ public sealed class DialogHost : IDialogHost, IKeelDefault
 
         var closed = new TaskCompletionSource();
 
-        window.Closed += (_, _) => closed.TrySetResult();
+        window.Closed += (_, _) =>
+        {
+            closed.TrySetResult();
+            DialogResultCompletion.Complete(dialog);
+        };
 
         using var registration = cancellationToken.Register(() => WindowCloser.Close(window));
 

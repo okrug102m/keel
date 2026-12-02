@@ -202,7 +202,12 @@ public sealed class WindowService : IWindowService, IKeelDefault
             var result = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
             var opened = new OpenWindow(options.Id, viewModel, window, closed, result);
 
-            window.Closed += (_, _) => closed.TrySetResult();
+            window.Closed += (_, _) =>
+            {
+                closed.TrySetResult();
+                result.TrySetResult(null);
+                DialogResultCompletion.Complete(viewModel);
+            };
             Apply(window, viewModel, options, options.Modal ? MainWindow : null);
 
             lock (_gate)

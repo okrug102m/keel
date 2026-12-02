@@ -97,6 +97,40 @@ No leak was observed after the queue drained.
   its 500 ms budget when the four test projects compete for CPU; the same failure reproduces on the untouched
   `611b9cb` tree, so it is a pre-existing timing guard, not a Stage 1 regression.
 
+## Stage 2 verification
+
+- `dotnet build Keel.sln -c Release`: succeeded, 0 errors; the same single `samples/AvaloniaWeb` warning.
+- Full solution: 1065 passed, 0 failed (`Keel.Tests` 753, `Keel.Avalonia.Tests` 207,
+  `Keel.Generators.Tests` 92, `Keel.Avalonia.Generators.Tests` 13).
+- `bash scripts/test-repeat.sh 10`: 10/10 passed, 204 s.
+- `dotnet format Keel.sln --verify-no-changes --no-restore`: exit 0.
+
+## Stage 2 delta
+
+Stage 2 changes failure paths, not the normal path:
+
+- `NavigationShutdown` bounds the wait for the owner thread at five seconds. A dispatcher that accepts
+  `InvokeAsync` and never runs it produces one `TimeoutException` in `KeelRuntime.UnhandledError`; the
+  screens are released on the calling thread as the same fallback used when the dispatcher refuses, so
+  `ShutdownAsync` and `NavigationRelease.Completion` finish.
+- `DialogService` now races the dialog result with the host. A host closed by the user returns the
+  default instead of waiting for a result that will never be set; a result set before the host returns
+  still wins.
+- `WindowService` completes its result task with `null` when the window closes without a result, and
+  `DialogViewModel<TResult>` completes its result task through an internal hook when a host closes it.
+- `OverlayService` completes the dialog result when the overlay closes and its result-watching closure
+  stops as soon as the overlay closes, instead of holding the view model until the dialog result is set.
+- `MessageSubscriptions` no longer keeps an unbounded static closure-type dictionary; the check runs once
+  per subscription. `UiThreadGuard.Reported` is capped at 1024 names. The Android background bridge holds
+  the session with a `WeakReference`, so it cannot retain the activity.
+- `JsonSettingsStore` and `ProtectedSecretStore` catch a throwing `UnhandledError` receiver, so an
+  application logger cannot turn a default setting or a missing secret into a read failure.
+- `docs/adr/0004-static-state.md` classifies every static field and names the exception path for a new one.
+
+Tests added: lost dispatcher shutdown, throwing error sink for both stores, dialog host closing without
+a result, window closing without a result, and overlay result completion. The leak tests still open and
+close a thousand navigation screens, dialogs, overlays and windows.
+
 ## Inventory
 
 Files over 500 lines:

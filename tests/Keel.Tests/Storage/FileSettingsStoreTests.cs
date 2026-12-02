@@ -69,6 +69,32 @@ public class FileSettingsStoreTests : SettingsStoreBehaviorTests
     }
 
     [Fact]
+    public async Task UnavailableDocument_WithThrowingHandler_StillReadsAsDefault()
+    {
+        var time = new ManualTimeProvider();
+        using var runtime = RuntimeScope.With(
+          timeProvider: time,
+          unhandledError: _ => throw new InvalidOperationException("The application sink failed."));
+
+        var folder = NewFolder();
+        _ = Directory.CreateDirectory(folder);
+        var storage = new FileAppStorage(folder);
+        await storage.WriteTextAsync(
+          AppStorageRoot.AppData,
+          "settings/ui.json",
+          "{\"schema\":1,\"value\":{\"Theme\":\"dark\",\"Scale\":100,\"Recent\":null}}");
+
+        var store = new FileSettingsStore(storage, TestSettingsContext.Default);
+        var path = Path.Combine(folder, "settings", "ui.json");
+        using var hold = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+
+        var read = store.GetAsync<TestSettings>("ui").AsTask();
+        time.Advance(TimeSpan.FromSeconds(6));
+
+        Assert.Null(await read);
+    }
+
+    [Fact]
     public async Task MissingDocument_ReadsAsDefaultWithoutReporting()
     {
         var errors = new List<Exception>();

@@ -117,12 +117,26 @@ public sealed class DialogService : IDialogService
 
                 try
                 {
-                    return dialog is IDialogResultSource source
-                      ? await source.BoxedResult.WaitAsync(cancellationToken).ConfigureAwait(true)
-                      : null;
+                    if (dialog is IDialogResultSource source)
+                    {
+                        // A dialog that answered before its host returned must keep that answer even when the
+                        // host completed first from the caller's point of view.
+                        if (source.Result.IsCompleted
+                            || await Task.WhenAny(source.BoxedResult, host).ConfigureAwait(true) == source.BoxedResult
+                            || source.Result.IsCompleted)
+                        {
+                            return await source.BoxedResult.WaitAsync(cancellationToken).ConfigureAwait(true);
+                        }
+
+                        DialogResultCompletion.Complete(dialog);
+                    }
+
+                    await host.ConfigureAwait(true);
+                    return null;
                 }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                 {
+                    DialogResultCompletion.Complete(dialog);
                     return null;
                 }
                 finally

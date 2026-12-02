@@ -232,6 +232,35 @@ public class NavigationShutdownTests
     }
 
     [Fact]
+    public async Task ShutdownAsync_WhenTheDispatcherAcceptsButNeverRuns_CompletesAndReports()
+    {
+        var time = new ManualTimeProvider();
+        var errors = new List<Exception>();
+        using var runtime = RuntimeScope.With(timeProvider: time, unhandledError: errors.Add);
+
+        var dispatcher = new LostDispatcher();
+
+        using var container = BuildContainer(dispatcher);
+        var navigation = container.GetRequiredService<NavigationService>();
+        navigation.NavigateTo<TestScreen>();
+        var screen = Assert.IsType<TestScreen>(navigation.Current);
+
+        var shutdown = navigation.ShutdownAsync();
+
+        Assert.False(shutdown.IsCompleted);
+        Assert.Equal(0, screen.Destroyed);
+
+        time.Advance(TimeSpan.FromSeconds(5));
+
+        await shutdown.WaitAsync(TimeSpan.FromSeconds(2));
+
+        Assert.Equal(1, screen.Destroyed);
+        Assert.Null(navigation.Current);
+        Assert.Single(errors);
+        Assert.IsType<TimeoutException>(errors[0]);
+    }
+
+    [Fact]
     public void Dispose_WhenTheDispatcherCannotPost_ReleasesInlineAndReports()
     {
         var reported = 0;
@@ -322,6 +351,32 @@ public class NavigationShutdownTests
         Assert.True(screen.CreatedFinished);
         Assert.Equal(1, screen.Destroyed);
         Assert.Null(navigation.Current);
+    }
+
+    /// <summary>
+    /// A dispatcher that accepted the work and then went away without running it: the task never completes.
+    /// </summary>
+    private sealed class LostDispatcher : IUiDispatcher
+    {
+        private readonly TaskCompletionSource _never = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public bool IsOnUiThread => false;
+
+        public void Post(Action action)
+        {
+        }
+
+        public Task InvokeAsync(Action action) => _never.Task;
+
+        public Task<T> InvokeAsync<T>(Func<T> action) => _never.Task.ContinueWith(_ => default(T)!);
+
+        public Task InvokeAsync(Func<Task> action) => _never.Task;
+
+        public void Send(Action action)
+        {
+        }
+
+        public T Send<T>(Func<T> action) => default!;
     }
 
     /// <summary>

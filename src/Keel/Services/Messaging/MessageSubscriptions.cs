@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using System.Reflection;
@@ -135,8 +134,6 @@ internal sealed class AsyncSubscription<T> : Subscription<T>
 
 internal sealed class WeakActionSubscription<T> : Subscription<T>
 {
-    // The closure type is checked once: a lambda that captured state always has the same type.
-    private static readonly ConcurrentDictionary<Type, bool> ClosureTypes = new();
     // Expression.Compile is the fast path but it needs dynamic code; under NativeAOT the delegate is
     // created from the method info instead, which is slower but supported.
     private static readonly bool CanCompile = RuntimeFeature.IsDynamicCodeSupported;
@@ -224,10 +221,17 @@ internal sealed class WeakActionSubscription<T> : Subscription<T>
       "Trimming",
       "IL2070",
       Justification = "The type is the compiler-generated closure of the handler; it is rooted together with the method that created it.")]
-    private static bool IsCapturingClosure(object target) =>
-      ClosureTypes.GetOrAdd(target.GetType(), static type =>
-        type.IsDefined(typeof(CompilerGeneratedAttribute), false)
-        && type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).Length > 0);
+    [UnconditionalSuppressMessage(
+      "Trimming",
+      "IL2075",
+      Justification = "The fields of the compiler-generated closure are read only to distinguish a capturing lambda; the method that created it roots them.")]
+    private static bool IsCapturingClosure(object target)
+    {
+        var type = target.GetType();
+
+        return type.IsDefined(typeof(CompilerGeneratedAttribute), false)
+          && type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).Length > 0;
+    }
 
     private static Action<object?, T>? CreateInvoker(MethodInfo method, bool isStatic)
     {
