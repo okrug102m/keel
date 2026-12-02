@@ -126,6 +126,20 @@ public class P1PrimitivesTests
     }
 
     [Fact]
+    public void ObservableRangeCollection_RemoveAll_CompactsTheFrontHalfWithOneReset()
+    {
+        var collection = new ObservableRangeCollection<int>();
+        collection.ReplaceAll(Enumerable.Range(0, 1_000));
+        var actions = Record(collection);
+
+        var removed = collection.RemoveAll(value => value < 500);
+
+        Assert.Equal(500, removed);
+        Assert.Equal(Enumerable.Range(500, 500), collection);
+        Assert.Single(actions);
+    }
+
+    [Fact]
     public async Task BusyState_TracksBusyAndError()
     {
         var busy = new BusyState();

@@ -135,15 +135,11 @@ public sealed class ObservableRangeCollection<T> : ObservableCollection<T>, IIte
     {
         ArgumentNullException.ThrowIfNull(comparer);
 
-        var sorted = this.ToList();
-        sorted.Sort(comparer);
-
         CheckReentrancy();
 
-        for (var index = 0; index < sorted.Count; index++)
-        {
-            Items[index] = sorted[index];
-        }
+        // Items is the backing List<T> created by ObservableCollection; sorting it avoids the full copy
+        // this method used to make.
+        ((List<T>)Items).Sort(comparer);
 
         NotifyReset();
     }
@@ -166,21 +162,40 @@ public sealed class ObservableRangeCollection<T> : ObservableCollection<T>, IIte
     {
         ArgumentNullException.ThrowIfNull(predicate);
 
-        var removed = 0;
-
         CheckReentrancy();
 
-        for (var index = Items.Count - 1; index >= 0; index--)
+        var write = 0;
+
+        // Compact in one pass: calling RemoveAt for every match would shift the tail each time and turn
+        // clearing a large collection into a quadratic operation.
+        for (var read = 0; read < Items.Count; read++)
         {
-            if (predicate(Items[index]))
+            if (!predicate(Items[read]))
             {
-                Items.RemoveAt(index);
-                removed++;
+                if (read != write)
+                {
+                    Items[write] = Items[read];
+                }
+
+                write++;
             }
         }
 
+        var removed = Items.Count - write;
+
         if (removed > 0)
         {
+            if (write == 0)
+            {
+                Items.Clear();
+            }
+            else
+            {
+                // The backing store is a List<T>; removing the tail in one call keeps the operation
+                // linear even when the predicate matches the front half.
+                ((List<T>)Items).RemoveRange(write, removed);
+            }
+
             NotifyReset();
         }
 
@@ -237,13 +252,18 @@ public sealed class ObservableRangeCollection<T> : ObservableCollection<T>, IIte
             }
         }
 
-        var kept = new HashSet<T>(target, ReferenceComparer.Instance);
-
-        for (var index = Items.Count - 1; index >= 0; index--)
+        // No old item is missing from the target in the common refresh: skipping this set saves a
+        // dictionary-sized allocation per sync, and nothing has to be removed.
+        if (known.Count > 0)
         {
-            if (!kept.Contains(Items[index]))
+            var kept = new HashSet<T>(target, ReferenceComparer.Instance);
+
+            for (var index = Items.Count - 1; index >= 0; index--)
             {
-                RemoveAt(index);
+                if (!kept.Contains(Items[index]))
+                {
+                    RemoveAt(index);
+                }
             }
         }
 

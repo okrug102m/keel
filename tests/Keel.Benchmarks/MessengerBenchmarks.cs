@@ -7,7 +7,7 @@ namespace Keel.Benchmarks;
 /// asynchronous handler uses.
 /// </summary>
 [MemoryDiagnoser]
-public sealed class MessengerBenchmarks : IDisposable
+public class MessageBenchmarks : IDisposable
 {
     private readonly MessageService _weak = new();
     private readonly MessageService _strong = new();
@@ -16,15 +16,21 @@ public sealed class MessengerBenchmarks : IDisposable
     [GlobalSetup]
     public void Setup()
     {
-        _weak.Subscribe<int>(Listener.OnMessage);
+        _weak.Subscribe<int>(OnMessage);
         _strong.Subscribe<int>(value => _received += value, new Keel.Models.Messaging.MessageSubscription { Weak = false });
     }
 
     [GlobalCleanup]
-    public void Dispose()
+    public void Cleanup()
     {
         _weak.Dispose();
         _strong.Dispose();
+    }
+
+    public void Dispose()
+    {
+        GC.SuppressFinalize(this);
+        Cleanup();
     }
 
     [Benchmark]
@@ -33,8 +39,5 @@ public sealed class MessengerBenchmarks : IDisposable
     [Benchmark]
     public void PublishStrong() => _strong.Publish(1);
 
-    public sealed class Listener
-    {
-        public static void OnMessage(int message) => _ = message;
-    }
+    private static void OnMessage(int message) => _ = message;
 }

@@ -76,14 +76,39 @@ public sealed class PagedSource<T> : INotifyPropertyChanged
         try
         {
             var page = await _loader(Items.Count, PageSize, cancellationToken).ConfigureAwait(true);
-            var fresh = new List<T>(page.Count);
+            List<T>? fresh = null;
 
-            foreach (var item in page)
+            for (var index = 0; index < page.Count; index++)
             {
+                var item = page[index];
+
                 if (_loaded.Add(item))
                 {
-                    fresh.Add(item);
+                    fresh?.Add(item);
                 }
+                else if (fresh is null)
+                {
+                    // A duplicate is rare: until it appears the page itself is the range to add, so no
+                    // second list is allocated for the common case.
+                    fresh = new List<T>(page.Count);
+
+                    for (var previous = 0; previous < index; previous++)
+                    {
+                        fresh.Add(page[previous]);
+                    }
+                }
+            }
+
+            if (fresh is null)
+            {
+                if (page.Count > 0)
+                {
+                    Items.AddRange(page);
+                }
+
+                HasMore = page.Count >= PageSize;
+
+                return page.Count > 0;
             }
 
             if (fresh.Count > 0)

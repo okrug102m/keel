@@ -105,6 +105,48 @@ No leak was observed after the queue drained.
 - `bash scripts/test-repeat.sh 10`: 10/10 passed, 204 s.
 - `dotnet format Keel.sln --verify-no-changes --no-restore`: exit 0.
 
+## Stage 3 delta
+
+Stage 3 changes only hot paths whose win was measured first. The baseline is `611b9cb` (`v5.2.1` plus
+the Stage 0 harness); all numbers below use the same machine and `--job short --warmupCount 1
+--iterationCount 3`.
+
+| Workload | Baseline | Stage 3 | Change |
+| --- | ---: | ---: | --- |
+| `CommandBenchmarks.ExecuteAsync` | 27.07 ns / 48 B | 16.24 ns / 48 B | −40% time; the allocation is the cancellation source and remains |
+| `PagedSourceBenchmarks.LoadTenThousandRows` | 295.97 us / 889.14 KB | 272.18 us / 807.08 KB | −8.0% time, −9.2% allocated |
+| `PagedSourceBenchmarks.RefreshWhileLoadIsInFlight` | 1.935 us / 2.94 KB | 1.876 us / 2.77 KB | −3.0% time, −5.8% allocated |
+| `SyncByBenchmarks.SmallDiff` | 1.889 ms / 908.09 KB | 1.322 ms / 710.62 KB | −30.0% time, −21.8% allocated |
+| `SyncByBenchmarks.FullPermutation` | 1.749 ms / 907.52 KB | 1.156 ms / 710.05 KB | −33.9% time, −21.8% allocated |
+| `SortBenchmarks.ApplySort` (10,000 rows) | 504.9 us / 39.93 KB | 465.7 us / 0 B | clone removed |
+| `RemoveAllBenchmarks.RemoveAll` (front half of 10,000) | 1.020 ms / 0 B | 97.21 us / 0 B | 10.5× faster |
+| `MessageBenchmarks.PublishWeak` / `PublishStrong` | — | 28.50 ns / 29.15 ns, 0 B | already channel-snapshot based; no change required |
+
+What changed:
+
+- `AsyncRelayCommand` and `AsyncRelayCommand<T>` observe a task that is already complete inline instead
+  of entering the async state machine. The pending path is unchanged. Failure reporting, cancellation and
+  `RethrowOnTask` keep their behaviour; the cancellation source remains the 48 B allocation.
+- `PagedSource` no longer allocates a second list for every page: until the first duplicate row appears,
+  the page itself is passed to `AddRange`, which still raises one `Reset`.
+- `ApplySort` sorts the backing `List<T>` in place instead of copying the whole collection (`ToList`) and
+  then writing it back.
+- `RemoveAll` compacts in one pass and removes the tail with `List<T>.RemoveRange`; a predicate that
+  matches the front half no longer shifts the kept tail for every removed row.
+- `SyncBy` skips the `kept` hash set when no old row is missing from the target, which is the common
+  refresh. The target list and order map are unchanged.
+- `MessageService` already caches one `MessageChannel<T>` per type and publishes through a snapshot; the
+  new benchmark confirms zero allocation per publish. `FragmentService` already caches by type and key;
+  no production change was needed there.
+
+## Stage 3 verification
+
+- `dotnet build Keel.sln -c Release`: succeeded, 0 errors; the same single `samples/AvaloniaWeb` warning.
+- Full solution, project by project: 1068 passed, 0 failed (`Keel.Tests` 756, `Keel.Avalonia.Tests` 207,
+  `Keel.Generators.Tests` 92, `Keel.Avalonia.Generators.Tests` 13).
+- `bash scripts/test-repeat.sh 10`: 10/10 passed, 202 s.
+- `dotnet format Keel.sln --verify-no-changes --no-restore`: exit 0.
+
 ## Stage 2 delta
 
 Stage 2 changes failure paths, not the normal path:
@@ -193,5 +235,11 @@ dotnet run -c Release --project tests/Keel.Benchmarks -- --filter '*NavigationBe
 dotnet run -c Release --project tests/Keel.Benchmarks -- --filter '*FileAppStorageBenchmarks*' \
   --job short --warmupCount 1 --iterationCount 3
 dotnet run -c Release --project tests/Keel.Benchmarks -- --filter '*SyncByBenchmarks*' \
+  --job short --warmupCount 1 --iterationCount 3
+dotnet run -c Release --project tests/Keel.Benchmarks -- --filter '*SortBenchmarks*' \
+  --job short --warmupCount 1 --iterationCount 3
+dotnet run -c Release --project tests/Keel.Benchmarks -- --filter '*RemoveAllBenchmarks*' \
+  --job short --warmupCount 1 --iterationCount 3
+dotnet run -c Release --project tests/Keel.Benchmarks -- --filter '*MessageBenchmarks*' \
   --job short --warmupCount 1 --iterationCount 3
 ```

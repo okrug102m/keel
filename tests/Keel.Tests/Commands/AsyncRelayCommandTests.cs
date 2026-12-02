@@ -80,6 +80,38 @@ public class AsyncRelayCommandTests
     }
 
     [Fact]
+    public async Task Execute_WhenACompletedTaskFaultsWithRethrow_LeavesTheExecutionTaskFaulted()
+    {
+        var failure = new TaskCompletionSource<Exception>();
+        var command = new AsyncRelayCommand(() => Task.FromException(new InvalidOperationException("boom")))
+        {
+            RethrowOnTask = true,
+        };
+        command.ExecutionFailed += exception => failure.TrySetResult(exception);
+
+        var task = command.ExecuteAsync(null);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => task);
+        Assert.IsType<InvalidOperationException>(await failure.Task.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.False(command.IsRunning);
+    }
+
+    [Fact]
+    public async Task Execute_WhenTheDelegateThrowsSynchronouslyWithRethrow_LeavesTheExecutionTaskFaulted()
+    {
+        var command = new AsyncRelayCommand(() => throw new InvalidOperationException("boom"))
+        {
+            RethrowOnTask = true,
+        };
+        command.ExecutionFailed += _ => { };
+
+        var task = command.ExecuteAsync(null);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => task);
+        Assert.False(command.IsRunning);
+    }
+
+    [Fact]
     public void Execute_WithFalseCanExecute_DoesNotStartTheTask()
     {
         var runs = 0;

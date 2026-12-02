@@ -124,7 +124,22 @@ public sealed class AsyncRelayCommand : IAsyncRelayCommand
         var cancellation = new CancellationTokenSource();
         _cancellation = cancellation;
         _isRunning = true;
-        var task = RunAsync(cancellation);
+
+        Task task;
+
+        try
+        {
+            task = _execute(cancellation.Token);
+
+            // The common command returns a completed task. Observing it inline avoids the async state
+            // machine and its task allocation while keeping the same failure reporting.
+            task = task.IsCompleted ? Finish(task, cancellation, null) : RunAsync(task, cancellation);
+        }
+        catch (Exception exception)
+        {
+            task = Finish(null, cancellation, exception);
+        }
+
         _executionTask = task;
         NotifyCanExecuteChanged();
 
@@ -149,11 +164,11 @@ public sealed class AsyncRelayCommand : IAsyncRelayCommand
     [EditorBrowsable(EditorBrowsableState.Never)]
     public void RaiseCanExecuteChanged() => NotifyCanExecuteChanged();
 
-    private async Task RunAsync(CancellationTokenSource cancellation)
+    private async Task RunAsync(Task execution, CancellationTokenSource cancellation)
     {
         try
         {
-            await _execute(cancellation.Token).ConfigureAwait(true);
+            await execution.ConfigureAwait(true);
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
@@ -170,16 +185,48 @@ public sealed class AsyncRelayCommand : IAsyncRelayCommand
         }
         finally
         {
-            // A newer execution may have replaced this one: only the owner resets the state.
-            if (ReferenceEquals(_cancellation, cancellation))
+            if (Reset(cancellation))
             {
-                _isRunning = false;
-                _cancellation = null;
                 NotifyCanExecuteChanged();
             }
-
-            cancellation.Dispose();
         }
+    }
+
+    private Task Finish(Task? execution, CancellationTokenSource cancellation, Exception? failure)
+    {
+        failure ??= execution switch
+        {
+            { IsFaulted: true } => execution.Exception?.InnerException ?? execution.Exception!,
+            { IsCanceled: true } when !cancellation.IsCancellationRequested => new TaskCanceledException(execution),
+            _ => null,
+        };
+
+        if (failure is not null)
+        {
+            Report(failure);
+        }
+
+        Reset(cancellation);
+
+        return RethrowOnTask && failure is not null
+          ? execution ?? Task.FromException(failure)
+          : Task.CompletedTask;
+    }
+
+    private bool Reset(CancellationTokenSource cancellation)
+    {
+        // A newer execution may have replaced this one: only the owner resets the state.
+        var owner = ReferenceEquals(_cancellation, cancellation);
+
+        if (owner)
+        {
+            _isRunning = false;
+            _cancellation = null;
+        }
+
+        cancellation.Dispose();
+
+        return owner;
     }
 
     /// <summary>
