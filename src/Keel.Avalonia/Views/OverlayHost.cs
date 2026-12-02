@@ -131,29 +131,6 @@ public class OverlayHost : Panel, IOverlayHost
     }
 
     /// <summary>
-    /// Adds <paramref name="overlay"/> on top of everything already in the host and arranges it into the whole
-    /// host, which is the plain form of <see cref="Show(Control, OverlayOptions, Action)"/>.
-    /// </summary>
-    /// <param name="overlay">Ready container produced by the service.</param>
-    /// <param name="closeOnEscape">Whether Escape closes this overlay.</param>
-    /// <param name="closeOnOutsideClick">Whether a press outside its content closes it.</param>
-    /// <param name="close">Action that closes the overlay.</param>
-    public void Show(Control overlay, bool closeOnEscape, bool closeOnOutsideClick, Action close)
-    {
-        ArgumentNullException.ThrowIfNull(overlay);
-        ArgumentNullException.ThrowIfNull(close);
-
-        var options = new OverlayOptions
-        {
-            Placement = OverlayPlacement.Fill,
-            CloseOnEscape = closeOnEscape,
-            CloseOnClickOutside = closeOnOutsideClick,
-        };
-
-        Show(overlay, options, close, legacy: true);
-    }
-
-    /// <summary>
     /// Adds <paramref name="content"/> on top of everything already in the host and places it according to
     /// <paramref name="options"/>.
     /// </summary>
@@ -166,7 +143,25 @@ public class OverlayHost : Panel, IOverlayHost
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(close);
 
-        Show(content, options, close, legacy: false);
+        ShowCore(content, options, close);
+    }
+
+    void IOverlayHost.Show(object content, OverlayOptions options, Action close) =>
+      Show(ContentOf(content), options, close);
+
+    bool IOverlayHost.Update(object content, OverlayOptions options) =>
+      Update(ContentOf(content), options);
+
+    void IOverlayHost.Hide(object content) => Hide(ContentOf(content));
+
+    private static Control ContentOf(object content)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+
+        return content as Control
+          ?? throw new ArgumentException(
+            $"The overlay content must be an Avalonia {nameof(Control)}; got '{content.GetType()}'.",
+            nameof(content));
     }
 
     /// <summary>
@@ -295,9 +290,9 @@ public class OverlayHost : Panel, IOverlayHost
         return finalSize;
     }
 
-    private void Show(Control content, OverlayOptions options, Action close, bool legacy)
+    private void ShowCore(Control content, OverlayOptions options, Action close)
     {
-        var entry = new OverlayEntry(content, options, close, legacy ? null : CreateBackdrop(options));
+        var entry = new OverlayEntry(content, options, close, CreateBackdrop(options));
 
         OverlayStack.Add(_entries, entry, candidate => candidate.Options.TopMost);
 

@@ -19,7 +19,7 @@ public class WindowServiceLifetimeTests
         using var provider = services.BuildServiceProvider();
         var probe = provider.GetRequiredService<WindowProbe>();
         var service = new WindowService(
-          provider,
+          provider.GetRequiredService<IServiceScopeFactory>(),
           provider.GetRequiredService<IViewFactory>(),
           new NoPlacements(),
           new UiDispatcher(),
@@ -42,6 +42,30 @@ public class WindowServiceLifetimeTests
     });
 
     [Fact]
+    public void ShowExistingViewModel_AttachesTheScopeServices() => AvaloniaTestHost.Run(() =>
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<IViewFactory, BorderViewFactory>();
+        using var provider = services.BuildServiceProvider();
+        var service = new WindowService(
+          provider.GetRequiredService<IServiceScopeFactory>(),
+          provider.GetRequiredService<IViewFactory>(),
+          new NoPlacements(),
+          new UiDispatcher(),
+          supported: true);
+        var probe = new WindowProbe();
+
+        var showing = service.ShowAsync(probe, new WindowOptions { Modal = false });
+
+        Assert.Same(provider.GetRequiredService<IViewFactory>(), probe.Services.GetService(typeof(IViewFactory)));
+
+        service.Close(probe);
+        AvaloniaTestHost.Relay();
+
+        Assert.True(showing.IsCompletedSuccessfully);
+    });
+
+    [Fact]
     public void WindowClosedWithoutResult_CompletesTheDialogResult() => AvaloniaTestHost.Run(() =>
     {
         var services = new ServiceCollection();
@@ -50,7 +74,7 @@ public class WindowServiceLifetimeTests
         var dialog = provider.GetRequiredService<WindowDialog>();
         var views = new RecordingViewFactory();
         var service = new WindowService(
-          provider,
+          provider.GetRequiredService<IServiceScopeFactory>(),
           views,
           new NoPlacements(),
           new UiDispatcher(),

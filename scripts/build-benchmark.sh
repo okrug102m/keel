@@ -26,7 +26,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 runs="${1:-10}"
 label="${2:-$(date +%Y%m%d-%H%M%S)}"
 solution="${3:-Keel.sln}"
-touched="$root/src/Keel/Services/Composition/ViewLocator.cs"
+touched="$root/src/Keel/Services/Composition/TypeFactory.cs"
 
 out="$root/artifacts/build-benchmark/$label"
 mkdir -p "$out"

@@ -25,6 +25,7 @@ public sealed class PagedSource<T> : INotifyPropertyChanged
     private readonly HashSet<T> _loaded = new();
     private bool _hasMore = true;
     private bool _isLoading;
+    private int _generation;
 
     /// <summary>Creates the collection over a page loader.</summary>
     /// <param name="loader">Loads a page: the offset of the first row, the size of the page, the token.</param>
@@ -64,18 +65,49 @@ public sealed class PagedSource<T> : INotifyPropertyChanged
     /// <summary>Asks for the next page and adds the rows that are new.</summary>
     /// <param name="cancellationToken">Cancels the call; the rows of a cancelled page are not added.</param>
     /// <returns><c>true</c> when the page added at least one row.</returns>
-    public async Task<bool> LoadMoreAsync(CancellationToken cancellationToken = default)
+    public Task<bool> LoadMoreAsync(CancellationToken cancellationToken = default)
     {
         if (_isLoading || !_hasMore)
         {
-            return false;
+            return Task.FromResult(false);
         }
 
+        return LoadPageAsync(Volatile.Read(ref _generation), cancellationToken);
+    }
+
+    /// <summary>Empties the collection and loads the first page again.</summary>
+    /// <param name="cancellationToken">Cancels the call; the rows of a cancelled page are not added.</param>
+    /// <returns><c>true</c> when the first page added at least one row.</returns>
+    /// <remarks>
+    /// A page that was already in flight belongs to the old generation and is discarded when it completes:
+    /// refresh never lets stale rows reappear in the cleared collection.
+    /// </remarks>
+    public Task<bool> RefreshAsync(CancellationToken cancellationToken = default)
+    {
+        var generation = Interlocked.Increment(ref _generation);
+
+        Items.Clear();
+        _loaded.Clear();
+        HasMore = true;
+        IsLoading = false;
+
+        return LoadPageAsync(generation, cancellationToken);
+    }
+
+    private async Task<bool> LoadPageAsync(int generation, CancellationToken cancellationToken)
+    {
         IsLoading = true;
 
         try
         {
             var page = await _loader(Items.Count, PageSize, cancellationToken).ConfigureAwait(true);
+
+            // A refresh or a newer load owns the collection now; this page must not touch it.
+            if (generation != Volatile.Read(ref _generation))
+            {
+                return false;
+            }
+
             List<T>? fresh = null;
 
             for (var index = 0; index < page.Count; index++)
@@ -122,20 +154,11 @@ public sealed class PagedSource<T> : INotifyPropertyChanged
         }
         finally
         {
-            IsLoading = false;
+            if (generation == Volatile.Read(ref _generation))
+            {
+                IsLoading = false;
+            }
         }
-    }
-
-    /// <summary>Empties the collection and loads the first page again.</summary>
-    /// <param name="cancellationToken">Cancels the call; the rows of a cancelled page are not added.</param>
-    /// <returns><c>true</c> when the first page added at least one row.</returns>
-    public async Task<bool> RefreshAsync(CancellationToken cancellationToken = default)
-    {
-        Items.Clear();
-        _loaded.Clear();
-        HasMore = true;
-
-        return await LoadMoreAsync(cancellationToken).ConfigureAwait(true);
     }
 
     private void Set(ref bool storage, bool value, string name)

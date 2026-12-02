@@ -12,7 +12,7 @@ channel, dialogs, windows and overlays.
 
 Everything that can be computed at compile time is computed by a source generator: `[Observable]`, `[Command]`,
 `[DependsOn]` and `[DesignData]` use no reflection at run time. `[View]` is resolved through the table the
-generator writes (`IViewTable`); the old reflective `ViewLocator` is obsolete and will be removed in v6. The
+generator writes (`IViewTable`); the old reflective `ViewLocator` has been removed. The
 framework polls nothing on a timer, looks up no property by name and starts no background thread. The core
 knows no operating system, so the screen code is the same on the desktop and on a phone.
 
@@ -224,7 +224,7 @@ inside a nested object that implements `INotifyPropertyChanged` itself.
 ### 3. A command with `CanExecute`
 
 ```csharp
-// Without Keel: a command class, the predicate, and every RaiseCanExecuteChanged call
+// Without Keel: a command class, the predicate, and every NotifyCanExecuteChanged call
 public ICommand SaveCommand { get; }
 
 public MyViewModel()
@@ -2419,8 +2419,7 @@ delegates and attribute instances over its members, the route and dialog tables 
 `MethodInfo.CreateDelegate` when dynamic code is unavailable. The generator writes a `DynamicDependency` for
 every `[View]` type, so a trimmed build keeps the constructors the view factory creates views with. In the
 working path, the only place where the framework reflects over types it did not create is the assembly scan in
-`AddKeel`; a trimmed application uses the generated registration and keeps its models rooted. The legacy
-`ViewLocator` is outside that path and is obsolete until v6.
+`AddKeel`; a trimmed application uses the generated registration and keeps its models rooted.
 
 Both assemblies are marked as trimming and AOT compatible, and the analyzers run on every build. The one
 exception is `EventToCommand` and `EventTrigger`: the event and the type of its arguments are only known from

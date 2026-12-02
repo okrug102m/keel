@@ -11,6 +11,7 @@ public abstract class ManagedObject : BindableBase, IManagedObject, IServiceProv
     private IServiceProvider _services = NullServices.Instance;
     private CancellationToken _lifetime = CancellationToken.None;
     private IDisposable? _messages;
+    private IMessengerService? _messenger;
 
     /// <summary>
     /// Scope the object was created from, for the views that resolve a service from markup. New code should take
@@ -23,6 +24,13 @@ public abstract class ManagedObject : BindableBase, IManagedObject, IServiceProv
     /// </summary>
     public CancellationToken LifetimeToken => _lifetime;
 
+    /// <summary>
+    /// Channel of the scope the object was created from, resolved once on first use. Generated commands use
+    /// this typed member instead of asking <see cref="Services"/> for the interface by type.
+    /// </summary>
+    protected IMessengerService? Messenger =>
+      _messenger ??= _services.GetService(typeof(IMessengerService)) as IMessengerService;
+
     public virtual void OnCreated()
     {
     }
@@ -33,6 +41,7 @@ public abstract class ManagedObject : BindableBase, IManagedObject, IServiceProv
 
         _messages?.Dispose();
         _messages = null;
+        _messenger = null;
     }
 
     /// <inheritdoc />
@@ -51,6 +60,7 @@ public abstract class ManagedObject : BindableBase, IManagedObject, IServiceProv
         ArgumentNullException.ThrowIfNull(provider);
 
         _services = provider;
+        _messenger = null;
 
         // An early seam: the object was created by the container, so the nested [DependsOn]
         // sources can be hooked up before the view reads anything.
@@ -69,12 +79,11 @@ public abstract class ManagedObject : BindableBase, IManagedObject, IServiceProv
             return;
         }
 
-        var screen = provider.GetService(typeof(IMessengerService)) as IMessengerService;
         var application = provider.GetService(typeof(IApplicationMessenger)) as IApplicationMessenger;
 
-        if (screen is not null || application is not null)
+        if (Messenger is not null || application is not null)
         {
-            _messages = host.AttachMessages(screen, application);
+            _messages = host.AttachMessages(Messenger, application);
         }
     }
 

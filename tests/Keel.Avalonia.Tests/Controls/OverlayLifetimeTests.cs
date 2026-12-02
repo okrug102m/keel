@@ -20,7 +20,7 @@ public class OverlayLifetimeTests
         using var provider = services.BuildServiceProvider();
         var probe = provider.GetRequiredService<OverlayProbe>();
         var overlays = new OverlayService(
-          provider,
+          provider.GetRequiredService<IServiceScopeFactory>(),
           provider.GetRequiredService<IViewFactory>(),
           new UiDispatcher());
         overlays.Attach(host);
@@ -49,7 +49,7 @@ public class OverlayLifetimeTests
         services.AddSingleton<IViewFactory, BorderViewFactory>();
         using var provider = services.BuildServiceProvider();
         var overlays = new OverlayService(
-          provider,
+          provider.GetRequiredService<IServiceScopeFactory>(),
           provider.GetRequiredService<IViewFactory>(),
           new UiDispatcher());
         overlays.Attach(host);
@@ -72,7 +72,7 @@ public class OverlayLifetimeTests
         services.AddSingleton<IViewFactory, BorderViewFactory>();
         using var provider = services.BuildServiceProvider();
         var overlays = new OverlayService(
-          provider,
+          provider.GetRequiredService<IServiceScopeFactory>(),
           provider.GetRequiredService<IViewFactory>(),
           new UiDispatcher());
         overlays.Attach(host);

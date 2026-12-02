@@ -414,7 +414,7 @@ public sealed class CommandGenerator : IIncrementalGenerator
         source.AppendLine();
         source.Append("    private void Publish").Append(model.CommandName).AppendLine("()");
         source.AppendLine("    {");
-        source.AppendLine("        if (Services.GetService(typeof(global::Keel.Abstractions.Services.IMessengerService)) is global::Keel.Abstractions.Services.IMessengerService messages)");
+        source.AppendLine("        if (Messenger is global::Keel.Abstractions.Services.IMessengerService messages)");
         source.AppendLine("        {");
         // PublishAsync, not Publish: the message type may have an asynchronous handler, and a synchronous
         // publish of that channel throws instead of blocking the calling thread.

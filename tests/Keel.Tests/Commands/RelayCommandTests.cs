@@ -38,7 +38,7 @@ public class RelayCommandTests
         command.Execute(null);
         Assert.Equal(0, raised);
 
-        command.RaiseCanExecuteChanged();
+        command.NotifyCanExecuteChanged();
         Assert.Equal(1, raised);
     }
 

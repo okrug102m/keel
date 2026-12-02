@@ -1,6 +1,9 @@
 #nullable enable
 Keel.Abstractions.Services.INavigationService.ShutdownAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Keel.Abstractions.Services.IOverlayHost
+Keel.Abstractions.Services.IOverlayHost.Hide(object! content) -> void
+Keel.Abstractions.Services.IOverlayHost.Show(object! content, Keel.Models.Overlays.OverlayOptions! options, System.Action! close) -> void
+Keel.Abstractions.Services.IOverlayHost.Update(object! content, Keel.Models.Overlays.OverlayOptions! options) -> bool
 Keel.Abstractions.Services.IOverlayService.AttachHost(Keel.Abstractions.Services.IOverlayHost! host) -> void
 Keel.Abstractions.Services.IOverlayService.DetachHost(Keel.Abstractions.Services.IOverlayHost! host) -> void
 Keel.Abstractions.Services.IOverlayService.TryCloseTopOnEscape(Keel.Abstractions.Services.IOverlayHost! host) -> bool
@@ -22,3 +25,7 @@ Keel.Services.Navigation.NavigationService.ShutdownAsync(System.Threading.Cancel
 static Keel.Abstractions.Stores.StorageReadResult.Found(string! text) -> Keel.Abstractions.Stores.StorageReadResult
 static Keel.Abstractions.Stores.StorageReadResult.Missing.get -> Keel.Abstractions.Stores.StorageReadResult
 static Keel.Abstractions.Stores.StorageReadResult.Unavailable.get -> Keel.Abstractions.Stores.StorageReadResult
+Keel.Services.Dialogs.DialogService.DialogService(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes, Keel.Abstractions.Views.IDialogHost! host) -> void
+Keel.Services.Dialogs.DialogService.DialogService(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes, Keel.Abstractions.Views.IDialogHost! host, Keel.Abstractions.Views.IDialogTable! dialogs) -> void
+Keel.Services.Dialogs.DialogService.DialogService(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes, Keel.Abstractions.Views.IDialogHost! host, Keel.Abstractions.Views.IDialogTable! dialogs, Keel.Abstractions.Services.ITypeFactory! factory) -> void
+Keel.Models.Common.ManagedObject.Messenger.get -> Keel.Abstractions.Services.IMessengerService?

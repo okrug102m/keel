@@ -19,10 +19,7 @@ public class NavigationShutdownTests
         services.AddScoped<IFragmentService>(provider => provider.GetRequiredService<FragmentService>());
         services.AddSingleton<NavigationService>();
 
-        if (dispatcher is not null)
-        {
-            services.AddSingleton<IUiDispatcher>(dispatcher);
-        }
+        services.AddSingleton<IUiDispatcher>(dispatcher ?? new ImmediateUiDispatcher());
 
         return services.BuildServiceProvider();
     }

@@ -40,7 +40,7 @@ public class LeakTests
 
         using var provider = services.BuildServiceProvider();
         var overlays = new OverlayService(
-          provider,
+          provider.GetRequiredService<IServiceScopeFactory>(),
           provider.GetRequiredService<IViewFactory>(),
           new UiDispatcher());
         overlays.Attach(host);
@@ -78,7 +78,7 @@ public class LeakTests
 
         using var provider = services.BuildServiceProvider();
         var windows = new WindowService(
-          provider,
+          provider.GetRequiredService<IServiceScopeFactory>(),
           provider.GetRequiredService<IViewFactory>(),
           new NoPlacements(),
           new UiDispatcher(),

@@ -41,21 +41,33 @@ public sealed class ReflectionGuardTests
     }
 
     [Fact]
-    public void ViewPath_DoesNotCallViewLocator()
+    public void Source_DoesNotContainLegacyCompatibilityApis()
     {
         var root = RepositoryRoot();
-        var sources = SourceFiles(Path.Combine(root, "src", "Keel"))
-          .Concat(SourceFiles(Path.Combine(root, "src", "Keel.Avalonia")))
-          .Where(file => !file.EndsWith("ViewLocator.cs", StringComparison.Ordinal));
+        string[] legacyNames = ["ViewLocator", "UseDataTemplatesBuilderByAttributes", "IsExecuting"];
 
-        var offenders = sources
-          .Where(file => File.ReadAllText(file).Contains("ViewLocator", StringComparison.Ordinal))
+        var offenders = SourceFiles(Path.Combine(root, "src"))
+          .Where(file => legacyNames.Any(name => File.ReadAllText(file).Contains(name, StringComparison.Ordinal)))
           .Select(file => Path.GetRelativePath(root, file).Replace(Path.DirectorySeparatorChar, '/'))
           .ToArray();
 
         Assert.True(
           offenders.Length == 0,
-          "ViewLocator is called from the working path: " + string.Join(", ", offenders));
+          "A removed compatibility API is still in the source: " + string.Join(", ", offenders));
+    }
+
+    [Fact]
+    public void Source_DoesNotContainObsoleteAttributes()
+    {
+        var root = RepositoryRoot();
+        var offenders = SourceFiles(Path.Combine(root, "src"))
+          .Where(file => File.ReadAllText(file).Contains("[Obsolete", StringComparison.Ordinal))
+          .Select(file => Path.GetRelativePath(root, file).Replace(Path.DirectorySeparatorChar, '/'))
+          .ToArray();
+
+        Assert.True(
+          offenders.Length == 0,
+          "An obsolete attribute is still in the source: " + string.Join(", ", offenders));
     }
 
     private static IEnumerable<string> SourceFiles(string folder) =>

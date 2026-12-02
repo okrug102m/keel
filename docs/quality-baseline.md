@@ -45,7 +45,7 @@ Stage 1 is behavior-preserving cleanup, not a performance stage.
 | Navigation components | one facade + stack/cache/release | facade + `NavigationGate`, `NavigationFactory`, `NavigationHistory`, `NavigationMover`, `NavigationShutdown` |
 | `navigate + back` benchmark | 1.062 us / 702 B | 1.093 us / 702 B |
 | Empty view tables | `NoViews` and `ViewFactory.EmptyViewTable` | one internal `NoViews` |
-| Public alternatives | object host methods, one-argument constructor, alias | all marked `[Obsolete]` with a v6 removal note |
+| Public alternatives | object host methods, one-argument constructor, alias | removed; the typed contracts are the only API |
 
 The navigation benchmark difference is within short-job noise; allocations are unchanged and no performance gain
 is claimed. Full tests and the 10-run repeat are listed in `Verification`.
@@ -202,7 +202,7 @@ Static state classification:
 | `ScreenOwnership.Owners` | `ConditionalWeakTable`, weak keys | Keep; entries are removed on release |
 | `ValidatableBase.ReflectedMembers` | `ConditionalWeakTable<Type, …>` | Keep; bounded by validated types |
 | `CompareWithAttribute.Cache` | `ConditionalWeakTable<Type, …>` | Keep; bounded by compared types |
-| `ViewLocator.Cache` | `ConcurrentDictionary<Type, Type?>` | Obsolete; remove with `ViewLocator` in v6 |
+| `ViewLocator.Cache` | `ConcurrentDictionary<Type, Type?>` | Removed with `ViewLocator` |
 | `MessageSubscriptions.ClosureTypes` | `ConcurrentDictionary<Type, bool>` | Review: can grow with dynamically created closure types |
 | `UiThreadGuard.Reported` | `HashSet<string>` + global lock | Review: bounded by distinct member names, but never cleared except `Reset()` |
 | `AndroidBackgroundSessionBridge._session/_service` | static mutable references | Review: session/service lifetime and Activity ownership |

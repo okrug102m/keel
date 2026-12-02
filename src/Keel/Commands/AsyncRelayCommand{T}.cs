@@ -1,6 +1,3 @@
-using System.ComponentModel;
-
-
 namespace Keel.Commands;
 
 /// <summary>
@@ -75,12 +72,6 @@ public sealed class AsyncRelayCommand<T> : IAsyncRelayCommand<T>
     /// <inheritdoc />
     public bool IsRunning => _isRunning;
 
-    /// <summary>
-    /// Alias of <c>IsRunning</c>; kept for callers that use the older name.
-    /// </summary>
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    public bool IsExecuting => IsRunning;
-
     /// <inheritdoc />
     public bool CanBeCanceled => IsRunning && _cancellation is { IsCancellationRequested: false };
 
@@ -140,12 +131,6 @@ public sealed class AsyncRelayCommand<T> : IAsyncRelayCommand<T>
 
     /// <inheritdoc />
     public void NotifyCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-
-    /// <summary>
-    /// Alias of <c>NotifyCanExecuteChanged</c>; kept for callers that use the older name.
-    /// </summary>
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    public void RaiseCanExecuteChanged() => NotifyCanExecuteChanged();
 
     private async Task RunAsync(Task execution, CancellationTokenSource cancellation)
     {

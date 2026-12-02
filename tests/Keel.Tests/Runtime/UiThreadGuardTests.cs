@@ -63,6 +63,31 @@ public class UiThreadGuardTests
     }
 
     [Fact]
+    public void AThrowingReceiver_DoesNotEscapeTheGuard()
+    {
+        using var scope = RuntimeScope.With(unhandledError: _ => throw new InvalidOperationException("receiver"));
+        var previous = UiThreadGuard.IsUiThread;
+        var enabled = UiThreadGuard.Enabled;
+
+        UiThreadGuard.IsUiThread = static () => false;
+        UiThreadGuard.Enabled = true;
+        UiThreadGuard.Reset();
+
+        try
+        {
+            var exception = Record.Exception(() => new Probe().Value = 1);
+
+            Assert.Null(exception);
+        }
+        finally
+        {
+            UiThreadGuard.Enabled = enabled;
+            UiThreadGuard.IsUiThread = previous;
+            UiThreadGuard.Reset();
+        }
+    }
+
+    [Fact]
     public void StaysSilentOnTheUiThread()
     {
         var reported = new List<Exception>();

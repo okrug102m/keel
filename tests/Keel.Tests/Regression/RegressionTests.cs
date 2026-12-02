@@ -14,7 +14,7 @@ public class RegressionTests
         services.AddScoped<DisposableProbe>();
         using var provider = services.BuildServiceProvider();
         var host = new ThrowingDialogHost();
-        var dialogs = new DialogService(provider, host);
+        var dialogs = new DialogService(provider.GetRequiredService<IServiceScopeFactory>(), host);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => dialogs.ShowAsync<ProbeDialog, string>());
 

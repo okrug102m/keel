@@ -79,7 +79,16 @@ public static class UiThreadGuard
     {
         if (KeelRuntime.UnhandledError is { } receiver)
         {
-            receiver(violation);
+            try
+            {
+                receiver(violation);
+            }
+            catch (Exception receiverFailure)
+            {
+                // The guard promises not to throw on the changing thread. A reporting hook is application
+                // code too, so its failure is traced instead of replacing the original diagnosis.
+                Trace.TraceError($"The UnhandledError receiver failed: {receiverFailure}");
+            }
 
             return;
         }

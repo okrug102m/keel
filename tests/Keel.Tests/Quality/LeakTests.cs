@@ -79,7 +79,7 @@ public class LeakTests
     {
         using var provider = new ServiceCollection().BuildServiceProvider();
         var host = new ConfirmingHost();
-        var dialogs = new DialogService(provider, host);
+        var dialogs = new DialogService(provider.GetRequiredService<IServiceScopeFactory>(), host);
 
         for (var index = 0; index < count; index++)
         {

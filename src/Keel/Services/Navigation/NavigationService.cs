@@ -24,23 +24,12 @@ public sealed class NavigationService : INavigationService, IDisposable
     private readonly NavigationMover _mover;
     private readonly NavigationShutdown _shutdown;
 
-    /// <summary>
-    /// Creates the stack for a host without a UI thread: a test, a console host or a background service.
-    /// </summary>
+    /// <summary>Creates the stack over a container and the routes of the application.</summary>
     /// <remarks>
     /// The stack gets <see cref="ImmediateUiDispatcher"/>, so every pause, resume and destroy runs inline on
     /// the calling thread. A real UI application must pass its dispatcher through
     /// <see cref="NavigationService(IServiceScopeFactory, IUiDispatcher)"/>.
     /// </remarks>
-    /// <param name="scopeFactory">Container that builds a scope per screen.</param>
-    [Obsolete("Use the constructor that takes IUiDispatcher; this overload is removed in v6.")]
-    public NavigationService(IServiceScopeFactory scopeFactory)
-      : this(scopeFactory, NoRoutes.Instance, null, new ImmediateUiDispatcher())
-    {
-    }
-
-    /// <summary>Creates the stack over a container and the routes of the application.</summary>
-    /// <remarks>Same non-UI contract as <see cref="NavigationService(IServiceScopeFactory)"/>.</remarks>
     /// <param name="scopeFactory">Container that builds a scope per screen.</param>
     /// <param name="routes">Routes declared with <c>[Route]</c>; the empty table when the application has none.</param>
     public NavigationService(IServiceScopeFactory scopeFactory, IRouteTable routes)

@@ -117,7 +117,7 @@ public class OverlayLayerOrderTests
 
     private static OverlayService CreateService(ServiceProvider provider)
     {
-        return new OverlayService(provider, provider.GetRequiredService<IViewFactory>(), new UiDispatcher());
+        return new OverlayService(provider.GetRequiredService<IServiceScopeFactory>(), provider.GetRequiredService<IViewFactory>(), new UiDispatcher());
     }
 
     /// <summary>

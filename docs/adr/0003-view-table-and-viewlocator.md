@@ -1,8 +1,9 @@
-# ADR 0003: A generated view table, and a temporary reflective ViewLocator
+# ADR 0003: A generated view table (reflective ViewLocator removed)
 
 - Status: accepted
 - Date: 2026-11-19
-- Scope: view-model to view resolution (`ViewFactory`, `DataTemplatesBuilderExt`, `IViewTable`, `ViewLocator`)
+- Scope: view-model to view resolution (`ViewFactory`, `DataTemplatesBuilderExt`, `IViewTable`)
+- Supersedes: the temporary compatibility members of 5.2.x; they were removed in 5.3
 
 ## Context
 
@@ -12,32 +13,25 @@ reads every `[View(typeof(SomeView))]` of the application, so the mapping is kno
 compiled. Reading it by reflection at run time would repeat work the compiler has done, add a scan of the
 application assembly and make a trimmed or NativeAOT build depend on metadata that may have been removed.
 
-`ViewLocator` is the old helper of that path. It reads `[View]` with `GetCustomAttribute`, falls back to the
-`FooViewModel` -> `FooView` convention and calls `Assembly.GetType`. It is public and shipped, but the working
-path no longer calls it.
+`ViewLocator` was the old reflective helper of that path. The working path never called it, so it was removed
+together with every other compatibility member instead of being carried into another major version.
 
 ## Decision
 
 1. The registration generator writes `IViewTable` for the application. `ViewFactory` and
    `DataTemplatesBuilderExt` resolve a view through that table; an unknown model gets `FallbackView`. Neither
    type uses reflection.
-2. `ViewLocator` stays in the shipped API for source and binary compatibility, is marked
-   `[Obsolete("Use IViewTable; this reflective helper will be removed in v6.")]` and is removed in the next
-   major version. Removing a public type in a minor version is not allowed.
+2. `ViewLocator`, `UseDataTemplatesBuilderByAttributes`, the object-typed
+   `IOverlayService.AttachHost`/`DetachHost`, the one-argument `NavigationService` constructor and the command
+   name aliases are removed. There is no compatibility surface left.
 3. The empty view table has one internal implementation: `NoViews`, used by the container and by
-   `ViewFactory` when no generated table is registered. `ViewFactory.EmptyViewTable` was removed.
-4. `UseDataTemplatesBuilderByAttributes` is the old name of `UseKeelDataTemplates`; it stays as an
-   `[Obsolete]` alias until v6.
-5. The object-typed `IOverlayService.AttachHost(object?)`/`DetachHost(object?)` and the one-argument
-   `NavigationService(IServiceScopeFactory)` constructor are obsolete in 5.2.1. The typed host methods and
-   the constructor that takes `IUiDispatcher` are the only application paths; the old members are removed
-   in v6.
-6. An architecture test in `tests/Keel.Avalonia.Tests/Architecture/ReflectionGuardTests.cs` fails when
+   `ViewFactory` when no generated table is registered.
+4. An architecture test in `tests/Keel.Avalonia.Tests/Architecture/ReflectionGuardTests.cs` fails when
    `System.Reflection`, `GetCustomAttribute`, `Assembly.GetType`, `Type.GetType` or
    `Activator.CreateInstance` appears in the desktop head outside three existing, documented places:
    `ConfigurableApplication` (the public `Assembly[]` of plugins), `ServiceCollectionExtensions` (the public
-   `Assembly[]` overloads) and `EventHook` (the XAML event forwarder). A second test fails when any working
-   source calls `ViewLocator`.
+   `Assembly[]` overloads) and `EventHook` (the XAML event forwarder). Further tests fail when a removed name
+   or an `[Obsolete]` attribute appears in `src`.
 
 ## Why the table is generated
 
@@ -48,17 +42,16 @@ path no longer calls it.
 - A missing pair is a compile-time concern, not a run-time lookup; an application without `[View]` still gets
   a deterministic fallback instead of a reflection failure.
 
-## Why ViewLocator remains until v6
+## Why ViewLocator was removed
 
-`ViewLocator` is in `PublicAPI.Shipped.txt`. Marking it obsolete is additive: existing applications compile,
-with a warning that names the replacement. Deleting it now would be a breaking change in a minor release and
-would break an application that called it directly, even though the framework no longer does.
+The project explicitly chooses a clean API over backward compatibility: there is no `[Obsolete]` surface to
+carry, and every application migrates to `IViewTable` and the typed host contracts. The architecture tests keep
+the old names from returning unnoticed.
 
 ## Consequences
 
 - The normal view path is reflection-free and trim-safe.
-- A caller of `ViewLocator` gets an obsolete warning today and a compile error in v6.
+- A caller of `ViewLocator` gets a compile error and moves to the generated table.
 - The allowed-reflection list is explicit in the test. A new reflection use requires a deliberate edit of that
   list and a comment explaining why it is not on the view path.
-- `README.md` and `README.ru.md` describe the generated table and the temporary status of `ViewLocator`
-  instead of claiming that `[View]` never involves reflection.
+- `README.md` and `README.ru.md` describe the generated table and state that the reflective helper is gone.

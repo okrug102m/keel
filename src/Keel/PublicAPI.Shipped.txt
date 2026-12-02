@@ -108,10 +108,8 @@ Keel.Abstractions.Services.INotificationService.RequestPermissionAsync(System.Th
 Keel.Abstractions.Services.INotificationService.ShowAsync(Keel.Models.Notifications.NotificationMessage! message, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Keel.Abstractions.Services.INotificationService.TakeActivation() -> Keel.Models.Notifications.NotificationActivation?
 Keel.Abstractions.Services.IOverlayService
-Keel.Abstractions.Services.IOverlayService.AttachHost(object? host) -> void
 Keel.Abstractions.Services.IOverlayService.Close(object! viewModel, object? result = null) -> void
 Keel.Abstractions.Services.IOverlayService.CloseTop() -> void
-Keel.Abstractions.Services.IOverlayService.DetachHost(object? host) -> void
 Keel.Abstractions.Services.IOverlayService.IsOpen.get -> bool
 Keel.Abstractions.Services.IOverlayService.ShowAsync<TViewModel, TResult>(Keel.Models.Overlays.OverlayOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult?>!
 Keel.Abstractions.Services.IOverlayService.ShowAsync<TViewModel, TResult>(TViewModel! viewModel, Keel.Models.Overlays.OverlayOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult?>!
@@ -315,10 +313,8 @@ Keel.Commands.AsyncRelayCommand.Execute(object? parameter) -> void
 Keel.Commands.AsyncRelayCommand.ExecuteAsync(object? parameter) -> System.Threading.Tasks.Task!
 Keel.Commands.AsyncRelayCommand.ExecutionFailed -> System.Action<System.Exception!>?
 Keel.Commands.AsyncRelayCommand.ExecutionTask.get -> System.Threading.Tasks.Task?
-Keel.Commands.AsyncRelayCommand.IsExecuting.get -> bool
 Keel.Commands.AsyncRelayCommand.IsRunning.get -> bool
 Keel.Commands.AsyncRelayCommand.NotifyCanExecuteChanged() -> void
-Keel.Commands.AsyncRelayCommand.RaiseCanExecuteChanged() -> void
 Keel.Commands.AsyncRelayCommand.RethrowOnTask.get -> bool
 Keel.Commands.AsyncRelayCommand.RethrowOnTask.init -> void
 Keel.Commands.AsyncRelayCommand<T>
@@ -339,10 +335,8 @@ Keel.Commands.AsyncRelayCommand<T>.ExecuteAsync(T? parameter) -> System.Threadin
 Keel.Commands.AsyncRelayCommand<T>.ExecuteAsync(object? parameter) -> System.Threading.Tasks.Task!
 Keel.Commands.AsyncRelayCommand<T>.ExecutionFailed -> System.Action<System.Exception!>?
 Keel.Commands.AsyncRelayCommand<T>.ExecutionTask.get -> System.Threading.Tasks.Task?
-Keel.Commands.AsyncRelayCommand<T>.IsExecuting.get -> bool
 Keel.Commands.AsyncRelayCommand<T>.IsRunning.get -> bool
 Keel.Commands.AsyncRelayCommand<T>.NotifyCanExecuteChanged() -> void
-Keel.Commands.AsyncRelayCommand<T>.RaiseCanExecuteChanged() -> void
 Keel.Commands.AsyncRelayCommand<T>.RethrowOnTask.get -> bool
 Keel.Commands.AsyncRelayCommand<T>.RethrowOnTask.init -> void
 Keel.Commands.IAsyncRelayCommand
@@ -365,7 +359,6 @@ Keel.Commands.RelayCommand.CanExecute(object? parameter) -> bool
 Keel.Commands.RelayCommand.CanExecuteChanged -> System.EventHandler?
 Keel.Commands.RelayCommand.Execute(object? parameter) -> void
 Keel.Commands.RelayCommand.NotifyCanExecuteChanged() -> void
-Keel.Commands.RelayCommand.RaiseCanExecuteChanged() -> void
 Keel.Commands.RelayCommand.RelayCommand(System.Action! execute) -> void
 Keel.Commands.RelayCommand.RelayCommand(System.Action! execute, System.Func<bool>? canExecute) -> void
 Keel.Commands.RelayCommand<T>
@@ -375,7 +368,6 @@ Keel.Commands.RelayCommand<T>.CanExecuteChanged -> System.EventHandler?
 Keel.Commands.RelayCommand<T>.Execute(T? parameter) -> void
 Keel.Commands.RelayCommand<T>.Execute(object? parameter) -> void
 Keel.Commands.RelayCommand<T>.NotifyCanExecuteChanged() -> void
-Keel.Commands.RelayCommand<T>.RaiseCanExecuteChanged() -> void
 Keel.Commands.RelayCommand<T>.RelayCommand(System.Action<T?>! execute) -> void
 Keel.Commands.RelayCommand<T>.RelayCommand(System.Action<T?>! execute, System.Predicate<T?>? canExecute) -> void
 Keel.Diagnostics.UiThreadGuard
@@ -685,7 +677,6 @@ Keel.Services.Composition.RegistrationHelpers
 Keel.Services.Composition.TypeFactory
 Keel.Services.Composition.TypeFactory.Create(System.Type! type, System.IServiceProvider! services, params object?[]! arguments) -> object!
 Keel.Services.Composition.TypeFactory.TypeFactory() -> void
-Keel.Services.Composition.ViewLocator
 Keel.Services.Connectivity.ConnectivityServiceBase
 Keel.Services.Connectivity.ConnectivityServiceBase.ConnectivityChanged -> System.EventHandler<Keel.Models.Platform.ConnectivityChangedEventArgs!>?
 Keel.Services.Connectivity.ConnectivityServiceBase.ConnectivityServiceBase(bool isOnline) -> void
@@ -698,9 +689,6 @@ Keel.Services.Connectivity.NoopConnectivityService.IsOnline.get -> bool
 Keel.Services.Connectivity.NoopConnectivityService.IsSupported.get -> bool
 Keel.Services.Connectivity.NoopConnectivityService.NoopConnectivityService() -> void
 Keel.Services.Dialogs.DialogService
-Keel.Services.Dialogs.DialogService.DialogService(System.IServiceProvider! services, Keel.Abstractions.Views.IDialogHost! host) -> void
-Keel.Services.Dialogs.DialogService.DialogService(System.IServiceProvider! services, Keel.Abstractions.Views.IDialogHost! host, Keel.Abstractions.Views.IDialogTable! dialogs) -> void
-Keel.Services.Dialogs.DialogService.DialogService(System.IServiceProvider! services, Keel.Abstractions.Views.IDialogHost! host, Keel.Abstractions.Views.IDialogTable! dialogs, Keel.Abstractions.Services.ITypeFactory! factory) -> void
 Keel.Services.Dialogs.DialogService.ShowAsync(System.Type! dialogType, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<object?>!
 Keel.Services.Dialogs.DialogService.ShowAsync(string! route, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<object?>!
 Keel.Services.Dialogs.DialogService.ShowAsync<TDialog, TResult>(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult?>!
@@ -762,7 +750,6 @@ Keel.Services.Navigation.NavigationService.NavigateToAsync(string! route, object
 Keel.Services.Navigation.NavigationService.NavigateToAsync<T>(object? parameter = null, bool saveHistory = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Keel.Services.Navigation.NavigationService.NavigateToCached<T>(object? parameter = null) -> void
 Keel.Services.Navigation.NavigationService.Navigated -> System.Action<Keel.Abstractions.Models.IViewModel!>?
-Keel.Services.Navigation.NavigationService.NavigationService(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopeFactory) -> void
 Keel.Services.Navigation.NavigationService.NavigationService(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopeFactory, Keel.Abstractions.Models.IRouteTable! routes) -> void
 Keel.Services.Navigation.NavigationService.NavigationService(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopeFactory, Keel.Abstractions.Models.IRouteTable! routes, Keel.Abstractions.Services.IUiDispatcher! dispatcher) -> void
 Keel.Services.Navigation.NavigationService.NavigationService(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopeFactory, Keel.Abstractions.Services.IUiDispatcher! dispatcher) -> void
@@ -997,7 +984,6 @@ static Keel.Runtime.KeelRuntime.UnhandledError.set -> void
 static Keel.Services.Composition.RegistrationHelpers.CreateFragment(System.IServiceProvider! provider, System.Type! type) -> object!
 static Keel.Services.Composition.RegistrationHelpers.CreateWindowViewModel(System.IServiceProvider! provider, System.Type! type) -> object!
 static Keel.Services.Composition.TypeFactory.Instance.get -> Keel.Services.Composition.TypeFactory!
-static Keel.Services.Composition.ViewLocator.Resolve(System.Type! viewModelType) -> System.Type?
 static Keel.Services.Permissions.PermissionResults.Combine(Keel.Models.Permissions.PermissionResult first, Keel.Models.Permissions.PermissionResult second) -> Keel.Models.Permissions.PermissionResult
 static Keel.Services.Permissions.PermissionResults.FromAnswer(bool granted, bool canAskAgain) -> Keel.Models.Permissions.PermissionResult
 static Keel.Services.Permissions.PermissionResults.FromWebPermissionState(string? state) -> Keel.Models.Permissions.PermissionResult?

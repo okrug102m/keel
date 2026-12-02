@@ -103,6 +103,26 @@ public sealed class TestOverlayService : IOverlayService
     }
 
     /// <inheritdoc />
+    public bool TryCloseTopOnEscape(IOverlayHost host)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+
+        return false;
+    }
+
+    /// <inheritdoc />
+    public void AttachHost(IOverlayHost host)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+    }
+
+    /// <inheritdoc />
+    public void DetachHost(IOverlayHost host)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+    }
+
+    /// <inheritdoc />
     public bool Update(object viewModel, OverlayOptions options)
     {
         ArgumentNullException.ThrowIfNull(viewModel);

@@ -185,7 +185,7 @@ public class ViewLayerTests
         var host = new OverlayHost();
         var content = new Border();
 
-        host.Show(content, closeOnEscape: true, closeOnOutsideClick: false, close: () => { });
+        host.Show(content, new OverlayOptions { CloseOnEscape = true }, () => { });
         Assert.Contains(content, host.Children);
 
         host.Hide(content);
@@ -198,7 +198,7 @@ public class ViewLayerTests
         var host = new OverlayHost();
         var closed = false;
 
-        host.Show(new Border(), closeOnEscape: true, closeOnOutsideClick: false, close: () => closed = true);
+        host.Show(new Border(), new OverlayOptions { CloseOnEscape = true }, () => closed = true);
 
         host.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Escape });
 
@@ -211,7 +211,7 @@ public class ViewLayerTests
         var host = new OverlayHost();
         var closed = false;
 
-        host.Show(new Border(), closeOnEscape: false, closeOnOutsideClick: false, close: () => closed = true);
+        host.Show(new Border(), new OverlayOptions { CloseOnEscape = false }, () => closed = true);
 
         host.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Escape });
 

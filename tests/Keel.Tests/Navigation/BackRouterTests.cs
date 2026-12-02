@@ -127,5 +127,17 @@ public class BackRouterTests
         }
 
         public void CloseTop() => Closed++;
+
+        public bool Update(object viewModel, OverlayOptions options) => false;
+
+        public bool TryCloseTopOnEscape(IOverlayHost host) => false;
+
+        public void AttachHost(IOverlayHost host)
+        {
+        }
+
+        public void DetachHost(IOverlayHost host)
+        {
+        }
     }
 }

@@ -14,7 +14,7 @@ namespace Keel.Services.Dialogs;
 /// </remarks>
 public sealed class DialogService : IDialogService
 {
-    private readonly IServiceProvider _services;
+    private readonly IServiceScopeFactory _scopes;
     private readonly IDialogHost _host;
     private readonly IDialogTable _dialogs;
     private readonly ITypeFactory _factory;
@@ -22,21 +22,21 @@ public sealed class DialogService : IDialogService
     /// <summary>
     /// Creates the service over the container that owns the dialogs and the host that draws them.
     /// </summary>
-    /// <param name="services">Container the dialog and its scoped dependencies come from.</param>
+    /// <param name="scopes">Factory that creates the scope the dialog and its dependencies come from.</param>
     /// <param name="host">Host that draws the dialog: a window or an overlay.</param>
-    public DialogService(IServiceProvider services, IDialogHost host)
-      : this(services, host, NoDialogs.Instance, TypeFactory.Instance)
+    public DialogService(IServiceScopeFactory scopes, IDialogHost host)
+      : this(scopes, host, NoDialogs.Instance, TypeFactory.Instance)
     {
     }
 
     /// <summary>
     /// Creates the service over the container, the host and the dialogs declared with <c>[Dialog]</c>.
     /// </summary>
-    /// <param name="services">Container the dialog and its scoped dependencies come from.</param>
+    /// <param name="scopes">Factory that creates the scope the dialog and its dependencies come from.</param>
     /// <param name="host">Host that draws the dialog: a window or an overlay.</param>
     /// <param name="dialogs">Dialogs of the application; the empty table when it has none.</param>
-    public DialogService(IServiceProvider services, IDialogHost host, IDialogTable dialogs)
-      : this(services, host, dialogs, TypeFactory.Instance)
+    public DialogService(IServiceScopeFactory scopes, IDialogHost host, IDialogTable dialogs)
+      : this(scopes, host, dialogs, TypeFactory.Instance)
     {
     }
 
@@ -44,18 +44,18 @@ public sealed class DialogService : IDialogService
     /// Creates the service over the container, the host, the dialogs and the factory that builds a dialog
     /// type known at run time.
     /// </summary>
-    /// <param name="services">Container the dialog and its scoped dependencies come from.</param>
+    /// <param name="scopes">Factory that creates the scope the dialog and its dependencies come from.</param>
     /// <param name="host">Host that draws the dialog: a window or an overlay.</param>
     /// <param name="dialogs">Dialogs of the application; the empty table when it has none.</param>
     /// <param name="factory">Factory for a dialog type the container may not register.</param>
-    public DialogService(IServiceProvider services, IDialogHost host, IDialogTable dialogs, ITypeFactory factory)
+    public DialogService(IServiceScopeFactory scopes, IDialogHost host, IDialogTable dialogs, ITypeFactory factory)
     {
-        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(scopes);
         ArgumentNullException.ThrowIfNull(host);
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(factory);
 
-        _services = services;
+        _scopes = scopes;
         _host = host;
         _dialogs = dialogs;
         _factory = factory;
@@ -101,60 +101,53 @@ public sealed class DialogService : IDialogService
 
         // A dialog gets its own scope: the scoped services it touches (fragments, messenger, application
         // services) live exactly as long as the window, not as long as the screen that opened it.
-        var scope = _services.GetService<IServiceScopeFactory>()?.CreateScope();
+        using var scope = _scopes.CreateScope();
+
+        var provider = scope.ServiceProvider;
+        var dialog = _factory.Create(dialogType, provider);
+        var lifetime = new ObjectLifetime(dialog, provider);
 
         try
         {
-            var provider = scope?.ServiceProvider ?? _services;
-            var dialog = _factory.Create(dialogType, provider);
-            var lifetime = new ObjectLifetime(dialog, provider);
+            await lifetime.CreatedAsync().ConfigureAwait(true);
+
+            var host = _host.ShowAsync(dialog, cancellationToken);
 
             try
             {
-                await lifetime.CreatedAsync().ConfigureAwait(true);
-
-                var host = _host.ShowAsync(dialog, cancellationToken);
-
-                try
+                if (dialog is IDialogResultSource source)
                 {
-                    if (dialog is IDialogResultSource source)
+                    // A dialog that answered before its host returned must keep that answer even when the
+                    // host completed first from the caller's point of view.
+                    if (source.Result.IsCompleted
+                        || await Task.WhenAny(source.BoxedResult, host).ConfigureAwait(true) == source.BoxedResult
+                        || source.Result.IsCompleted)
                     {
-                        // A dialog that answered before its host returned must keep that answer even when the
-                        // host completed first from the caller's point of view.
-                        if (source.Result.IsCompleted
-                            || await Task.WhenAny(source.BoxedResult, host).ConfigureAwait(true) == source.BoxedResult
-                            || source.Result.IsCompleted)
-                        {
-                            return await source.BoxedResult.WaitAsync(cancellationToken).ConfigureAwait(true);
-                        }
-
-                        DialogResultCompletion.Complete(dialog);
+                        return await source.BoxedResult.WaitAsync(cancellationToken).ConfigureAwait(true);
                     }
 
-                    await host.ConfigureAwait(true);
-                    return null;
-                }
-                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-                {
                     DialogResultCompletion.Complete(dialog);
-                    return null;
                 }
-                finally
-                {
-                    // The result may be set before the window has finished closing; wait for the host too.
-                    await host.ConfigureAwait(true);
-                }
+
+                await host.ConfigureAwait(true);
+                return null;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                DialogResultCompletion.Complete(dialog);
+                return null;
             }
             finally
             {
-                // Always destroy the dialog, even when construction or the host threw. The token is cancelled
-                // after the asynchronous hook, so the hook may still use it.
-                await lifetime.DestroyAndReleaseAsync().ConfigureAwait(true);
+                // The result may be set before the window has finished closing; wait for the host too.
+                await host.ConfigureAwait(true);
             }
         }
         finally
         {
-            scope?.Dispose();
+            // Always destroy the dialog, even when construction or the host threw. The token is cancelled
+            // after the asynchronous hook, so the hook may still use it.
+            await lifetime.DestroyAndReleaseAsync().ConfigureAwait(true);
         }
     }
 }

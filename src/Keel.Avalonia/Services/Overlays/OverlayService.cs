@@ -15,7 +15,7 @@ namespace Keel.Services.Overlays;
 /// </remarks>
 public sealed class OverlayService : IOverlayService
 {
-    private readonly IServiceProvider _services;
+    private readonly IServiceScopeFactory _scopes;
     private readonly IViewFactory _views;
     private readonly IUiDispatcher _dispatcher;
 
@@ -24,21 +24,21 @@ public sealed class OverlayService : IOverlayService
     private readonly object _gate = new();
 
     // The stack of hosts: the top one draws the overlay, and a host that left the tree receives nothing.
-    private readonly List<OverlayHost> _hosts = [];
+    private readonly List<IOverlayHost> _hosts = [];
 
-    private OverlayHost? Host => _hosts.Count == 0 ? null : _hosts[^1];
+    private IOverlayHost? Host => _hosts.Count == 0 ? null : _hosts[^1];
 
     /// <summary>
-    /// Creates the service over the container that owns the scopes, the factory that draws the views and the
-    /// dispatcher that puts the UI work where it belongs.
+    /// Creates the service over the scope factory, the factory that draws the views and the dispatcher that puts
+    /// the UI work where it belongs.
     /// </summary>
-    public OverlayService(IServiceProvider services, IViewFactory views, IUiDispatcher dispatcher)
+    public OverlayService(IServiceScopeFactory scopes, IViewFactory views, IUiDispatcher dispatcher)
     {
-        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(scopes);
         ArgumentNullException.ThrowIfNull(views);
         ArgumentNullException.ThrowIfNull(dispatcher);
 
-        _services = services;
+        _scopes = scopes;
         _views = views;
         _dispatcher = dispatcher;
     }
@@ -59,8 +59,8 @@ public sealed class OverlayService : IOverlayService
     /// Connects the host that draws the overlays; the host calls it when it joins the visual tree. A host that
     /// joins later becomes the one that draws, and the one before it is used again when it leaves.
     /// </summary>
-    /// <param name="host">Panel that will draw the overlays.</param>
-    public void Attach(OverlayHost host)
+    /// <param name="host">Host that will draw the overlays.</param>
+    public void Attach(IOverlayHost host)
     {
         ArgumentNullException.ThrowIfNull(host);
 
@@ -73,8 +73,8 @@ public sealed class OverlayService : IOverlayService
     /// The overlays it was drawing are closed: a caller waiting for one must not wait for a window that is
     /// gone, and the entry must not keep the view model alive.
     /// </summary>
-    /// <param name="host">Panel that was passed to <see cref="Attach"/>.</param>
-    public void Detach(OverlayHost host)
+    /// <param name="host">Host that was passed to <see cref="Attach"/>.</param>
+    public void Detach(IOverlayHost host)
     {
         ArgumentNullException.ThrowIfNull(host);
 
@@ -93,39 +93,11 @@ public sealed class OverlayService : IOverlayService
         }
     }
 
-    void IOverlayService.AttachHost(IOverlayHost host)
-    {
-        if (host is OverlayHost overlayHost)
-        {
-            Attach(overlayHost);
-        }
-    }
+    /// <inheritdoc />
+    public void AttachHost(IOverlayHost host) => Attach(host);
 
-    void IOverlayService.DetachHost(IOverlayHost host)
-    {
-        if (host is OverlayHost overlayHost)
-        {
-            Detach(overlayHost);
-        }
-    }
-
-    [Obsolete("Use AttachHost(IOverlayHost); this overload is removed in v6.")]
-    void IOverlayService.AttachHost(object? host)
-    {
-        if (host is OverlayHost overlayHost)
-        {
-            Attach(overlayHost);
-        }
-    }
-
-    [Obsolete("Use DetachHost(IOverlayHost); this overload is removed in v6.")]
-    void IOverlayService.DetachHost(object? host)
-    {
-        if (host is OverlayHost overlayHost)
-        {
-            Detach(overlayHost);
-        }
-    }
+    /// <inheritdoc />
+    public void DetachHost(IOverlayHost host) => Detach(host);
 
     /// <summary>
     /// Closes the layer on top of <paramref name="host"/> that may be dismissed with Escape; the layer comes
@@ -156,7 +128,7 @@ public sealed class OverlayService : IOverlayService
       CancellationToken cancellationToken = default)
       where TViewModel : class
     {
-        using var scope = _services.GetRequiredService<IServiceScopeFactory>().CreateScope();
+        using var scope = _scopes.CreateScope();
         var viewModel = scope.ServiceProvider.GetRequiredService<TViewModel>();
         var lifetime = new ObjectLifetime(viewModel, scope.ServiceProvider);
 
@@ -349,7 +321,7 @@ public sealed class OverlayService : IOverlayService
         public Entry(
           object viewModel,
           Control container,
-          OverlayHost host,
+          IOverlayHost host,
           OverlayOptions options,
           TaskCompletionSource<object?> result)
         {
@@ -364,7 +336,7 @@ public sealed class OverlayService : IOverlayService
 
         public Control Container { get; }
 
-        public OverlayHost Host { get; }
+        public IOverlayHost Host { get; }
 
         public OverlayOptions Options { get; set; }
 

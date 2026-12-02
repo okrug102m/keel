@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Platform;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Keel.Services.Windows;
@@ -16,9 +15,9 @@ namespace Keel.Services.Windows;
 /// </remarks>
 public sealed class WindowService : IWindowService, IKeelDefault
 {
-    private readonly IServiceProvider _services;
+    private readonly IServiceScopeFactory _scopes;
     private readonly IViewFactory _views;
-    private readonly IWindowPlacementStore _placements;
+    private readonly WindowPlacementApplier _placement;
     private readonly IUiDispatcher _dispatcher;
     private readonly bool? _supported;
     private readonly List<OpenWindow> _open = [];
@@ -29,11 +28,11 @@ public sealed class WindowService : IWindowService, IKeelDefault
     /// of sizes and positions and the dispatcher that puts the UI work where it belongs.
     /// </summary>
     public WindowService(
-      IServiceProvider services,
+      IServiceScopeFactory scopes,
       IViewFactory views,
       IWindowPlacementStore placements,
       IUiDispatcher dispatcher)
-      : this(services, views, placements, dispatcher, supported: null)
+      : this(scopes, views, placements, dispatcher, supported: null)
     {
     }
 
@@ -42,20 +41,20 @@ public sealed class WindowService : IWindowService, IKeelDefault
     /// desktop lifetime — a test — can still exercise the window path.
     /// </summary>
     internal WindowService(
-      IServiceProvider services,
+      IServiceScopeFactory scopes,
       IViewFactory views,
       IWindowPlacementStore placements,
       IUiDispatcher dispatcher,
       bool? supported)
     {
-        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(scopes);
         ArgumentNullException.ThrowIfNull(views);
         ArgumentNullException.ThrowIfNull(placements);
         ArgumentNullException.ThrowIfNull(dispatcher);
 
-        _services = services;
+        _scopes = scopes;
         _views = views;
-        _placements = placements;
+        _placement = new WindowPlacementApplier(placements);
         _dispatcher = dispatcher;
         _supported = supported;
     }
@@ -91,12 +90,15 @@ public sealed class WindowService : IWindowService, IKeelDefault
     }
 
     /// <inheritdoc />
-    public Task ShowAsync(object viewModel, WindowOptions? options = null, CancellationToken cancellationToken = default)
+    public async Task ShowAsync(object viewModel, WindowOptions? options = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(viewModel);
 
-        // The view model was created outside the container, so the window owns its lifecycle hooks.
-        return ShowCoreAsync(viewModel, options, provider: null, cancellationToken);
+        // The view model was created outside the container, so the window owns its lifecycle hooks. A scope
+        // still gives an IServiceProviderHost the services it may ask for and outlives the window.
+        using var scope = _scopes.CreateScope();
+
+        await ShowCoreAsync(viewModel, options, scope.ServiceProvider, cancellationToken).ConfigureAwait(true);
     }
 
     /// <inheritdoc />
@@ -114,7 +116,8 @@ public sealed class WindowService : IWindowService, IKeelDefault
               nameof(viewModel));
         }
 
-        var entry = await ShowCoreAsync(viewModel, options, provider: null, cancellationToken).ConfigureAwait(true);
+        using var scope = _scopes.CreateScope();
+        var entry = await ShowCoreAsync(viewModel, options, scope.ServiceProvider, cancellationToken).ConfigureAwait(true);
 
         // A result set by the dialog wins; a window closed by its own button leaves it empty.
         return typed.Result.IsCompletedSuccessfully ? typed.Result.Result : Default<TResult>(entry);
@@ -151,7 +154,7 @@ public sealed class WindowService : IWindowService, IKeelDefault
     private async Task ShowResolvedAsync<TViewModel>(WindowOptions? options, CancellationToken cancellationToken)
       where TViewModel : class
     {
-        using var scope = _services.GetRequiredService<IServiceScopeFactory>().CreateScope();
+        using var scope = _scopes.CreateScope();
         var viewModel = scope.ServiceProvider.GetRequiredService<TViewModel>();
 
         await ShowCoreAsync(viewModel, options, scope.ServiceProvider, cancellationToken).ConfigureAwait(true);
@@ -321,195 +324,11 @@ public sealed class WindowService : IWindowService, IKeelDefault
         window.Activate();
     }
 
-    private void Apply(Window window, object viewModel, WindowOptions options, Window? owner)
-    {
-        window.Title = options.Title ?? (viewModel as IWindowTitle)?.Title ?? string.Empty;
-        window.CanResize = options.Resizable;
-        window.MinWidth = options.MinWidth ?? 0;
-        window.MinHeight = options.MinHeight ?? 0;
+    private void Apply(Window window, object viewModel, WindowOptions options, Window? owner) =>
+      _placement.Apply(window, viewModel, options, owner);
 
-        if (options.SizeToContent)
-        {
-            // Size to content: Width and Height become a cap instead of a fixed size.
-            window.SizeToContent = SizeToContent.WidthAndHeight;
+    private void Remember(Window window, WindowOptions options) => _placement.Remember(window, options);
 
-            if (options.Width is { } maxWidth)
-            {
-                window.MaxWidth = maxWidth;
-            }
-
-            if (options.Height is { } maxHeight)
-            {
-                window.MaxHeight = maxHeight;
-            }
-        }
-        else
-        {
-            window.SizeToContent = SizeToContent.Manual;
-
-            if (options.Width is { } width)
-            {
-                window.Width = width;
-            }
-
-            if (options.Height is { } height)
-            {
-                window.Height = height;
-            }
-        }
-
-        var state = options.RememberPlacement ? _placements.TryGet(options.Id ?? string.Empty) : null;
-
-        if (state is null)
-        {
-            window.WindowStartupLocation = options.Placement == WindowPlacement.CenterOwner && owner is not null
-              ? WindowStartupLocation.CenterOwner
-              : WindowStartupLocation.CenterScreen;
-
-            return;
-        }
-
-        window.WindowStartupLocation = WindowStartupLocation.Manual;
-
-        // The saved point decides which monitor the window belongs to, and that monitor decides the scale:
-        // a dialog the user moved to a screen with another DPI comes back there instead of on the owner.
-        var screen = ScreenFor(owner, state) ?? Screen(owner);
-        var scale = ScaleOf(screen, owner);
-
-        SetPosition(window, state.Left, state.Top, scale);
-
-        if (!options.SizeToContent)
-        {
-            window.Width = state.Width;
-            window.Height = state.Height;
-        }
-
-        Clamp(window, screen, scale);
-    }
-
-    /// <summary>
-    /// Finds the monitor the saved state belongs to: the coordinates are logical, so each screen is tried
-    /// with its own scale, and the one that contains the resulting point wins.
-    /// </summary>
-    private static Screen? ScreenFor(Window? owner, WindowPlacementState state)
-    {
-        var screens = owner?.Screens;
-
-        if (screens is null)
-        {
-            return null;
-        }
-
-        foreach (var screen in screens.All)
-        {
-            var scale = screen.Scaling > 0 ? screen.Scaling : 1;
-            var point = new PixelPoint((int)Math.Round(state.Left * scale), (int)Math.Round(state.Top * scale));
-
-            if (screen.Bounds.Contains(point) || screen.WorkingArea.Contains(point))
-            {
-                return screen;
-            }
-        }
-
-        return null;
-    }
-
-    private static double ScaleOf(Screen? screen, Window? owner)
-    {
-        var chosen = screen ?? Screen(owner);
-
-        return chosen is { Scaling: > 0 } ? chosen.Scaling : 1;
-    }
-
-    private static double Scaling(Window? owner)
-    {
-        var screen = Screen(owner);
-
-        return screen is { Scaling: > 0 } ? screen.Scaling : 1;
-    }
-
-    private static Screen? Screen(Window? owner)
-    {
-        var screens = owner?.Screens;
-
-        if (screens is null)
-        {
-            return null;
-        }
-
-        return (owner is not null ? screens.ScreenFromWindow(owner) : null) ?? screens.Primary;
-    }
-
-    private static void SetPosition(Window window, double left, double top, double scale)
-    {
-        window.Position = new PixelPoint(
-          (int)Math.Round(left * scale),
-          (int)Math.Round(top * scale));
-    }
-
-    private static void Clamp(Window window, Screen? screen, double scale)
-    {
-        if (screen is null)
-        {
-            return;
-        }
-
-        // WorkingArea comes in physical pixels, window coordinates are logical.
-        var left = screen.WorkingArea.X / scale;
-        var top = screen.WorkingArea.Y / scale;
-        var right = left + (screen.WorkingArea.Width / scale);
-        var bottom = top + (screen.WorkingArea.Height / scale);
-
-        if (!double.IsNaN(window.Width))
-        {
-            if (window.Width > right - left)
-            {
-                window.Width = right - left;
-            }
-
-            left = Math.Max(left, right - window.Width);
-        }
-
-        if (!double.IsNaN(window.Height))
-        {
-            if (window.Height > bottom - top)
-            {
-                window.Height = bottom - top;
-            }
-
-            top = Math.Max(top, bottom - window.Height);
-        }
-
-        window.Position = new PixelPoint(
-          (int)Math.Round(Math.Max(screen.WorkingArea.X / scale, Math.Min(window.Position.X / scale, left)) * scale),
-          (int)Math.Round(Math.Max(screen.WorkingArea.Y / scale, Math.Min(window.Position.Y / scale, top)) * scale));
-    }
-
-    private void Remember(Window window, WindowOptions options)
-    {
-        if (!options.RememberPlacement || string.IsNullOrEmpty(options.Id))
-        {
-            return;
-        }
-
-        // The position of the window is physical, its screen owns the scale that turns it into the logical
-        // values the store keeps: the main window may sit on a monitor with another DPI.
-        var scale = Scaling(window);
-
-        _placements.Save(
-          options.Id,
-          new WindowPlacementState
-          {
-              Left = window.Position.X / scale,
-              Top = window.Position.Y / scale,
-              Width = window.Width,
-              Height = window.Height,
-          });
-    }
-
-    /// <summary>
-    /// One open window: the view model, the window itself and the two tasks the callers wait for.
-    /// </summary>
     private sealed record OpenWindow(
       string? Id,
       object ViewModel,

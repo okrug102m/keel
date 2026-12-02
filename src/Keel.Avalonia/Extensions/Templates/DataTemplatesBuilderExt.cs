@@ -44,10 +44,4 @@ public static class DataTemplatesBuilderExt
             app.DataTemplates.Add(new ViewModelTemplateSelector(views));
         }
     }
-
-    /// <summary>
-    /// Name kept for applications written before the view factory existed.
-    /// </summary>
-    [Obsolete("Use UseKeelDataTemplates; this alias is removed in v6.")]
-    public static void UseDataTemplatesBuilderByAttributes(this ConfigurableApplication app) => app.UseKeelDataTemplates();
 }

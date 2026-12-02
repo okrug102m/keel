@@ -44,21 +44,18 @@ public interface IOverlayService
     /// <returns><c>true</c> when the overlay was open and the parameters were applied.</returns>
     /// <remarks>
     /// The container, its <c>DataContext</c> and the state of the view stay as they are; only layout and the
-    /// dismissal flags change. Implementations that do not support this report <c>false</c>.
+    /// dismissal flags change.
     /// </remarks>
-    bool Update(object viewModel, OverlayOptions options) => false;
+    bool Update(object viewModel, OverlayOptions options);
 
     /// <summary>
     /// Closes the overlay on top of the stack, which is what the system back button asks for on Android.
     /// </summary>
     /// <remarks>
     /// The top of the stack is the layer the user sees above the others: a layer marked
-    /// <see cref="OverlayOptions.TopMost"/> stays there even when another layer opened after it. Implementations
-    /// that do not support this do nothing.
+    /// <see cref="OverlayOptions.TopMost"/> stays there even when another layer opened after it.
     /// </remarks>
-    void CloseTop()
-    {
-    }
+    void CloseTop();
 
     /// <summary>
     /// Closes the layer on top of <paramref name="host"/> that may be dismissed with Escape, which is what the
@@ -68,9 +65,9 @@ public interface IOverlayService
     /// <returns><c>true</c> when a layer was closed.</returns>
     /// <remarks>
     /// The layer is taken from the same stack order as <see cref="CloseTop"/>, so the key and the system back
-    /// button never close different layers. Implementations that draw nowhere report <c>false</c>.
+    /// button never close different layers.
     /// </remarks>
-    bool TryCloseTopOnEscape(IOverlayHost host) => false;
+    bool TryCloseTopOnEscape(IOverlayHost host);
 
     /// <summary>
     /// True while at least one overlay is open.
@@ -79,38 +76,15 @@ public interface IOverlayService
 
     /// <summary>
     /// Hands the service the host it draws into: the platform host calls it as soon as it joins the visual
-    /// tree, so an application with its own container only calls it itself. An implementation that draws
-    /// nowhere ignores the argument, and the core never inspects it.
-    /// </summary>
-    /// <param name="host">Platform host object, usually the <c>OverlayHost</c> control.</param>
-    [Obsolete("Use AttachHost(IOverlayHost); this overload is removed in v6.")]
-    void AttachHost(object? host)
-    {
-    }
-
-    /// <summary>
-    /// Typed form of <see cref="AttachHost(object?)"/>: the host says what it is instead of being inspected.
+    /// tree, so an application with its own container only calls it itself.
     /// </summary>
     /// <param name="host">Host that draws the overlays.</param>
-    void AttachHost(IOverlayHost host)
-    {
-    }
+    void AttachHost(IOverlayHost host);
 
     /// <summary>
     /// Takes the host back when it leaves the visual tree, so a host that is gone never receives the next
     /// overlay. The service returns to the host that was attached before it.
     /// </summary>
-    /// <param name="host">Host that was passed to <see cref="AttachHost(object?)"/>.</param>
-    [Obsolete("Use DetachHost(IOverlayHost); this overload is removed in v6.")]
-    void DetachHost(object? host)
-    {
-    }
-
-    /// <summary>
-    /// Typed form of <see cref="DetachHost(object?)"/>.
-    /// </summary>
-    /// <param name="host">Host that was passed to <see cref="AttachHost(IOverlayHost)"/>.</param>
-    void DetachHost(IOverlayHost host)
-    {
-    }
+    /// <param name="host">Host that was passed to <see cref="AttachHost"/>.</param>
+    void DetachHost(IOverlayHost host);
 }

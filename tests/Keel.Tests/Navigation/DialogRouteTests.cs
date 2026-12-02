@@ -8,7 +8,7 @@ public class DialogRouteTests
     public async Task ADialogByRoute_ReturnsTheBoxedResult()
     {
         using var provider = new ServiceCollection().BuildServiceProvider();
-        var service = new DialogService(provider, new ConfirmingHost("route"), Dialogs());
+        var service = new DialogService(provider.GetRequiredService<IServiceScopeFactory>(), new ConfirmingHost("route"), Dialogs());
 
         var result = await service.ShowAsync("confirm-name");
 
@@ -19,7 +19,7 @@ public class DialogRouteTests
     public async Task ADialogByType_ReturnsTheBoxedResult()
     {
         using var provider = new ServiceCollection().BuildServiceProvider();
-        var service = new DialogService(provider, new ConfirmingHost("type"), Dialogs());
+        var service = new DialogService(provider.GetRequiredService<IServiceScopeFactory>(), new ConfirmingHost("type"), Dialogs());
 
         var result = await service.ShowAsync(typeof(NamedDialog));
 
@@ -30,7 +30,7 @@ public class DialogRouteTests
     public async Task AnUnknownDialogRoute_ReturnsNull()
     {
         using var provider = new ServiceCollection().BuildServiceProvider();
-        var service = new DialogService(provider, new ConfirmingHost("never"), Dialogs());
+        var service = new DialogService(provider.GetRequiredService<IServiceScopeFactory>(), new ConfirmingHost("never"), Dialogs());
 
         Assert.Null(await service.ShowAsync("nothing-like-this"));
     }

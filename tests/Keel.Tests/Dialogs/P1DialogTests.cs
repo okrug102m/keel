@@ -8,7 +8,7 @@ public class P1DialogTests
     public async Task Dialog_ReturnsTheTypedResult()
     {
         using var provider = new ServiceCollection().BuildServiceProvider();
-        var service = new DialogService(provider, new ConfirmingHost("typed"));
+        var service = new DialogService(provider.GetRequiredService<IServiceScopeFactory>(), new ConfirmingHost("typed"));
 
         var result = await service.ShowAsync<NameDialog, string>();
 
@@ -19,7 +19,7 @@ public class P1DialogTests
     public async Task Dialog_DoesNotRequireTheFrameworkBaseClass()
     {
         using var provider = new ServiceCollection().BuildServiceProvider();
-        var service = new DialogService(provider, new CustomHost());
+        var service = new DialogService(provider.GetRequiredService<IServiceScopeFactory>(), new CustomHost());
 
         var result = await service.ShowAsync<CustomDialog, string>();
 
@@ -30,7 +30,7 @@ public class P1DialogTests
     public async Task Dialog_CancelReturnsDefault()
     {
         using var provider = new ServiceCollection().BuildServiceProvider();
-        var service = new DialogService(provider, new CancellingHost());
+        var service = new DialogService(provider.GetRequiredService<IServiceScopeFactory>(), new CancellingHost());
 
         Assert.Null(await service.ShowAsync<NameDialog, string>());
     }
@@ -40,7 +40,7 @@ public class P1DialogTests
     {
         using var provider = new ServiceCollection().BuildServiceProvider();
         var host = new ClosingHost();
-        var service = new DialogService(provider, host);
+        var service = new DialogService(provider.GetRequiredService<IServiceScopeFactory>(), host);
 
         var result = await service.ShowAsync<NameDialog, string>().WaitAsync(TimeSpan.FromSeconds(2));
 

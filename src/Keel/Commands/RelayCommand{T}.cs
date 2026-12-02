@@ -1,5 +1,3 @@
-using System.ComponentModel;
-
 namespace Keel.Commands;
 
 /// <summary>
@@ -53,10 +51,4 @@ public sealed class RelayCommand<T> : IRelayCommand<T>
 
     /// <inheritdoc />
     public void NotifyCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-
-    /// <summary>
-    /// Alias of <c>NotifyCanExecuteChanged</c>; kept for callers that use the older name.
-    /// </summary>
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    public void RaiseCanExecuteChanged() => NotifyCanExecuteChanged();
 }

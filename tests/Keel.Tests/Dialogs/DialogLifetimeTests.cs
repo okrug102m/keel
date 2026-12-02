@@ -13,7 +13,7 @@ public class DialogLifetimeTests
     {
         using var provider = new ServiceCollection().BuildServiceProvider();
         var host = new LifetimeHost();
-        var service = new DialogService(provider, host);
+        var service = new DialogService(provider.GetRequiredService<IServiceScopeFactory>(), host);
 
         var result = await service.ShowAsync<LifetimeDialog, string>();
 

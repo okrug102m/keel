@@ -9,7 +9,7 @@ public class AsyncRelayCommandTests
         var finished = new TaskCompletionSource();
         command.CanExecuteChanged += (_, _) =>
         {
-            if (!command.IsExecuting)
+            if (!command.IsRunning)
             {
                 finished.TrySetResult();
             }
@@ -32,14 +32,14 @@ public class AsyncRelayCommandTests
         var idle = WaitUntilIdle(command);
         command.Execute(null);
 
-        Assert.True(command.IsExecuting);
+        Assert.True(command.IsRunning);
         Assert.False(command.CanExecute(null));
 
         release.SetResult();
         await idle;
 
         Assert.Equal(1, runs);
-        Assert.False(command.IsExecuting);
+        Assert.False(command.IsRunning);
         Assert.True(command.CanExecute(null));
     }
 
@@ -76,7 +76,7 @@ public class AsyncRelayCommandTests
 
         var reported = await failure.Task.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.IsType<InvalidOperationException>(reported);
-        Assert.False(command.IsExecuting);
+        Assert.False(command.IsRunning);
     }
 
     [Fact]

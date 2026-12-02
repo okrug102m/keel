@@ -63,7 +63,7 @@ be a permanent piece of unexplained configuration.
 `scripts/build-benchmark.sh` runs the two builds alternately, ten times each, and fails when the incremental
 median is not at least 25 % below the clean one. A clean run deletes every `bin/` and `obj/` of `src`, `tests`
 and `samples` and then runs `dotnet build Keel.sln -c Release` (the implicit restore is part of it, as on a
-fresh checkout); an incremental run touches `src/Keel/Services/Composition/ViewLocator.cs` and builds again.
+fresh checkout); an incremental run touches `src/Keel/Services/Composition/TypeFactory.cs` and builds again.
 Every run is timed with `date +%s%N`; the table of runs, a summary and the log of every build stay in
 `artifacts/build-benchmark/<label>/` (ignored by git).
 

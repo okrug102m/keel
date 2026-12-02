@@ -97,6 +97,31 @@ public class PagedSourceTests
     }
 
     [Fact]
+    public async Task Refresh_DiscardsThePageThatWasAlreadyInFlight()
+    {
+        var oldPage = new TaskCompletionSource<IReadOnlyList<int>>();
+        var calls = 0;
+        var source = new PagedSource<int>((offset, count, _) =>
+        {
+            calls++;
+
+            return calls == 1 ? oldPage.Task : Task.FromResult<IReadOnlyList<int>>([.. Rows(offset, count)]);
+        });
+
+        var load = source.LoadMoreAsync();
+        var refresh = source.RefreshAsync();
+
+        oldPage.SetResult([100, 101, 102]);
+
+        Assert.False(await load);
+        Assert.True(await refresh);
+        Assert.Equal(20, source.Items.Count);
+        Assert.Equal(0, source.Items[0]);
+        Assert.DoesNotContain(100, source.Items);
+        Assert.False(source.IsLoading);
+    }
+
+    [Fact]
     public async Task ALoaderFailure_LeavesTheSourceUsable()
     {
         var calls = 0;

@@ -161,12 +161,9 @@ Keel.Services.Overlays.OverlayDialogHost
 Keel.Services.Overlays.OverlayDialogHost.OverlayDialogHost(Keel.Abstractions.Services.IOverlayService! overlays) -> void
 Keel.Services.Overlays.OverlayDialogHost.ShowAsync(object! dialog, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Keel.Services.Overlays.OverlayService
-Keel.Services.Overlays.OverlayService.Attach(Keel.Views.OverlayHost! host) -> void
 Keel.Services.Overlays.OverlayService.Close(object! viewModel, object? result = null) -> void
 Keel.Services.Overlays.OverlayService.CloseTop() -> void
-Keel.Services.Overlays.OverlayService.Detach(Keel.Views.OverlayHost! host) -> void
 Keel.Services.Overlays.OverlayService.IsOpen.get -> bool
-Keel.Services.Overlays.OverlayService.OverlayService(System.IServiceProvider! services, Keel.Abstractions.Services.IViewFactory! views, Keel.Abstractions.Services.IUiDispatcher! dispatcher) -> void
 Keel.Services.Overlays.OverlayService.ShowAsync<TViewModel, TResult>(Keel.Models.Overlays.OverlayOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult?>!
 Keel.Services.Overlays.OverlayService.ShowAsync<TViewModel, TResult>(TViewModel! viewModel, Keel.Models.Overlays.OverlayOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult?>!
 Keel.Services.Overlays.OverlayService.Update(object! viewModel, Keel.Models.Overlays.OverlayOptions! options) -> bool
@@ -218,7 +215,6 @@ Keel.Services.Windows.WindowService.ShowAsync(object! viewModel, Keel.Models.Win
 Keel.Services.Windows.WindowService.ShowAsync<TViewModel>(Keel.Models.Windows.WindowOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Keel.Services.Windows.WindowService.ShowAsync<TViewModel>(bool modal, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Keel.Services.Windows.WindowService.ShowDialogAsync<TResult>(object! viewModel, Keel.Models.Windows.WindowOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult?>!
-Keel.Services.Windows.WindowService.WindowService(System.IServiceProvider! services, Keel.Abstractions.Services.IViewFactory! views, Keel.Abstractions.Stores.IWindowPlacementStore! placements, Keel.Abstractions.Services.IUiDispatcher! dispatcher) -> void
 Keel.Triggers.ConditionalStyle
 Keel.Triggers.ConditionalStyle.Condition.get -> object?
 Keel.Triggers.ConditionalStyle.Condition.set -> void
@@ -321,7 +317,6 @@ Keel.Views.OverlayHost.Detach(Keel.Abstractions.Services.IOverlayService! overla
 Keel.Views.OverlayHost.Hide(Avalonia.Controls.Control! overlay) -> void
 Keel.Views.OverlayHost.OverlayHost() -> void
 Keel.Views.OverlayHost.Show(Avalonia.Controls.Control! content, Keel.Models.Overlays.OverlayOptions! options, System.Action! close) -> void
-Keel.Views.OverlayHost.Show(Avalonia.Controls.Control! overlay, bool closeOnEscape, bool closeOnOutsideClick, System.Action! close) -> void
 Keel.Views.OverlayHost.Update(Avalonia.Controls.Control! overlay, Keel.Models.Overlays.OverlayOptions! options) -> bool
 Keel.Views.ResponsiveContent
 Keel.Views.ResponsiveContent.CompactContent.get -> object?
@@ -468,7 +463,6 @@ static Keel.Extensions.DependencyInjection.MobileServiceCollectionExtensions.Add
 static Keel.Extensions.DependencyInjection.ServiceCollectionExtensions.AddKeelAvalonia(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Keel.Abstractions.Runtime.IKeelRegistration! registration, params System.Reflection.Assembly![]! assemblies) -> System.Collections.Generic.IReadOnlyList<System.Type!>!
 static Keel.Extensions.DependencyInjection.ServiceCollectionExtensions.AddKeelAvalonia(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Keel.Runtime.KeelOptions!>! configure, params System.Reflection.Assembly![]! assemblies) -> System.Collections.Generic.IReadOnlyList<System.Type!>!
 static Keel.Extensions.DependencyInjection.ServiceCollectionExtensions.AddKeelAvalonia(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, params System.Reflection.Assembly![]! assemblies) -> System.Collections.Generic.IReadOnlyList<System.Type!>!
-static Keel.Extensions.Templates.DataTemplatesBuilderExt.UseDataTemplatesBuilderByAttributes(this Keel.Hosting.ConfigurableApplication! app) -> void
 static Keel.Extensions.Templates.DataTemplatesBuilderExt.UseKeelDataTemplates(this Keel.Hosting.ConfigurableApplication! app) -> void
 static Keel.Services.Media.FileMediaBlobStore.CreateDefault() -> Keel.Services.Media.FileMediaBlobStore!
 static Keel.Services.Media.FileMediaBlobStore.CreateDefault(string! appName) -> Keel.Services.Media.FileMediaBlobStore!

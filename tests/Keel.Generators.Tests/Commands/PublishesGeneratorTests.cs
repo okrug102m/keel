@@ -27,7 +27,8 @@ public class PublishesGeneratorTests
         var text = GeneratorHarness.Generate(source, new CommandGenerator());
 
         Assert.Contains("new global::Sample.Saved()", text);
-        Assert.Contains("Services.GetService", text);
+        Assert.Contains("Messenger is", text);
+        Assert.DoesNotContain("Services.GetService", text);
     }
 
     [Fact]

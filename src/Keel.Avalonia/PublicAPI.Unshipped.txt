@@ -2,3 +2,9 @@
 Keel.Services.Composition.ViewFactory.ViewFactory(System.IServiceProvider! services, Keel.Abstractions.Views.IViewTable! views) -> void
 Keel.Services.Overlays.OverlayService.TryCloseTopOnEscape(Keel.Abstractions.Services.IOverlayHost! host) -> bool
 Keel.Services.Storage.FileAppStorage.TryReadTextAsync(Keel.Models.Storage.AppStorageRoot root, string! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Keel.Abstractions.Stores.StorageReadResult>
+Keel.Services.Overlays.OverlayService.Attach(Keel.Abstractions.Services.IOverlayHost! host) -> void
+Keel.Services.Overlays.OverlayService.AttachHost(Keel.Abstractions.Services.IOverlayHost! host) -> void
+Keel.Services.Overlays.OverlayService.Detach(Keel.Abstractions.Services.IOverlayHost! host) -> void
+Keel.Services.Overlays.OverlayService.DetachHost(Keel.Abstractions.Services.IOverlayHost! host) -> void
+Keel.Services.Windows.WindowService.WindowService(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes, Keel.Abstractions.Services.IViewFactory! views, Keel.Abstractions.Stores.IWindowPlacementStore! placements, Keel.Abstractions.Services.IUiDispatcher! dispatcher) -> void
+Keel.Services.Overlays.OverlayService.OverlayService(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes, Keel.Abstractions.Services.IViewFactory! views, Keel.Abstractions.Services.IUiDispatcher! dispatcher) -> void
