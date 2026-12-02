@@ -2,7 +2,7 @@
 
   <!-- Only scripts/bump.sh changes the version: all packages ship with one version. -->
   <PropertyGroup>
-    <Version>5.2.1</Version>
+    <Version>5.2.2</Version>
   </PropertyGroup>
 
 </Project>
