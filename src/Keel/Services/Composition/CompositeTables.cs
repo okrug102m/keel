@@ -102,6 +102,11 @@ internal sealed class CompositeKeyedViewTable : CompositeTable<IKeyedViewTable>,
     {
     }
 
+    public IReadOnlyCollection<string> Keys => Sources
+      .SelectMany(table => table.Keys)
+      .Distinct(StringComparer.Ordinal)
+      .ToArray();
+
     public bool TryResolve(
       string key,
       [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] out Type viewModelType,
@@ -127,6 +132,28 @@ internal sealed class CompositeRouteTable : CompositeTable<IRouteTable>, IRouteT
     public CompositeRouteTable(IServiceProvider provider, IReadOnlyList<ServiceDescriptor> sources)
       : base(provider, sources)
     {
+        Dictionary<string, string> owners = new(StringComparer.Ordinal);
+
+        foreach (var table in Sources)
+        {
+            if (table is not IRouteTableNames names)
+            {
+                continue;
+            }
+
+            var owner = table.GetType().FullName ?? table.GetType().Name;
+
+            foreach (var route in names.Routes)
+            {
+                if (owners.TryGetValue(route, out var other) && !string.Equals(other, owner, StringComparison.Ordinal))
+                {
+                    throw new InvalidOperationException(
+                      $"KEEL075: Route '{route}' is declared by both '{other}' and '{owner}'. A route belongs to one source.");
+                }
+
+                owners[route] = owner;
+            }
+        }
     }
 
     public bool TryResolve(
