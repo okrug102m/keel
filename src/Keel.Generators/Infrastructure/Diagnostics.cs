@@ -239,6 +239,62 @@ internal static class Diagnostics
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
+    public static readonly DiagnosticDescriptor ModuleKeyIsMissing = new(
+        id: "KEEL063",
+        title: "The module refers to an unknown key",
+        messageFormat: "Module key '{0}' is not declared: add [View(..., Key = \"{0}\")]",
+        category: "Keel.Generators",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor ModuleKeyHasWrongRole = new(
+        id: "KEEL066",
+        title: "The module refers to a key of the wrong role",
+        messageFormat: "Module key '{0}' names '{1}', which is not a {2}",
+        category: "Keel.Generators",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor ModuleNameIsRepeated = new(
+        id: "KEEL072",
+        title: "[KeelModule] name is used by two modules",
+        messageFormat: "Module name '{0}' is already declared by '{1}': a module name is unique",
+        category: "Keel.Generators",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor ModuleDependencyMissing = new(
+        id: "KEEL071",
+        title: "[KeelModule] depends on an unknown module",
+        messageFormat: "Module '{0}' depends on '{1}', which is not declared in this assembly",
+        category: "Keel.Generators",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor ModuleDependencyCycle = new(
+        id: "KEEL070",
+        title: "[KeelModule] dependencies form a cycle",
+        messageFormat: "Module '{0}' is part of a dependency cycle: {1}",
+        category: "Keel.Generators",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor ModuleIsNotAModule = new(
+        id: "KEEL073",
+        title: "[KeelModule] needs a type that implements IKeelModule",
+        messageFormat: "Module '{0}' is declared on '{1}', which does not implement IKeelModule",
+        category: "Keel.Generators",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor ModuleNeedsParameterlessConstructor = new(
+        id: "KEEL074",
+        title: "[KeelModule] needs a parameterless constructor",
+        messageFormat: "Module '{0}' must have a public parameterless constructor: AddKeelModule creates it without reflection",
+        category: "Keel.Generators",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
     public static readonly DiagnosticDescriptor PublishesNeedsManagedObject = new(
         id: "KEEL018",
         title: "[Publishes] needs a managed object",

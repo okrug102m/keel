@@ -82,6 +82,8 @@ public class KeyedContentTests
     {
         public static KeyedTable Instance { get; } = new();
 
+        public IReadOnlyCollection<string> Keys { get; } = ["keyed", "screen"];
+
         public bool TryResolve(
           string key,
           [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] out Type viewModelType,

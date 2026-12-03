@@ -34,3 +34,27 @@ Keel.Abstractions.Views.IKeyedViewTable
 Keel.Abstractions.Views.IKeyedViewTable.TryResolve(string! key, out System.Type! viewModelType, out System.Type! viewType) -> bool
 Keel.Attributes.ViewAttribute.Key.get -> string?
 Keel.Attributes.ViewAttribute.Key.set -> void
+Keel.Abstractions.Modules.IKeelModule
+Keel.Abstractions.Modules.IKeelModule.Configure(Keel.Abstractions.Modules.IKeelModuleBuilder! builder) -> void
+Keel.Abstractions.Modules.IKeelModuleBuilder
+Keel.Abstractions.Modules.IKeelModuleBuilder.Dialog<TDialog, TResult>() -> Keel.Abstractions.Modules.IKeelModuleBuilder!
+Keel.Abstractions.Modules.IKeelModuleBuilder.Fragment(string! key) -> Keel.Abstractions.Modules.IKeelModuleBuilder!
+Keel.Abstractions.Modules.IKeelModuleBuilder.Fragment<TFragment>() -> Keel.Abstractions.Modules.IKeelModuleBuilder!
+Keel.Abstractions.Modules.IKeelModuleBuilder.Overlay<TViewModel, TResult>() -> Keel.Abstractions.Modules.IKeelModuleBuilder!
+Keel.Abstractions.Modules.IKeelModuleBuilder.Screen(string! key) -> Keel.Abstractions.Modules.IKeelModuleBuilder!
+Keel.Abstractions.Modules.IKeelModuleBuilder.Screen<TViewModel>() -> Keel.Abstractions.Modules.IKeelModuleBuilder!
+Keel.Abstractions.Modules.IKeelModuleBuilder.Services.get -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+Keel.Abstractions.Modules.IKeelModuleTable
+Keel.Abstractions.Modules.IKeelModuleTable.Names.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Keel.Abstractions.Modules.IKeelModuleTable.TryResolve(string! name, out System.Type! moduleType) -> bool
+Keel.Abstractions.Views.IKeyedViewTable.Keys.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+Keel.Attributes.KeelModuleAttribute
+Keel.Attributes.KeelModuleAttribute.DependsOn.get -> string![]!
+Keel.Attributes.KeelModuleAttribute.DependsOn.set -> void
+Keel.Attributes.KeelModuleAttribute.KeelModuleAttribute(string! name) -> void
+Keel.Attributes.KeelModuleAttribute.Name.get -> string!
+Keel.Extensions.Modules.ModuleServiceCollectionExtensions
+static Keel.Extensions.Modules.ModuleServiceCollectionExtensions.AddKeelModule<TModule>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+Keel.Abstractions.Modules.IKeelModuleBuilder.Route(string! route) -> Keel.Abstractions.Modules.IKeelModuleBuilder!
+Keel.Abstractions.Views.IRouteTableNames
+Keel.Abstractions.Views.IRouteTableNames.Routes.get -> System.Collections.Generic.IReadOnlyCollection<string!>!

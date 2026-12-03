@@ -39,6 +39,9 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
     private const string ViewTableClassName = "KeelViews";
     private const string KeyedViewTableInterfaceName = "Keel.Abstractions.Views.IKeyedViewTable";
     private const string KeyedViewTableClassName = "KeelKeyedViews";
+    private const string ModuleAttributeName = "Keel.Attributes.KeelModuleAttribute";
+    private const string ModuleTableInterfaceName = "Keel.Abstractions.Modules.IKeelModuleTable";
+    private const string ModuleTableClassName = "KeelModules";
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -79,6 +82,15 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
           .Select(static (model, _) => model!)
           .Collect();
 
+        var modules = context.SyntaxProvider
+          .ForAttributeWithMetadataName(
+            ModuleAttributeName,
+            static (node, _) => node is TypeDeclarationSyntax,
+            static (attribute, _) => ModuleModel(attribute))
+          .Where(static model => model is not null)
+          .Select(static (model, _) => model!)
+          .Collect();
+
         // The container type is a reference, not a compilation: a source edit elsewhere in the project does not
         // invalidate this check.
         var hasServiceCollection = context.MetadataReferencesProvider
@@ -88,15 +100,21 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
         var all = types
           .Combine(routes)
           .Combine(dialogs.Combine(views))
-          .Combine(hasServiceCollection);
+          .Combine(modules.Combine(hasServiceCollection));
 
         context.RegisterSourceOutput(
           all,
           static (productionContext, data) =>
           {
-              var (((registeredTypes, routeCandidates), (dialogCandidates, registeredViews)), hasDi) = data;
+              var (((registeredTypes, routeCandidates), (dialogCandidates, registeredViews)), (moduleCandidates, hasDi)) = data;
 
-              Emit(productionContext, CreateModel(registeredTypes, routeCandidates, dialogCandidates, registeredViews, hasDi));
+              Emit(productionContext, CreateModel(
+                registeredTypes,
+                routeCandidates,
+                dialogCandidates,
+                registeredViews,
+                moduleCandidates,
+                hasDi));
           });
     }
 
@@ -105,6 +123,7 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
       EquatableArray<RouteCandidate> routes,
       EquatableArray<RouteCandidate> dialogs,
       EquatableArray<RegisteredView> views,
+      EquatableArray<ModuleCandidate> modules,
       bool hasServiceCollection)
     {
         // Without a reference to DI there is nothing to register: such a consumer builds the container itself.
@@ -126,6 +145,8 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
             group.First().Source))
           .ToList();
 
+        var (usableModules, moduleDiagnostics) = ResolveModules(modules);
+
         return new RegistrationModel(
           EquatableArray.Create(types
               .GroupBy(type => type.Name, StringComparer.Ordinal)
@@ -137,7 +158,8 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
               .GroupBy(view => view.ViewModelType, StringComparer.Ordinal)
               .Select(group => group.First())
               .OrderBy(view => view.ViewModelType, StringComparer.Ordinal)),
-          EquatableArray.Create(routeDiagnostics.Concat(dialogDiagnostics).Concat(keyDiagnostics)));
+          usableModules,
+          EquatableArray.Create(routeDiagnostics.Concat(dialogDiagnostics).Concat(keyDiagnostics).Concat(moduleDiagnostics)));
     }
 
     private static RegisteredType? TypeModel(GeneratorSyntaxContext context, CancellationToken cancellationToken)
@@ -226,6 +248,158 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
           FullyQualified(view),
           string.IsNullOrWhiteSpace(key) ? null : key,
           SourceSpanOf(type));
+    }
+
+    private static ModuleCandidate? ModuleModel(GeneratorAttributeSyntaxContext context)
+    {
+        if (context.TargetSymbol is not INamedTypeSymbol type
+          || !IsCandidate(type)
+          || !IsAccessible(type))
+        {
+            return null;
+        }
+
+        var attribute = context.Attributes.FirstOrDefault();
+
+        if (attribute is null
+          || attribute.ConstructorArguments.Length != 1
+          || attribute.ConstructorArguments[0].Value is not string name
+          || string.IsNullOrWhiteSpace(name))
+        {
+            return null;
+        }
+
+        var dependsOn = attribute.NamedArguments
+          .Where(argument => argument.Key == "DependsOn")
+          .SelectMany(argument => argument.Value.Values)
+          .Select(value => value.Value as string)
+          .Where(value => !string.IsNullOrWhiteSpace(value))
+          .Select(value => value!)
+          .ToArray();
+
+        var hasParameterlessConstructor = type.InstanceConstructors.Any(constructor =>
+          constructor.Parameters.Length == 0
+          && constructor.DeclaredAccessibility == Accessibility.Public);
+
+        return new ModuleCandidate(
+          name,
+          FullyQualified(type),
+          TypeWriter.DisplayName(type),
+          Implements(type, "Keel.Abstractions.Modules.IKeelModule"),
+          hasParameterlessConstructor,
+          EquatableArray.Create(dependsOn),
+          SourceSpanOf(type));
+    }
+
+    private static (EquatableArray<ModuleEntry> Entries, List<RouteDiagnostic> Diagnostics) ResolveModules(
+      EquatableArray<ModuleCandidate> candidates)
+    {
+        List<ModuleEntry> entries = [];
+        List<RouteDiagnostic> diagnostics = [];
+        Dictionary<string, ModuleCandidate> byName = new(StringComparer.Ordinal);
+
+        foreach (var candidate in candidates.OrderBy(candidate => candidate.DisplayName, StringComparer.Ordinal))
+        {
+            if (!candidate.IsModule)
+            {
+                diagnostics.Add(new RouteDiagnostic(
+                  RouteDiagnosticKind.ModuleIsNotAModule,
+                  candidate.Name,
+                  candidate.DisplayName,
+                  candidate.Source));
+
+                continue;
+            }
+
+            if (!candidate.HasParameterlessConstructor)
+            {
+                diagnostics.Add(new RouteDiagnostic(
+                  RouteDiagnosticKind.ModuleNeedsParameterlessConstructor,
+                  candidate.Name,
+                  candidate.DisplayName,
+                  candidate.Source));
+
+                continue;
+            }
+
+            if (byName.TryGetValue(candidate.Name, out var owner))
+            {
+                diagnostics.Add(new RouteDiagnostic(
+                  RouteDiagnosticKind.ModuleNameIsRepeated,
+                  candidate.Name,
+                  owner.DisplayName,
+                  candidate.Source));
+
+                continue;
+            }
+
+            byName.Add(candidate.Name, candidate);
+        }
+
+        foreach (var candidate in byName.Values)
+        {
+            foreach (var dependency in candidate.DependsOn)
+            {
+                if (!byName.ContainsKey(dependency))
+                {
+                    diagnostics.Add(new RouteDiagnostic(
+                      RouteDiagnosticKind.ModuleDependencyMissing,
+                      candidate.Name,
+                      dependency,
+                      candidate.Source));
+                }
+            }
+        }
+
+        HashSet<string> visiting = new(StringComparer.Ordinal);
+        HashSet<string> visited = new(StringComparer.Ordinal);
+        List<string> path = [];
+
+        foreach (var candidate in byName.Values.OrderBy(candidate => candidate.DisplayName, StringComparer.Ordinal))
+        {
+            visit(candidate);
+        }
+
+        return (EquatableArray.Create(entries), diagnostics);
+
+        bool visit(ModuleCandidate candidate)
+        {
+            if (visited.Contains(candidate.Name))
+            {
+                return true;
+            }
+
+            if (!visiting.Add(candidate.Name))
+            {
+                diagnostics.Add(new RouteDiagnostic(
+                  RouteDiagnosticKind.ModuleDependencyCycle,
+                  candidate.Name,
+                  string.Join(" -> ", path.Append(candidate.Name)),
+                  candidate.Source));
+
+                return false;
+            }
+
+            path.Add(candidate.Name);
+
+            foreach (var dependency in candidate.DependsOn)
+            {
+                if (byName.TryGetValue(dependency, out var next) && !visit(next))
+                {
+                    path.RemoveAt(path.Count - 1);
+                    visiting.Remove(candidate.Name);
+
+                    return false;
+                }
+            }
+
+            path.RemoveAt(path.Count - 1);
+            visiting.Remove(candidate.Name);
+            visited.Add(candidate.Name);
+            entries.Add(new ModuleEntry(candidate.Name, candidate.TypeName));
+
+            return true;
+        }
     }
 
     private static (EquatableArray<RouteEntry> Entries, List<RouteDiagnostic> Diagnostics) Resolve(
@@ -374,6 +548,11 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
                 RouteDiagnosticKind.DialogRouteIsRepeated => Diagnostics.DialogRouteIsRepeated,
                 RouteDiagnosticKind.DialogIsNotADialog => Diagnostics.DialogIsNotADialog,
                 RouteDiagnosticKind.ViewKeyIsRepeated => Diagnostics.ViewKeyIsRepeated,
+                RouteDiagnosticKind.ModuleNameIsRepeated => Diagnostics.ModuleNameIsRepeated,
+                RouteDiagnosticKind.ModuleDependencyMissing => Diagnostics.ModuleDependencyMissing,
+                RouteDiagnosticKind.ModuleDependencyCycle => Diagnostics.ModuleDependencyCycle,
+                RouteDiagnosticKind.ModuleIsNotAModule => Diagnostics.ModuleIsNotAModule,
+                RouteDiagnosticKind.ModuleNeedsParameterlessConstructor => Diagnostics.ModuleNeedsParameterlessConstructor,
                 _ => Diagnostics.DialogIsNotADialog,
             };
 
@@ -431,6 +610,11 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
           KeyedViewTableInterfaceName,
           KeyedViewTableClassName,
           model.Views.Any(view => view.Key is not null));
+        WriteTableRegistration(
+          source,
+          ModuleTableInterfaceName,
+          ModuleTableClassName,
+          model.Modules.Count > 0);
 
         WriteReturn(source, model.Types);
 
@@ -438,12 +622,57 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
 
         WriteTable(source, RouteTableInterfaceName, RouteTableClassName, model.Routes);
         WriteTable(source, DialogTableInterfaceName, DialogTableClassName, model.Dialogs);
+        WriteModuleTable(source, model.Modules);
         WriteViewTable(source, model.Views);
         WriteKeyedViewTable(source, model.Views);
 
         source.AppendLine("}");
 
         context.AddSource(ClassName + ".g.cs", SourceText.From(source.ToString(), Encoding.UTF8));
+    }
+
+    private static void WriteModuleTable(StringBuilder source, EquatableArray<ModuleEntry> modules)
+    {
+        if (modules.Count == 0)
+        {
+            return;
+        }
+
+        source.AppendLine();
+        source.AppendLine("    /// <summary>Modules declared with [KeelModule]: the name and the module type.</summary>");
+        source.Append("    internal sealed class ").Append(ModuleTableClassName).Append(" : global::").Append(ModuleTableInterfaceName).AppendLine();
+        source.AppendLine("    {");
+        source.AppendLine("        /// <summary>The single instance: the table holds no state.</summary>");
+        source.Append("        public static ").Append(ModuleTableClassName).AppendLine(" Instance { get; } = new();");
+        source.AppendLine();
+        source.AppendLine("        /// <inheritdoc />");
+        source.Append("        public global::System.Collections.Generic.IReadOnlyList<string> Names { get; } = new string[] { ");
+        source.Append(string.Join(", ", modules.Select(module => SymbolDisplay.FormatLiteral(module.Name, quote: true))));
+        source.AppendLine(" };");
+        source.AppendLine();
+        source.AppendLine("        /// <inheritdoc />");
+        source.AppendLine("        public bool TryResolve(");
+        source.AppendLine("            string name,");
+        source.AppendLine("            [global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(");
+        source.AppendLine("                global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]");
+        source.AppendLine("            out global::System.Type moduleType)");
+        source.AppendLine("        {");
+        source.AppendLine("            switch (name)");
+        source.AppendLine("            {");
+
+        foreach (var module in modules)
+        {
+            source.Append("                case ").Append(SymbolDisplay.FormatLiteral(module.Name, quote: true)).AppendLine(":");
+            source.Append("                    moduleType = typeof(").Append(module.TypeName).AppendLine(");");
+            source.AppendLine("                    return true;");
+        }
+
+        source.AppendLine("            }");
+        source.AppendLine();
+        source.AppendLine("            moduleType = null!;");
+        source.AppendLine("            return false;");
+        source.AppendLine("        }");
+        source.AppendLine("    }");
     }
 
     private static void WriteViewTable(StringBuilder source, EquatableArray<RegisteredView> views)
@@ -502,6 +731,11 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
         source.AppendLine("    {");
         source.AppendLine("        /// <summary>The single instance: the table holds no state.</summary>");
         source.Append("        public static ").Append(KeyedViewTableClassName).AppendLine(" Instance { get; } = new();");
+        source.AppendLine();
+        source.AppendLine("        /// <inheritdoc />");
+        source.Append("        public global::System.Collections.Generic.IReadOnlyCollection<string> Keys { get; } = new string[] { ");
+        source.Append(string.Join(", ", keyed.Select(view => SymbolDisplay.FormatLiteral(view.Key!, quote: true))));
+        source.AppendLine(" };");
         source.AppendLine();
         source.AppendLine("        /// <inheritdoc />");
         source.AppendLine("        public bool TryResolve(");
@@ -566,10 +800,15 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
 
         source.AppendLine();
         source.AppendLine("    /// <summary>Names declared with an attribute: the text a caller asks for and the type behind it.</summary>");
-        source.Append("    internal sealed class ").Append(className).Append(" : global::").Append(interfaceName).AppendLine();
+        source.Append("    internal sealed class ").Append(className).Append(" : global::").Append(interfaceName).AppendLine(", global::Keel.Abstractions.Views.IRouteTableNames");
         source.AppendLine("    {");
         source.AppendLine("        /// <summary>The single instance: the table holds no state.</summary>");
         source.Append("        public static ").Append(className).AppendLine(" Instance { get; } = new();");
+        source.AppendLine();
+        source.AppendLine("        /// <inheritdoc />");
+        source.Append("        public global::System.Collections.Generic.IReadOnlyCollection<string> Routes { get; } = new string[] { ");
+        source.Append(string.Join(", ", routes.Select(route => SymbolDisplay.FormatLiteral(route.Route, quote: true))));
+        source.AppendLine(" };");
         source.AppendLine();
         source.AppendLine("        /// <inheritdoc />");
         source.AppendLine("        public bool TryResolve(");
@@ -669,6 +908,11 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
         DialogRouteIsRepeated,
         DialogIsNotADialog,
         ViewKeyIsRepeated,
+        ModuleNameIsRepeated,
+        ModuleDependencyMissing,
+        ModuleDependencyCycle,
+        ModuleIsNotAModule,
+        ModuleNeedsParameterlessConstructor,
     }
 
     /// <summary>
@@ -681,6 +925,7 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
       EquatableArray<RouteEntry> Routes,
       EquatableArray<RouteEntry> Dialogs,
       EquatableArray<RegisteredView> Views,
+      EquatableArray<ModuleEntry> Modules,
       EquatableArray<RouteDiagnostic> Diagnostics);
 
     /// <summary>One <c>[View]</c> pair of the assembly.</summary>
@@ -688,6 +933,19 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
       string ViewModelType,
       string ViewType,
       string? Key,
+      SourceSpan? Source);
+
+    /// <summary>One usable module: the name and the type behind it.</summary>
+    private sealed record ModuleEntry(string Name, string TypeName);
+
+    /// <summary>A module found in source and the dependencies it declares.</summary>
+    private sealed record ModuleCandidate(
+      string Name,
+      string TypeName,
+      string DisplayName,
+      bool IsModule,
+      bool HasParameterlessConstructor,
+      EquatableArray<string> DependsOn,
       SourceSpan? Source);
 
     /// <summary>One usable route: the text and the type behind it.</summary>

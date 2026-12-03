@@ -12,6 +12,7 @@ internal sealed class KeelComposition
 {
     private readonly List<IKeelRegistration> _registrations = [];
     private readonly List<Type> _types = [];
+    private readonly HashSet<Type> _modules = [];
     private readonly List<ServiceDescriptor> _viewTables = [];
     private readonly List<ServiceDescriptor> _keyedViewTables = [];
     private readonly List<ServiceDescriptor> _routeTables = [];
@@ -52,6 +53,16 @@ internal sealed class KeelComposition
                 _types.Add(type);
             }
         }
+    }
+
+    /// <summary>Marks a module as configured; the second call for the same module does nothing.</summary>
+    /// <param name="moduleType">Concrete module type.</param>
+    /// <returns><c>true</c> when this call configured the module.</returns>
+    public bool AddModule(Type moduleType)
+    {
+        ArgumentNullException.ThrowIfNull(moduleType);
+
+        return _modules.Add(moduleType);
     }
 
     /// <summary>
