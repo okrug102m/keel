@@ -136,6 +136,11 @@ internal sealed class KeelComposition
             return;
         }
 
+        if (typeof(TService) == typeof(IViewTable) || typeof(TService) == typeof(IKeyedViewTable))
+        {
+            sources.Sort((left, right) => ViewSourcePriority(left).CompareTo(ViewSourcePriority(right)));
+        }
+
         if (sources.Count == 1)
         {
             // Keep the descriptor itself: an instance, a factory or a type registered by the application.
@@ -149,6 +154,16 @@ internal sealed class KeelComposition
           typeof(TService),
           provider => CreateComposite<TService>(provider, snapshot));
         services.Add(composite);
+    }
+
+    private static int ViewSourcePriority(ServiceDescriptor descriptor)
+    {
+        if (descriptor.ImplementationInstance is NamedViewTable)
+        {
+            return 2;
+        }
+
+        return descriptor.ImplementationFactory is not null ? 1 : 0;
     }
 
     private static bool SameSource(ServiceDescriptor left, ServiceDescriptor right)

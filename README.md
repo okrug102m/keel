@@ -2176,6 +2176,26 @@ on the UI thread, and collections must be changed there.
   change notification raised off the UI thread is reported once per member through `KeelRuntime.UnhandledError`
   — or through `Trace` when no receiver is installed. It never throws.
 
+## Modules and view binding
+
+A module gives an assembly a generated entry point. Name it once:
+
+```csharp
+[assembly: Keel.Attributes.KeelModule("Orders")]
+```
+
+The generator writes `Keel.Generated.Orders.OrdersModuleExtensions.AddOrdersModule`, so the application has one line:
+
+```csharp
+services.AddOrdersModule();
+```
+
+`AddOrdersModule` registers the module's generated registration and calls its `Configure` when a module class with the same name exists. A second call is a no-op. A screen, a fragment and a service belong to the module; the application does not enumerate them.
+
+`BindByName<TViewModel>()` uses the generated `XViewModel -> XView` convention. `BindByName<TViewModel, TView>()` names an explicit pair, and `Bind("first", typeof(FirstViewModel), typeof(FirstView))` names a pair under a key. An explicit pair wins over `[View]`, and `[View]` wins over the convention. Binding the same type twice without a replacement is an error.
+
+A string key is only the key of a view-model/view pair. It is not a route and not a module name. `Screen("first")` and `Fragment("first")` are explicit references to that key, so a missing key is an error. `KeyContent Key="first"` is a passive slot: it only displays the pair, an unused slot is not an error, and code that fills the slot with `CreateFragment`/`SetFragment` has priority. `KeyContent` never becomes a `ContentControl` and never creates a keyed `DataTemplate`.
+
 ## Dependency injection
 
 `Microsoft.Extensions.DependencyInjection` is the composition root:

@@ -2165,6 +2165,26 @@ UI-поток, а коллекции нужно менять там.
 * Для долгой работы используйте `AsyncRelayCommand`, `BusyState.RunAsync` или `async`-метод с `await`. Не
   вызывайте `Task.Wait()` и `Task.Delay(...).Wait()`: они блокируют поток пула.
 
+## Модули и привязка view
+
+Модуль даёт сборке сгенерированную точку входа. Имя задаётся один раз:
+
+```csharp
+[assembly: Keel.Attributes.KeelModule("Orders")]
+```
+
+Генератор пишет `Keel.Generated.Orders.OrdersModuleExtensions.AddOrdersModule`, и в приложении остаётся одна строка:
+
+```csharp
+services.AddOrdersModule();
+```
+
+`AddOrdersModule` регистрирует сгенерированную регистрацию модуля и вызывает его `Configure`, если класс модуля с таким именем объявлен. Повторный вызов ничего не делает. Экран, фрагмент и сервис принадлежат модулю; приложение их не перечисляет.
+
+`BindByName<TViewModel>()` использует сгенерированную конвенцию `XViewModel -> XView`. `BindByName<TViewModel, TView>()` задаёт явную пару, а `Bind("first", typeof(FirstViewModel), typeof(FirstView))` — пару под ключом. Явная пара важнее `[View]`, а `[View]` важнее конвенции. Повторная привязка одного типа без замены — ошибка.
+
+Строковый ключ — только ключ пары view-модель/view. Это не маршрут и не имя модуля. `Screen("first")` и `Fragment("first")` — явные ссылки на ключ, поэтому отсутствие ключа здесь является ошибкой. `KeyContent Key="first"` — пассивный слот: он только показывает пару, неиспользуемый слот не ошибка, а ручное заполнение через `CreateFragment`/`SetFragment` приоритетнее. `KeyContent` не становится `ContentControl` и не создаёт keyed `DataTemplate`.
+
 ## Внедрение зависимостей
 
 `Microsoft.Extensions.DependencyInjection` — корень композиции:

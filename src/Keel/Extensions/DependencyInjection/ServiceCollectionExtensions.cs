@@ -108,7 +108,13 @@ public static class ServiceCollectionExtensions
     private static void RegisterFrameworkServices(IServiceCollection services)
     {
         services.TryAddSingleton<ITypeFactory>(TypeFactory.Instance);
-        services.TryAddSingleton<INavigationService, NavigationService>();
+        services.TryAddSingleton<ScreenFilterRegistry>();
+        services.TryAddSingleton<INavigationService>(provider => new NavigationService(
+          provider.GetRequiredService<IServiceScopeFactory>(),
+          provider.GetRequiredService<IRouteTable>(),
+          provider.GetRequiredService<IUiDispatcher>(),
+          provider.GetRequiredService<ScreenFilterRegistry>(),
+          provider));
         // The generated registration of the application replaces these with the tables of its [Route]s,
         // [Dialog]s and [View]s.
         services.TryAddSingleton<IRouteTable>(NoRoutes.Instance);

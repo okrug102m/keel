@@ -1,5 +1,6 @@
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Keel.Extensions.Views;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AvaloniaApp;
@@ -47,6 +48,7 @@ public partial class App : Keel.Hosting.ConfigurableApplication
         services.AddSingleton<ThemeService>();
 
         // The module owns its screen, keyed fragment and service; the application names none of them.
+        services.BindByName<AvaloniaApp.Modules.Orders.ModuleOrdersViewModel, AvaloniaApp.Modules.Orders.Views.ModuleOrdersView>();
         Keel.Generated.Orders.OrdersModuleExtensions.AddOrdersModule(services);
     }
 

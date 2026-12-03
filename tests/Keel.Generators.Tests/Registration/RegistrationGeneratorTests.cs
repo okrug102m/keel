@@ -474,6 +474,39 @@ public class RegistrationGeneratorTests
     }
 
     [Fact]
+    public void Registration_WritesNamePairsFromAttributeAndConvention()
+    {
+        const string source = """
+            namespace Sample;
+
+            [Keel.Attributes.View(typeof(ScreenView))]
+            public sealed class Screen : Keel.ViewModels.ViewModel
+            {
+            }
+
+            public sealed class ScreenView
+            {
+            }
+
+            public sealed class OrdersViewModel : Keel.ViewModels.ViewModel
+            {
+            }
+
+            public sealed class OrdersView
+            {
+            }
+            """;
+
+        var text = GeneratorHarness.Generate(source, new RegistrationGenerator());
+
+        Assert.Contains("internal sealed class KeelNames", text, StringComparison.Ordinal);
+        Assert.Contains("\"Sample.Screen\"", text, StringComparison.Ordinal);
+        Assert.Contains("\"Screen\"", text, StringComparison.Ordinal);
+        Assert.Contains("\"Sample.OrdersViewModel\"", text, StringComparison.Ordinal);
+        Assert.Contains("typeof(global::Sample.OrdersView)", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Registration_GeneratesCodeThatCompiles()
     {
         var diagnostics = GeneratorHarness.Compile(Source, new RegistrationGenerator());

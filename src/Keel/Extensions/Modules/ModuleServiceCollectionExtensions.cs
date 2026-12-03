@@ -63,13 +63,29 @@ public static class ModuleServiceCollectionExtensions
       where TModule : IKeelModule, new()
     {
         var routes = GetOrAddRoutes(services);
-        var builder = new ModuleBuilder(services, composition, routes);
+        var filters = GetOrAddFilters(services);
+        var builder = new ModuleBuilder(services, composition, routes, filters);
         new TModule().Configure(builder);
 
         // A module may add a table after AddKeel has captured the ones it saw.
         composition.CaptureTables(services);
 
         return services;
+    }
+
+    private static ScreenFilterRegistry GetOrAddFilters(IServiceCollection services)
+    {
+        foreach (var descriptor in services)
+        {
+            if (descriptor.ImplementationInstance is ScreenFilterRegistry existing)
+            {
+                return existing;
+            }
+        }
+
+        var filters = new ScreenFilterRegistry();
+        services.AddSingleton(filters);
+        return filters;
     }
 
     private static ModuleRouteTable GetOrAddRoutes(IServiceCollection services)

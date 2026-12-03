@@ -55,4 +55,13 @@ public interface IKeelModuleBuilder
     /// <param name="route">Route text.</param>
     /// <returns>The same builder, for chaining.</returns>
     IKeelModuleBuilder Route(string route);
+
+    /// <summary>Registers screens under a common route prefix with shared filters.</summary>
+    /// <param name="prefix">Route prefix of the group.</param>
+    /// <param name="configure">Registers the screens and filters of the group.</param>
+    IKeelModuleBuilder MapGroup(string prefix, Action<Navigation.IScreenGroupBuilder> configure);
+
+    /// <summary>Adds a filter for every screen of the module.</summary>
+    /// <typeparam name="TFilter">Filter type.</typeparam>
+    IKeelModuleBuilder UseFilter<TFilter>() where TFilter : class, Navigation.IScreenFilter;
 }

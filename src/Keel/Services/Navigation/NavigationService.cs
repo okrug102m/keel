@@ -23,6 +23,8 @@ public sealed class NavigationService : INavigationService, IDisposable
     private readonly NavigationHistory _history;
     private readonly NavigationMover _mover;
     private readonly NavigationShutdown _shutdown;
+    private readonly ScreenFilterRegistry? _filters;
+    private readonly IServiceProvider? _services;
 
     /// <summary>Creates the stack over a container and the routes of the application.</summary>
     /// <remarks>
@@ -54,11 +56,29 @@ public sealed class NavigationService : INavigationService, IDisposable
     {
     }
 
+    /// <summary>Creates the stack with the filters registered by the application and its modules.</summary>
+    /// <param name="scopeFactory">Container that builds a scope per screen.</param>
+    /// <param name="routes">Routes declared with <c>[Route]</c>.</param>
+    /// <param name="dispatcher">Dispatcher of the UI thread.</param>
+    /// <param name="filters">Filters registered globally and by module groups.</param>
+    /// <param name="services">Container that creates filter instances.</param>
+    internal NavigationService(
+      IServiceScopeFactory scopeFactory,
+      IRouteTable routes,
+      IUiDispatcher dispatcher,
+      ScreenFilterRegistry filters,
+      IServiceProvider services)
+      : this(scopeFactory, routes, null, dispatcher, filters, services)
+    {
+    }
+
     private NavigationService(
       IServiceScopeFactory scopeFactory,
       IRouteTable routes,
       NavigationElement? owner,
-      IUiDispatcher dispatcher)
+      IUiDispatcher dispatcher,
+      ScreenFilterRegistry? filters = null,
+      IServiceProvider? services = null)
     {
         ArgumentNullException.ThrowIfNull(scopeFactory);
         ArgumentNullException.ThrowIfNull(routes);
@@ -76,6 +96,8 @@ public sealed class NavigationService : INavigationService, IDisposable
         var release = new NavigationRelease(_stack, _cache, _gate.Lock, DetachFromOwner);
         _mover = new NavigationMover(_gate, _stack, _cache, factory, _history, OnNavigated, this);
         _shutdown = new NavigationShutdown(_gate, release, dispatcher, owner is not null);
+        _filters = filters;
+        _services = services;
     }
 
     public event Action<IViewModel>? Navigated;
@@ -101,13 +123,13 @@ public sealed class NavigationService : INavigationService, IDisposable
     public void NavigateTo<T>(bool saveHistory = false) where T : IViewModel
     {
         _gate.ThrowIfDisposed(this);
-        NavigationLifetime.Start(_mover.NavigateAsync(typeof(T), null, saveHistory, CancellationToken.None));
+        NavigationLifetime.Start(NavigateToAsync<T>(null, saveHistory, CancellationToken.None));
     }
 
     public void NavigateTo<T>(object? parameter, bool saveHistory = false) where T : IViewModel
     {
         _gate.ThrowIfDisposed(this);
-        NavigationLifetime.Start(_mover.NavigateAsync(typeof(T), parameter, saveHistory, CancellationToken.None));
+        NavigationLifetime.Start(NavigateToAsync<T>(parameter, saveHistory, CancellationToken.None));
     }
 
     public async Task NavigateToAsync<T>(
@@ -116,7 +138,11 @@ public sealed class NavigationService : INavigationService, IDisposable
       CancellationToken cancellationToken = default) where T : IViewModel
     {
         _gate.ThrowIfDisposed(this);
-        _ = await _mover.NavigateAsync(typeof(T), parameter, saveHistory, cancellationToken).ConfigureAwait(true);
+
+        if (await RunFiltersAsync(typeof(T), parameter, saveHistory, null, cancellationToken).ConfigureAwait(true))
+        {
+            _ = await _mover.NavigateAsync(typeof(T), parameter, saveHistory, cancellationToken).ConfigureAwait(true);
+        }
     }
 
     /// <summary>
@@ -136,9 +162,71 @@ public sealed class NavigationService : INavigationService, IDisposable
         ArgumentException.ThrowIfNullOrWhiteSpace(route);
         _gate.ThrowIfDisposed(this);
 
-        return _routes.TryResolve(route, out var viewModelType)
-          ? _mover.NavigateAsync(viewModelType, parameter, saveHistory, cancellationToken)
-          : Task.FromResult(false);
+        return NavigateRouteAsync(route, parameter, saveHistory, cancellationToken);
+    }
+
+    private async Task<bool> NavigateRouteAsync(
+      string route,
+      object? parameter,
+      bool saveHistory,
+      CancellationToken cancellationToken)
+    {
+        if (!_routes.TryResolve(route, out var viewModelType))
+        {
+            return false;
+        }
+
+        return await RunFiltersAsync(viewModelType, parameter, saveHistory, route, cancellationToken).ConfigureAwait(true)
+          && await _mover.NavigateAsync(viewModelType, parameter, saveHistory, cancellationToken).ConfigureAwait(true);
+    }
+
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage(
+      "Trimming",
+      "IL2072",
+      Justification = "Filter types are registered with typeof(TFilter); the constructors are rooted by that use.")]
+    private async Task<bool> RunFiltersAsync(
+      Type viewModelType,
+      object? parameter,
+      bool saveHistory,
+      string? route,
+      CancellationToken cancellationToken)
+    {
+        if (cancellationToken.IsCancellationRequested)
+        {
+            return false;
+        }
+
+        if (_filters is null || _services is null)
+        {
+            return true;
+        }
+
+        var filterTypes = _filters.For(viewModelType, route);
+
+        if (filterTypes.Count == 0)
+        {
+            return true;
+        }
+
+        var context = new Abstractions.Navigation.ScreenContext(viewModelType, parameter, saveHistory, route, _services);
+        var proceed = false;
+        Abstractions.Navigation.ScreenNext next = () =>
+        {
+            proceed = true;
+            return Task.CompletedTask;
+        };
+
+        for (var index = filterTypes.Count - 1; index >= 0; index--)
+        {
+            var filter = (Abstractions.Navigation.IScreenFilter)Microsoft.Extensions.DependencyInjection.ActivatorUtilities
+              .GetServiceOrCreateInstance(_services, filterTypes[index]);
+            var inner = next;
+            next = () => filter.InvokeAsync(context, inner);
+        }
+
+        await next().ConfigureAwait(true);
+
+        return proceed && !cancellationToken.IsCancellationRequested;
     }
 
     public void NavigateToCached<T>(object? parameter = null) where T : IViewModel

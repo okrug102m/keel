@@ -92,6 +92,13 @@ If a gate fails, report it before changing code. A wrong gate wastes more time t
 | Code that fights the generated API | `references/do-not-write.md` |
 | Commands, CI, packaging, smoke routes | `references/build-and-test.md` |
 
+## Modules and BindByName
+
+- `[assembly: KeelModule("Orders")]` generates `Keel.Generated.Orders.OrdersModuleExtensions.AddOrdersModule`; call that, not `AddKeel(assemblies)`, from an application that uses modules. A second call is a no-op.
+- `BindByName<TViewModel>()` is the generated `XViewModel -> XView` convention. `BindByName<TViewModel, TView>()` and `Bind("key", typeof(ViewModel), typeof(View))` are explicit pairs; they win over `[View]`, and `[View]` wins over the convention.
+- A key is only a view-model/view key. `Screen("key")` and `Fragment("key")` are explicit references and fail when the key is missing. `KeyContent Key="key"` is a passive slot: an unused slot is valid, and `CreateFragment`/`SetFragment` fills it with priority.
+- `builder.MapGroup("orders", group => group.Screen<OrdersViewModel>())` gives the screen the default route `orders`; `group.UseFilter<T>()` runs after application filters and before the screen filter. A filter that does not call `continuation` keeps the current screen and the stack.
+
 ## Non-negotiables
 
 - **No reimplementation.** If Keel has a port or an attribute for the job, use it. Do not keep a hand-written

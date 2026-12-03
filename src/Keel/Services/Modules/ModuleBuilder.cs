@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Keel.Abstractions.Modules;
+using Keel.Abstractions.Navigation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -8,10 +9,12 @@ namespace Keel.Services.Modules;
 internal sealed class ModuleBuilder(
   IServiceCollection services,
   KeelComposition composition,
-  ModuleRouteTable routes) : IKeelModuleBuilder
+  ModuleRouteTable routes,
+  ScreenFilterRegistry filters) : IKeelModuleBuilder
 {
     private string? _lastScreenKey;
     private string? _lastScreenDefaultRoute;
+    private string? _lastScreenRoute;
     [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)]
     private Type? _lastScreenType;
 
@@ -23,6 +26,7 @@ internal sealed class ModuleBuilder(
         RegisterScoped<TViewModel>();
         _lastScreenKey = null;
         _lastScreenDefaultRoute = null;
+        _lastScreenRoute = null;
         _lastScreenType = typeof(TViewModel);
 
         return this;
@@ -65,6 +69,7 @@ internal sealed class ModuleBuilder(
         routes.AddRoute(key, key);
         _lastScreenKey = key;
         _lastScreenDefaultRoute = key;
+        _lastScreenRoute = key;
         _lastScreenType = null;
 
         return this;
@@ -76,6 +81,27 @@ internal sealed class ModuleBuilder(
         routes.AddFragment(key);
         ClearScreen();
 
+        return this;
+    }
+
+    public IKeelModuleBuilder MapGroup(string prefix, Action<IScreenGroupBuilder> configure)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(prefix);
+        ArgumentNullException.ThrowIfNull(configure);
+        configure(new ScreenGroupBuilder(this, prefix, filters));
+        return this;
+    }
+
+    public IKeelModuleBuilder UseFilter<TFilter>() where TFilter : class, IScreenFilter
+    {
+        if (_lastScreenType is not null)
+        {
+            filters.AddScreen(_lastScreenType, _lastScreenRoute ?? _lastScreenDefaultRoute ?? string.Empty, typeof(TFilter));
+        }
+        else
+        {
+            filters.AddGlobal(typeof(TFilter));
+        }
         return this;
     }
 
@@ -92,10 +118,12 @@ internal sealed class ModuleBuilder(
 
             routes.AddRoute(route, _lastScreenKey);
             _lastScreenDefaultRoute = null;
+            _lastScreenRoute = route;
         }
         else if (_lastScreenType is not null)
         {
             routes.AddRoute(route, _lastScreenType);
+            _lastScreenRoute = route;
         }
         else
         {
@@ -109,7 +137,25 @@ internal sealed class ModuleBuilder(
     {
         _lastScreenKey = null;
         _lastScreenDefaultRoute = null;
+        _lastScreenRoute = null;
         _lastScreenType = null;
+    }
+
+    internal void RouteFromGroup(string prefix, string? relative = null)
+    {
+        if (relative is null)
+        {
+            Route(prefix);
+
+            return;
+        }
+
+        if (string.Equals(_lastScreenRoute, prefix, StringComparison.Ordinal))
+        {
+            routes.RemoveRoute(prefix);
+        }
+
+        Route(prefix + "/" + relative);
     }
 
     private void RegisterScoped<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] T>()

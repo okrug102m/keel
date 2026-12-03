@@ -39,8 +39,8 @@ artifact, not a retained window after the queue is drained.
 
 - `dotnet build Keel.sln -c Release`: succeeded, 0 errors. One warning comes from `samples/AvaloniaWeb` about
   WebAssembly native references not being linked because `WasmBuildNative` is off.
-- `dotnet test`: 1074 tests (`Keel.Tests` 758, `Keel.Avalonia.Tests` 209, `Keel.Generators.Tests` 94,
-  `Keel.Avalonia.Generators.Tests` 13). The release run passed 1074/1074.
+- `dotnet test`: 1116 tests (`Keel.Tests` 779, `Keel.Avalonia.Tests` 211, `Keel.Generators.Tests` 113,
+  `Keel.Avalonia.Generators.Tests` 13). The release run passed 1116/1116.
 - `Keel.Tests`: 10/10 repeated runs passed.
 - `NavigationPerformanceTests` passes in isolation (2/2). A full parallel solution run on a busy host can exceed
   its 500 ms budget; the same guard is unaffected by the code under test.

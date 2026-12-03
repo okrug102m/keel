@@ -39,6 +39,8 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
     private const string ViewTableClassName = "KeelViews";
     private const string KeyedViewTableInterfaceName = "Keel.Abstractions.Views.IKeyedViewTable";
     private const string KeyedViewTableClassName = "KeelKeyedViews";
+    private const string NameViewResolverName = "Keel.Abstractions.Views.INameViewResolver";
+    private const string NameViewResolverClassName = "KeelNames";
     private const string ModuleAttributeName = "Keel.Attributes.KeelModuleAttribute";
     private const string ModuleTableInterfaceName = "Keel.Abstractions.Modules.IKeelModuleTable";
     private const string ModuleTableClassName = "KeelModules";
@@ -82,6 +84,16 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
           .Select(static (model, _) => model!)
           .Collect();
 
+        var namedViews = context.SyntaxProvider
+          .CreateSyntaxProvider(
+            static (node, _) => node is ClassDeclarationSyntax { Identifier.ValueText: var name }
+              && name.EndsWith("View", StringComparison.Ordinal)
+              && !name.EndsWith("ViewModel", StringComparison.Ordinal),
+            static (syntaxContext, token) => NamedView(syntaxContext, token))
+          .Where(static model => model is not null)
+          .Select(static (model, _) => model!)
+          .Collect();
+
         var modules = context.SyntaxProvider
           .ForAttributeWithMetadataName(
             ModuleAttributeName,
@@ -113,6 +125,7 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
           .Combine(routes)
           .Combine(dialogs.Combine(views))
           .Combine(modules)
+          .Combine(namedViews)
           .Combine(hasServiceCollection)
           .Combine(assemblyModules);
 
@@ -120,7 +133,7 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
           all,
           static (productionContext, data) =>
           {
-              var (((((registeredTypes, routeCandidates), (dialogCandidates, registeredViews)), moduleCandidates), hasDi), assemblyModuleCandidates) = data;
+              var ((((((registeredTypes, routeCandidates), (dialogCandidates, registeredViews)), moduleCandidates), namedViewCandidates), hasDi), assemblyModuleCandidates) = data;
 
               Emit(productionContext, CreateModel(
                 registeredTypes,
@@ -128,6 +141,7 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
                 dialogCandidates,
                 registeredViews,
                 moduleCandidates,
+                namedViewCandidates,
                 hasDi,
                 assemblyModuleCandidates));
           });
@@ -139,6 +153,7 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
       EquatableArray<RouteCandidate> dialogs,
       EquatableArray<RegisteredView> views,
       EquatableArray<ModuleCandidate> modules,
+      EquatableArray<NamedViewCandidate> namedViews,
       bool hasServiceCollection,
       EquatableArray<AssemblyModule> assemblyModules)
     {
@@ -175,6 +190,7 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
               .Select(group => group.First())
               .OrderBy(view => view.ViewModelType, StringComparer.Ordinal)),
           usableModules,
+          namedViews,
           assemblyModules,
           EquatableArray.Create(routeDiagnostics.Concat(dialogDiagnostics).Concat(keyDiagnostics).Concat(moduleDiagnostics)));
     }
@@ -265,6 +281,24 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
           FullyQualified(view),
           string.IsNullOrWhiteSpace(key) ? null : key,
           SourceSpanOf(type));
+    }
+
+    private static NamedViewCandidate? NamedView(GeneratorSyntaxContext context, CancellationToken cancellationToken)
+    {
+        if (context.SemanticModel.GetDeclaredSymbol(context.Node, cancellationToken) is not INamedTypeSymbol type
+          || type.TypeKind != TypeKind.Class
+          || type.IsAbstract
+          || type.IsStatic
+          || type.IsGenericType
+          || type.IsFileLocal
+          || !type.Name.EndsWith("View", StringComparison.Ordinal)
+          || type.Name.EndsWith("ViewModel", StringComparison.Ordinal)
+          || !IsAccessible(type))
+        {
+            return null;
+        }
+
+        return new NamedViewCandidate(type.Name, FullyQualified(type));
     }
 
     private static ModuleCandidate? ModuleModel(GeneratorAttributeSyntaxContext context)
@@ -632,6 +666,11 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
           ModuleTableInterfaceName,
           ModuleTableClassName,
           model.Modules.Count > 0);
+        WriteTableRegistration(
+          source,
+          NameViewResolverName,
+          NameViewResolverClassName,
+          model.Views.Count > 0 || model.NamedViews.Count > 0);
 
         WriteReturn(source, model.Types);
 
@@ -642,6 +681,7 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
         WriteModuleTable(source, model.Modules);
         WriteViewTable(source, model.Views);
         WriteKeyedViewTable(source, model.Views);
+        WriteNameViewResolver(source, model.Types, model.Views, model.NamedViews);
 
         source.AppendLine("}");
 
@@ -650,6 +690,153 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
         context.AddSource(ClassName + ".g.cs", SourceText.From(source.ToString(), Encoding.UTF8));
 
         WriteAssemblyModuleExtensions(context, model.Modules, model.AssemblyModules);
+    }
+
+    private static void WriteNameViewResolver(
+      StringBuilder source,
+      EquatableArray<RegisteredType> types,
+      EquatableArray<RegisteredView> views,
+      EquatableArray<NamedViewCandidate> namedViews)
+    {
+        var entries = new Dictionary<string, NamedViewEntry>(StringComparer.Ordinal);
+        var ambiguous = new HashSet<string>(StringComparer.Ordinal);
+
+        void addEntry(string viewModelType, string viewType)
+        {
+            var displayName = viewModelType.StartsWith("global::", StringComparison.Ordinal)
+              ? viewModelType.Substring("global::".Length)
+              : viewModelType;
+            var lastDot = displayName.LastIndexOf('.');
+            var shortName = lastDot < 0 ? displayName : displayName.Substring(lastDot + 1);
+
+            if (!entries.ContainsKey(displayName))
+            {
+                entries[displayName] = new NamedViewEntry(displayName, viewModelType, viewType);
+            }
+
+            if (ambiguous.Contains(shortName) || shortName == displayName)
+            {
+                return;
+            }
+
+            if (entries.TryGetValue(shortName, out var existing) && existing.ViewModelType != viewModelType)
+            {
+                entries.Remove(shortName);
+                ambiguous.Add(shortName);
+
+                return;
+            }
+
+            entries[shortName] = new NamedViewEntry(shortName, viewModelType, viewType);
+        }
+
+        foreach (var view in views)
+        {
+            addEntry(view.ViewModelType, view.ViewType);
+        }
+
+        var explicitModels = new HashSet<string>(
+          views.Select(view => view.ViewModelType),
+          StringComparer.Ordinal);
+
+        foreach (var view in namedViews.OrderBy(view => view.Name, StringComparer.Ordinal))
+        {
+            var prefix = view.Name.Substring(0, view.Name.Length - "View".Length);
+            var viewModelName = prefix + "ViewModel";
+
+            var models = types
+              .Where(type => type.Kind == RegistrationKind.ViewModel
+                && string.Equals(SimpleName(type.Name), viewModelName, StringComparison.Ordinal))
+              .ToArray();
+
+            if (models.Length != 1 || explicitModels.Contains(models[0].Name))
+            {
+                continue;
+            }
+
+            var model = models[0];
+
+            addEntry(model.Name, view.TypeName);
+        }
+
+        if (entries.Count == 0)
+        {
+            return;
+        }
+
+        var ordered = entries.Values
+          .GroupBy(entry => entry.Name, StringComparer.Ordinal)
+          .Select(group => group.First())
+          .OrderBy(entry => entry.Name, StringComparer.Ordinal)
+          .ToArray();
+
+        source.AppendLine();
+        source.AppendLine("    /// <summary>Name pairs used by BindByName: [View] first, then XViewModel -> XView.</summary>");
+        source.Append("    internal sealed class ").Append(NameViewResolverClassName).Append(" : global::").Append(NameViewResolverName).AppendLine();
+        source.AppendLine("    {");
+        source.AppendLine("        public static readonly " + NameViewResolverClassName + " Instance = new();");
+        source.AppendLine();
+        source.AppendLine("        /// <inheritdoc />");
+        source.Append("        public global::System.Collections.Generic.IReadOnlyCollection<string> Names { get; } = new string[] { ");
+        source.Append(string.Join(", ", ordered.Select(entry => SymbolDisplay.FormatLiteral(entry.Name, quote: true))));
+        source.AppendLine(" };");
+        source.AppendLine();
+        source.AppendLine("        /// <inheritdoc />");
+        source.AppendLine("        public bool TryResolve(");
+        source.AppendLine("            string name,");
+        source.AppendLine("            [global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(");
+        source.AppendLine("                global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors)]");
+        source.AppendLine("            out global::System.Type viewModelType,");
+        source.AppendLine("            [global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(");
+        source.AppendLine("                global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors)]");
+        source.AppendLine("            out global::System.Type viewType)");
+        source.AppendLine("        {");
+        source.AppendLine("            switch (name)");
+        source.AppendLine("            {");
+
+        foreach (var entry in ordered)
+        {
+            source.Append("                case ").Append(SymbolDisplay.FormatLiteral(entry.Name, quote: true)).AppendLine(":");
+            source.Append("                    viewModelType = typeof(").Append(entry.ViewModelType).AppendLine(");");
+            source.Append("                    viewType = typeof(").Append(entry.ViewType).AppendLine(");");
+            source.AppendLine("                    return true;");
+        }
+
+        source.AppendLine("            }");
+        source.AppendLine();
+        source.AppendLine("            viewModelType = null!;");
+        source.AppendLine("            viewType = null!;");
+        source.AppendLine("            return false;");
+        source.AppendLine("        }");
+        source.AppendLine();
+        source.AppendLine("        /// <inheritdoc />");
+        source.AppendLine("        public bool TryResolve(");
+        source.AppendLine("            global::System.Type viewModelType,");
+        source.AppendLine("            [global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(");
+        source.AppendLine("                global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors)]");
+        source.AppendLine("            out global::System.Type viewType)");
+        source.AppendLine("        {");
+
+        foreach (var entry in ordered.GroupBy(entry => entry.ViewModelType, StringComparer.Ordinal).Select(group => group.First()))
+        {
+            source.Append("            if (viewModelType == typeof(").Append(entry.ViewModelType).AppendLine("))");
+            source.AppendLine("            {");
+            source.Append("                viewType = typeof(").Append(entry.ViewType).AppendLine(");");
+            source.AppendLine("                return true;");
+            source.AppendLine("            }");
+            source.AppendLine();
+        }
+
+        source.AppendLine("            viewType = null!;");
+        source.AppendLine("            return false;");
+        source.AppendLine("        }");
+        source.AppendLine("    }");
+    }
+
+    private static string SimpleName(string typeName)
+    {
+        var index = typeName.LastIndexOf('.');
+        return index < 0 ? typeName : typeName.Substring(index + 1);
     }
 
     private static void WriteModuleTable(StringBuilder source, EquatableArray<ModuleEntry> modules)
@@ -1103,6 +1290,7 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
       EquatableArray<RouteEntry> Dialogs,
       EquatableArray<RegisteredView> Views,
       EquatableArray<ModuleEntry> Modules,
+      EquatableArray<NamedViewCandidate> NamedViews,
       EquatableArray<AssemblyModule> AssemblyModules,
       EquatableArray<RouteDiagnostic> Diagnostics);
 
@@ -1112,6 +1300,10 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
       string ViewType,
       string? Key,
       SourceSpan? Source);
+
+    private sealed record NamedViewEntry(string Name, string ViewModelType, string ViewType);
+
+    private sealed record NamedViewCandidate(string Name, string TypeName);
 
     /// <summary>One usable module: the name and the type behind it.</summary>
     private sealed record ModuleEntry(string Name, string TypeName);

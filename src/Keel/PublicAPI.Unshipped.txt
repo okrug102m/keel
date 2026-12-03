@@ -59,3 +59,30 @@ Keel.Abstractions.Modules.IKeelModuleBuilder.Route(string! route) -> Keel.Abstra
 Keel.Abstractions.Views.IRouteTableNames
 Keel.Abstractions.Views.IRouteTableNames.Routes.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
 static Keel.Extensions.Modules.ModuleServiceCollectionExtensions.AddKeelModule<TModule>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Keel.Abstractions.Runtime.IKeelRegistration! registration) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+Keel.Abstractions.Views.INameViewResolver
+Keel.Abstractions.Views.INameViewResolver.Names.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+Keel.Abstractions.Views.INameViewResolver.TryResolve(string! name, out System.Type! viewModelType, out System.Type! viewType) -> bool
+Keel.Abstractions.Views.INameViewResolver.TryResolve(System.Type! viewModelType, out System.Type! viewType) -> bool
+Keel.Extensions.Views.ViewBindingServiceCollectionExtensions
+static Keel.Extensions.Views.ViewBindingServiceCollectionExtensions.Bind(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! key, System.Type! viewModelType, System.Type! viewType) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Keel.Extensions.Views.ViewBindingServiceCollectionExtensions.BindByName<TViewModel>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Keel.Extensions.Views.ViewBindingServiceCollectionExtensions.BindByName<TViewModel, TView>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Keel.Extensions.Views.ViewBindingServiceCollectionExtensions.BindByName(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! name) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+Keel.Abstractions.Navigation.ScreenContext
+Keel.Abstractions.Navigation.ScreenContext.ScreenContext(System.Type! viewModelType, object? parameter, bool saveHistory, string? route, System.IServiceProvider! services) -> void
+Keel.Abstractions.Navigation.ScreenNext
+Keel.Abstractions.Navigation.IScreenFilter
+Keel.Abstractions.Navigation.IScreenFilter.InvokeAsync(Keel.Abstractions.Navigation.ScreenContext! context, Keel.Abstractions.Navigation.ScreenNext! continuation) -> System.Threading.Tasks.Task!
+Keel.Abstractions.Navigation.IScreenGroupBuilder
+Keel.Abstractions.Navigation.IScreenGroupBuilder.Route(string! route) -> Keel.Abstractions.Navigation.IScreenGroupBuilder!
+Keel.Abstractions.Navigation.IScreenGroupBuilder.Screen<TViewModel>() -> Keel.Abstractions.Navigation.IScreenGroupBuilder!
+Keel.Abstractions.Navigation.IScreenGroupBuilder.Screen<TViewModel>(string! route) -> Keel.Abstractions.Navigation.IScreenGroupBuilder!
+Keel.Abstractions.Navigation.IScreenGroupBuilder.UseFilter<TFilter>() -> Keel.Abstractions.Navigation.IScreenGroupBuilder!
+Keel.Abstractions.Modules.IKeelModuleBuilder.MapGroup(string! prefix, System.Action<Keel.Abstractions.Navigation.IScreenGroupBuilder!>! configure) -> Keel.Abstractions.Modules.IKeelModuleBuilder!
+Keel.Abstractions.Modules.IKeelModuleBuilder.UseFilter<TFilter>() -> Keel.Abstractions.Modules.IKeelModuleBuilder!
+Keel.Abstractions.Navigation.ScreenContext.ViewModelType.get -> System.Type!
+Keel.Abstractions.Navigation.ScreenContext.Parameter.get -> object?
+Keel.Abstractions.Navigation.ScreenContext.SaveHistory.get -> bool
+Keel.Abstractions.Navigation.ScreenContext.Route.get -> string?
+Keel.Abstractions.Navigation.ScreenContext.Services.get -> System.IServiceProvider!
+virtual Keel.Abstractions.Navigation.ScreenNext.Invoke() -> System.Threading.Tasks.Task!
