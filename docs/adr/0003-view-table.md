@@ -37,7 +37,9 @@ assembly and make a trimmed or NativeAOT build depend on metadata that may have 
 ## Consequences
 
 - The normal view path is reflection-free and trim-safe.
-- A model without `[View]` shows `FallbackView`; there is no name-based convention.
+- A model without `[View]` shows `FallbackView` unless the application opts into a keyed pair or the
+  `BindByName` convention. Both are resolved through a generated table, so reflection is still absent;
+  see ADR 0006.
 - The allowed-reflection list is explicit in the test. A new reflection use requires a deliberate edit of that
   list and a comment explaining why it is not on the view path.
 - `README.md` and `README.ru.md` describe the generated table.
