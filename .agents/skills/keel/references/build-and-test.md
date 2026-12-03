@@ -87,7 +87,7 @@ NuGet.org.
 ## Working on a consumer project
 
 1. `dotnet --version` → 10.x.
-2. `dotnet list package` → `Keel.Avalonia` 5.3.0.
+2. `dotnet list package` → `Keel.Avalonia` 5.3.1.
 3. `dotnet build <project>` — one project, one head.
 4. `dotnet test <test-project>` when the project has one.
 5. Smoke: run the app and open the screens that the change touches.

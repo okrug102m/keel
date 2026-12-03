@@ -22,7 +22,7 @@ await feed.LoadMoreAsync();                          // Items, HasMore, RefreshA
 
 - `SyncBy` reuses instances by key: selection and scroll survive, and only changed rows get `Add`/`Remove`/`Move`.
 - `PagedSource<T>` owns paging: `Items`, `HasMore` (false after a short page), `RefreshAsync` (empties and loads
-  page one); two concurrent calls do not start two requests, and a stale refresh is discarded (5.3.0).
+  page one); two concurrent calls do not start two requests, and a stale refresh is discarded.
 - `ObservableDictionary<TKey,TValue>` keeps its comparer and raises `INotifyCollectionChanged`; it backs keyed
   fragment slots.
 - `[DependsOn(nameof(Items))]` follows `CollectionChanged`, not `Count`/`Item[]`, so one operation is one

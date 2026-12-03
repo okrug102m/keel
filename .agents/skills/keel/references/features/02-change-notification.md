@@ -3,13 +3,11 @@
 **Use when** replacing a hand-written `INotifyPropertyChanged`, a backing field, or a manual
 `PropertyChanged?.Invoke`.
 
-**README:** `#change-notification`, `#everyday-tasks-without-keel-and-with-keel`.
+**README:** `#change-notification`, `#typical-tasks`.
 
-## Replace
+## Write
 
 ```csharp
-// before: field + setter + PropertyChanged
-// after:
 public partial class FeaturesViewModel : ViewModel
 {
     [Observable]
@@ -34,15 +32,15 @@ public partial class FeaturesViewModel : ViewModel
   notification.
 - A `ManagedObject` (screen, fragment, dialog) releases nested subscriptions in `OnDestroy`; a bare `BindableBase`
   holds the owner weakly. Subscriptions start at the first `PropertyChanged` subscriber.
-- `ManagedObject.Messenger` is available inside a managed object (new in 5.3.0).
+- `ManagedObject.Messenger` is available inside a managed object.
 
 **Platforms:** everywhere; generators run at compile time, no reflection, trimming-safe.
 
 **Sample:** `samples/AvaloniaApp/ViewModels/HomeViewModel.cs`, `CounterViewModel.cs`, `FeedViewModel.cs`.
 
-**Traps:** `PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(X)))` is now dead code next to the
-generated property; `[Observable]` on a partial property with `= value` does not compile; a dependent member that
-is a plain field never updates; a manual `OnPropertyChanged(nameof(Source))` reaches `[DependsOn]` as well.
+**Traps:** do not raise `PropertyChanged` by hand next to a generated property; `[Observable]` on a partial
+property with `= value` does not compile; a dependent member that is a plain field never updates; a manual
+`OnPropertyChanged(nameof(Source))` reaches `[DependsOn]` as well.
 
 **Verify:** build (generator diagnostics are errors) and a view model test asserting `PropertyChanged` for the
 source and the dependent member.

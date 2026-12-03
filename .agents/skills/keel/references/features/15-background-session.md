@@ -36,6 +36,6 @@ finally { await _session.StopAsync(CancellationToken.None); }
 **Sample:** none in the gallery; the README example and the headless tests are the reference.
 
 **Traps:** starting a session and not stopping it in `finally`; expecting `Stopped` for your own stop; forgetting
-the manifest type (the service is killed); assuming iOS works (no implementation in 5.3.0).
+the manifest type (the service is killed); assuming iOS works: it is not implemented.
 
 **Verify:** a headless test of the state machine; a device test that the notification stays and `Stopped` arrives.

@@ -22,7 +22,7 @@ private bool CanSave() => !Form.HasErrors && !string.IsNullOrWhiteSpace(Form.Nam
 - `AsyncRelayCommand` disables itself while running unless `AllowConcurrent` is set; exposes `ExecutionTask`,
   `IsRunning`, `Cancel()`, `ExecutionFailed`; a failure without a subscriber goes to `KeelRuntime.UnhandledError`.
 - `CanExecuteChanged` is raised by `NotifyCanExecuteChanged()` (the generator wires it to `[Notifies]`/`[DependsOn]`
-  members). `RaiseCanExecuteChanged()` and `IsExecuting` were removed in 5.3.0.
+  members); the running state is `IsRunning`.
 - `[Command(RequiresValid = true)]` binds `CanExecute` to `!HasErrors`; the type must implement
   `INotifyDataErrorInfo` (`KEEL013`).
 - `[Publishes(typeof(Message))]` publishes after success only; a failing command publishes nothing.

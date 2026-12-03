@@ -6,11 +6,10 @@
 
 ## Context
 
-The 5.1.0 debt list ends with the incremental build. Stage 3.1 made every generator model value-equal
-(`EquatableArray<T>` instead of `ImmutableArray<T>`), so a pipeline step whose input did not change reports
-`Cached` instead of `Modified`; that removed the rewriting of every generated file on every compilation. What
-remained was the other half of the question: does an ordinary build actually reuse that, and is there a
-project setting that would make the *repeat* build faster?
+Every generator model is value-equal (`EquatableArray<T>` instead of `ImmutableArray<T>`), so a pipeline step
+whose input did not change reports `Cached` instead of `Modified`; generated files are not rewritten on every
+compilation. The remaining question is whether an ordinary build reuses that, and whether a project setting can
+make the repeat build faster.
 
 The two builds a developer and the CI run are different things:
 
@@ -55,8 +54,8 @@ is reused, what was deliberately not configured, and the numbers the claim rests
 - **`ArtifactsPath` / a shared `BaseIntermediateOutputPath`** — moves the outputs, does not reduce the work,
   and drags in an unrelated risk: the packaging scripts read `bin/`.
 
-The stage therefore adds no build property. Adding one that cannot be shown to shorten the repeat build would
-be a permanent piece of unexplained configuration.
+The repository therefore adds no build property. Adding one that cannot be shown to shorten the repeat build
+would be a permanent piece of unexplained configuration.
 
 ## Measurement
 
@@ -68,10 +67,9 @@ Every run is timed with `date +%s%N`; the table of runs, a summary and the log o
 `artifacts/build-benchmark/<label>/` (ignored by git).
 
 Machine of the numbers below: 4 vCPU of an Intel Core i5-8500 @ 3.00 GHz, 39 GiB RAM, Linux 7.0.14 (a
-Proxmox host, load average 7.1–12.9 from other tenants during the two sets), .NET SDK 10.0.404, commit
-`a2374a7` plus the uncommitted work of stages 1.1–3.1 and of this stage.
+Proxmox host, load average 7.1–12.9 from other tenants during the two sets), .NET SDK 10.0.404, commit `a2374a7`.
 
-First set, the tree with the new checks but before this record and the script (ten runs):
+First set, with the checks and the script (ten runs):
 
 | Build | Min, ms | Median, ms | Max, ms | Spread |
 | --- | --- | --- | --- | --- |
@@ -80,8 +78,7 @@ First set, the tree with the new checks but before this record and the script (t
 
 The incremental median is 2.3 times below the clean one (55.6 % less time).
 
-Second set, after the script and this record were added — no project file, props file or compiled source
-changed in between (ten runs):
+Second set, with no project file, props file or compiled source changed in between (ten runs):
 
 | Build | Min, ms | Median, ms | Max, ms | Spread |
 | --- | --- | --- | --- | --- |
@@ -121,7 +118,7 @@ So the threshold is not a formality: a build that ignores its cache lands at 1.0
 
 ## Consequences
 
-- The acceptance of this stage is one command: `./scripts/build-benchmark.sh 10` — exit code 0 means the
+- The acceptance check is one command: `./scripts/build-benchmark.sh 10` — exit code 0 means the
   incremental build is at least 25 % faster than the clean one.
 - No build property, package version or `build/Version.props` entry changed, so the clean build cannot have
   become slower by construction; the two ten-run sets above are the evidence and are meant to be repeated on

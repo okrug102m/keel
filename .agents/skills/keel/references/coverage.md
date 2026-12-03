@@ -1,6 +1,6 @@
 # Coverage ledger
 
-Every section of the README at tag `v5.3.0` must map to a card or a platform file. From this skill directory,
+Every section of the README at tag `v5.3.1` must map to a card or a platform file. From this skill directory,
 `scripts/check-coverage.sh` verifies this mechanically: run it against the Keel repository before a release.
 
 | README section | Anchor | Reference | Platforms |
@@ -8,7 +8,7 @@ Every section of the README at tag `v5.3.0` must map to a card or a platform fil
 | Install | `#install` | `features/01-hosting-di-startup.md`, `platforms/*` | all |
 | First screen | `#first-screen` | `features/01-hosting-di-startup.md` | all |
 | View model and view | `#view-model-and-view` | `features/01-hosting-di-startup.md`, `features/02-change-notification.md` | all |
-| Everyday tasks: without Keel and with Keel | `#everyday-tasks-without-keel-and-with-keel` | `features/02`–`features/06` | all |
+| Typical tasks | `#typical-tasks` | `features/02`–`features/06` | all |
 | Change notification | `#change-notification` | `features/02-change-notification.md` | all |
 | Commands | `#commands` | `features/03-commands.md` | all |
 | Validation | `#validation` | `features/04-validation.md` | all |

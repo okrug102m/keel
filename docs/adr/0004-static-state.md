@@ -29,15 +29,13 @@ owner is gone. A static is one of these four kinds:
 | `ScreenOwnership.Owners` | weak cache | `ConditionalWeakTable`; `NavigationLifetime.Release` removes the entry |
 | `CompareWithAttribute.Cache` | weak cache | `ConditionalWeakTable<Type, ...>`; the key is the model type, the value is metadata |
 | `UiThreadGuard.Reported` | bounded cache | At most 1024 member names; `Reset` clears it; no object references |
-| `ViewLocator.Cache` | removed | Deleted together with `ViewLocator` |
 | `WebCryptoSecretProtector.InteropWebCryptoPage.Instance` | application-lifetime | One browser interop page, no application object |
 | `MacKeychainSecretStore.Native` | application-lifetime | `Lazy` native handles owned by the process |
 | `AndroidBackgroundSessionBridge._session` | weak reference | A strong field would retain the activity; the session owns the activity |
 | `AndroidBackgroundSessionBridge._service` | application-lifetime | System service object; `OnDestroy` calls `DetachService` |
 
-`MessageSubscriptions` used to keep a `ConcurrentDictionary<Type, bool>` of closure types. It was removed:
-the closure check runs once when a subscription is created, so the cache bought nothing and could grow with
-dynamically generated types. The former `ViewLocator.Cache` no longer exists.
+`MessageSubscriptions` keeps no closure-type cache: the closure check runs once when a subscription is
+created, so a cache would buy nothing and could grow with dynamically generated types.
 
 ## Consequences
 

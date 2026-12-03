@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Read-only audit of a consumer project against Keel 5.3.0.
+# Read-only audit of a consumer project against Keel 5.3.1.
 # Usage: keel-audit.sh [project-dir]
 # Prints findings; never modifies anything.
 
@@ -27,7 +27,7 @@ if command -v dotnet >/dev/null 2>&1; then
   printf 'dotnet: %s\n' "$(dotnet --version 2>/dev/null)"
   case "$(dotnet --version 2>/dev/null)" in
     10.*) printf 'ok: .NET 10\n' ;;
-    *) printf 'PROBLEM: Keel 5.3.0 needs .NET 10\n' ;;
+    *) printf 'PROBLEM: Keel 5.3.1 needs .NET 10\n' ;;
   esac
 else
   printf 'PROBLEM: dotnet not found\n'
@@ -41,15 +41,10 @@ find "$root" -name '*.csproj' -not -path '*/obj/*' -not -path '*/bin/*' 2>/dev/n
   [ -n "$ver" ] && printf '  %s\n' "$ver"
 done
 
-say "Removed in 5.3.0 (will not compile)"
-scan '\bViewLocator\b' 'use [View] + UseKeelDataTemplates / IViewTable'
-scan 'UseDataTemplatesBuilderByAttributes' 'use UseKeelDataTemplates()'
-scan '\bRaiseCanExecuteChanged\b' 'use NotifyCanExecuteChanged()'
-scan '\.IsExecuting\b' 'use IsRunning'
+say "API usage"
 scan 'new[[:space:]]+(NavigationService|DialogService|WindowService|OverlayService)[[:space:]]*\(' \
-  'construct services through DI, or use IServiceScopeFactory'
-scan 'AttachHost[[:space:]]*\(|DetachHost[[:space:]]*\(' 'IOverlayService is now typed: IOverlayHost'
-scan 'OverlayHost\.Show[[:space:]]*\(' 'overlays are shown through IOverlayService/IOverlayHost'
+  'resolve the interface through DI'
+scan 'OverlayHost\.Show[[:space:]]*\(' 'show overlays through IOverlayService/IOverlayHost'
 
 say "Hand-written MVVM instead of Keel"
 scan 'PropertyChanged[?]?\.Invoke' 'use [Observable] / [DependsOn]'

@@ -32,7 +32,7 @@ if (secrets.IsSupported)
 - Nothing throws because a file is missing, read-only or the quota is full: a read answers `null`/`default`, a
   delete `false`, a write completes, and only `TryWriteAsync`/`TrySetAsync` report the refusal.
 - Folders: `<application data>/<ApplicationName>/`, window placements next to settings, media cache in the local
-  application data, temporary in temp. No migration from old Keel folders.
+  application data, temporary in temp. Keel reads only the current application folders.
 - Trimmed/AOT settings need your own `JsonSerializerContext` (for example a user-defined `AppJsonContext`, not a
   Keel type): `new FileSettingsStore(storage, AppJsonContext.Default)`.
 - Platform mechanisms: DPAPI (Windows) / Keychain (macOS) / `0600` file (Linux); Keystore (Android); Keychain (iOS);
@@ -43,7 +43,7 @@ if (secrets.IsSupported)
 **Sample:** no gallery screen; use the README examples and `tests/Keel.Tests/Storage/*` as the executable reference.
 
 **Traps:** wrapping a platform API in a screen; ignoring the return of `TryWriteAsync`; putting a secret into
-`ISettingsStore` (it is plain JSON); raising the store version without a plan for old documents; relying on a
-secret surviving an app-data wipe on Android.
+`ISettingsStore` (it is plain JSON); raising the store version without a plan for documents of another
+schema version; relying on a secret surviving an app-data wipe on Android.
 
 **Verify:** tests over a temporary folder and a read-only folder; a Web check that a quota failure answers `false`.

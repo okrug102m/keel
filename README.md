@@ -10,7 +10,7 @@ channel, dialogs, windows and overlays.
 
 Everything that can be computed at compile time is computed by a source generator: `[Observable]`, `[Command]`,
 `[DependsOn]` and `[DesignData]` use no reflection at run time. `[View]` is resolved through the table the
-generator writes (`IViewTable`); the old reflective `ViewLocator` has been removed. The
+generator writes (`IViewTable`); no reflective lookup by type name happens at run time. The
 framework polls nothing on a timer, looks up no property by name and starts no background thread. The core
 knows no operating system, so the screen code is the same on the desktop and on a phone.
 
@@ -24,7 +24,7 @@ travel inside it, so there is no separate core package. A head package carries i
 1. [Install](#install)
 2. [First screen](#first-screen)
 3. [View model and view](#view-model-and-view)
-4. [Everyday tasks: without Keel and with Keel](#everyday-tasks-without-keel-and-with-keel)
+4. [Typical tasks](#typical-tasks)
 5. [Change notification](#change-notification)
 6. [Commands](#commands)
 7. [Validation](#validation)
@@ -73,8 +73,9 @@ dotnet add package Keel.Avalonia.iOS       # or for an iOS head
 dotnet add package Keel.Avalonia.Web       # or for a WebAssembly head
 ```
 
-The requirement is .NET 10. The mobile packages need the `android`/`ios` workloads, the web one needs
-`wasm-tools`. The rest comes along: `Avalonia` and `Microsoft.Extensions.DependencyInjection`.
+The requirement is .NET 10. The mobile packages need the `android` and `ios` workloads. The web project builds
+and packs without `wasm-tools`; the workload is only needed for a publish with native/AOT assets. The rest comes
+along: `Avalonia` and `Microsoft.Extensions.DependencyInjection`.
 
 ## First screen
 
@@ -163,52 +164,23 @@ some markup can go back to reflection with `AvaloniaUseCompiledBindingsByDefault
 the factory compares types and reads no attributes or type names at run time. A model without a pair gets a
 visible `FallbackView` instead of a blank area.
 
-## Everyday tasks: without Keel and with Keel
+## Typical tasks
+
+Short recipes for everyday work. Full contracts, limits and platform differences live in the dedicated sections.
 
 ### 1. A property that notifies
 
 ```csharp
-// Without Keel
-private int _count;
-public int Count
-{
-    get => _count;
-    set
-    {
-        if (_count == value) return;
-        _count = value;
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Count)));
-    }
-}
-```
-
-```csharp
-// With Keel: the generator writes the field, the setter and the comparison
 [Observable]
 public partial int Count { get; set; }
 ```
 
+The generator writes the field, the setter and the comparison with the previous value. A notification is raised
+only when the value really changes.
+
 ### 2. A property computed from others
 
 ```csharp
-// Without Keel: the dependent notification has to be remembered in every source setter
-private string? _query;
-public string? Query
-{
-    get => _query;
-    set
-    {
-        _query = value;
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Query)));
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsEmpty)));
-    }
-}
-
-public bool IsEmpty => string.IsNullOrEmpty(Query);
-```
-
-```csharp
-// With Keel: the dependency is declared once, on the dependent member
 [Observable]
 public partial string? Query { get; set; }
 
@@ -216,25 +188,13 @@ public partial string? Query { get; set; }
 public bool IsEmpty => string.IsNullOrEmpty(Query);
 ```
 
-`[DependsOn]` reacts to any notification of the source, including a manual `OnPropertyChanged` and a change
-inside a nested object that implements `INotifyPropertyChanged` itself.
+The dependency is declared once, on the dependent member. `[DependsOn]` reacts to any notification of the source,
+including a manual `OnPropertyChanged` and a change inside a nested object that implements
+`INotifyPropertyChanged`.
 
 ### 3. A command with `CanExecute`
 
 ```csharp
-// Without Keel: a command class, the predicate, and every NotifyCanExecuteChanged call
-public ICommand SaveCommand { get; }
-
-public MyViewModel()
-{
-    SaveCommand = new RelayCommand(Save, () => !string.IsNullOrEmpty(Name));
-}
-
-private void Save() { ... }
-```
-
-```csharp
-// With Keel: a method and one reference to the predicate
 [Command(CanExecute = nameof(CanSave))]
 private void Save() { ... }
 
@@ -242,49 +202,21 @@ public bool CanSave => !string.IsNullOrEmpty(Name);
 ```
 
 `Save()` becomes the `SaveCommand` property; a method that returns `Task` becomes an `AsyncRelayCommand`. The
-command is created on first access, the predicate and the `CanExecute` refresh are generated too.
+command is created on first access, and the predicate and the `CanExecute` refresh are generated too.
 
 ### 4. A screen and its template
 
-```xml
-<!-- Without Keel: a block per pair in App.xaml -->
-<DataTemplate DataType="{x:Type vm:HomeViewModel}">
-    <views:HomeView />
-</DataTemplate>
-```
-
 ```csharp
-// With Keel: an attribute on the model
 [View(typeof(HomeView))]
 public sealed partial class HomeViewModel : ViewModel;
 ```
 
+`UseKeelDataTemplates()` adds a template for every `[View]` pair; separate `DataTemplate` blocks in `App.axaml` are
+not needed.
+
 ### 5. A long operation with busy state and an error
 
 ```csharp
-// Without Keel: try/catch/finally in every asynchronous method
-public async Task LoadAsync(CancellationToken token)
-{
-    IsBusy = true;
-    Error = null;
-    try
-    {
-        Items = await api.LoadAsync(token);
-    }
-    catch (Exception exception)
-    {
-        logger.LogWarning(exception, "load failed");
-        Error = "Could not load the list";
-    }
-    finally
-    {
-        IsBusy = false;
-    }
-}
-```
-
-```csharp
-// With Keel: the state of an operation is an object, the error text is set once per application
 public BusyState Loading { get; } = new(
   exception => $"Operation failed: {exception.Message}",
   exception => logger.LogWarning(exception, "request failed"));
@@ -292,29 +224,22 @@ public BusyState Loading { get; } = new(
 [Command]
 private Task LoadAsync(CancellationToken token) => Loading.RunAsync(LoadCoreAsync, token);
 
-// The view binds to the state, not to three separate properties
-// <keel:BusyHost State="{Binding Loading}"> <ListView ItemsSource="{Binding Items}" /> </keel:BusyHost>
+// <keel:BusyHost State="{Binding Loading}">
+//   <ListView ItemsSource="{Binding Items}" />
+// </keel:BusyHost>
 ```
 
-Cancellation is not an error and never reaches `Error`. `Exception` is kept for logging and for a view that
-needs it, while the text comes from a formatter, so localization stays in the application.
+The state of an operation is one object instead of an `IsBusy`/`Error` pair. Cancellation is not an error and never
+reaches `Error`. The exception is kept for logging and for a view that needs it, while the text comes from a
+formatter, so localization stays in the application.
 
 ### 6. A list that loads
 
 ```csharp
-// Without Keel: ObservableCollection, the dispatcher and a manual Reset
-var items = await api.LoadAsync(token);
-await Dispatcher.InvokeAsync(() =>
-{
-    Items.Clear();
-    foreach (var item in items) Items.Add(item);
-});
-```
-
-```csharp
-// With Keel: one replacement of the content is one Reset event
 Items.ReplaceAll(await api.LoadAsync(token));
 ```
+
+One replacement of the content raises one `Reset` event instead of a series of `Add`/`Remove`.
 
 ```xml
 <ListView ItemsSource="{Binding Items}" />
@@ -322,50 +247,31 @@ Items.ReplaceAll(await api.LoadAsync(token));
 
 ### 7. A part inside a screen
 
-```csharp
-// Without Keel: a property, a ContentControl and a template kept in sync by hand
-public object? Chart { get; set; }
-// ...and in markup: <ContentControl Content="{Binding Chart}" />
-```
-
 ```xml
-<!-- With Keel: the part is created by the container in the screen scope, drawn by its template -->
 <keel:TypeContent Data="{x:Type vm:ChartViewModel}" />
 ```
 
-The part takes constructor dependencies, lives exactly as long as the screen and is paused together with it.
+The container creates the part in the screen scope, and the view is chosen by its template. The part takes
+constructor dependencies, lives exactly as long as the screen and is paused together with it.
 
 ### 8. A part telling the screen what happened
 
 ```csharp
-// Without Keel: the part holds a reference to the screen, or an event that keeps it alive
-public event EventHandler? OrderOpened;
-OrderOpened?.Invoke(this, EventArgs.Empty);
-```
-
-```csharp
-// With Keel: the part publishes an event, the screen decides what to do
 // in the part:
 [Command]
 private void Open() => events.Publish(new OrderOpened(orderId));
 
 // in the screen that shows it:
-events.Subscribe<OrderOpened>(message => navigation.NavigateTo<OrderViewModel>(message.Id.ToString(), saveHistory: true));
+events.Subscribe<OrderOpened>(message =>
+  navigation.NavigateTo<OrderViewModel>(message.Id.ToString(), saveHistory: true));
 ```
 
-The subscription holds its target weakly and falls away by itself when the screen is forgotten.
+The part publishes an event, and the screen decides what to do with it. The subscription holds its target weakly
+and falls away by itself when the screen is not released explicitly.
 
 ### 9. A dialog with a result
 
 ```csharp
-// Without Keel: a window, ShowDialog, the Closed event and a flag so the result is read once
-var window = new GreetingWindow { Owner = this };
-window.Closed += (_, _) => { ... };
-window.ShowDialog();
-```
-
-```csharp
-// With Keel: a dialog is an ordinary model, the caller awaits the result
 public partial class GreetingViewModel : DialogViewModel<string>
 {
     [Observable]
@@ -383,35 +289,23 @@ var name = await dialogs.ShowAsync<GreetingViewModel, string>();
 Status = name is null ? "cancelled" : $"hello, {name}";
 ```
 
+A dialog is an ordinary model, and the caller awaits the result: a separate window, a close event and a
+"result already read" flag are not needed.
+
 ### 10. A search box
 
 ```csharp
-// Without Keel: a timer, its cancellation, and the thread its callback runs on
-private Timer? _timer;
-
-partial void OnQueryChanged(string? value)
-{
-    _timer?.Dispose();
-    _timer = new Timer(_ => Status = $"search: {value}", null, 300, Timeout.Infinite);
-}
-```
-
-```csharp
-// With Keel: one field for the life of the model, the action returns to the thread that scheduled it
 private readonly Debouncer _search = new();
 
 partial void OnQueryChanged(string? value) =>
   _search.Debounce(TimeSpan.FromMilliseconds(300), () => Status = $"search: {value}");
 ```
 
+One field lives for the life of the model. The deferred action returns to the thread that scheduled it.
+
 ### 11. Validation
 
 ```csharp
-// Without Keel: INotifyDataErrorInfo, an error dictionary, Validator calls, the ErrorsChanged event
-```
-
-```csharp
-// With Keel: DataAnnotations attributes, validation in the generated setter
 public partial class OrderViewModel : ValidatableBase
 {
     [Observable]
@@ -421,29 +315,28 @@ public partial class OrderViewModel : ValidatableBase
 }
 ```
 
+`DataAnnotations` attributes are checked in the generated setter. The view does not need to know about
+validation: Avalonia shows the errors itself.
+
 ```xml
-<!-- The view knows nothing about validation: Avalonia shows the errors itself -->
 <TextBox Text="{Binding Number, UpdateSourceTrigger=PropertyChanged}" />
 ```
 
 ### 12. A confirmation on top of the window
 
 ```csharp
-// Without Keel: another window for one question, which breaks the flow of the user
-var confirm = new ConfirmWindow();
-confirm.ShowDialog();
-```
-
-```csharp
-// With Keel: a layer above the content; there may be no windows at all
 var answer = await overlays.ShowAsync<ConfirmViewModel, bool>(
   new OverlayOptions { Placement = OverlayPlacement.Center, Width = 360 });
 ```
 
+The question is shown as a layer above the content; a separate window and navigation to it are not needed.
+
 ## Change notification
 
-`BindableBase` raises `PropertyChanged` only from `SetProperty`, and only when the value really changed
-(`EqualityComparer<T>.Default`). The property is one line; the generator writes the field and the setter:
+`BindableBase` raises `PropertyChanged` when a setter reports a real change (`EqualityComparer<T>.Default`). A
+generated `[Observable]` setter writes the field and uses cached event arguments, so a set does not allocate
+them; a hand-written setter can use `SetProperty`. The property is one line; the generator writes the field and
+the setter:
 
 ```csharp
 public partial class ProgressViewModel : ViewModel
@@ -1168,11 +1061,10 @@ if (!await storage.TryWriteAsync(AppStorageRoot.AppData, "drafts/one.txt", text,
 }
 ```
 
-`WriteTextAsync` stays and delegates to `TryWriteAsync`, ignoring the answer, so an application written before
-`TryWriteAsync` keeps compiling and keeps its old behavior. The file implementation writes a temporary file next
-to the target and renames it over the target, so a reader never sees half a document, and on Unix the file gets
-the `0600` mode; a refused create or rename is the `false` of `TryWriteAsync`. The web implementation keeps the
-same documents in `localStorage`, and a full quota or a private window is `false` there as well, so a setting
+`WriteTextAsync` delegates to `TryWriteAsync` and ignores the answer. The file implementation writes a temporary
+file next to the target and renames it over the target, so a reader never sees half a document; on Unix the file
+gets the `0600` mode. A refused create or rename is the `false` of `TryWriteAsync`. The web implementation keeps
+the same documents in `localStorage`; a full quota or a private window is `false` there as well, so a setting
 written on the desktop has the same shape in a page.
 
 ### Application folders
@@ -1210,12 +1102,12 @@ instead of writing next to the binary.
 
 The default builders take the name explicitly when an application builds a path itself:
 `FileAppStorage.CreateDefault("Knot")`, `FileMediaBlobStore.CreateDefault("Knot")` and
-`JsonWindowPlacementStore.CreateDefault("Knot")`. A constructor with explicit folders or a file path stays as
-it was.
+`JsonWindowPlacementStore.CreateDefault("Knot")`. A constructor with explicit folders or a file path takes the
+same arguments.
 
-There is **no migration** of the data of an earlier version: files that already sit in `%APPDATA%\Keel` or
-`%LOCALAPPDATA%\Keel` stay there, the new folders start empty, the settings fall back to their defaults and
-the media cache is downloaded again. A silent move of a user's files would be worse than a lost cache.
+Keel does not read `%APPDATA%\Keel` or `%LOCALAPPDATA%\Keel`: application folders start empty, settings fall
+back to their defaults and the media cache is downloaded again. A silent move of a user's files would be worse
+than a lost cache.
 
 | | Desktop | Android | iOS | Web |
 |---|---|---|---|---|
@@ -1230,8 +1122,8 @@ services.AddSingleton<ISettingsStore>(provider =>
   new FileSettingsStore(provider.GetRequiredService<IAppStorage>(), AppJsonContext.Default));
 ```
 
-The version of the store is the version of the shape: raise it when a setting changes, and the old documents
-are read as absent instead of as half-correct values. Window positions are not a setting of this store: they
+The version of the store is the version of the shape: raise it when a setting changes, and documents with
+another schema version are read as absent instead of as half-correct values. Window positions are not a setting of this store: they
 keep their own `IWindowPlacementStore`, which is synchronous because a window is placed while it is created.
 
 ### Secrets
@@ -1272,9 +1164,8 @@ if (!kept)
 }
 ```
 
-`SetAsync` stays and delegates to `TrySetAsync`, ignoring the answer, so a store written before `TrySetAsync`
-keeps working. This is not the system settings of a platform (`NSUserDefaults`, `Preferences`) and not a general
-key-value store: settings belong to `ISettingsStore`.
+`SetAsync` delegates to `TrySetAsync` and ignores the answer. This is not the system settings of a platform
+(`NSUserDefaults`, `Preferences`) and not a general key-value store: settings belong to `ISettingsStore`.
 
 A page has one more condition than a head: `crypto.subtle` exists only in a secure context, so a page served over
 `http://` from a host other than `localhost` has no WebCrypto. `WebCryptoSecretProtector.IsSupported` asks the
@@ -1431,7 +1322,7 @@ await overlays.ShowAsync<CallViewModel, object>();
 | `CloseTop` | closes the top of the stack |
 
 The application decides how a modal overlay dims what is behind it: `Backdrop` of the root is the brush of that
-layer, transparent by default, so the library never imposes a colour:
+layer, transparent by default, so Keel never imposes a colour:
 
 ```xml
 <views:ApplicationRoot Content="{Binding Current}" Backdrop="#66000000" />
@@ -1544,9 +1435,8 @@ refused camera — and stops at `PermanentlyDenied` and `NotSupported`, because 
 `ShouldShowRequestPermissionRationale` is true. iOS and a page report every refusal as `PermanentlyDenied`,
 because neither asks twice.
 
-`INotificationService.RequestPermissionAsync` stays: it is the same question about notifications only, in one
-boolean, and a screen that already calls it keeps working. The two answers cannot disagree — both end in the same
-setting of the system.
+`INotificationService.RequestPermissionAsync` asks the same question about notifications only and returns one
+boolean. The two answers cannot disagree — both end in the same setting of the system.
 
 **Android.** Declare the permissions in the manifest and forward the answer of the dialog from the activity:
 
@@ -2721,7 +2611,8 @@ The rich notification package is compiled for Android only, so it is built on it
 head: it is not part of the solution to keep the desktop build free of the Android SDK, and `scripts/pack.sh`
 packs and verifies it together with the family. Its XML documentation is enforced by the compiler.
 
-The web head needs the `wasm-tools` workload:
+The web project builds and packs without `wasm-tools`; the workload is only needed for a publish with native/AOT
+assets. A regular publish:
 
 ```bash
 dotnet publish samples/AvaloniaWeb/AvaloniaWeb.csproj -c Release

@@ -72,4 +72,4 @@ dotnet <app>.dll --smoke=feed     # one route
   `wasm-tools`, but build the desktop project for a shorter feedback loop.
 - `ApplicationName` must be a valid folder name: no separators, no `< > : " / \ | ? *`, no control characters.
   A bad value throws at startup.
-- There is no migration of data from earlier Keel versions; old folders are not read.
+- Keel reads only the folders of the current application; `%APPDATA%\Keel` and `%LOCALAPPDATA%\Keel` are not used.
