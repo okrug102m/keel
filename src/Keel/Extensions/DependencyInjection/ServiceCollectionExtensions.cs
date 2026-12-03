@@ -127,6 +127,7 @@ public static class ServiceCollectionExtensions
         services.TryAddScoped<ITypedFragments>(provider => provider.GetRequiredService<FragmentService>());
         services.TryAddScoped<IFragmentSlots>(provider => provider.GetRequiredService<FragmentService>());
         services.TryAddScoped<IFragmentStore>(provider => provider.GetRequiredService<FragmentService>());
+        services.TryAddScoped<IKeyedViewStore, KeyedViewStore>();
         services.TryAddScoped<IMessengerService, MessageService>();
         // The channel of the application itself: a message that must outlive a screen goes here.
         services.TryAddSingleton<IApplicationMessenger>(

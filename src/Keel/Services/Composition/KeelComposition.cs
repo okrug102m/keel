@@ -13,9 +13,11 @@ internal sealed class KeelComposition
     private readonly List<IKeelRegistration> _registrations = [];
     private readonly List<Type> _types = [];
     private readonly List<ServiceDescriptor> _viewTables = [];
+    private readonly List<ServiceDescriptor> _keyedViewTables = [];
     private readonly List<ServiceDescriptor> _routeTables = [];
     private readonly List<ServiceDescriptor> _dialogTables = [];
     private ServiceDescriptor? _viewComposite;
+    private ServiceDescriptor? _keyedViewComposite;
     private ServiceDescriptor? _routeComposite;
     private ServiceDescriptor? _dialogComposite;
 
@@ -62,6 +64,7 @@ internal sealed class KeelComposition
         ArgumentNullException.ThrowIfNull(services);
 
         Capture<IViewTable>(services, _viewTables, ref _viewComposite, static descriptor => descriptor.ImplementationInstance is NoViews);
+        Capture<IKeyedViewTable>(services, _keyedViewTables, ref _keyedViewComposite, static _ => false);
         Capture<IRouteTable>(services, _routeTables, ref _routeComposite, static descriptor => descriptor.ImplementationInstance is NoRoutes);
         Capture<IDialogTable>(services, _dialogTables, ref _dialogComposite, static descriptor => descriptor.ImplementationInstance is NoDialogs);
     }
@@ -150,6 +153,11 @@ internal sealed class KeelComposition
         if (typeof(TService) == typeof(IViewTable))
         {
             return new CompositeViewTable(provider, sources);
+        }
+
+        if (typeof(TService) == typeof(IKeyedViewTable))
+        {
+            return new CompositeKeyedViewTable(provider, sources);
         }
 
         if (typeof(TService) == typeof(IRouteTable))

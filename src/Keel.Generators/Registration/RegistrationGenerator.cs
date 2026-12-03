@@ -37,6 +37,8 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
     private const string DialogSourceName = "IDialogResultSource`1";
     private const string ViewTableInterfaceName = "Keel.Abstractions.Views.IViewTable";
     private const string ViewTableClassName = "KeelViews";
+    private const string KeyedViewTableInterfaceName = "Keel.Abstractions.Views.IKeyedViewTable";
+    private const string KeyedViewTableClassName = "KeelKeyedViews";
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -113,6 +115,16 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
 
         var (usableRoutes, routeDiagnostics) = Resolve(routes, isDialog: false);
         var (usableDialogs, dialogDiagnostics) = Resolve(dialogs, isDialog: true);
+        var keyDiagnostics = views
+          .Where(view => view.Key is not null)
+          .GroupBy(view => view.Key!, StringComparer.Ordinal)
+          .Where(group => group.Count() > 1)
+          .Select(group => new RouteDiagnostic(
+            RouteDiagnosticKind.ViewKeyIsRepeated,
+            group.Key,
+            group.First().ViewModelType,
+            group.First().Source))
+          .ToList();
 
         return new RegistrationModel(
           EquatableArray.Create(types
@@ -125,7 +137,7 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
               .GroupBy(view => view.ViewModelType, StringComparer.Ordinal)
               .Select(group => group.First())
               .OrderBy(view => view.ViewModelType, StringComparer.Ordinal)),
-          EquatableArray.Create(routeDiagnostics.Concat(dialogDiagnostics)));
+          EquatableArray.Create(routeDiagnostics.Concat(dialogDiagnostics).Concat(keyDiagnostics)));
     }
 
     private static RegisteredType? TypeModel(GeneratorSyntaxContext context, CancellationToken cancellationToken)
@@ -204,7 +216,16 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
             return null;
         }
 
-        return new RegisteredView(FullyQualified(type), FullyQualified(view));
+        var key = attribute.NamedArguments
+          .Where(argument => argument.Key == "Key")
+          .Select(argument => argument.Value.Value as string)
+          .FirstOrDefault();
+
+        return new RegisteredView(
+          FullyQualified(type),
+          FullyQualified(view),
+          string.IsNullOrWhiteSpace(key) ? null : key,
+          SourceSpanOf(type));
     }
 
     private static (EquatableArray<RouteEntry> Entries, List<RouteDiagnostic> Diagnostics) Resolve(
@@ -351,6 +372,8 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
                 RouteDiagnosticKind.RouteIsRepeated => Diagnostics.RouteIsRepeated,
                 RouteDiagnosticKind.RouteIsNotAScreen => Diagnostics.RouteIsNotAScreen,
                 RouteDiagnosticKind.DialogRouteIsRepeated => Diagnostics.DialogRouteIsRepeated,
+                RouteDiagnosticKind.DialogIsNotADialog => Diagnostics.DialogIsNotADialog,
+                RouteDiagnosticKind.ViewKeyIsRepeated => Diagnostics.ViewKeyIsRepeated,
                 _ => Diagnostics.DialogIsNotADialog,
             };
 
@@ -403,6 +426,11 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
         WriteTableRegistration(source, RouteTableInterfaceName, RouteTableClassName, model.Routes.Count > 0);
         WriteTableRegistration(source, DialogTableInterfaceName, DialogTableClassName, model.Dialogs.Count > 0);
         WriteTableRegistration(source, ViewTableInterfaceName, ViewTableClassName, model.Views.Count > 0);
+        WriteTableRegistration(
+          source,
+          KeyedViewTableInterfaceName,
+          KeyedViewTableClassName,
+          model.Views.Any(view => view.Key is not null));
 
         WriteReturn(source, model.Types);
 
@@ -411,6 +439,7 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
         WriteTable(source, RouteTableInterfaceName, RouteTableClassName, model.Routes);
         WriteTable(source, DialogTableInterfaceName, DialogTableClassName, model.Dialogs);
         WriteViewTable(source, model.Views);
+        WriteKeyedViewTable(source, model.Views);
 
         source.AppendLine("}");
 
@@ -449,6 +478,55 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
         }
 
         source.AppendLine();
+        source.AppendLine("            viewType = null!;");
+        source.AppendLine("            return false;");
+        source.AppendLine("        }");
+        source.AppendLine("    }");
+    }
+
+    private static void WriteKeyedViewTable(StringBuilder source, EquatableArray<RegisteredView> views)
+    {
+        var keyed = views
+          .Where(view => view.Key is not null)
+          .OrderBy(view => view.Key, StringComparer.Ordinal)
+          .ToArray();
+
+        if (keyed.Length == 0)
+        {
+            return;
+        }
+
+        source.AppendLine();
+        source.AppendLine("    /// <summary>Pairs declared with a key: the key, the model type and the view type.</summary>");
+        source.Append("    internal sealed class ").Append(KeyedViewTableClassName).Append(" : global::").Append(KeyedViewTableInterfaceName).AppendLine();
+        source.AppendLine("    {");
+        source.AppendLine("        /// <summary>The single instance: the table holds no state.</summary>");
+        source.Append("        public static ").Append(KeyedViewTableClassName).AppendLine(" Instance { get; } = new();");
+        source.AppendLine();
+        source.AppendLine("        /// <inheritdoc />");
+        source.AppendLine("        public bool TryResolve(");
+        source.AppendLine("            string key,");
+        source.AppendLine("            [global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(");
+        source.AppendLine("                global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors)]");
+        source.AppendLine("            out global::System.Type viewModelType,");
+        source.AppendLine("            [global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(");
+        source.AppendLine("                global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicConstructors)]");
+        source.AppendLine("            out global::System.Type viewType)");
+        source.AppendLine("        {");
+        source.AppendLine("            switch (key)");
+        source.AppendLine("            {");
+
+        foreach (var view in keyed)
+        {
+            source.Append("                case ").Append(SymbolDisplay.FormatLiteral(view.Key!, quote: true)).AppendLine(":");
+            source.Append("                    viewModelType = typeof(").Append(view.ViewModelType).AppendLine(");");
+            source.Append("                    viewType = typeof(").Append(view.ViewType).AppendLine(");");
+            source.AppendLine("                    return true;");
+        }
+
+        source.AppendLine("            }");
+        source.AppendLine();
+        source.AppendLine("            viewModelType = null!;");
         source.AppendLine("            viewType = null!;");
         source.AppendLine("            return false;");
         source.AppendLine("        }");
@@ -590,6 +668,7 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
         RouteIsNotAScreen,
         DialogRouteIsRepeated,
         DialogIsNotADialog,
+        ViewKeyIsRepeated,
     }
 
     /// <summary>
@@ -605,7 +684,11 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
       EquatableArray<RouteDiagnostic> Diagnostics);
 
     /// <summary>One <c>[View]</c> pair of the assembly.</summary>
-    private sealed record RegisteredView(string ViewModelType, string ViewType);
+    private sealed record RegisteredView(
+      string ViewModelType,
+      string ViewType,
+      string? Key,
+      SourceSpan? Source);
 
     /// <summary>One usable route: the text and the type behind it.</summary>
     private sealed record RouteEntry(string Route, string TypeName);

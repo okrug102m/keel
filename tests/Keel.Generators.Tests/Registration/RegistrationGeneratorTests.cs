@@ -120,6 +120,84 @@ public class RegistrationGeneratorTests
     }
 
     [Fact]
+    public void Registration_WritesTheKeyedViewTable()
+    {
+        const string source = """
+            namespace Sample;
+
+            [Keel.Attributes.View(typeof(Sample.ScreenView), Key = "first")]
+            public sealed class Screen : Keel.ViewModels.ViewModel
+            {
+            }
+
+            public sealed class ScreenView
+            {
+            }
+            """;
+
+        var text = GeneratorHarness.Generate(source, new RegistrationGenerator());
+
+        Assert.Contains("global::Keel.Abstractions.Views.IKeyedViewTable", text, StringComparison.Ordinal);
+        Assert.Contains("internal sealed class KeelKeyedViews", text, StringComparison.Ordinal);
+        Assert.Contains("case \"first\":", text, StringComparison.Ordinal);
+        Assert.Contains("viewModelType = typeof(global::Sample.Screen);", text, StringComparison.Ordinal);
+        Assert.Contains("viewType = typeof(global::Sample.ScreenView);", text, StringComparison.Ordinal);
+        Assert.Contains("KeelKeyedViews>(services);", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Registration_ReportsARepeatedViewKey()
+    {
+        const string source = """
+            namespace Sample;
+
+            [Keel.Attributes.View(typeof(Sample.ScreenView), Key = "first")]
+            public sealed class Screen : Keel.ViewModels.ViewModel
+            {
+            }
+
+            [Keel.Attributes.View(typeof(Sample.OtherView), Key = "first")]
+            public sealed class Other : Keel.ViewModels.ViewModel
+            {
+            }
+
+            public sealed class ScreenView
+            {
+            }
+
+            public sealed class OtherView
+            {
+            }
+            """;
+
+        var diagnostics = GeneratorHarness.Run(source, new RegistrationGenerator());
+        var diagnostic = Assert.Single(diagnostics, candidate => candidate.Id == "KEEL064");
+
+        Assert.Contains("first", GeneratorHarness.Message(diagnostic), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Registration_KeyedTableCompiles()
+    {
+        const string source = """
+            namespace Sample;
+
+            [Keel.Attributes.View(typeof(Sample.ScreenView), Key = "first")]
+            public sealed class Screen : Keel.ViewModels.ViewModel
+            {
+            }
+
+            public sealed class ScreenView
+            {
+            }
+            """;
+
+        var diagnostics = GeneratorHarness.Compile(source, new RegistrationGenerator());
+
+        Assert.Empty(diagnostics);
+    }
+
+    [Fact]
     public void Registration_GeneratesCodeThatCompiles()
     {
         var diagnostics = GeneratorHarness.Compile(Source, new RegistrationGenerator());

@@ -95,6 +95,33 @@ internal sealed class CompositeViewTable : CompositeTable<IViewTable>, IViewTabl
     }
 }
 
+internal sealed class CompositeKeyedViewTable : CompositeTable<IKeyedViewTable>, IKeyedViewTable
+{
+    public CompositeKeyedViewTable(IServiceProvider provider, IReadOnlyList<ServiceDescriptor> sources)
+      : base(provider, sources)
+    {
+    }
+
+    public bool TryResolve(
+      string key,
+      [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] out Type viewModelType,
+      [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] out Type viewType)
+    {
+        foreach (var table in Sources)
+        {
+            if (table.TryResolve(key, out viewModelType, out viewType))
+            {
+                return true;
+            }
+        }
+
+        viewModelType = null!;
+        viewType = null!;
+
+        return false;
+    }
+}
+
 internal sealed class CompositeRouteTable : CompositeTable<IRouteTable>, IRouteTable
 {
     public CompositeRouteTable(IServiceProvider provider, IReadOnlyList<ServiceDescriptor> sources)

@@ -231,6 +231,14 @@ internal static class Diagnostics
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);
 
+    public static readonly DiagnosticDescriptor ViewKeyIsRepeated = new(
+        id: "KEEL064",
+        title: "[View] key is used by two pairs",
+        messageFormat: "View key '{0}' is already declared by '{1}': a key names one view model and view pair",
+        category: "Keel.Generators",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
     public static readonly DiagnosticDescriptor PublishesNeedsManagedObject = new(
         id: "KEEL018",
         title: "[Publishes] needs a managed object",

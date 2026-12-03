@@ -30,3 +30,7 @@ Keel.Services.Dialogs.DialogService.DialogService(Microsoft.Extensions.Dependenc
 Keel.Services.Dialogs.DialogService.DialogService(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes, Keel.Abstractions.Views.IDialogHost! host, Keel.Abstractions.Views.IDialogTable! dialogs, Keel.Abstractions.Services.ITypeFactory! factory) -> void
 Keel.Models.Common.ManagedObject.Messenger.get -> Keel.Abstractions.Services.IMessengerService?
 virtual Keel.Models.Common.BindableBase.HasDependents.get -> bool
+Keel.Abstractions.Views.IKeyedViewTable
+Keel.Abstractions.Views.IKeyedViewTable.TryResolve(string! key, out System.Type! viewModelType, out System.Type! viewType) -> bool
+Keel.Attributes.ViewAttribute.Key.get -> string?
+Keel.Attributes.ViewAttribute.Key.set -> void
