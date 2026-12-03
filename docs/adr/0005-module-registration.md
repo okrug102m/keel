@@ -113,7 +113,7 @@ The container registration of the tables depends on the number of sources:
   order**, which is exactly today's last-wins rule. Modules are registered before the application
   registration, so the generated table of the application is asked first, then the module tables in
   reverse module order. A duplicate route between the application and a module is a startup error
-  (`KEEL057`), not a priority decision.
+  (`KEEL075`), not a priority decision.
 
 The composite is only an implementation detail behind the existing `IViewTable`, `IRouteTable` and
 `IDialogTable` interfaces. The interfaces do not change.
@@ -130,14 +130,14 @@ composite tables, the filter chain and the startup tasks. Diagnostics:
 
 | Code | Meaning |
 |---|---|
-| `KEEL052` | module dependency cycle |
-| `KEEL053` | dependency names an unknown module |
-| `KEEL054` | two modules share a name |
-| `KEEL055` | a type with `[KeelModule]` is not an `IKeelModule` |
-| `KEEL056` | a module has a constructor with parameters |
-| `KEEL057` | two sources declare the same route |
+| `KEEL070` | module dependency cycle |
+| `KEEL071` | dependency names an unknown module |
+| `KEEL072` | two modules share a name |
+| `KEEL073` | a type with `[KeelModule]` is not an `IKeelModule` |
+| `KEEL074` | a module has a constructor with parameters |
+| `KEEL075` | two sources declare the same route |
 
-The module class must be parameterless; a constructor with parameters is `KEEL056` rather than a runtime
+The module class must be parameterless; a constructor with parameters is `KEEL074` rather than a runtime
 failure. `AddKeelModule` is idempotent: a second call for the same module does not duplicate screens or
 services.
 
