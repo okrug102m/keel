@@ -60,12 +60,16 @@ public static class ServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
 
+        var composition = KeelComposition.GetOrAdd(services);
+
         RegisterFrameworkServices(services);
 
         List<Type> types = [];
         RegisterScannedTypes(services, ScanTypes(assemblies, fallbackToDefault: true), types);
+        composition.AddTypes(types);
+        composition.CaptureTables(services);
 
-        return Renderable(types);
+        return composition.RenderableTypes;
     }
 
     /// <summary>
@@ -86,14 +90,19 @@ public static class ServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(registration);
 
+        var composition = KeelComposition.GetOrAdd(services);
+        composition.AddRegistration(registration);
+
         RegisterFrameworkServices(services);
 
         var types = new List<Type>(registration.Register(services));
 
         // With no explicit assemblies nothing is scanned: the types came from the registration.
         RegisterScannedTypes(services, ScanTypes(assemblies, fallbackToDefault: false), types);
+        composition.AddTypes(types);
+        composition.CaptureTables(services);
 
-        return Renderable(types);
+        return composition.RenderableTypes;
     }
 
     private static void RegisterFrameworkServices(IServiceCollection services)
@@ -184,26 +193,12 @@ public static class ServiceCollectionExtensions
         }
     }
 
-    private static Type[] Renderable(List<Type> types)
-    {
-        return types
-          .Where(IsRenderable)
-          .Distinct()
-          .OrderBy(type => type.FullName, StringComparer.Ordinal)
-          .ToArray();
-    }
-
     private static bool IsInstantiable(Type type)
     {
         return !type.IsAbstract
           && !type.IsInterface
           && !type.IsGenericTypeDefinition
           && !type.IsValueType;
-    }
-
-    private static bool IsRenderable(Type type)
-    {
-        return typeof(IViewModel).IsAssignableFrom(type) || typeof(IFragment).IsAssignableFrom(type);
     }
 
     private static IEnumerable<Assembly> CandidateAssemblies(Assembly[] explicitAssemblies, bool fallbackToDefault)
