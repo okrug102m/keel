@@ -68,8 +68,8 @@ dotnet <app>.dll --smoke=feed     # one route
 
 ## Traps
 
-- `dotnet build` at the root of a multi-head solution may also build the browser head and fail without
-  `wasm-tools`; build the desktop project.
+- `dotnet build` at the root of a multi-head solution also builds the browser head; that build does not need
+  `wasm-tools`, but build the desktop project for a shorter feedback loop.
 - `ApplicationName` must be a valid folder name: no separators, no `< > : " / \ | ? *`, no control characters.
   A bad value throws at startup.
 - There is no migration of data from earlier Keel versions; old folders are not read.

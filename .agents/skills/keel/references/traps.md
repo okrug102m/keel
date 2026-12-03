@@ -7,8 +7,8 @@ Symptom → cause → fix. Read this before a debugging session; most of these h
 | Symptom | Cause | Fix |
 |---|---|---|
 | `NETSDK1045` / target framework not supported | .NET < 10 | install .NET 10 SDK; Keel 5.3.0 is `net10.0*` only |
-| `NETSDK1147` workload missing | `android`, `ios` or `wasm-tools` not installed | `dotnet workload install <name>` |
-| Root build fails in the browser head | the solution contains a `net10.0-browser` project | build the project, or `--no-mobile` in the Keel repo |
+| `NETSDK1147` workload missing | `android` or `ios` not installed (Web `wasm-tools` only matters for native/AOT publish) | `dotnet workload install <name>` |
+| Root build is slow and compiles the browser head | the solution contains a `net10.0-browser` project | build the project, or use `--no-mobile` in the Keel repo |
 | `MSB4019` on `build/PublicApi.props` | a public-API props file not included in the clone | clone the tag, do not copy a partial tree |
 | `NU1301`/401 on restore | a private feed in `NuGet.config` without credentials | use the repository `NuGet.config` (clear + nuget.org) |
 | `NU1900` with `dotnet format analyzers --no-restore` | restore did not run | drop `--no-restore` once, or restore first |
@@ -19,7 +19,7 @@ Symptom → cause → fix. Read this before a debugging session; most of these h
 |---|---|---|
 | `AVLN2100` | `{Binding}` without `x:DataType` in a compiled-binding context | add `x:DataType` or use reflection bindings deliberately |
 | A view is blank at runtime | view type trimmed or missing `[View]` | add `[View]`, rebuild |
-| `FallbackView` appears | no `[View]` and no `FooViewModel` → `FooView` match | name the view by convention or add `[View]` |
+| `FallbackView` appears | the view model has no `[View]` entry in `IViewTable` | add `[View]`, rebuild; there is no `FooViewModel` → `FooView` convention (`ViewLocator` was removed) |
 | `StaticResource` not found | style is in a resource dictionary not merged | merge it in `App.axaml` |
 
 ## Generators and validation

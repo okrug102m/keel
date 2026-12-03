@@ -35,6 +35,14 @@ public class DependentNotificationsGeneratorTests
     }
 
     [Fact]
+    public void DependsOn_MarksTheTypeAsHavingDependents()
+    {
+        var text = GeneratorHarness.Generate(Source, new DependentNotificationsGenerator());
+
+        Assert.Contains("protected override bool HasDependents => true;", text);
+    }
+
+    [Fact]
     public void DependsOn_GeneratesCodeThatCompiles()
     {
         var diagnostics = GeneratorHarness.Compile(

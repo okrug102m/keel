@@ -363,6 +363,13 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
                 source.AppendLine();
             }
 
+            // A property set is the hot path: the same event arguments can serve every notification.
+            source.Append("    private static readonly global::System.ComponentModel.PropertyChangedEventArgs __")
+                .Append(model.PropertyName).Append("Changed = new(nameof(").Append(model.PropertyName).AppendLine("));");
+            source.Append("    private static readonly global::System.ComponentModel.PropertyChangingEventArgs __")
+                .Append(model.PropertyName).Append("Changing = new(nameof(").Append(model.PropertyName).AppendLine("));");
+            source.AppendLine();
+
             source.Append("    public ").Append(model.DeclaresField ? "partial " : string.Empty).Append(model.PropertyType).Append(' ').Append(model.PropertyName).AppendLine();
             source.AppendLine("    {");
             source.Append("        get => ").Append(model.FieldName).AppendLine(";");
@@ -375,7 +382,9 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
             source.AppendLine("            }");
             source.AppendLine();
             source.Append("            On").Append(model.PropertyName).AppendLine("Changing(value);");
-            source.Append("            SetProperty(ref ").Append(model.FieldName).AppendLine(", value);");
+            source.Append("            OnPropertyChanging(__").Append(model.PropertyName).AppendLine("Changing);");
+            source.Append("            ").Append(model.FieldName).AppendLine(" = value;");
+            source.Append("            OnPropertyChanged(__").Append(model.PropertyName).AppendLine("Changed);");
             source.Append("            On").Append(model.PropertyName).AppendLine("Changed(value);");
             source.AppendLine();
             if (model.Validates)

@@ -33,7 +33,8 @@ if (secrets.IsSupported)
   delete `false`, a write completes, and only `TryWriteAsync`/`TrySetAsync` report the refusal.
 - Folders: `<application data>/<ApplicationName>/`, window placements next to settings, media cache in the local
   application data, temporary in temp. No migration from old Keel folders.
-- Trimmed/AOT settings need an explicit `JsonSerializerContext`: `new FileSettingsStore(storage, AppJsonContext.Default)`.
+- Trimmed/AOT settings need your own `JsonSerializerContext` (for example a user-defined `AppJsonContext`, not a
+  Keel type): `new FileSettingsStore(storage, AppJsonContext.Default)`.
 - Platform mechanisms: DPAPI (Windows) / Keychain (macOS) / `0600` file (Linux); Keystore (Android); Keychain (iOS);
   WebCrypto in IndexedDB in a secure context (Web).
 

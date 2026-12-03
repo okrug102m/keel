@@ -14,6 +14,13 @@ public abstract class BindableBase : INotifyPropertyChanged, INotifyPropertyChan
     private PropertyChangedEventHandler? _propertyChanged;
     private bool _sourcesReady;
 
+    /// <summary>
+    /// Whether this type has members that depend on another member through <c>[DependsOn]</c>. The generator
+    /// overrides it with <c>true</c> only for such types, so a plain property set does not create the
+    /// <see cref="DependentSources"/> bookkeeping.
+    /// </summary>
+    protected virtual bool HasDependents => false;
+
     /// <inheritdoc />
     public event PropertyChangedEventHandler? PropertyChanged
     {
@@ -127,9 +134,21 @@ public abstract class BindableBase : INotifyPropertyChanged, INotifyPropertyChan
         ArgumentNullException.ThrowIfNull(args);
 
         UiThreadGuard.Verify(args.PropertyName);
-        EnsureDependentSources();
+
+        var hasDependents = HasDependents;
+
+        if (hasDependents)
+        {
+            // Keep the old order: subscriptions exist before a handler observes the source change.
+            EnsureDependentSources();
+        }
+
         _propertyChanged?.Invoke(this, args);
-        NotifyDependents(args.PropertyName);
+
+        if (hasDependents)
+        {
+            NotifyDependents(args.PropertyName);
+        }
     }
 
     /// <summary>

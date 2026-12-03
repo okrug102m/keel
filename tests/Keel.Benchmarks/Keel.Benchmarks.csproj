@@ -12,6 +12,10 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/Keel/Keel.csproj" />
+    <!-- The hot-path benchmarks use real [Observable]/[Command] generated setters. -->
+    <ProjectReference Include="../../src/Keel.Generators/Keel.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
     <!-- FileAppStorage lives in the Avalonia head. -->
     <ProjectReference Include="../../src/Keel.Avalonia/Keel.Avalonia.csproj" />
   </ItemGroup>

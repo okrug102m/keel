@@ -324,6 +324,8 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
         source.AppendLine("#nullable enable");
         source.AppendLine();
         WriteTypeOpening(source, type.Namespace, type.Headers);
+        source.AppendLine("    protected override bool HasDependents => true;");
+        source.AppendLine();
         WriteSourceSubscriptions(source, ordered);
         source.AppendLine("    protected override void RaiseDependentNotifications(string? propertyName)");
         source.AppendLine("    {");

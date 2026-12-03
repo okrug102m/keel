@@ -1,7 +1,7 @@
 # Web head (WebAssembly)
 
-**Package:** `Keel.Avalonia.Web` (`net10.0-browser`). **Workload:** `wasm-tools`.
-**Sample:** `samples/AvaloniaWeb` — inside `Keel.sln`, so a root build of the repository needs the workload.
+**Package:** `Keel.Avalonia.Web` (`net10.0-browser`). **Workload:** `wasm-tools` only for native/AOT publish.
+**Sample:** `samples/AvaloniaWeb` — inside `Keel.sln`; a root build compiles it without `wasm-tools`.
 
 ## Entry
 
@@ -41,9 +41,9 @@ The root is `views:ApplicationRoot Content="{Binding Current}"`, as everywhere e
 
 ## Trimming
 
-The generator writes `DynamicDependency` for every `[View]` type. A view resolved by the `FooViewModel` → `FooView`
-convention is invisible to the compiler: mark it with `[View]`. The same applies to settings serialization —
-pass an `AppJsonContext`.
+The generator writes `DynamicDependency` for every `[View]` type. There is no `FooViewModel` → `FooView` convention:
+a view without `[View]` (or a custom `IViewTable` entry) is not resolved. The same applies to settings serialization
+— pass your own `JsonSerializerContext`, for example a user-defined `AppJsonContext`; it is not a Keel type.
 
 ## Content policy
 
@@ -53,16 +53,18 @@ The JavaScript module is compiled into the package and imported as a `data:` URL
 ## Build and run
 
 ```bash
-dotnet workload install wasm-tools
 dotnet run --project samples/AvaloniaWeb          # serves the sample
 dotnet publish samples/AvaloniaWeb/AvaloniaWeb.csproj -c Release
 # bin/Release/net10.0-browser/publish/wwwroot
+
+# Only a publish that builds native/AOT assets needs the workload:
+dotnet workload install wasm-tools
 ```
 
 ## Traps
 
-- `dotnet build` of a solution that contains the browser head fails without `wasm-tools`; the desktop-only build
-  needs `--no-mobile` or a project-level build.
+- `dotnet build` and `dotnet pack` of the browser head do not need `wasm-tools`; install it for a native/AOT
+  publish. A desktop-only build can use a project-level build instead of the whole solution.
 - `crypto.subtle` exists only in a secure context (HTTPS or localhost). On plain HTTP `ISecureStore` reports
   `IsSupported` = `false`; do not treat that as a broken store.
 - A full `localStorage` quota makes a write answer `false`; it does not throw.

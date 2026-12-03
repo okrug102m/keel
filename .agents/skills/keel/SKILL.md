@@ -4,7 +4,7 @@ license: MIT
 metadata:
   version: 5.3.0
   packages: Keel.Avalonia, Keel.Avalonia.Android, Keel.Avalonia.iOS, Keel.Avalonia.Web, Keel.Notifications.Android
-description: This skill should be used when the user asks to "build an app on Keel", "add Keel to a project", "migrate this Avalonia app to Keel", "use Keel.Avalonia", "set up a Keel Android head", "set up a Keel iOS head", "set up a Keel web head", "replace hand-written MVVM with Keel", or mentions Keel, Keel.Avalonia, Keel.Avalonia.Android, Keel.Avalonia.iOS, Keel.Avalonia.Web, Keel.Notifications.Android, ApplicationRoot, or Keel navigation. Covers every feature and every platform of Keel 5.3.0 on .NET 10.
+description: Use when the user asks to "build an app on Keel", "add Keel to a project", "migrate this Avalonia app to Keel", "use Keel.Avalonia", "set up a Keel Android head", "set up a Keel iOS head", "set up a Keel web head", "replace hand-written MVVM with Keel", or mentions Keel, Keel.Avalonia, Keel.Avalonia.Android, Keel.Avalonia.iOS, Keel.Avalonia.Web, Keel.Notifications.Android, ApplicationRoot, or Keel navigation. Covers every feature and every platform of Keel 5.3.0 on .NET 10.
 ---
 
 # Keel 5.3.0
@@ -13,9 +13,10 @@ Keel is one MVVM framework with one version across its packages. A project refer
 gets the platform-neutral core, both source generators and the Avalonia layer inside it. The skill is pinned to
 5.3.0: on any other version stop and say so.
 
-The skill ships with the packages and changes only with them. `metadata.version` must equal `build/Version.props`;
-`scripts/bump.sh` moves both, and `scripts/check-version.sh` fails when they disagree. Never bump the skill on its
-own.
+The skill lives in this repository at `.agents/skills/keel`; it is not packed into the NuGet packages. Copy that
+directory into the agent's skills directory. `metadata.version` must equal `build/Version.props`; from the
+repository root `scripts/bump.sh` moves both, and from the skill directory `scripts/check-version.sh` fails when
+they disagree. Never bump the skill on its own.
 
 ## Before writing code
 
@@ -31,17 +32,18 @@ own.
 
 3. Check `dotnet list package` for `Keel.Avalonia`. It must be 5.3.0. Any other version: report the mismatch and
    do not apply this skill.
-4. Check workloads: `android` for Android, `ios` for iOS, `wasm-tools` for Web. Desktop needs none.
-5. Build the project, never the whole solution of a multi-head application. In the Keel repository `dotnet build`
-   also builds `samples/AvaloniaWeb` and fails without `wasm-tools`.
+4. Check workloads: `android` for Android and `ios` for iOS. `wasm-tools` is not needed for a Web build or pack;
+   install it only when publishing the Web head with native/AOT assets. Desktop needs none.
+5. Build the project, never the whole solution of a multi-head application. A repository-level `dotnet build`
+   also compiles `samples/AvaloniaWeb`; that is slower, not a workload failure.
 
 If a gate fails, report it before changing code. A wrong gate wastes more time than any missing feature.
 
 ## Workflow
 
-1. **Inventory the hand-written code.** Run `scripts/keel-audit.sh <project-dir>`. It lists compiler breaks against
-   5.3.0, manual `INotifyPropertyChanged`, `{Binding}` without `x:DataType`, hand-written navigation calls and
-   missing packages. Treat its output as the task list.
+1. **Inventory the hand-written code.** From this skill directory, run `scripts/keel-audit.sh <project-dir>`. It
+   lists compiler breaks against 5.3.0, manual `INotifyPropertyChanged`, `{Binding}` without `x:DataType`,
+   hand-written navigation calls and missing packages. Treat its output as the task list.
 2. **Pick the card** from the routing table below. Read only that card, not the whole skill.
 3. **Read the source, not a summary.** Each card names the README anchor at tag `v5.3.0` and the sample files
    that compile in CI. For exact signatures read `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt` of the
@@ -102,7 +104,8 @@ If a gate fails, report it before changing code. A wrong gate wastes more time t
 - **Do not use the internal wiki host.** Any link of the form `192.168.31.136:3000` points into a private network;
   public consumers cannot open it. Use `https://github.com/okrug102m/keel` URLs only.
 - **Do not write code that relies on reflection for views, screens or settings.** `[View]`, the generated
-  registration and `AppJsonContext` exist because trimming and NativeAOT break reflection first.
+  registration and an application-provided `JsonSerializerContext` exist because trimming and NativeAOT break
+  reflection first; `AppJsonContext` in the examples is user code, not a Keel type.
 
 ## Verify
 
@@ -116,6 +119,8 @@ If a gate fails, report it before changing code. A wrong gate wastes more time t
 - Report the command and its output. A green build of another project proves nothing about this one.
 
 ## Resources
+
+Paths below are relative to this skill directory.
 
 - `references/matrix.md` — every feature × every platform, with the card and README anchor.
 - `references/platforms/` — one file per head: package, entry point, DI, manifest, build, limits.

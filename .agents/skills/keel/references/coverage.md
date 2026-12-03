@@ -1,7 +1,7 @@
 # Coverage ledger
 
-Every section of the README at tag `v5.3.0` must map to a card or a platform file. `scripts/check-coverage.sh`
-verifies this mechanically: run it against the Keel repository before a release.
+Every section of the README at tag `v5.3.0` must map to a card or a platform file. From this skill directory,
+`scripts/check-coverage.sh` verifies this mechanically: run it against the Keel repository before a release.
 
 | README section | Anchor | Reference | Platforms |
 |---|---|---|---|

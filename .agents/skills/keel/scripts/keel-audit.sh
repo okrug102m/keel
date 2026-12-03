@@ -11,9 +11,11 @@ say() { printf '\n== %s ==\n' "$1"; }
 scan() {
   pattern=$1
   label=$2
+  # Generated resource/string tables are data, not hand-written MVVM code.
   hits=$(grep -rnE "$pattern" "$root" \
     --include='*.cs' --include='*.axaml' --include='*.csproj' \
-    --exclude-dir=obj --exclude-dir=bin --exclude-dir=.git 2>/dev/null)
+    --exclude-dir=obj --exclude-dir=bin --exclude-dir=.git 2>/dev/null \
+    | grep -vE '/([^/]*(Strings|Resources)[^/]*)\.cs:[0-9]+:')
   if [ -n "$hits" ]; then
     printf '%s\n' "$hits"
     printf '  ^ %s\n' "$label"

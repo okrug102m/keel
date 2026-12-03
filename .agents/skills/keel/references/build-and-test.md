@@ -45,13 +45,16 @@ dotnet build samples/AvaloniaMobile/AvaloniaMobile.csproj -c Release
 Demo routes for `--smoke=<route>`: `home`, `forms`, `feed`, `commands`, `messaging`, `navigation`, `misc`,
 `detail`, `overlays`, `dialogs`, `behaviors`, `notifications`, `layout`.
 
-`AvaloniaMobile` is deliberately outside `Keel.sln`; `AvaloniaWeb` is inside it, so the repository-level build needs
-`wasm-tools`.
+`AvaloniaMobile` is deliberately outside `Keel.sln`; `AvaloniaWeb` is inside it, so a repository-level build also
+compiles the browser head. That build and `dotnet pack` do not need `wasm-tools`; install it for a Web publish that
+builds native/AOT assets.
 
 ## Pack
 
+From the Keel repository root:
+
 ```bash
-./scripts/pack.sh                 # desktop, web, Android, iOS (needs the workloads)
+./scripts/pack.sh                 # desktop, web, Android, iOS (needs the Android and iOS workloads)
 ./scripts/pack.sh --no-mobile     # desktop and web
 ./scripts/pack.sh --desktop-only  # Keel.Avalonia
 ```
@@ -64,18 +67,22 @@ its XML docs and `analyzers/dotnet/cs` with both generators.
 | Job | Runner | What |
 |---|---|---|
 | build | ubuntu | restore, `dotnet format --verify-no-changes`, build, four test projects |
-| pack-desktop | ubuntu | `wasm-tools`, packs desktop + web |
+| pack-desktop | ubuntu | packs desktop + web |
 | pack-android | ubuntu | `android`, packs Android packages |
 | pack-ios | macos | `ios`, packs the iOS package |
 | publish | ubuntu | manual `publish` input only; a `v*` tag alone publishes nothing |
 
 ## Publish
 
+From the Keel repository root:
+
 ```bash
-NUGET_SOURCE=<feed index.json> NUGET_TOKEN=<write:package> ./scripts/publish.sh
+NUGET_SOURCE=https://api.nuget.org/v3/index.json NUGET_TOKEN=<nuget.org API key> ./scripts/publish.sh
 ```
 
-`--skip-duplicate` makes a repeated run harmless. GitHub Packages is used by the manual `publish` job.
+`--skip-duplicate` makes a repeated run harmless. The manual `publish` job uses
+`NUGET_SOURCE=https://api.nuget.org/v3/index.json` and the repository secret `NUGET_API_KEY`; it publishes only to
+NuGet.org.
 
 ## Working on a consumer project
 

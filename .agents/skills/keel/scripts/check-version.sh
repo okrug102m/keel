@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The skill ships with the packages: metadata.version must equal build/Version.props.
+# The skill is versioned with the packages: metadata.version must equal build/Version.props.
 set -euo pipefail
 
 skill_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

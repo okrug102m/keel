@@ -10,8 +10,10 @@ namespace Keel.Collections;
 /// <remarks>
 /// <para>
 /// The loader receives the offset, the size of the page and the token of the call, which is everything a remote
-/// source needs; a row an earlier page already brought is dropped by value, so an inclusive range of a server
-/// does not double the last row.
+/// source needs. It does not have to return disjoint pages: a row an earlier page already brought is dropped by
+/// value, so an inclusive range of a server does not double the last row. That guarantee is why every loaded value
+/// is also kept in a set, which costs O(n) memory beyond <see cref="Items"/>; a loader that returns unique rows
+/// still pays that cost, and should use a plain collection if the extra memory matters.
 /// </para>
 /// <para>
 /// The rows are composed, not inherited: <c>Items</c> is the collection a view binds to, and the loading

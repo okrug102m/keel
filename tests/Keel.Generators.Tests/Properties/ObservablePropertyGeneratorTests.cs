@@ -29,6 +29,33 @@ public class ObservablePropertyGeneratorTests
     }
 
     [Fact]
+    public void ObservableSetter_UsesCachedEventArgumentsAndRaisesBothNotifications()
+    {
+        const string source = """
+
+            namespace Sample;
+
+            public partial class Screen : Keel.Models.Common.BindableBase
+            {
+                [Observable]
+                private int _count;
+            }
+            """;
+
+        var text = GeneratorHarness.Generate(source, new ObservablePropertyGenerator());
+
+        Assert.Contains(
+          "private static readonly global::System.ComponentModel.PropertyChangedEventArgs __CountChanged = new(nameof(Count));",
+          text);
+        Assert.Contains(
+          "private static readonly global::System.ComponentModel.PropertyChangingEventArgs __CountChanging = new(nameof(Count));",
+          text);
+        Assert.Contains("OnPropertyChanging(__CountChanging);", text);
+        Assert.Contains("OnPropertyChanged(__CountChanged);", text);
+        Assert.DoesNotContain("SetProperty(ref _count", text);
+    }
+
+    [Fact]
     public void Notifies_EmitsTheGuardedPropertyCall()
     {
         const string source = """

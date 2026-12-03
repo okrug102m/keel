@@ -40,8 +40,9 @@ public partial class App : Keel.ConfigurableApplication
 - Lifetimes: navigation, dispatcher, dialog/window services and the view factory are singletons; the messenger and
   the four fragment interfaces are scoped per screen; screens are scoped, fragments transient, window view models
   singleton.
-- `UseKeelDataTemplates()` adds a template per `[View]` and a catch-all selector; a type without `[View]` resolves by
-  the `FooViewModel` → `FooView` convention at render time and gets `FallbackView` when nothing matches.
+- `UseKeelDataTemplates()` adds a template per `[View]` and a catch-all selector. Resolution is the generated
+  `IViewTable` only: a type without `[View]` (or a custom table entry) gets `FallbackView`; there is no name-based
+  `FooViewModel` → `FooView` convention.
 - `[DesignData(nameof(Factory))]` on a view model generates `DesignInstance`; the factory must be `static`, take no
   parameters and return the type (`KEEL040` otherwise).
 
