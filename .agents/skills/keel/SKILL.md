@@ -2,7 +2,7 @@
 name: keel
 license: MIT
 metadata:
-  version: 5.3.0
+  version: 5.3.1
   packages: Keel.Avalonia, Keel.Avalonia.Android, Keel.Avalonia.iOS, Keel.Avalonia.Web, Keel.Notifications.Android
 description: Use when the user asks to "build an app on Keel", "add Keel to a project", "migrate this Avalonia app to Keel", "use Keel.Avalonia", "set up a Keel Android head", "set up a Keel iOS head", "set up a Keel web head", "replace hand-written MVVM with Keel", or mentions Keel, Keel.Avalonia, Keel.Avalonia.Android, Keel.Avalonia.iOS, Keel.Avalonia.Web, Keel.Notifications.Android, ApplicationRoot, or Keel navigation. Covers every feature and every platform of Keel 5.3.0 on .NET 10.
 ---
