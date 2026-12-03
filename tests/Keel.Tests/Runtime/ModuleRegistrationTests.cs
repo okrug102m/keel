@@ -1,5 +1,4 @@
 using Keel.Abstractions.Modules;
-using Keel.Extensions.Modules;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Keel.Tests.Runtime;
@@ -12,8 +11,8 @@ public class ModuleRegistrationTests
         OrdersModule.Configured = 0;
         var services = new ServiceCollection();
         services.AddKeel(Keel.Generated.KeelRegistration.Instance);
-        services.AddKeelModule<OrdersModule>();
-        services.AddKeelModule<OrdersModule>();
+        Keel.Extensions.Modules.ModuleServiceCollectionExtensions.AddKeelModule<OrdersModule>(services);
+        Keel.Extensions.Modules.ModuleServiceCollectionExtensions.AddKeelModule<OrdersModule>(services);
 
         using var provider = services.BuildServiceProvider();
 
@@ -30,7 +29,7 @@ public class ModuleRegistrationTests
     {
         var services = new ServiceCollection();
         services.AddKeel(Keel.Generated.KeelRegistration.Instance);
-        services.AddKeelModule<KeyedModule>();
+        Keel.Extensions.Modules.ModuleServiceCollectionExtensions.AddKeelModule<KeyedModule>(services);
 
         using var provider = services.BuildServiceProvider();
         var routes = provider.GetRequiredService<IRouteTable>();
@@ -40,11 +39,26 @@ public class ModuleRegistrationTests
     }
 
     [Fact]
+    public void GeneratedModuleExtension_RegistersTheModuleAndItsTable()
+    {
+        OrdersModule.Configured = 0;
+        var services = new ServiceCollection();
+        Keel.Generated.KeelModuleExtensions.AddOrdersModule(services);
+
+        using var provider = services.BuildServiceProvider();
+
+        Assert.Equal(1, OrdersModule.Configured);
+        Assert.NotNull(provider.GetService<OrdersScreen>());
+        Assert.True(provider.GetRequiredService<IKeelModuleTable>().TryResolve("Orders", out var moduleType));
+        Assert.Equal(typeof(OrdersModule), moduleType);
+    }
+
+    [Fact]
     public void AddKeelModule_RejectsARouteDeclaredByTheApplication()
     {
         var services = new ServiceCollection();
         services.AddKeel(Keel.Generated.KeelRegistration.Instance);
-        services.AddKeelModule<ConflictModule>();
+        Keel.Extensions.Modules.ModuleServiceCollectionExtensions.AddKeelModule<ConflictModule>(services);
 
         using var provider = services.BuildServiceProvider();
 

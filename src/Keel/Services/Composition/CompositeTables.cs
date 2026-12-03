@@ -148,7 +148,7 @@ internal sealed class CompositeRouteTable : CompositeTable<IRouteTable>, IRouteT
                 if (owners.TryGetValue(route, out var other) && !string.Equals(other, owner, StringComparison.Ordinal))
                 {
                     throw new InvalidOperationException(
-                      $"Route '{route}' is declared by both '{other}' and '{owner}'. A route belongs to one source.");
+                      $"KEEL075: Route '{route}' is declared by both '{other}' and '{owner}'. A route belongs to one source.");
                 }
 
                 owners[route] = owner;

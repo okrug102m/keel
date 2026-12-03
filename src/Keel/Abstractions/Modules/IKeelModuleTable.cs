@@ -8,7 +8,7 @@ namespace Keel.Abstractions.Modules;
 /// </summary>
 public interface IKeelModuleTable
 {
-    /// <summary>Names of the modules, in declaration order.</summary>
+    /// <summary>Names of the modules, in dependency order.</summary>
     IReadOnlyList<string> Names { get; }
 
     /// <summary>Finds the module behind <paramref name="name"/>.</summary>

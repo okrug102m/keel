@@ -51,7 +51,7 @@ public interface IKeelModuleBuilder
     /// <returns>The same builder, for chaining.</returns>
     IKeelModuleBuilder Fragment(string key);
 
-    /// <summary>Overrides the route of the keyed screen registered last.</summary>
+    /// <summary>Overrides the route of the screen registered last, typed or keyed.</summary>
     /// <param name="route">Route text.</param>
     /// <returns>The same builder, for chaining.</returns>
     IKeelModuleBuilder Route(string route);

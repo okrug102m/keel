@@ -58,3 +58,4 @@ static Keel.Extensions.Modules.ModuleServiceCollectionExtensions.AddKeelModule<T
 Keel.Abstractions.Modules.IKeelModuleBuilder.Route(string! route) -> Keel.Abstractions.Modules.IKeelModuleBuilder!
 Keel.Abstractions.Views.IRouteTableNames
 Keel.Abstractions.Views.IRouteTableNames.Routes.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+static Keel.Extensions.Modules.ModuleServiceCollectionExtensions.AddKeelModule<TModule>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Keel.Abstractions.Runtime.IKeelRegistration! registration) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

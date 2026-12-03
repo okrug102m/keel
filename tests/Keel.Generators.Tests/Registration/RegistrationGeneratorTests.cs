@@ -198,6 +198,27 @@ public class RegistrationGeneratorTests
         Assert.Contains("case \"Orders\":", text, StringComparison.Ordinal);
         Assert.Contains("moduleType = typeof(global::Sample.OrdersModule);", text, StringComparison.Ordinal);
         Assert.Contains("KeelModules>(services);", text, StringComparison.Ordinal);
+        Assert.Contains("AddOrdersModule", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Registration_GeneratedModuleExtensionCompiles()
+    {
+        const string source = """
+            namespace Sample;
+
+            [Keel.Attributes.KeelModule("Orders")]
+            public sealed class OrdersModule : Keel.Abstractions.Modules.IKeelModule
+            {
+                public void Configure(Keel.Abstractions.Modules.IKeelModuleBuilder builder)
+                {
+                }
+            }
+            """;
+
+        var diagnostics = GeneratorHarness.Compile(source, new RegistrationGenerator());
+
+        Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error);
     }
 
     [Fact]

@@ -628,6 +628,8 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
 
         source.AppendLine("}");
 
+        WriteModuleExtensions(source, model.Modules);
+
         context.AddSource(ClassName + ".g.cs", SourceText.From(source.ToString(), Encoding.UTF8));
     }
 
@@ -765,6 +767,50 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
         source.AppendLine("            return false;");
         source.AppendLine("        }");
         source.AppendLine("    }");
+    }
+
+    private static void WriteModuleExtensions(StringBuilder source, EquatableArray<ModuleEntry> modules)
+    {
+        if (modules.Count == 0)
+        {
+            return;
+        }
+
+        source.AppendLine();
+        source.AppendLine("/// <summary>Typed entry points for the modules of this assembly.</summary>");
+        source.AppendLine("public static class KeelModuleExtensions");
+        source.AppendLine("{");
+
+        foreach (var module in modules)
+        {
+            var method = ModuleMethodName(module.Name);
+
+            source.Append("    /// <summary>Adds the '").Append(module.Name).AppendLine("' module.</summary>");
+            source.Append("    public static global::Microsoft.Extensions.DependencyInjection.IServiceCollection ").Append(method).AppendLine("(");
+            source.AppendLine("      this global::Microsoft.Extensions.DependencyInjection.IServiceCollection services)");
+            source.Append("      => global::Keel.Extensions.Modules.ModuleServiceCollectionExtensions.AddKeelModule<").Append(module.TypeName).AppendLine(">(services, global::Keel.Generated.KeelRegistration.Instance);");
+            source.AppendLine();
+        }
+
+        // The last blank line is harmless but keeps the method separation obvious in the generated file.
+        source.AppendLine("}");
+    }
+
+    private static string ModuleMethodName(string name)
+    {
+        var builder = new StringBuilder("Add");
+
+        foreach (var character in name)
+        {
+            if (char.IsLetterOrDigit(character) || character == '_')
+            {
+                builder.Append(character);
+            }
+        }
+
+        builder.Append("Module");
+
+        return builder.ToString();
     }
 
     private static void WriteTableRegistration(

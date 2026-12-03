@@ -29,6 +29,39 @@ public static class ModuleServiceCollectionExtensions
         // The module may be added before or after AddKeel; the framework has to be present either way.
         services.AddKeel();
 
+        return Configure<TModule>(services, composition);
+    }
+
+    /// <summary>
+    /// Registers the module and the generated registration of its assembly. The generated entry point uses this
+    /// overload, so a module does not need the reflective assembly scan of <c>AddKeel()</c>.
+    /// </summary>
+    /// <typeparam name="TModule">Concrete module type.</typeparam>
+    /// <param name="services">Container of the application.</param>
+    /// <param name="registration">Generated registration of the module assembly.</param>
+    /// <returns>The same container, for chaining.</returns>
+    public static IServiceCollection AddKeelModule<TModule>(
+      this IServiceCollection services,
+      IKeelRegistration registration)
+      where TModule : IKeelModule, new()
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(registration);
+
+        var composition = KeelComposition.GetOrAdd(services);
+
+        // The tables of the module assembly must be present even when Configure already ran through the
+        // parameterless overload; AddRegistration and CaptureTables deduplicate their sources.
+        services.AddKeel(registration);
+
+        return composition.AddModule(typeof(TModule))
+          ? Configure<TModule>(services, composition)
+          : services;
+    }
+
+    private static IServiceCollection Configure<TModule>(IServiceCollection services, KeelComposition composition)
+      where TModule : IKeelModule, new()
+    {
         var routes = GetOrAddRoutes(services);
         var builder = new ModuleBuilder(services, composition, routes);
         new TModule().Configure(builder);
