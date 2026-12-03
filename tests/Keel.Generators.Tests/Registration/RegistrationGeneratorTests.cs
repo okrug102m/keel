@@ -202,6 +202,88 @@ public class RegistrationGeneratorTests
     }
 
     [Fact]
+    public void Registration_AssemblyModuleWithoutAClassCompiles()
+    {
+        const string source = """
+            [assembly: Keel.Attributes.KeelModule("Orders")]
+
+            namespace Sample;
+
+            public sealed class OrdersScreen : Keel.ViewModels.ViewModel;
+            """;
+
+        var diagnostics = GeneratorHarness.Compile(source, new RegistrationGenerator());
+
+        Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error);
+    }
+
+    [Fact]
+    public void Registration_AssemblyModuleExtensionCompiles()
+    {
+        const string source = """
+            [assembly: Keel.Attributes.KeelModule("Orders")]
+
+            namespace Sample;
+
+            [Keel.Attributes.KeelModule("Orders")]
+            public sealed class OrdersModule : Keel.Abstractions.Modules.IKeelModule
+            {
+                public void Configure(Keel.Abstractions.Modules.IKeelModuleBuilder builder)
+                {
+                }
+            }
+            """;
+
+        var diagnostics = GeneratorHarness.Compile(source, new RegistrationGenerator());
+
+        Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error);
+    }
+
+    [Fact]
+    public void Registration_WritesAnAssemblyModuleExtension()
+    {
+        const string source = """
+            [assembly: Keel.Attributes.KeelModule("Orders")]
+
+            namespace Sample;
+
+            [Keel.Attributes.KeelModule("Orders")]
+            public sealed class OrdersModule : Keel.Abstractions.Modules.IKeelModule
+            {
+                public void Configure(Keel.Abstractions.Modules.IKeelModuleBuilder builder)
+                {
+                }
+            }
+            """;
+
+        var text = GeneratorHarness.Generate(source, new RegistrationGenerator());
+
+        Assert.Contains("namespace Keel.Generated.Orders", text, StringComparison.Ordinal);
+        Assert.Contains("public static class OrdersModuleExtensions", text, StringComparison.Ordinal);
+        Assert.Contains("AddOrdersModule(", text, StringComparison.Ordinal);
+        Assert.Contains("AddKeelModule<global::Sample.OrdersModule>", text, StringComparison.Ordinal);
+        Assert.Contains("internal sealed class ModuleMarker", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Registration_AssemblyModuleWithoutAClassOnlyRegistersTheRegistration()
+    {
+        const string source = """
+            [assembly: Keel.Attributes.KeelModule("Orders")]
+
+            namespace Sample;
+
+            public sealed class OrdersScreen : Keel.ViewModels.ViewModel;
+            """;
+
+        var text = GeneratorHarness.Generate(source, new RegistrationGenerator());
+
+        Assert.Contains("namespace Keel.Generated.Orders", text, StringComparison.Ordinal);
+        Assert.Contains("ServiceCollectionExtensions.AddKeel(", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("AddKeelModule<", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Registration_GeneratedModuleExtensionCompiles()
     {
         const string source = """

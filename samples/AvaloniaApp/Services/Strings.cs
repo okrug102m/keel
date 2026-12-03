@@ -390,6 +390,7 @@ public static class Strings
         ["L2022"] = ("Форма валидна, команда выполнена.", "The form is valid, the command ran."),
         ["L2023"] = ("Поля очищены, ошибки сброшены.", "The fields are cleared, the errors are reset."),
         ["L2026"] = ("да", "yes"),
+        ["L2027"] = ("Модуль", "Module"),
     };
 
     private static bool _english;

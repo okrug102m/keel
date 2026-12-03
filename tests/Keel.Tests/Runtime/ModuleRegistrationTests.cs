@@ -1,6 +1,8 @@
 using Keel.Abstractions.Modules;
 using Microsoft.Extensions.DependencyInjection;
 
+[assembly: Keel.Attributes.KeelModule("Orders")]
+
 namespace Keel.Tests.Runtime;
 
 public class ModuleRegistrationTests
@@ -43,7 +45,10 @@ public class ModuleRegistrationTests
     {
         OrdersModule.Configured = 0;
         var services = new ServiceCollection();
-        Keel.Generated.KeelModuleExtensions.AddOrdersModule(services);
+
+        // The generated entry point adds the module once even when the application calls it twice.
+        Keel.Generated.Orders.OrdersModuleExtensions.AddOrdersModule(services);
+        Keel.Generated.Orders.OrdersModuleExtensions.AddOrdersModule(services);
 
         using var provider = services.BuildServiceProvider();
 
