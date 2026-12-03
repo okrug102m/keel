@@ -45,6 +45,9 @@ public partial class App : Keel.Hosting.ConfigurableApplication
         // user sees. Screen types come from the generated registration, so no assembly scan is needed.
         services.ConfigureKeel(options => options.UnhandledError = TraceBackgroundError);
         services.AddSingleton<ThemeService>();
+
+        // The module owns its screen, keyed fragment and service; the application names none of them.
+        Keel.Generated.Orders.OrdersModuleExtensions.AddOrdersModule(services);
     }
 
     /// <summary>

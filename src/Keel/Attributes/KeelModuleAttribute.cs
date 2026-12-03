@@ -2,9 +2,10 @@ namespace Keel.Attributes;
 
 /// <summary>
 /// Declares a module: a class that registers its screens, fragments and services through
-/// <c>IKeelModuleBuilder</c>. The name is unique in the application and is not a route.
+/// <c>IKeelModuleBuilder</c>, or an assembly that gets a generated <c>Add&lt;Name&gt;Module</c> extension.
+/// The name is unique in the application and is not a route.
 /// </summary>
-[AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Assembly, AllowMultiple = false, Inherited = false)]
 public sealed class KeelModuleAttribute : Attribute
 {
     /// <summary>Declares a module with a name.</summary>

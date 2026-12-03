@@ -1,0 +1,14 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="clr-namespace:Keel.Content;assembly=Keel.Avalonia"
+             xmlns:vm="clr-namespace:AvaloniaApp.Modules.Orders"
+             x:Class="AvaloniaApp.Modules.Orders.Views.ModuleOrdersView"
+             x:DataType="vm:ModuleOrdersViewModel">
+    <StackPanel Margin="28" Spacing="16">
+        <TextBlock Classes="h1" Text="Orders module" />
+        <TextBlock Classes="muted" Text="{Binding Message}" TextWrapping="Wrap" MaxWidth="760" />
+        <Border Classes="card" HorizontalAlignment="Left" Padding="16">
+            <ctl:KeyContent Key="module-badge" />
+        </Border>
+    </StackPanel>
+</UserControl>

@@ -1,0 +1,9 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:AvaloniaApp.Modules.Orders"
+             x:Class="AvaloniaApp.Modules.Orders.Views.OrderBadgeView"
+             x:DataType="vm:OrderBadgeFragment">
+    <Border Classes="pill accent">
+        <TextBlock Text="{Binding Caption}" />
+    </Border>
+</UserControl>

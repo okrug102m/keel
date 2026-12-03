@@ -97,16 +97,30 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
           .Collect()
           .Select(static (references, _) => HasServiceCollection(references));
 
+        var assemblyModules = context.SyntaxProvider
+          .CreateSyntaxProvider(
+            static (node, _) => node is AttributeListSyntax { Target: { } target }
+              && target.Identifier.IsKind(SyntaxKind.AssemblyKeyword),
+            static (syntaxContext, token) => AssemblyModulesOf(syntaxContext, token))
+          .Where(static modules => modules.Count > 0)
+          .Collect()
+          .Select(static (modules, _) => EquatableArray.Create(modules
+            .SelectMany(module => module)
+            .Distinct()
+            .OrderBy(module => module.Name, StringComparer.Ordinal)));
+
         var all = types
           .Combine(routes)
           .Combine(dialogs.Combine(views))
-          .Combine(modules.Combine(hasServiceCollection));
+          .Combine(modules)
+          .Combine(hasServiceCollection)
+          .Combine(assemblyModules);
 
         context.RegisterSourceOutput(
           all,
           static (productionContext, data) =>
           {
-              var (((registeredTypes, routeCandidates), (dialogCandidates, registeredViews)), (moduleCandidates, hasDi)) = data;
+              var (((((registeredTypes, routeCandidates), (dialogCandidates, registeredViews)), moduleCandidates), hasDi), assemblyModuleCandidates) = data;
 
               Emit(productionContext, CreateModel(
                 registeredTypes,
@@ -114,7 +128,8 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
                 dialogCandidates,
                 registeredViews,
                 moduleCandidates,
-                hasDi));
+                hasDi,
+                assemblyModuleCandidates));
           });
     }
 
@@ -124,7 +139,8 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
       EquatableArray<RouteCandidate> dialogs,
       EquatableArray<RegisteredView> views,
       EquatableArray<ModuleCandidate> modules,
-      bool hasServiceCollection)
+      bool hasServiceCollection,
+      EquatableArray<AssemblyModule> assemblyModules)
     {
         // Without a reference to DI there is nothing to register: such a consumer builds the container itself.
         if (!hasServiceCollection)
@@ -159,6 +175,7 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
               .Select(group => group.First())
               .OrderBy(view => view.ViewModelType, StringComparer.Ordinal)),
           usableModules,
+          assemblyModules,
           EquatableArray.Create(routeDiagnostics.Concat(dialogDiagnostics).Concat(keyDiagnostics).Concat(moduleDiagnostics)));
     }
 
@@ -628,9 +645,11 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
 
         source.AppendLine("}");
 
-        WriteModuleExtensions(source, model.Modules);
+        WriteModuleExtensions(source, model.Modules, model.AssemblyModules);
 
         context.AddSource(ClassName + ".g.cs", SourceText.From(source.ToString(), Encoding.UTF8));
+
+        WriteAssemblyModuleExtensions(context, model.Modules, model.AssemblyModules);
     }
 
     private static void WriteModuleTable(StringBuilder source, EquatableArray<ModuleEntry> modules)
@@ -769,9 +788,45 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
         source.AppendLine("    }");
     }
 
-    private static void WriteModuleExtensions(StringBuilder source, EquatableArray<ModuleEntry> modules)
+    private static EquatableArray<AssemblyModule> AssemblyModulesOf(
+      GeneratorSyntaxContext context,
+      CancellationToken cancellationToken)
+    {
+        var attributeType = context.SemanticModel.Compilation.GetTypeByMetadataName(ModuleAttributeName);
+
+        if (attributeType is null)
+        {
+            return EquatableArray<AssemblyModule>.Empty;
+        }
+
+        var modules = context.SemanticModel.Compilation.Assembly.GetAttributes()
+          .Where(attribute => SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, attributeType))
+          .Select(attribute => attribute.ConstructorArguments.Length == 1
+            ? attribute.ConstructorArguments[0].Value as string
+            : null)
+          .Where(name => !string.IsNullOrWhiteSpace(name))
+          .Select(name => new AssemblyModule(name!))
+          .Distinct()
+          .OrderBy(module => module.Name, StringComparer.Ordinal)
+          .ToArray();
+
+        return EquatableArray.Create(modules);
+    }
+
+    private static void WriteModuleExtensions(
+      StringBuilder source,
+      EquatableArray<ModuleEntry> modules,
+      EquatableArray<AssemblyModule> assemblyModules)
     {
         if (modules.Count == 0)
+        {
+            return;
+        }
+
+        HashSet<string> assemblyNames = new(assemblyModules.Select(module => module.Name), StringComparer.Ordinal);
+        var classModules = modules.Where(module => !assemblyNames.Contains(module.Name)).ToArray();
+
+        if (classModules.Length == 0)
         {
             return;
         }
@@ -781,7 +836,7 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
         source.AppendLine("public static class KeelModuleExtensions");
         source.AppendLine("{");
 
-        foreach (var module in modules)
+        foreach (var module in classModules)
         {
             var method = ModuleMethodName(module.Name);
 
@@ -796,9 +851,11 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
         source.AppendLine("}");
     }
 
-    private static string ModuleMethodName(string name)
+    private static string ModuleMethodName(string name) => "Add" + ModuleIdentifier(name) + "Module";
+
+    private static string ModuleIdentifier(string name)
     {
-        var builder = new StringBuilder("Add");
+        var builder = new StringBuilder(name.Length);
 
         foreach (var character in name)
         {
@@ -808,9 +865,83 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
             }
         }
 
-        builder.Append("Module");
+        if (builder.Length == 0)
+        {
+            return "Module";
+        }
+
+        if (char.IsDigit(builder[0]))
+        {
+            builder.Insert(0, '_');
+        }
 
         return builder.ToString();
+    }
+
+    private static void WriteAssemblyModuleExtensions(
+      SourceProductionContext context,
+      EquatableArray<ModuleEntry> modules,
+      EquatableArray<AssemblyModule> assemblyModules)
+    {
+        if (assemblyModules.Count == 0)
+        {
+            return;
+        }
+
+        var source = new StringBuilder();
+        source.AppendLine("// <auto-generated/>");
+        source.AppendLine("#nullable enable");
+        source.AppendLine();
+
+        foreach (var assemblyModule in assemblyModules)
+        {
+            var identifier = ModuleIdentifier(assemblyModule.Name);
+            var module = modules.FirstOrDefault(entry => string.Equals(entry.Name, assemblyModule.Name, StringComparison.Ordinal));
+
+            source.Append("namespace Keel.Generated.").Append(identifier).AppendLine();
+            source.AppendLine("{");
+            source.Append("    /// <summary>Adds the '").Append(assemblyModule.Name).AppendLine("' module.</summary>");
+            source.Append("    public static class ").Append(identifier).AppendLine("ModuleExtensions");
+            source.AppendLine("    {");
+            source.AppendLine("        /// <summary>Adds the module and its generated registration once.</summary>");
+            source.Append("        public static global::Microsoft.Extensions.DependencyInjection.IServiceCollection Add").Append(identifier).AppendLine("Module(");
+            source.AppendLine("          this global::Microsoft.Extensions.DependencyInjection.IServiceCollection services)");
+            source.AppendLine("        {");
+            source.AppendLine("            global::System.ArgumentNullException.ThrowIfNull(services);");
+            source.AppendLine();
+            source.AppendLine("            foreach (var descriptor in services)");
+            source.AppendLine("            {");
+            source.AppendLine("                if (descriptor.ServiceType == typeof(ModuleMarker))");
+            source.AppendLine("                {");
+            source.AppendLine("                    return services;");
+            source.AppendLine("                }");
+            source.AppendLine("            }");
+            source.AppendLine();
+            source.AppendLine("            global::Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton<ModuleMarker>(services);");
+            source.AppendLine();
+
+            if (module is null)
+            {
+                source.AppendLine("            global::Keel.Extensions.DependencyInjection.ServiceCollectionExtensions.AddKeel(");
+                source.AppendLine("              services, global::Keel.Generated.KeelRegistration.Instance);");
+                source.AppendLine();
+                source.AppendLine("            return services;");
+            }
+            else
+            {
+                source.Append("            return global::Keel.Extensions.Modules.ModuleServiceCollectionExtensions.AddKeelModule<").Append(module.TypeName).AppendLine(">(");
+                source.AppendLine("              services, global::Keel.Generated.KeelRegistration.Instance);");
+            }
+
+            source.AppendLine("        }");
+            source.AppendLine();
+            source.AppendLine("        internal sealed class ModuleMarker;");
+            source.AppendLine("    }");
+            source.AppendLine("}");
+            source.AppendLine();
+        }
+
+        context.AddSource(ClassName + ".Modules.g.cs", SourceText.From(source.ToString(), Encoding.UTF8));
     }
 
     private static void WriteTableRegistration(
@@ -972,6 +1103,7 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
       EquatableArray<RouteEntry> Dialogs,
       EquatableArray<RegisteredView> Views,
       EquatableArray<ModuleEntry> Modules,
+      EquatableArray<AssemblyModule> AssemblyModules,
       EquatableArray<RouteDiagnostic> Diagnostics);
 
     /// <summary>One <c>[View]</c> pair of the assembly.</summary>
@@ -983,6 +1115,9 @@ public sealed class RegistrationGenerator : IIncrementalGenerator
 
     /// <summary>One usable module: the name and the type behind it.</summary>
     private sealed record ModuleEntry(string Name, string TypeName);
+
+    /// <summary>A module named at assembly level; the class behind it is optional.</summary>
+    private sealed record AssemblyModule(string Name);
 
     /// <summary>A module found in source and the dependencies it declares.</summary>
     private sealed record ModuleCandidate(
