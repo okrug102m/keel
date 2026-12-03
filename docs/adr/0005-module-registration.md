@@ -109,10 +109,11 @@ The container registration of the tables depends on the number of sources:
 - **One source:** the source is registered exactly as today. A generated table still wins over
   `NoViews`/`NoRoutes`/`NoDialogs` with the same last-registration rule, and an application table
   registered before `AddKeel` keeps its current behaviour.
-- **More than one source:** a composite is registered. It asks the sources in this order:
-  1. the application table registered outside Keel (the application owns it);
-  2. module tables in module order;
-  3. the generated table of the application.
+- **More than one source:** a composite is registered. It asks the sources in **reverse registration
+  order**, which is exactly today's last-wins rule. Modules are registered before the application
+  registration, so the generated table of the application is asked first, then the module tables in
+  reverse module order. A duplicate route between the application and a module is a startup error
+  (`KEEL057`), not a priority decision.
 
 The composite is only an implementation detail behind the existing `IViewTable`, `IRouteTable` and
 `IDialogTable` interfaces. The interfaces do not change.
@@ -133,6 +134,8 @@ composite tables, the filter chain and the startup tasks. Diagnostics:
 | `KEEL053` | dependency names an unknown module |
 | `KEEL054` | two modules share a name |
 | `KEEL055` | a type with `[KeelModule]` is not an `IKeelModule` |
+| `KEEL056` | a module has a constructor with parameters |
+| `KEEL057` | two sources declare the same route |
 
 The module class must be parameterless; a constructor with parameters is `KEEL056` rather than a runtime
 failure. `AddKeelModule` is idempotent: a second call for the same module does not duplicate screens or
@@ -157,8 +160,8 @@ services.
 | Application with `Registration` only | one table, last wins | exactly the same | nothing |
 | Application with an external `IViewTable` | last wins | exactly the same | nothing |
 | Application with `AddKeel(assemblies)` | scan | exactly the same | nothing |
-| Application + one module | module tables clobber the application | composite in module order | `AddKeelModule<T>()` / `Add<Module>Module()` |
-| Application + two modules | one module answers, the other disappears | composite in dependency order | `AddKeelModule<T>()` for both |
+| Application + one module | module tables clobber the application | composite in reverse registration order; the application table stays last | `AddKeelModule<T>()` / `Add<Module>Module()` |
+| Application + two modules | one module answers, the other disappears | composite in reverse registration order | `AddKeelModule<T>()` for both |
 | `ConfigurableApplication.ViewModels` | application types | application types plus module types | a module is registered |
 | Route/dialog/view lookup | one table | one table until a module is added | a module is registered |
 
