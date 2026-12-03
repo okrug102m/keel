@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Keel.Generators.Tests;
 
@@ -29,6 +30,13 @@ internal static class GeneratorHarness
             result.Results
                 .SelectMany(generated => generated.GeneratedSources)
                 .Select(generated => generated.SourceText.ToString()));
+    }
+
+    public static ImmutableArray<Diagnostic> Analyze(string source, DiagnosticAnalyzer analyzer)
+    {
+        var compilation = Compilation(Parse(source));
+
+        return compilation.WithAnalyzers(ImmutableArray.Create(analyzer)).GetAnalyzerDiagnosticsAsync().GetAwaiter().GetResult();
     }
 
     public static ImmutableArray<Diagnostic> Run(string source, params IIncrementalGenerator[] generators)

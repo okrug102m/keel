@@ -95,11 +95,65 @@ internal sealed class CompositeViewTable : CompositeTable<IViewTable>, IViewTabl
     }
 }
 
+internal sealed class CompositeKeyedViewTable : CompositeTable<IKeyedViewTable>, IKeyedViewTable
+{
+    public CompositeKeyedViewTable(IServiceProvider provider, IReadOnlyList<ServiceDescriptor> sources)
+      : base(provider, sources)
+    {
+    }
+
+    public IReadOnlyCollection<string> Keys => Sources
+      .SelectMany(table => table.Keys)
+      .Distinct(StringComparer.Ordinal)
+      .ToArray();
+
+    public bool TryResolve(
+      string key,
+      [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] out Type viewModelType,
+      [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] out Type viewType)
+    {
+        foreach (var table in Sources)
+        {
+            if (table.TryResolve(key, out viewModelType, out viewType))
+            {
+                return true;
+            }
+        }
+
+        viewModelType = null!;
+        viewType = null!;
+
+        return false;
+    }
+}
+
 internal sealed class CompositeRouteTable : CompositeTable<IRouteTable>, IRouteTable
 {
     public CompositeRouteTable(IServiceProvider provider, IReadOnlyList<ServiceDescriptor> sources)
       : base(provider, sources)
     {
+        Dictionary<string, string> owners = new(StringComparer.Ordinal);
+
+        foreach (var table in Sources)
+        {
+            if (table is not IRouteTableNames names)
+            {
+                continue;
+            }
+
+            var owner = table.GetType().FullName ?? table.GetType().Name;
+
+            foreach (var route in names.Routes)
+            {
+                if (owners.TryGetValue(route, out var other) && !string.Equals(other, owner, StringComparison.Ordinal))
+                {
+                    throw new InvalidOperationException(
+                      $"KEEL075: Route '{route}' is declared by both '{other}' and '{owner}'. A route belongs to one source.");
+                }
+
+                owners[route] = owner;
+            }
+        }
     }
 
     public bool TryResolve(

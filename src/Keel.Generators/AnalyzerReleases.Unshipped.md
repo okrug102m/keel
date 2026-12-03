@@ -34,3 +34,11 @@ KEEL050 | Keel.Generators | Error | [Route] text is used by two screens
 KEEL051 | Keel.Generators | Error | [Route] needs a screen
 KEEL052 | Keel.Generators | Error | [Dialog] text is used by two dialogs
 KEEL053 | Keel.Generators | Error | [Dialog] needs a dialog view model
+KEEL064 | Keel.Generators | Error | [View] key is used by two pairs
+KEEL063 | Keel.Generators | Error | The module refers to an unknown key
+KEEL066 | Keel.Generators | Error | The module refers to a key of the wrong role
+KEEL070 | Keel.Generators | Error | [KeelModule] dependencies form a cycle
+KEEL071 | Keel.Generators | Error | [KeelModule] depends on an unknown module
+KEEL072 | Keel.Generators | Error | [KeelModule] name is used by two modules
+KEEL073 | Keel.Generators | Error | [KeelModule] needs a type that implements IKeelModule
+KEEL074 | Keel.Generators | Error | [KeelModule] needs a parameterless constructor

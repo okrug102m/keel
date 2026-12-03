@@ -16,9 +16,11 @@ The view layer already has two controls for showing a part of a screen:
 - `TypeContent` resolves a fragment by type through `ITypedFragments`;
 - `KeyContent` resolves a fragment by a string key through `IFragmentSlots`.
 
-`KeyContent` is a passive slot. It does not create anything by itself; code fills the slot with
-`CreateFragment` or `SetFragment`, and the control shows what is stored. An empty slot is a valid state: a
-`KeyContent` that is never filled is not an error. This is the behaviour the new feature must preserve.
+`KeyContent` is a passive slot. Without a declared pair it does not create anything; code fills the slot
+with `CreateFragment` or `SetFragment`, and the control shows what is stored. An empty slot is a valid
+state: a `KeyContent` that is never filled is not an error. This is the behaviour the new feature must
+preserve. A keyed pair is the opt-in exception: when the application declares one, the empty slot pulls
+that pair in.
 
 The missing piece is a pair that a view can address by a string key without code in the view model and
 without turning the view into a keyed `DataTemplate`. A pair is still a view model and its view; the key is
@@ -59,7 +61,7 @@ public interface IKeyedViewTable
 ```
 
 The implementation is a `switch` over string literals, exactly like `IRouteTable` and `IDialogTable`. The
-generated `KeelRegistration` implements the interface and registers the table. Trimming and NativeAOT see
+generated `KeelRegistration` registers the generated `KeelKeyedViews` table. Trimming and NativeAOT see
 every view type because the generated code names it with `typeof`.
 
 ### `KeyContent` stays a passive slot
@@ -74,12 +76,14 @@ On attach, on a `DataContext` change, and on a `Key` change it does this, in ord
 2. Otherwise, if `IKeyedViewTable` knows the key, create the pair in the scope of the screen:
    - an `IFragment` is created through `IFragmentSlots.CreateFragment(key, type)`, so it gets the fragment
      lifetime, pause and resume, and the destruction of the screen;
-   - an `IViewModel` is created from the screen scope and lives with the screen.
+   - an `IViewModel` is created by the scoped `KeyedViewStore`, which attaches the scope, runs
+     `OnCreated`, caches the instance by key and runs `OnDestroy` when the screen scope is disposed.
 3. Otherwise, leave `Content` empty. No exception, no log entry, no diagnostic: an unused `KeyContent` is a
    valid slot.
 
 The pair is cached by key in the screen, so two `KeyContent` controls with the same key show one instance.
-The screen closes, the pair is destroyed. A `Fragment` additionally pauses and resumes with the screen.
+The screen closes, the pair is destroyed. A `Fragment` additionally pauses and resumes with the screen;
+a view-model pair is destroyed by its scoped store.
 
 `KeyContent` does not decide whether the pair is a screen or a fragment. It only renders the pair. The role
 matters at registration and navigation, not at the slot.

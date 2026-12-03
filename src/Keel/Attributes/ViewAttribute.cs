@@ -12,4 +12,10 @@ public sealed class ViewAttribute : Attribute
     }
 
     public Type ViewType { get; }
+
+    /// <summary>
+    /// Optional key that names this view model and view pair, for <c>KeyContent</c> and for
+    /// <c>Screen("key")</c>/<c>Fragment("key")</c>. Without a key the pair is known by type only.
+    /// </summary>
+    public string? Key { get; set; }
 }

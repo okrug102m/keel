@@ -120,6 +120,278 @@ public class RegistrationGeneratorTests
     }
 
     [Fact]
+    public void Registration_WritesTheKeyedViewTable()
+    {
+        const string source = """
+            namespace Sample;
+
+            [Keel.Attributes.View(typeof(Sample.ScreenView), Key = "first")]
+            public sealed class Screen : Keel.ViewModels.ViewModel
+            {
+            }
+
+            public sealed class ScreenView
+            {
+            }
+            """;
+
+        var text = GeneratorHarness.Generate(source, new RegistrationGenerator());
+
+        Assert.Contains("global::Keel.Abstractions.Views.IKeyedViewTable", text, StringComparison.Ordinal);
+        Assert.Contains("internal sealed class KeelKeyedViews", text, StringComparison.Ordinal);
+        Assert.Contains("case \"first\":", text, StringComparison.Ordinal);
+        Assert.Contains("viewModelType = typeof(global::Sample.Screen);", text, StringComparison.Ordinal);
+        Assert.Contains("viewType = typeof(global::Sample.ScreenView);", text, StringComparison.Ordinal);
+        Assert.Contains("KeelKeyedViews>(services);", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Registration_ReportsARepeatedViewKey()
+    {
+        const string source = """
+            namespace Sample;
+
+            [Keel.Attributes.View(typeof(Sample.ScreenView), Key = "first")]
+            public sealed class Screen : Keel.ViewModels.ViewModel
+            {
+            }
+
+            [Keel.Attributes.View(typeof(Sample.OtherView), Key = "first")]
+            public sealed class Other : Keel.ViewModels.ViewModel
+            {
+            }
+
+            public sealed class ScreenView
+            {
+            }
+
+            public sealed class OtherView
+            {
+            }
+            """;
+
+        var diagnostics = GeneratorHarness.Run(source, new RegistrationGenerator());
+        var diagnostic = Assert.Single(diagnostics, candidate => candidate.Id == "KEEL064");
+
+        Assert.Contains("first", GeneratorHarness.Message(diagnostic), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Registration_WritesTheModuleTable()
+    {
+        const string source = """
+            namespace Sample;
+
+            [Keel.Attributes.KeelModule("Orders")]
+            public sealed class OrdersModule : Keel.Abstractions.Modules.IKeelModule
+            {
+                public void Configure(Keel.Abstractions.Modules.IKeelModuleBuilder builder)
+                {
+                }
+            }
+            """;
+
+        var text = GeneratorHarness.Generate(source, new RegistrationGenerator());
+
+        Assert.Contains("global::Keel.Abstractions.Modules.IKeelModuleTable", text, StringComparison.Ordinal);
+        Assert.Contains("internal sealed class KeelModules", text, StringComparison.Ordinal);
+        Assert.Contains("case \"Orders\":", text, StringComparison.Ordinal);
+        Assert.Contains("moduleType = typeof(global::Sample.OrdersModule);", text, StringComparison.Ordinal);
+        Assert.Contains("KeelModules>(services);", text, StringComparison.Ordinal);
+        Assert.Contains("AddOrdersModule", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Registration_GeneratedModuleExtensionCompiles()
+    {
+        const string source = """
+            namespace Sample;
+
+            [Keel.Attributes.KeelModule("Orders")]
+            public sealed class OrdersModule : Keel.Abstractions.Modules.IKeelModule
+            {
+                public void Configure(Keel.Abstractions.Modules.IKeelModuleBuilder builder)
+                {
+                }
+            }
+            """;
+
+        var diagnostics = GeneratorHarness.Compile(source, new RegistrationGenerator());
+
+        Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error);
+    }
+
+    [Fact]
+    public void Registration_ReportsADuplicateModuleName()
+    {
+        const string source = """
+            namespace Sample;
+
+            [Keel.Attributes.KeelModule("Orders")]
+            public sealed class FirstModule : Keel.Abstractions.Modules.IKeelModule
+            {
+                public void Configure(Keel.Abstractions.Modules.IKeelModuleBuilder builder)
+                {
+                }
+            }
+
+            [Keel.Attributes.KeelModule("Orders")]
+            public sealed class SecondModule : Keel.Abstractions.Modules.IKeelModule
+            {
+                public void Configure(Keel.Abstractions.Modules.IKeelModuleBuilder builder)
+                {
+                }
+            }
+            """;
+
+        var diagnostics = GeneratorHarness.Run(source, new RegistrationGenerator());
+
+        Assert.Contains(diagnostics, diagnostic => diagnostic.Id == "KEEL072");
+    }
+
+    [Fact]
+    public void Registration_ReportsAMissingModuleDependency()
+    {
+        const string source = """
+            namespace Sample;
+
+            [Keel.Attributes.KeelModule("Orders", DependsOn = new[] { "Core" })]
+            public sealed class OrdersModule : Keel.Abstractions.Modules.IKeelModule
+            {
+                public void Configure(Keel.Abstractions.Modules.IKeelModuleBuilder builder)
+                {
+                }
+            }
+            """;
+
+        var diagnostics = GeneratorHarness.Run(source, new RegistrationGenerator());
+
+        Assert.Contains(diagnostics, diagnostic => diagnostic.Id == "KEEL071");
+    }
+
+    [Fact]
+    public void Registration_ReportsATypeWithKeelModuleThatIsNotAModule()
+    {
+        const string source = """
+            namespace Sample;
+
+            [Keel.Attributes.KeelModule("Orders")]
+            public sealed class OrdersModule
+            {
+            }
+            """;
+
+        var diagnostics = GeneratorHarness.Run(source, new RegistrationGenerator());
+
+        Assert.Contains(diagnostics, diagnostic => diagnostic.Id == "KEEL073");
+    }
+
+    [Fact]
+    public void Registration_ReportsAModuleWithConstructorParameters()
+    {
+        const string source = """
+            namespace Sample;
+
+            [Keel.Attributes.KeelModule("Orders")]
+            public sealed class OrdersModule : Keel.Abstractions.Modules.IKeelModule
+            {
+                public OrdersModule(IService service)
+                {
+                }
+
+                public void Configure(Keel.Abstractions.Modules.IKeelModuleBuilder builder)
+                {
+                }
+            }
+
+            public interface IService;
+            """;
+
+        var diagnostics = GeneratorHarness.Run(source, new RegistrationGenerator());
+
+        Assert.Contains(diagnostics, diagnostic => diagnostic.Id == "KEEL074");
+    }
+
+    [Fact]
+    public void Registration_WritesModulesInDependencyOrder()
+    {
+        const string source = """
+            namespace Sample;
+
+            [Keel.Attributes.KeelModule("Core")]
+            public sealed class CoreModule : Keel.Abstractions.Modules.IKeelModule
+            {
+                public void Configure(Keel.Abstractions.Modules.IKeelModuleBuilder builder)
+                {
+                }
+            }
+
+            [Keel.Attributes.KeelModule("Orders", DependsOn = new[] { "Core" })]
+            public sealed class OrdersModule : Keel.Abstractions.Modules.IKeelModule
+            {
+                public void Configure(Keel.Abstractions.Modules.IKeelModuleBuilder builder)
+                {
+                }
+            }
+            """;
+
+        var generated = GeneratorHarness.Generate(source, new RegistrationGenerator());
+
+        Assert.True(
+          generated.IndexOf("case \"Core\":", StringComparison.Ordinal)
+          < generated.IndexOf("case \"Orders\":", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Registration_ReportsAModuleDependencyCycle()
+    {
+        const string source = """
+            namespace Sample;
+
+            [Keel.Attributes.KeelModule("Orders", DependsOn = new[] { "Billing" })]
+            public sealed class OrdersModule : Keel.Abstractions.Modules.IKeelModule
+            {
+                public void Configure(Keel.Abstractions.Modules.IKeelModuleBuilder builder)
+                {
+                }
+            }
+
+            [Keel.Attributes.KeelModule("Billing", DependsOn = new[] { "Orders" })]
+            public sealed class BillingModule : Keel.Abstractions.Modules.IKeelModule
+            {
+                public void Configure(Keel.Abstractions.Modules.IKeelModuleBuilder builder)
+                {
+                }
+            }
+            """;
+
+        var diagnostics = GeneratorHarness.Run(source, new RegistrationGenerator());
+
+        Assert.Contains(diagnostics, diagnostic => diagnostic.Id == "KEEL070");
+    }
+
+    [Fact]
+    public void Registration_KeyedTableCompiles()
+    {
+        const string source = """
+            namespace Sample;
+
+            [Keel.Attributes.View(typeof(Sample.ScreenView), Key = "first")]
+            public sealed class Screen : Keel.ViewModels.ViewModel
+            {
+            }
+
+            public sealed class ScreenView
+            {
+            }
+            """;
+
+        var diagnostics = GeneratorHarness.Compile(source, new RegistrationGenerator());
+
+        Assert.Empty(diagnostics);
+    }
+
+    [Fact]
     public void Registration_GeneratesCodeThatCompiles()
     {
         var diagnostics = GeneratorHarness.Compile(Source, new RegistrationGenerator());

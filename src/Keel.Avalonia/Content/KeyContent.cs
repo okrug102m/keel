@@ -5,10 +5,10 @@ using Avalonia;
 namespace Keel.Content;
 
 /// <summary>
-/// Renders whatever sits under a key: <c>&lt;keel:KeyContent Key="Left" /&gt;</c>. The key is filled and
-/// replaced from code (<c>CreateFragment</c>, <c>SetFragment</c>), so two slots can show two instances
-/// of the same view model type with different data. Same as binding <c>Content</c> to
-/// <c>Fragments[key]</c>, but the key lives in the view instead of the view model.
+/// Renders whatever sits under a key: <c>&lt;keel:KeyContent Key="Left" /&gt;</c>. A filled slot wins; when
+/// the slot is empty and a pair is declared with the same key (<c>[View(..., Key = "Left")]</c>), the control
+/// creates that pair in the screen scope. <c>CreateFragment</c> and <c>SetFragment</c> still replace the slot
+/// from code, so two slots can show two instances of the same view model type with different data.
 /// </summary>
 public sealed class KeyContent : FragmentContent
 {
@@ -37,7 +37,8 @@ public sealed class KeyContent : FragmentContent
 
         var slots = FindService<IFragmentSlots>();
         Subscribe(slots);
-        Content = Read(slots);
+
+        Content = Read(slots) ?? CreateFromKey(slots);
     }
 
     protected override void Detach()
@@ -53,6 +54,28 @@ public sealed class KeyContent : FragmentContent
         {
             Update();
         }
+    }
+
+    private object? CreateFromKey(IFragmentSlots? slots)
+    {
+        if (Key is not { } key)
+        {
+            return null;
+        }
+
+        var table = FindService<IKeyedViewTable>();
+
+        if (table is null || !table.TryResolve(key, out var viewModelType, out _))
+        {
+            return null;
+        }
+
+        if (typeof(IFragment).IsAssignableFrom(viewModelType))
+        {
+            return slots?.CreateFragment(key, viewModelType);
+        }
+
+        return FindService<IKeyedViewStore>()?.GetOrCreate(key, viewModelType);
     }
 
     private IFragment? Read(IFragmentSlots? slots)
