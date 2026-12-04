@@ -1,6 +1,6 @@
 # Quality baseline — Keel 5.4.0
 
-- Commit: `5c7bc09` (code baseline, tag `v5.4.0`)
+- Commit: `c116686` (`v5.4.0`)
 - Date: 2026-12-04
 - Runtime: .NET 10.0.15, X64 RyuJIT AVX2, Debian GNU/Linux 13, Intel Core i5-8500.
 - Benchmark job: BenchmarkDotNet ShortRun (3 warmup, 3 iterations), `MemoryDiagnoser`; 1,000,000
@@ -48,4 +48,6 @@ artifact, not a retained window after the queue is drained.
 - `dotnet format Keel.sln --verify-no-changes --no-restore`: exit 0.
 - `bash .agents/skills/keel/scripts/check-version.sh`: skill and package version agree.
 - `bash .agents/skills/keel/scripts/check-coverage.sh .`: all README sections are mapped.
-- Release workflow: build, desktop/Android/iOS packs and NuGet.org publish are verified for 5.4.0.
+- GitHub Actions run [`47246499318`](https://github.com/okrug102m/keel/actions/runs/47246499318):
+  build, desktop/Android/iOS packs and NuGet.org publish succeeded; all five 5.4.0 packages are indexed on
+  nuget.org.
