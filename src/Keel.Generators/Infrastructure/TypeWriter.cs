@@ -19,6 +19,64 @@ internal static class TypeWriter
     }
 
     /// <summary>
+    /// Validates an owner for a member generator once: a class that is not static or file-local, with every
+    /// containing type partial so the generated declarations can extend the same chain.
+    /// </summary>
+    public static bool ValidateOwner(
+      INamedTypeSymbol type,
+      out DiagnosticDescriptor? error,
+      out string[] arguments)
+    {
+        if (type.TypeKind != TypeKind.Class || type.IsStatic)
+        {
+            error = Diagnostics.UnsupportedOwner;
+            arguments = [DisplayName(type)];
+
+            return false;
+        }
+
+        if (type.IsFileLocal)
+        {
+            error = Diagnostics.FileLocalOwner;
+            arguments = [DisplayName(type)];
+
+            return false;
+        }
+
+        for (var current = type; current is not null; current = current.ContainingType)
+        {
+            if (!IsPartial(current))
+            {
+                error = Diagnostics.ContainingTypeMustBePartial;
+                arguments = [DisplayName(current)];
+
+                return false;
+            }
+        }
+
+        error = null;
+        arguments = [];
+
+        return true;
+    }
+
+    /// <summary>
+    /// Whether every type in the declaration chain is partial.
+    /// </summary>
+    public static bool IsPartiallyDeclaredInChain(INamedTypeSymbol type)
+    {
+        for (var current = type; current is not null; current = current.ContainingType)
+        {
+            if (!IsPartial(current))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
     /// Declaration headers from the outermost type to the innermost one.
     /// </summary>
     public static ImmutableArray<string> Headers(INamedTypeSymbol type)
@@ -39,8 +97,42 @@ internal static class TypeWriter
     /// </summary>
     public static bool CanBeReferencedFrom(ISymbol member, INamedTypeSymbol accessor)
     {
-        return member.DeclaredAccessibility != Accessibility.Private
-          || SymbolEqualityComparer.Default.Equals(member.ContainingType, accessor);
+        var owner = member.ContainingType;
+
+        if (owner is null)
+        {
+            return true;
+        }
+
+        var sameAssembly = SymbolEqualityComparer.Default.Equals(
+          member.ContainingAssembly,
+          accessor.ContainingAssembly);
+
+        return member.DeclaredAccessibility switch
+        {
+            Accessibility.Public => true,
+            Accessibility.Private => SymbolEqualityComparer.Default.Equals(owner, accessor),
+            Accessibility.Internal => sameAssembly || member.ContainingAssembly!.GivesAccessTo(accessor.ContainingAssembly!),
+            Accessibility.ProtectedOrInternal => sameAssembly
+              || IsDerivedFrom(accessor, owner)
+              || member.ContainingAssembly!.GivesAccessTo(accessor.ContainingAssembly!),
+            Accessibility.Protected => IsDerivedFrom(accessor, owner),
+            Accessibility.ProtectedAndInternal => sameAssembly && IsDerivedFrom(accessor, owner),
+            _ => false,
+        };
+    }
+
+    private static bool IsDerivedFrom(INamedTypeSymbol type, INamedTypeSymbol owner)
+    {
+        for (var current = type; current is not null; current = current.BaseType)
+        {
+            if (SymbolEqualityComparer.Default.Equals(current, owner))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -124,6 +216,16 @@ internal static class TypeWriter
             ? name
             : char.ToUpperInvariant(name[0]) + name.Substring(1);
     }
+
+    public static string AccessibilityOf(ISymbol symbol) => symbol.DeclaredAccessibility switch
+    {
+        Accessibility.Public => "public",
+        Accessibility.Private => "private",
+        Accessibility.Protected => "protected",
+        Accessibility.ProtectedOrInternal => "protected internal",
+        Accessibility.ProtectedAndInternal => "private protected",
+        _ => "internal",
+    };
 
     private static string Header(INamedTypeSymbol type)
     {

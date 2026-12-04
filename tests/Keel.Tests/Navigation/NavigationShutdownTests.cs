@@ -233,14 +233,24 @@ public class NavigationShutdownTests
     {
         var time = new ManualTimeProvider();
         var errors = new List<Exception>();
+        var tracker = new ScopedProbeTracker();
         using var runtime = RuntimeScope.With(timeProvider: time, unhandledError: errors.Add);
 
         var dispatcher = new LostDispatcher();
 
-        using var container = BuildContainer(dispatcher);
+        var services = new ServiceCollection();
+        services.AddSingleton(tracker);
+        services.AddScoped<ScopedProbe>();
+        services.AddScoped<ProbeShutdownScreen>();
+        services.AddScoped<FragmentService>();
+        services.AddScoped<IFragmentService>(provider => provider.GetRequiredService<FragmentService>());
+        services.AddSingleton<NavigationService>();
+        services.AddSingleton<IUiDispatcher>(dispatcher);
+
+        using var container = services.BuildServiceProvider();
         var navigation = container.GetRequiredService<NavigationService>();
-        navigation.NavigateTo<TestScreen>();
-        var screen = Assert.IsType<TestScreen>(navigation.Current);
+        navigation.NavigateTo<ProbeShutdownScreen>();
+        var screen = Assert.IsType<ProbeShutdownScreen>(navigation.Current);
 
         var shutdown = navigation.ShutdownAsync();
 
@@ -251,10 +261,44 @@ public class NavigationShutdownTests
 
         await shutdown.WaitAsync(TimeSpan.FromSeconds(2));
 
-        Assert.Equal(1, screen.Destroyed);
+        // The caller does not own the screens: the accepted-but-lost release must not run either hook.
+        Assert.Equal(0, screen.Destroyed);
+        Assert.Null(screen.DestroyThreadId);
+        Assert.Equal(1, tracker.Disposed);
         Assert.Null(navigation.Current);
+        var report = Assert.Single(errors);
+        var timeout = Assert.IsType<TimeoutException>(report);
+        Assert.Contains("dispatcher did not run", timeout.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ShutdownTimeout_DoesNotReportToAHandlerInstalledAfterTheRuntimeScope()
+    {
+        var time = new ManualTimeProvider();
+        var errors = new List<Exception>();
+        var dispatcher = new LostDispatcher();
+
+        using (var runtime = RuntimeScope.With(timeProvider: time, unhandledError: errors.Add))
+        {
+            using var container = BuildContainer(dispatcher);
+            var navigation = container.GetRequiredService<NavigationService>();
+            navigation.NavigateTo<TestScreen>();
+
+            var shutdown = navigation.ShutdownAsync();
+            time.Advance(TimeSpan.FromSeconds(5));
+            await shutdown.WaitAsync(TimeSpan.FromSeconds(2));
+        }
+
         Assert.Single(errors);
-        Assert.IsType<TimeoutException>(errors[0]);
+
+        var late = new List<Exception>();
+        using var next = RuntimeScope.With(unhandledError: late.Add);
+
+        // The queued release may still be executed by a live dispatcher later; it must be a no-op and must
+        // not read the next test's handler.
+        dispatcher.RunPosted();
+
+        Assert.Empty(late);
     }
 
     [Fact]
@@ -356,6 +400,7 @@ public class NavigationShutdownTests
     private sealed class LostDispatcher : IUiDispatcher
     {
         private readonly TaskCompletionSource _never = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private Action? _posted;
 
         public bool IsOnUiThread => false;
 
@@ -363,7 +408,14 @@ public class NavigationShutdownTests
         {
         }
 
-        public Task InvokeAsync(Action action) => _never.Task;
+        public void RunPosted() => _posted?.Invoke();
+
+        public Task InvokeAsync(Action action)
+        {
+            _posted = action;
+
+            return _never.Task;
+        }
 
         public Task<T> InvokeAsync<T>(Func<T> action) => _never.Task.ContinueWith(_ => default(T)!);
 
@@ -428,6 +480,25 @@ public sealed class GatedCreateScreen : ViewModel
     {
         Destroyed++;
         DestroyedSignal.TrySetResult();
+    }
+}
+
+/// <summary>
+/// Screen with a scoped dependency and a destroy hook that records its thread: a shutdown that moves the
+/// hook to the caller is visible.
+/// </summary>
+public sealed class ProbeShutdownScreen : ViewModel
+{
+    public ProbeShutdownScreen(ScopedProbe probe) => _ = probe;
+
+    public int Destroyed { get; private set; }
+
+    public int? DestroyThreadId { get; private set; }
+
+    public override void OnDestroy()
+    {
+        Destroyed++;
+        DestroyThreadId = Environment.CurrentManagedThreadId;
     }
 }
 

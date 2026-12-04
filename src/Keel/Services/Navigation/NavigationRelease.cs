@@ -115,6 +115,41 @@ internal sealed class NavigationRelease
         }
     }
 
+    /// <summary>
+    /// Releases screens without running pause or destroy hooks. Used when the dispatcher accepted the work
+    /// but did not execute it in time: the caller is not the owner of those screens.
+    /// </summary>
+    public void ReleaseAllWithoutHooks(List<NavigationElement> elements, Action<Exception>? report = null)
+    {
+        ArgumentNullException.ThrowIfNull(elements);
+
+        if (Interlocked.Exchange(ref _released, 1) != 0)
+        {
+            return;
+        }
+
+        try
+        {
+            try
+            {
+                _detachOwner?.Invoke();
+            }
+            catch (Exception exception)
+            {
+                NavigationLifetime.Report(exception, report);
+            }
+
+            foreach (var element in elements)
+            {
+                NavigationLifetime.ReleaseWithoutHooks(element, report);
+            }
+        }
+        finally
+        {
+            Complete();
+        }
+    }
+
     private void CompleteWhenFinished(List<Task> pending)
     {
         if (pending.Count == 0)

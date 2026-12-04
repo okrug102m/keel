@@ -103,7 +103,7 @@ public sealed class WebCryptoSecretProtector : ISecretProtector
         try
         {
             var payload = await WebInterop
-              .EncryptSecret(key, Encoding.UTF8.GetString(secret.Span))
+              .EncryptSecret(key, "v2:" + Convert.ToBase64String(secret.Span))
               .ConfigureAwait(true);
 
             return payload is null ? null : Convert.FromBase64String(payload);
@@ -132,7 +132,25 @@ public sealed class WebCryptoSecretProtector : ISecretProtector
               .DecryptSecret(key, Convert.ToBase64String(payload.Span))
               .ConfigureAwait(true);
 
-            return secret is null ? null : new ReadOnlyMemory<byte>(Encoding.UTF8.GetBytes(secret));
+            if (secret is null)
+            {
+                return null;
+            }
+
+            if (secret.StartsWith("v2:", StringComparison.Ordinal))
+            {
+                try
+                {
+                    return new ReadOnlyMemory<byte>(Convert.FromBase64String(secret.Substring(3)));
+                }
+                catch (FormatException)
+                {
+                    return null;
+                }
+            }
+
+            // Records written before the version prefix carry the UTF-8 text the old bridge passed in.
+            return new ReadOnlyMemory<byte>(Encoding.UTF8.GetBytes(secret));
         }
         catch (JSException)
         {

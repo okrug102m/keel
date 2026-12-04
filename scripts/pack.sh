@@ -3,11 +3,13 @@
 # Usage: ./scripts/pack.sh [Configuration] [--all|--desktop-only|--no-mobile|--android|--ios]
 #
 # The mobile packages need the android and ios workloads; the Android one also needs an SDK with the
-# platform the workload targets, named by ANDROID_HOME. The web package needs wasm-tools. CI builds each
-# group on a runner that has the required workload, so a machine without them packs a subset.
+# platform the workload targets, named by ANDROID_HOME. The web package packs without wasm-tools; only a
+# native/AOT publish needs it. CI builds each group on a runner that has the required workload, so a machine
+# without them packs a subset.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+usage="usage: $0 [Configuration] [--all|--desktop-only|--no-mobile|--android|--ios]"
 configuration="Release"
 target="all"
 
@@ -18,6 +20,7 @@ for argument in "$@"; do
     --no-mobile) target="desktop-web" ;;
     --android) target="android" ;;
     --ios) target="ios" ;;
+    -*) echo "$usage" >&2; exit 2 ;;
     *) configuration="$argument" ;;
   esac
 done
@@ -34,6 +37,26 @@ case "$target" in
   android) pack_android=1 ;;
   ios) pack_ios=1 ;;
 esac
+
+if ! command -v dotnet >/dev/null 2>&1; then
+  echo "dotnet is required" >&2
+  exit 1
+fi
+
+if ! command -v unzip >/dev/null 2>&1; then
+  echo "unzip is required to verify the packages" >&2
+  exit 1
+fi
+
+if (( pack_android )) && ! dotnet workload list 2>/dev/null | grep -qi android; then
+  echo "the android workload is required for --android" >&2
+  exit 1
+fi
+
+if (( pack_ios )) && ! dotnet workload list 2>/dev/null | grep -qi ios; then
+  echo "the ios workload is required for --ios" >&2
+  exit 1
+fi
 
 output="$root/artifacts"
 
@@ -65,11 +88,6 @@ for project in "${projects[@]}"; do
   echo "packing $project"
   dotnet pack "$root/$project" -c "$configuration" -o "$output"
 done
-
-if ! command -v unzip >/dev/null 2>&1; then
-  echo "unzip is required to verify the packages" >&2
-  exit 1
-fi
 
 package_of() {
   local name="$1"

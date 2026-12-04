@@ -27,7 +27,13 @@ case "$1" in
   *) echo "$usage" >&2; exit 2 ;;
 esac
 
+[[ "$next" != "$current" ]] || { echo "version is already $current" >&2; exit 1; }
+
+count=$(grep -c "<Version>${current}</Version>" "$file" || true)
+[[ "$count" -eq 1 ]] || { echo "expected one <Version>${current}</Version> in $file, found $count" >&2; exit 1; }
+
 sed -i "s:<Version>${current}</Version>:<Version>${next}</Version>:" "$file"
+grep -q "<Version>${next}</Version>" "$file" || { echo "failed to set version in $file" >&2; exit 1; }
 
 skill=".agents/skills/keel/SKILL.md"
 
@@ -35,6 +41,9 @@ echo "$current -> $next"
 git add "$file"
 
 if [[ -f "$skill" ]]; then
+  skill_count=$(grep -c "^  version: ${current}$" "$skill" || true)
+  [[ "$skill_count" -eq 1 ]] || { echo "expected one version line in $skill, found $skill_count" >&2; exit 1; }
+
   sed -i "s/^  version: .*/  version: ${next}/" "$skill"
   git add "$skill"
 fi

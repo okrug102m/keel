@@ -11,6 +11,27 @@ namespace Keel.Services.Dialogs;
 /// </summary>
 public sealed class DialogHost : IDialogHost, IKeelDefault
 {
+    private readonly IUiDispatcher _dispatcher;
+    private readonly bool? _supported;
+
+    /// <summary>Creates the host for the current Avalonia application.</summary>
+    public DialogHost()
+      : this(new UiDispatcher(), supported: null)
+    {
+    }
+
+    /// <summary>Creates the host with the dispatcher that owns the windows.</summary>
+    public DialogHost(IUiDispatcher dispatcher)
+      : this(dispatcher, supported: null)
+    {
+    }
+
+    internal DialogHost(IUiDispatcher dispatcher, bool? supported)
+    {
+        _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
+        _supported = supported;
+    }
+
     /// <inheritdoc />
     public async Task ShowAsync(object dialog, CancellationToken cancellationToken)
     {
@@ -21,27 +42,35 @@ public sealed class DialogHost : IDialogHost, IKeelDefault
             return;
         }
 
-        if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime)
+        var supported = _supported
+          ?? Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime;
+
+        if (!supported)
         {
             throw new NotSupportedException(
               "This application has no separate windows: register OverlayDialogHost as IDialogHost so dialogs " +
               "are drawn as overlays.");
         }
 
-        var window = new WindowView(new ContentControl { Content = dialog })
-        {
-            SizeToContent = SizeToContent.WidthAndHeight,
-            WindowStartupLocation = WindowStartupLocation.CenterScreen,
-            CanResize = false,
-        };
-
         var closed = new TaskCompletionSource();
 
-        window.Closed += (_, _) =>
+        var window = await _dispatcher.InvokeAsync(() =>
         {
-            closed.TrySetResult();
-            DialogResultCompletion.Complete(dialog);
-        };
+            var created = new WindowView(new ContentControl { Content = dialog })
+            {
+                SizeToContent = SizeToContent.WidthAndHeight,
+                WindowStartupLocation = WindowStartupLocation.CenterScreen,
+                CanResize = false,
+            };
+
+            created.Closed += (_, _) =>
+            {
+                closed.TrySetResult();
+                DialogResultCompletion.Complete(dialog);
+            };
+
+            return created;
+        }).ConfigureAwait(true);
 
         using var registration = cancellationToken.Register(() => WindowCloser.Close(window));
 
@@ -50,16 +79,22 @@ public sealed class DialogHost : IDialogHost, IKeelDefault
             _ = CloseWhenResultIsSetAsync(source, window, closed.Task);
         }
 
-        var owner = (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+        var owner = await _dispatcher.InvokeAsync(
+          () => (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow)
+          .ConfigureAwait(true);
 
         if (owner is not null)
         {
-            await window.ShowDialog(owner).ConfigureAwait(true);
+            await _dispatcher.InvokeAsync(() => window.ShowDialog(owner)).ConfigureAwait(true);
         }
         else
         {
-            window.Show();
-            await closed.Task.ConfigureAwait(true);
+            await _dispatcher.InvokeAsync(() =>
+            {
+                window.Show();
+
+                return closed.Task;
+            }).ConfigureAwait(true);
         }
     }
 

@@ -271,4 +271,42 @@ public class ObservablePropertyGeneratorTests
         Assert.Contains(compiled, candidate => candidate.Id == "KEEL033");
         Assert.DoesNotContain(compiled, candidate => candidate.Id == "CS0122");
     }
+
+    [Fact]
+    public void InitSetter_ReportsKeel022()
+    {
+        const string source = """
+
+            namespace Sample;
+
+            public partial class Screen : Keel.Models.Common.BindableBase
+            {
+                [Observable]
+                public partial int Count { get; init; }
+            }
+            """;
+
+        var diagnostics = GeneratorHarness.Run(source, new ObservablePropertyGenerator());
+
+        Assert.Contains(diagnostics, diagnostic => diagnostic.Id == "KEEL022");
+    }
+
+    [Fact]
+    public void FileLocalOwner_ReportsKeel008()
+    {
+        const string source = """
+
+            namespace Sample;
+
+            file partial class Screen : Keel.Models.Common.BindableBase
+            {
+                [Observable]
+                private int _count;
+            }
+            """;
+
+        var diagnostics = GeneratorHarness.Run(source, new ObservablePropertyGenerator());
+
+        Assert.Contains(diagnostics, diagnostic => diagnostic.Id == "KEEL008");
+    }
 }

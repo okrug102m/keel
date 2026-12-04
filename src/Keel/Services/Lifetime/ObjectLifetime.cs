@@ -113,9 +113,12 @@ internal sealed class ObjectLifetime : IDisposable
     /// </summary>
     public async Task PauseAsync()
     {
-        Pause();
+        if (IsDestroyed || !Pause())
+        {
+            return;
+        }
 
-        if (Interlocked.Exchange(ref _pausedAsync, 1) != 0 || !IsPaused)
+        if (Interlocked.Exchange(ref _pausedAsync, 1) != 0)
         {
             return;
         }

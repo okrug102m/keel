@@ -152,34 +152,50 @@ internal sealed class WindowPlacementApplier
         }
 
         // WorkingArea comes in physical pixels, window coordinates are logical.
-        var left = screen.WorkingArea.X / scale;
-        var top = screen.WorkingArea.Y / scale;
-        var right = left + (screen.WorkingArea.Width / scale);
-        var bottom = top + (screen.WorkingArea.Height / scale);
+        var minLeft = screen.WorkingArea.X / scale;
+        var minTop = screen.WorkingArea.Y / scale;
+        var right = minLeft + (screen.WorkingArea.Width / scale);
+        var bottom = minTop + (screen.WorkingArea.Height / scale);
+        var width = SizeOf(window.Width, window.Bounds.Width, window.DesiredSize.Width);
+        var height = SizeOf(window.Height, window.Bounds.Height, window.DesiredSize.Height);
+        var maxLeft = right;
+        var maxTop = bottom;
 
-        if (!double.IsNaN(window.Width))
+        if (width > 0)
         {
-            if (window.Width > right - left)
-            {
-                window.Width = right - left;
-            }
-
-            left = Math.Max(left, right - window.Width);
+            window.Width = Math.Min(width, right - minLeft);
+            maxLeft = right - window.Width;
         }
 
-        if (!double.IsNaN(window.Height))
+        if (height > 0)
         {
-            if (window.Height > bottom - top)
-            {
-                window.Height = bottom - top;
-            }
-
-            top = Math.Max(top, bottom - window.Height);
+            window.Height = Math.Min(height, bottom - minTop);
+            maxTop = bottom - window.Height;
         }
+
+        // With SizeToContent the size is NaN until layout; clamping against the work-area edge would move a
+        // remembered position into the corner. Only the lower bound applies when the size is not known yet.
+        var x = Math.Clamp(window.Position.X / scale, minLeft, Math.Max(minLeft, maxLeft));
+        var y = Math.Clamp(window.Position.Y / scale, minTop, Math.Max(minTop, maxTop));
 
         window.Position = new PixelPoint(
-          (int)Math.Round(Math.Max(screen.WorkingArea.X / scale, Math.Min(window.Position.X / scale, left)) * scale),
-          (int)Math.Round(Math.Max(screen.WorkingArea.Y / scale, Math.Min(window.Position.Y / scale, top)) * scale));
+          (int)Math.Round(x * scale),
+          (int)Math.Round(y * scale));
+    }
+
+    private static double SizeOf(double declared, double bounds, double desired)
+    {
+        if (double.IsFinite(declared) && declared > 0)
+        {
+            return declared;
+        }
+
+        if (double.IsFinite(bounds) && bounds > 0)
+        {
+            return bounds;
+        }
+
+        return double.IsFinite(desired) && desired > 0 ? desired : 0;
     }
 
     public void Remember(Window window, WindowOptions options)

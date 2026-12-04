@@ -96,11 +96,6 @@ internal sealed class NavigationMover
             return false;
         }
 
-        if (!saveHistory)
-        {
-            await _history.ClearAsync().ConfigureAwait(true);
-        }
-
         var previous = _history.Current;
         var wasPaused = previous?.IsPaused == true;
 
@@ -110,6 +105,7 @@ internal sealed class NavigationMover
         }
 
         var pausedByUs = previous is not null && !wasPaused;
+        var historyCleared = false;
         NavigationElement? element = null;
 
         try
@@ -117,10 +113,19 @@ internal sealed class NavigationMover
             cancellationToken.ThrowIfCancellationRequested();
 
             element = _factory.Create(viewModelType, parameter, cached: false);
-            _stack.Push(element);
 
             element.NotifyNavigatedTo();
             element.NotifyCreated();
+
+            // The clear happens after the new screen exists and before it enters the history: a failed
+            // creation leaves the old screen current, and a failed clear never leaves the new screen behind.
+            if (!saveHistory)
+            {
+                await _history.ClearAsync().ConfigureAwait(true);
+                historyCleared = true;
+            }
+
+            _stack.Push(element);
             _navigated(element.ViewModel);
 
             await element.NotifyCreatedAsync().ConfigureAwait(true);
@@ -134,7 +139,7 @@ internal sealed class NavigationMover
                 await NavigationLifetime.DestroyElementAsync(element).ConfigureAwait(true);
             }
 
-            if (pausedByUs && previous is not null)
+            if (pausedByUs && previous is not null && !historyCleared)
             {
                 previous.Resume();
                 _navigated(previous.ViewModel);

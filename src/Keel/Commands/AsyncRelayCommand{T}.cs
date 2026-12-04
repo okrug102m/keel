@@ -176,7 +176,7 @@ public sealed class AsyncRelayCommand<T> : IAsyncRelayCommand<T>
         Reset(cancellation);
 
         return RethrowOnTask && failure is not null
-          ? execution ?? Task.FromException(failure)
+          ? Task.FromException(failure)
           : Task.CompletedTask;
     }
 

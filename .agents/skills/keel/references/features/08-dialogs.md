@@ -21,6 +21,8 @@ var name = await _dialogs.ShowAsync<GreetingDialogViewModel, string>();
 
 - `DialogViewModel<TResult>` exposes `Result`; first `Close`/`Cancel` wins; `Cancel()` and a cancelled wait return
   `null`.
+- `DialogHost` marshals window creation, the close subscription and `Show`/`ShowDialog` through `IUiDispatcher`;
+  `IDialogService.ShowAsync` is safe from a background thread.
 - `DialogService` resolves from a fresh scope, runs `OnCreated`/`OnDestroy` and shows through `IDialogHost`:
   a `WindowView` on the desktop, `OverlayDialogHost` on Android, iOS and Web.
 - On a phone replace the host once: `services.Replace(ServiceDescriptor.Singleton<IDialogHost, OverlayDialogHost>())`.

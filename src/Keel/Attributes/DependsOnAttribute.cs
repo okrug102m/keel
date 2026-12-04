@@ -19,7 +19,10 @@ public sealed class DependsOnAttribute : Attribute
     /// <summary>
     /// Creates the attribute for the given sources.
     /// </summary>
-    /// <param name="properties">Names of the members this one depends on, as written in source.</param>
+    /// <param name="properties">
+    /// Names of the members this one depends on. An <c>[Observable]</c> field may be named by its field name;
+    /// the generator replaces it with the property the field produces.
+    /// </param>
     public DependsOnAttribute(params string[] properties)
     {
         ArgumentNullException.ThrowIfNull(properties);

@@ -48,6 +48,11 @@ public sealed class OverlayOptionsGenerator : IIncrementalGenerator
             return OverlayModel.Failed(Diagnostics.OverlayTypeMustBePartial, location, TypeWriter.DisplayName(type));
         }
 
+        if (!TypeWriter.ValidateOwner(type, out var ownerError, out var ownerArguments))
+        {
+            return OverlayModel.Failed(ownerError!, location, ownerArguments);
+        }
+
         // A partial declaration adds the interface to the type: the base class and the modifiers stay in the
         // application's declaration, and the generator adds only the contract and its implementation.
         var headers = TypeWriter.AddInterface(type, OptionsSourceType, TypeWriter.Headers(type));
@@ -69,6 +74,7 @@ public sealed class OverlayOptionsGenerator : IIncrementalGenerator
             Headers: headers,
             TypeName: TypeWriter.DisplayName(type),
             Arguments: arguments.ToImmutableArray(),
+            EmitOptions: type.GetMembers("Options").Length == 0,
             Location: location,
             Error: null,
             ErrorArguments: ImmutableArray<string>.Empty);
@@ -148,6 +154,13 @@ public sealed class OverlayOptionsGenerator : IIncrementalGenerator
             source.AppendLine();
             WriteTypeOpening(source, model.Namespace, model.Headers);
 
+            if (!model.EmitOptions)
+            {
+                WriteTypeClosing(source, model.Headers.Count);
+                var existingHint = model.TypeName.Replace('<', '_').Replace('>', '_') + ".OverlayOptions.g.cs";
+                context.AddSource(existingHint, SourceText.From(source.ToString(), Encoding.UTF8));
+                continue;
+            }
             source.Append("    public ").Append(OptionsType).Append(" Options => new()");
 
             if (model.Arguments.Count > 0)
@@ -194,7 +207,8 @@ public sealed class OverlayOptionsGenerator : IIncrementalGenerator
         EquatableArray<string> Headers,
         string TypeName,
         EquatableArray<string> Arguments,
-        Location? Location,
+        bool EmitOptions,
+        LocationRef Location,
         DiagnosticDescriptor? Error,
         EquatableArray<string> ErrorArguments)
     {
@@ -205,6 +219,7 @@ public sealed class OverlayOptionsGenerator : IIncrementalGenerator
                 ImmutableArray<string>.Empty,
                 string.Empty,
                 ImmutableArray<string>.Empty,
+                false,
                 location,
                 error,
                 arguments.ToImmutableArray());

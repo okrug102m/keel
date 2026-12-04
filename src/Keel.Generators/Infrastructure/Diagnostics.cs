@@ -7,6 +7,30 @@ namespace Keel.Generators.Infrastructure;
 /// </summary>
 internal static class Diagnostics
 {
+    public static readonly DiagnosticDescriptor UnsupportedOwner = new(
+        id: "KEEL007",
+        title: "The attribute needs a non-static class",
+        messageFormat: "Type '{0}' must be a non-static, non-file-local class: the generator adds instance members to a partial class",
+        category: "Keel.Generators",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor FileLocalOwner = new(
+        id: "KEEL008",
+        title: "The attribute cannot be used in a file-local type",
+        messageFormat: "Type '{0}' is file-local: the generated partial is another type, so the members would not compile",
+        category: "Keel.Generators",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor ContainingTypeMustBePartial = new(
+        id: "KEEL009",
+        title: "An outer type must be partial",
+        messageFormat: "Outer type '{0}' must be partial: the generator emits it as part of the declaration chain",
+        category: "Keel.Generators",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
     public static readonly DiagnosticDescriptor TypeMustBePartial = new(
         id: "KEEL001",
         title: "The containing type must be partial",
@@ -83,6 +107,22 @@ internal static class Diagnostics
         id: "KEEL019",
         title: "The [Command] option belongs to an asynchronous command",
         messageFormat: "[Command({0} = true)] on '{1}' needs a method returning Task or ValueTask: the option controls an asynchronous command",
+        category: "Keel.Generators",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor CommandNameTaken = new(
+        id: "KEEL020",
+        title: "The generated command name is already used",
+        messageFormat: "The command '{0}' for method '{1}' collides with another member or command: rename the method",
+        category: "Keel.Generators",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor InitSetterNotSupported = new(
+        id: "KEEL022",
+        title: "An init-only setter cannot be generated",
+        messageFormat: "Property '{0}' has an init setter: an [Observable] property needs a settable 'set'",
         category: "Keel.Generators",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true);

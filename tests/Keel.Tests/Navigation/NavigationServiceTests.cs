@@ -9,6 +9,7 @@ public class NavigationServiceTests
         var services = new ServiceCollection();
         services.AddScoped<TestScreen>();
         services.AddScoped<OtherScreen>();
+        services.AddScoped<ThrowingScreen>();
         services.AddScoped<TestFragment>();
         services.AddScoped<FragmentService>();
         services.AddScoped<IFragmentService>(provider => provider.GetRequiredService<FragmentService>());
@@ -95,6 +96,21 @@ public class NavigationServiceTests
     }
 
     [Fact]
+    public async Task FailedCreation_WithSaveHistoryFalse_KeepsTheCurrentScreen()
+    {
+        using var container = BuildContainer();
+        var navigation = CreateNavigation(container);
+        navigation.NavigateTo<TestScreen>();
+        var current = navigation.Current;
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+          () => navigation.NavigateToAsync<ThrowingScreen>(saveHistory: false));
+
+        Assert.Same(current, navigation.Current);
+        Assert.False(navigation.CanGoBack);
+    }
+
+    [Fact]
     public void Back_DestroysCurrentScreen_AndResumesPreviousOne()
     {
         using var container = BuildContainer();
@@ -150,4 +166,10 @@ public class NavigationServiceTests
         Assert.Equal(1, ((TestScreen)visited[0]).Destroyed);
         Assert.Equal(1, ((TestScreen)visited[1]).Destroyed);
     }
+}
+
+
+public sealed class ThrowingScreen : TestScreen
+{
+    public override void OnCreated() => throw new InvalidOperationException("creation failed");
 }

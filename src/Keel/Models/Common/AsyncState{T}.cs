@@ -30,10 +30,9 @@ namespace Keel.Models.Common;
 public sealed class AsyncState<T> : BusyState
 {
     private T? _value;
-    private T? _pending;
     private bool _hasValue;
-    private bool _hasPending;
     private DateTimeOffset? _updatedAt;
+    private int _run;
 
     /// <summary>
     /// Creates the state with the same two hooks as <see cref="Keel.Models.Common.BusyState"/>: an error formatter and a
@@ -77,35 +76,36 @@ public sealed class AsyncState<T> : BusyState
     /// Runs <paramref name="operation"/> and keeps its result when it succeeds; a cancellation is not an
     /// error and a failure keeps the previous <see cref="Value"/>.
     /// </summary>
-    /// <returns><c>true</c> when the operation completed and produced a value.</returns>
-    public Task<bool> RunAsync(
+    /// <returns>
+    /// <c>true</c> when the operation completed and its value was published; a stale run that completed after
+    /// a newer one started answers <c>false</c>.
+    /// </returns>
+    public async Task<bool> RunAsync(
       Func<CancellationToken, Task<T>> operation,
       CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(operation);
 
-        // The value is published from OnSucceeded: when IsBusy is reset it is already the new one.
-        return RunAsync(
+        var run = Interlocked.Increment(ref _run);
+        var published = false;
+
+        var succeeded = await RunAsync(
           async token =>
           {
-              _pending = await operation(token).ConfigureAwait(true);
-              _hasPending = true;
+              var value = await operation(token).ConfigureAwait(true);
+
+              // Only the latest started run publishes: a slower earlier run must not replace a newer value.
+              if (run == Volatile.Read(ref _run))
+              {
+                  Value = value;
+                  HasValue = true;
+                  UpdatedAt = KeelRuntime.TimeProvider.GetUtcNow();
+                  published = true;
+              }
           },
-          cancellationToken);
-    }
+          cancellationToken).ConfigureAwait(true);
 
-    /// <inheritdoc />
-    protected override void OnSucceeded()
-    {
-        if (!_hasPending)
-        {
-            return;
-        }
-
-        _hasPending = false;
-        Value = _pending;
-        HasValue = true;
-        UpdatedAt = KeelRuntime.TimeProvider.GetUtcNow();
+        return succeeded && published;
     }
 
     /// <summary>
@@ -113,6 +113,7 @@ public sealed class AsyncState<T> : BusyState
     /// </summary>
     public void Clear()
     {
+        _ = Interlocked.Increment(ref _run);
         ClearError();
         Value = default;
         HasValue = false;

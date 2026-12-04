@@ -210,6 +210,11 @@ public sealed class FileAppStorage : IAppStorage, IKeelDefault
 
                 return false;
             }
+            finally
+            {
+                // Cancellation is not an IOException, but it must not leave a temporary file behind either.
+                DeleteQuietly(temporary);
+            }
         }
     }
 

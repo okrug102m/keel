@@ -11,6 +11,9 @@ KEEL003 | Keel.Generators | Error | The property must have a getter and a setter
 KEEL004 | Keel.Generators | Error | The type does not derive from BindableBase
 KEEL005 | Keel.Generators | Error | The observable field must be a private instance field
 KEEL006 | Keel.Generators | Error | The generated property name is already used
+KEEL007 | Keel.Generators | Error | The attribute needs a non-static class
+KEEL008 | Keel.Generators | Error | The attribute cannot be used in a file-local type
+KEEL009 | Keel.Generators | Error | An outer type must be partial
 KEEL010 | Keel.Generators | Error | The command method takes too many parameters
 KEEL011 | Keel.Generators | Error | The command method must return void, Task, Task<T>, ValueTask or ValueTask<T>
 KEEL012 | Keel.Generators | Error | The CanExecute member must be a bool member with the same signature
@@ -21,7 +24,9 @@ KEEL016 | Keel.Generators | Error | A [MessageHandler] method takes one message 
 KEEL017 | Keel.Generators | Error | An asynchronous [MessageHandler] cannot be weak
 KEEL018 | Keel.Generators | Error | [Publishes] needs a type that derives from ManagedObject
 KEEL019 | Keel.Generators | Error | The [Command] option belongs to an asynchronous command
+KEEL020 | Keel.Generators | Error | The generated command name is already used
 KEEL021 | Keel.Generators | Error | A partial property cannot have an initializer
+KEEL022 | Keel.Generators | Error | An init-only setter cannot be generated
 KEEL023 | Keel.Generators | Error | A validation attribute on an [Observable] field is ignored
 KEEL030 | Keel.Generators | Error | [DependsOn] names a member that does not exist
 KEEL031 | Keel.Generators | Error | [DependsOn] names no sources

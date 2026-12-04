@@ -31,7 +31,7 @@ partial void OnFilterChanged(string value) => _latest.Run(token => LoadAsync(val
 | Type | Role |
 |---|---|
 | `BusyState` | `IsBusy`, `Error`, `Exception`, `RunAsync`, `onError`; nested calls counted |
-| `AsyncState<T>` | `BusyState` + `Value`, `HasValue`, `UpdatedAt`; a failure keeps the last value |
+| `AsyncState<T>` | `BusyState` + `Value`, `HasValue`, `UpdatedAt`; a failure keeps the last value; overlapping runs publish only the latest started |
 | `LatestOperation` | cancels the previous run and ignores a stale completion |
 | `KeelRuntime` | `ErrorText`, `UnhandledError` — one receiver for background failures |
 | `FireAndForget` | observes the exception; cancellation is silent |

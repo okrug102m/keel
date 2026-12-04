@@ -617,7 +617,8 @@ public bool IsEmpty => !Loading.IsBusy && Items.Count == 0;
 | `ClearError()` | drops the error without running anything |
 
 An operation that produces a value is `AsyncState<T>`: the same busy state plus the last successful
-result. A failed refresh keeps the data, and a cancellation is not an error.
+result. A failed refresh keeps the data, and a cancellation is not an error. When runs overlap, only the
+last started run publishes its value; an older run that finishes later cannot replace it.
 
 ```csharp
 public AsyncState<IReadOnlyList<Order>> Orders { get; } = new();
@@ -673,6 +674,8 @@ one nor counts as a failure.
 ```csharp
 navigation.NavigateTo<HomeViewModel>();                        // replace the history
 navigation.NavigateTo<DetailsViewModel>(saveHistory: true);    // push on top, the screen below is paused
+// With saveHistory: false the old history is cleared only after the new screen is created: a failed
+// creation leaves the old screen current instead of an empty stack.
 navigation.CanGoBack;
 navigation.Back();                                             // destroy the top screen, resume the one below
 navigation.Current;                                            // the current screen
@@ -946,7 +949,9 @@ var name = await dialogs.ShowAsync<GreetingViewModel, string>(cancellationToken)
 ```
 
 `DialogService` creates the dialog in its own scope, runs `OnCreated`/`OnDestroy` and shows it through the
-platform `IDialogHost`. A window draws `DialogHost`; where there are no windows, dialogs go through overlays
+platform `IDialogHost`. A window draws `DialogHost`; where there are no windows, dialogs go through overlays.
+`DialogHost` marshals window creation, its close subscription and `Show`/`ShowDialog` through `IUiDispatcher`, so
+`IDialogService.ShowAsync` is safe from a background thread.
 with one registration:
 
 ```csharp

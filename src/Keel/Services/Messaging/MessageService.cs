@@ -255,6 +255,13 @@ public sealed class MessageService : IMessengerService, IApplicationMessenger
         {
             cancellationToken.ThrowIfCancellationRequested();
 
+            if (!subscription.IsAlive)
+            {
+                (dead ??= []).Add(subscription);
+
+                continue;
+            }
+
             if (!subscription.Passes(message))
             {
                 continue;
@@ -300,6 +307,13 @@ public sealed class MessageService : IMessengerService, IApplicationMessenger
         foreach (var subscription in snapshot)
         {
             cancellationToken.ThrowIfCancellationRequested();
+
+            if (!subscription.IsAlive)
+            {
+                (dead ??= []).Add(subscription);
+
+                continue;
+            }
 
             if (!subscription.Passes(message))
             {

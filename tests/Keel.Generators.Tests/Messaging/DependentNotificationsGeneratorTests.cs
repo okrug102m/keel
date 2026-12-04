@@ -230,4 +230,30 @@ public class DependentNotificationsGeneratorTests
 
         Assert.Contains(diagnostics, candidate => candidate.Id == "KEEL001");
     }
+
+    [Fact]
+    public void ObservableFieldSource_IsNormalizedToTheGeneratedProperty()
+    {
+        const string source = """
+
+            namespace Sample;
+
+            public partial class Screen : Keel.Models.Common.BindableBase
+            {
+                [Observable]
+                private int _count;
+
+                [DependsOn(nameof(_count))]
+                public bool IsEmpty => Count == 0;
+            }
+            """;
+
+        var text = GeneratorHarness.Generate(
+          source,
+          new ObservablePropertyGenerator(),
+          new DependentNotificationsGenerator());
+
+        Assert.Contains("case \"Count\":", text);
+        Assert.DoesNotContain("case \"_count\":", text);
+    }
 }

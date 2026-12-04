@@ -20,6 +20,7 @@
   <ItemGroup>
     <!-- The equality types of the generator models are the same in both generators: one source, linked. -->
     <Compile Include="$(KeelRoot)src/Keel.Generators/Infrastructure/EquatableArray.cs" Link="Infrastructure/EquatableArray.cs" />
+    <Compile Include="$(KeelRoot)src/Keel.Generators/Infrastructure/LocationRef.cs" Link="Infrastructure/LocationRef.cs" />
   </ItemGroup>
 
   <ItemGroup>

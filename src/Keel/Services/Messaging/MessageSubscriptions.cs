@@ -24,6 +24,8 @@ internal abstract class Subscription<T>
 
     public abstract bool Matches(Delegate handler);
 
+    public virtual bool IsAlive => true;
+
     public bool Passes(T message) => Filter is null || Filter(message);
 
     /// <summary>
@@ -183,6 +185,8 @@ internal sealed class WeakActionSubscription<T> : Subscription<T>
         return new WeakActionSubscription<T>(
           new WeakReference(target), method, CreateInvoker(method, isStatic: false), filter, dispatchToUi, errors);
     }
+
+    public override bool IsAlive => _target is null || _target.IsAlive;
 
     public override bool Matches(Delegate handler)
     {

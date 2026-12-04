@@ -92,6 +92,21 @@ public class ObjectLifetimeTests
     }
 
     [Fact]
+    public async Task PauseAsync_AfterDestroy_DoesNotRunTheAsyncHook()
+    {
+        var probe = new LifetimeProbe();
+        var lifetime = new ObjectLifetime(probe);
+
+        lifetime.Destroy();
+        await lifetime.PauseAsync();
+
+        Assert.DoesNotContain("pausedAsync", probe.Log);
+        Assert.True(lifetime.IsDestroyed);
+
+        lifetime.Release();
+    }
+
+    [Fact]
     public void Constructor_AttachesTheTokenAndTheScope()
     {
         var probe = new LifetimeProbe();

@@ -24,6 +24,7 @@ public sealed class WebWindowPlacementStore : IWindowPlacementStore, IKeelDefaul
     private readonly IWebStorage _storage;
     private readonly Dictionary<string, WindowPlacementState> _states = new(StringComparer.Ordinal);
     private readonly object _gate = new();
+    private Task _lastWrite = Task.CompletedTask;
 
     /// <summary>Creates the store and starts reading what the page kept from the previous run.</summary>
     /// <param name="storage">Storage of the page.</param>
@@ -66,9 +67,8 @@ public sealed class WebWindowPlacementStore : IWindowPlacementStore, IKeelDefaul
 
             _states[id] = state;
             text = Serialize(_states);
+            _lastWrite = WriteAsync(text, _lastWrite);
         }
-
-        _ = WriteAsync(text);
     }
 
     private async Task LoadAsync()
@@ -91,10 +91,11 @@ public sealed class WebWindowPlacementStore : IWindowPlacementStore, IKeelDefaul
         }
     }
 
-    private async Task WriteAsync(string text)
+    private async Task WriteAsync(string text, Task previous)
     {
         try
         {
+            await previous.ConfigureAwait(true);
             await _storage.SetAsync(StorageKey, text).ConfigureAwait(true);
         }
         catch

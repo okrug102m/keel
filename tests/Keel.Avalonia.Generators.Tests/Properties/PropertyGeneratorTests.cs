@@ -204,6 +204,110 @@ public class PropertyGeneratorTests
         Assert.Contains(Compile(source), diagnostic => diagnostic.Id == "KEEL204");
     }
 
+
+    [Fact]
+    public void InternalStyledProperty_KeepsDeclaredAccessibility()
+    {
+        const string source = """
+            public partial class Badge : global::Avalonia.Controls.Control
+            {
+                [Keel.Attributes.StyledProperty]
+                internal partial double Size { get; set; }
+            }
+            """;
+
+        Assert.Contains("internal partial double Size", Generate(source));
+        Assert.Empty(Compile(source));
+    }
+
+    [Fact]
+    public void AttachedMethodWithoutPartial_ReportsKeel206()
+    {
+        const string source = """
+            public static partial class Hooks
+            {
+                [Keel.Attributes.AttachedProperty]
+                public static bool GetIsPinned(global::Avalonia.AvaloniaObject target);
+            }
+            """;
+
+        var result = Run(source);
+
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Id == "KEEL206");
+        Assert.Empty(result.Results.Single().GeneratedSources);
+    }
+
+    [Fact]
+    public void FloatDefault_GetsTheFloatSuffix()
+    {
+        const string source = """
+            public partial class Badge : global::Avalonia.Controls.Control
+            {
+                [Keel.Attributes.StyledProperty(DefaultValue = 1.5f)]
+                public partial float Size { get; set; }
+            }
+            """;
+
+        Assert.Contains("defaultValue: 1.5f", Generate(source));
+        Assert.Empty(Compile(source));
+    }
+
+    [Fact]
+    public void EnumDefault_IsWrittenAsTheEnumMember()
+    {
+        const string source = """
+            public enum BadgeMode
+            {
+                Small,
+                Large,
+            }
+
+            public partial class Badge : global::Avalonia.Controls.Control
+            {
+                [Keel.Attributes.StyledProperty(DefaultValue = BadgeMode.Large)]
+                public partial BadgeMode Mode { get; set; }
+            }
+            """;
+
+        Assert.Contains("defaultValue: global::BadgeMode.Large", Generate(source));
+        Assert.Empty(Compile(source));
+    }
+
+    [Fact]
+    public void ExplicitNullForAValueType_ReportsKeel201()
+    {
+        const string source = """
+            public partial class Badge : global::Avalonia.Controls.Control
+            {
+                [Keel.Attributes.StyledProperty(DefaultValue = null)]
+                public partial int Size { get; set; }
+            }
+            """;
+
+        var result = Run(source);
+
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Id == "KEEL201");
+    }
+
+    [Fact]
+    public void DirectProperty_DoesNotCollideWithAUserField()
+    {
+        const string source = """
+            public partial class Badge : global::Avalonia.Controls.Control
+            {
+                private int _count = 1;
+
+                public int Raw => _count;
+
+                [Keel.Attributes.DirectProperty]
+                public partial int Count { get; set; }
+            }
+            """;
+
+        Assert.Contains("private int __count;", Generate(source));
+        Assert.Empty(Compile(source));
+    }
+
     private static ImmutableArray<Diagnostic> Compile(string source) => PropertyGeneratorHarness.Compile(source);
 
     private static string Generate(string source) => PropertyGeneratorHarness.Generate(source);

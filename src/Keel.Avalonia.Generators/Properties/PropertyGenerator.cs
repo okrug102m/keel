@@ -56,6 +56,22 @@ public sealed class PropertyGenerator : IIncrementalGenerator
 
     private const string DefaultHost = "global::Avalonia.Controls.Control";
 
+    private static readonly DiagnosticDescriptor SetterRequired = new(
+      id: "KEEL205",
+      title: "The Avalonia property must have a settable setter",
+      messageFormat: "Property '{0}' must have a 'set' accessor: the generated Avalonia property writes it",
+      category: "Keel.Avalonia",
+      defaultSeverity: DiagnosticSeverity.Error,
+      isEnabledByDefault: true);
+
+    private static readonly DiagnosticDescriptor AttachedMethodMustBePartial = new(
+      id: "KEEL206",
+      title: "The attached property accessor must be partial",
+      messageFormat: "Method '{0}' must be declared partial to receive the generated attached property",
+      category: "Keel.Avalonia",
+      defaultSeverity: DiagnosticSeverity.Error,
+      isEnabledByDefault: true);
+
     private static readonly DiagnosticDescriptor BadDefault = new(
       id: "KEEL201",
       title: "Default value cannot be written in generated code",
@@ -132,7 +148,6 @@ public sealed class PropertyGenerator : IIncrementalGenerator
         }
 
         var defaults = attribute.NamedArguments
-          .Where(argument => !argument.Value.IsNull)
           .ToImmutableDictionary(argument => argument.Key, argument => argument.Value);
 
         var inherits = Flag(defaults, "Inherits");
@@ -140,6 +155,12 @@ public sealed class PropertyGenerator : IIncrementalGenerator
 
         if (kind == Kind.Attached)
         {
+            if (context.TargetNode is not MethodDeclarationSyntax methodSyntax
+              || !methodSyntax.Modifiers.Any(SyntaxKind.PartialKeyword))
+            {
+                return [PropertyModel.Failed(AttachedMethodMustBePartial, location, symbol.Name)];
+            }
+
             return [Attached(symbol, owner, defaults, inherits, changed, location)];
         }
 
@@ -150,6 +171,12 @@ public sealed class PropertyGenerator : IIncrementalGenerator
         }
 
         var property = (IPropertySymbol)symbol;
+
+        if (property.SetMethod is null || property.SetMethod.IsInitOnly)
+        {
+            return [PropertyModel.Failed(SetterRequired, location, property.Name)];
+        }
+
         var type = property.Type.ToDisplayString(Formats.FullyQualified);
 
         return kind == Kind.Styled
@@ -178,7 +205,7 @@ public sealed class PropertyGenerator : IIncrementalGenerator
             AffectsMeasure = affectsMeasure,
         };
 
-        if (TryDefault(defaults, type, out var literal, out var error))
+        if (TryDefault(defaults, type, property.Type, out var literal, out var error))
         {
             return model with { DefaultLiteral = literal };
         }
@@ -218,7 +245,7 @@ public sealed class PropertyGenerator : IIncrementalGenerator
           : method.Name;
         var type = method.ReturnType.ToDisplayString(Formats.FullyQualified);
 
-        if (!TryDefault(defaults, type, out var literal, out var error))
+        if (!TryDefault(defaults, type, method.ReturnType, out var literal, out var error))
         {
             return PropertyModel.Failed(BadDefault, location, name, error ?? "unknown");
         }
@@ -234,6 +261,7 @@ public sealed class PropertyGenerator : IIncrementalGenerator
             Inherits = inherits,
             Changed = changed,
             HostType = HostType(defaults),
+            Accessibility = AccessibilityOf(method),
             Location = location,
         };
     }
@@ -246,7 +274,8 @@ public sealed class PropertyGenerator : IIncrementalGenerator
             OwnerName = owner.Name,
             PropertyName = property.Name,
             PropertyType = type,
-            FieldName = "_" + char.ToLowerInvariant(property.Name[0]) + property.Name.Substring(1),
+            FieldName = FieldNameFor(owner, property.Name),
+            Accessibility = AccessibilityOf(property),
             Location = location,
         };
     }
@@ -326,7 +355,7 @@ public sealed class PropertyGenerator : IIncrementalGenerator
                   .Append(model.Coerce is { Length: > 0 } coerce ? ", coerce: " + coerce : string.Empty)
                   .AppendLine(");");
                 source.AppendLine();
-                source.Append("    public partial ").Append(type).Append(' ').Append(name).AppendLine();
+                source.Append("    ").Append(model.Accessibility).Append(" partial ").Append(type).Append(' ').Append(name).AppendLine();
                 source.AppendLine("    {");
                 source.Append("        get => GetValue(").Append(name).AppendLine("Property);");
                 source.Append("        set => SetValue(").Append(name).AppendLine("Property, value);");
@@ -363,7 +392,7 @@ public sealed class PropertyGenerator : IIncrementalGenerator
                 source.Append("    private ").Append(type).Append(' ').Append(model.FieldName)
                   .Append(model.FieldInitializer).AppendLine(";");
                 source.AppendLine();
-                source.Append("    public partial ").Append(type).Append(' ').Append(name).AppendLine();
+                source.Append("    ").Append(model.Accessibility).Append(" partial ").Append(type).Append(' ').Append(name).AppendLine();
                 source.AppendLine("    {");
                 source.Append("        get => ").Append(model.FieldName).AppendLine(";");
                 source.Append("        set => SetAndRaise(").Append(name).Append("Property, ref ")
@@ -389,13 +418,13 @@ public sealed class PropertyGenerator : IIncrementalGenerator
                 source.Append("            defaultValue: ").Append(model.DefaultLiteral).AppendLine(",");
                 source.Append("            inherits: ").Append(model.Inherits ? "true" : "false").AppendLine(");");
                 source.AppendLine();
-                source.Append("    public static partial ").Append(type).Append(" Get").Append(name)
+                source.Append("    ").Append(model.Accessibility).Append(" static partial ").Append(type).Append(" Get").Append(name)
                   .AppendLine("(global::Avalonia.AvaloniaObject target)");
                 source.AppendLine("    {");
                 source.Append("        return target.GetValue(").Append(name).AppendLine("Property);");
                 source.AppendLine("    }");
                 source.AppendLine();
-                source.Append("    public static void Set").Append(name)
+                source.Append("    ").Append(model.Accessibility).Append(" static void Set").Append(name)
                   .Append("(global::Avalonia.AvaloniaObject target, ").Append(type).AppendLine(" value)");
                 source.AppendLine("    {");
                 source.Append("        target.SetValue(").Append(name).AppendLine("Property, value);");
@@ -415,14 +444,31 @@ public sealed class PropertyGenerator : IIncrementalGenerator
     private static bool TryDefault(
       ImmutableDictionary<string, TypedConstant> defaults,
       string propertyType,
+      ITypeSymbol target,
       out string literal,
       out string? error)
     {
         error = null;
 
-        if (!defaults.TryGetValue("DefaultValue", out var constant) || constant.IsNull)
+        if (!defaults.TryGetValue("DefaultValue", out var constant))
         {
             literal = "default(" + propertyType + ")";
+
+            return true;
+        }
+
+        if (constant.IsNull)
+        {
+            if (target.IsValueType && target.NullableAnnotation != NullableAnnotation.Annotated
+              && target.OriginalDefinition.SpecialType != SpecialType.System_Nullable_T)
+            {
+                literal = "default(" + propertyType + ")";
+                error = "an explicit null is not a value of " + propertyType;
+
+                return false;
+            }
+
+            literal = "null";
 
             return true;
         }
@@ -437,7 +483,56 @@ public sealed class PropertyGenerator : IIncrementalGenerator
             return false;
         }
 
+        if (target.TypeKind == TypeKind.Enum)
+        {
+            var member = target.GetMembers()
+              .OfType<IFieldSymbol>()
+              .FirstOrDefault(field => Equals(field.ConstantValue, constant.Value));
+
+            if (member is not null)
+            {
+                literal = target.ToDisplayString(Formats.FullyQualified) + "." + member.Name;
+
+                return true;
+            }
+        }
+
+        literal = target.SpecialType switch
+        {
+            SpecialType.System_Single => literal + "f",
+            SpecialType.System_Decimal => literal + "m",
+            SpecialType.System_Int64 => literal + "L",
+            SpecialType.System_UInt64 => literal + "UL",
+            SpecialType.System_Int16 => "(short)(" + literal + ")",
+            SpecialType.System_UInt16 => "(ushort)(" + literal + ")",
+            SpecialType.System_Byte => "(byte)(" + literal + ")",
+            SpecialType.System_SByte => "(sbyte)(" + literal + ")",
+            _ => literal,
+        };
+
         return true;
+    }
+
+    private static string AccessibilityOf(ISymbol symbol) => symbol.DeclaredAccessibility switch
+    {
+        Accessibility.Public => "public",
+        Accessibility.Private => "private",
+        Accessibility.Protected => "protected",
+        Accessibility.ProtectedOrInternal => "protected internal",
+        Accessibility.ProtectedAndInternal => "private protected",
+        _ => "internal",
+    };
+
+    private static string FieldNameFor(INamedTypeSymbol owner, string propertyName)
+    {
+        var candidate = "_" + char.ToLowerInvariant(propertyName[0]) + propertyName.Substring(1);
+
+        while (owner.GetMembers(candidate).Length > 0)
+        {
+            candidate = "_" + candidate;
+        }
+
+        return candidate;
     }
 
     private static bool IsPartial(INamedTypeSymbol type)
@@ -493,6 +588,8 @@ public sealed class PropertyGenerator : IIncrementalGenerator
 
         public string FieldName { get; init; } = string.Empty;
 
+        public string Accessibility { get; init; } = "public";
+
         public string FieldInitializer { get; init; } = string.Empty;
 
         public string DefaultLiteral { get; init; } = string.Empty;
@@ -509,7 +606,7 @@ public sealed class PropertyGenerator : IIncrementalGenerator
 
         public bool AffectsMeasure { get; init; }
 
-        public Location? Location { get; init; }
+        public LocationRef Location { get; init; }
 
         public DiagnosticDescriptor? Error { get; init; }
 

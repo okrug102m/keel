@@ -43,6 +43,11 @@ public sealed class DesignDataGenerator : IIncrementalGenerator
             return DesignModel.Failed(Diagnostics.TypeMustBePartial, location, TypeWriter.DisplayName(type));
         }
 
+        if (!TypeWriter.ValidateOwner(type, out var ownerError, out var ownerArguments))
+        {
+            return DesignModel.Failed(ownerError!, location, ownerArguments);
+        }
+
         var factoryName = context.Attributes[0].ConstructorArguments[0].Value as string ?? string.Empty;
 
         if (!IsValidFactory(type, factoryName))
@@ -135,7 +140,7 @@ public sealed class DesignDataGenerator : IIncrementalGenerator
         EquatableArray<string> Headers,
         string TypeName,
         string FactoryName,
-        Location? Location,
+        LocationRef Location,
         DiagnosticDescriptor? Error,
         EquatableArray<string> ErrorArguments)
     {

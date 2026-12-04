@@ -60,9 +60,6 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Install the WebAssembly workload
-        run: dotnet workload install wasm-tools
-
       - name: Pack desktop and web packages
         run: bash ./scripts/pack.sh --no-mobile
 

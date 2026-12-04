@@ -10,3 +10,5 @@ KEEL201 | Keel.Avalonia | Error | Default value cannot be written in generated c
 KEEL202 | Keel.Avalonia | Error | Property generator supports plain classes only
 KEEL203 | Keel.Avalonia | Error | Property generator supports top-level owners only
 KEEL204 | Keel.Avalonia | Error | The property must be partial
+KEEL205 | Keel.Avalonia | Error | The Avalonia property must have a settable setter
+KEEL206 | Keel.Avalonia | Error | The attached property accessor must be partial

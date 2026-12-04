@@ -125,6 +125,33 @@ public class AsyncStateTests
         Assert.Contains(nameof(OrdersViewModel.HasError), raised);
         Assert.True(viewModel.HasError);
     }
+
+    [Fact]
+    public async Task OverlappingRuns_PublishOnlyTheLatestStartedValue()
+    {
+        var state = new AsyncState<int>();
+        var firstStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseFirst = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var first = state.RunAsync(
+          async _ =>
+          {
+              firstStarted.SetResult();
+              await releaseFirst.Task;
+
+              return 1;
+          });
+
+        await firstStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        var second = state.RunAsync(_ => Task.FromResult(2));
+        Assert.True(await second.WaitAsync(TimeSpan.FromSeconds(5)));
+
+        releaseFirst.SetResult();
+        Assert.False(await first.WaitAsync(TimeSpan.FromSeconds(5)));
+
+        Assert.Equal(2, state.Value);
+    }
 }
 
 public partial class OrdersViewModel : BindableBase

@@ -112,6 +112,24 @@ public class AsyncRelayCommandTests
     }
 
     [Fact]
+    public async Task Execute_WhenTheTaskIsAlreadyCanceledWithRethrow_ReportsTheException()
+    {
+        var failure = 0;
+        var command = new AsyncRelayCommand(
+          () => Task.FromCanceled(new CancellationToken(canceled: true)))
+        {
+            RethrowOnTask = true,
+        };
+        command.ExecutionFailed += _ => failure++;
+
+        var task = command.ExecuteAsync(null);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => task);
+        Assert.Equal(1, failure);
+        Assert.False(command.IsRunning);
+    }
+
+    [Fact]
     public void Execute_WithFalseCanExecute_DoesNotStartTheTask()
     {
         var runs = 0;

@@ -17,6 +17,10 @@ _navigation.TryGoBack();          // false instead of InvalidOperationException
 ```
 
 - `saveHistory` decides the fate of the screens **below**: `false` releases them at once, `true` pauses them.
+  The clear happens after the new screen is created and before it enters the stack, so a failed creation keeps
+  the old screen current.
+- A shutdown whose dispatcher accepts the release but does not run it within five seconds frees the scopes
+  without pause/destroy hooks and reports one `TimeoutException`; hooks never run on a foreign thread.
 - Hooks: `OnNavigatedTo(parameter)` → `OnCreated`/`OnCreatedAsync` → `Navigated`; then `OnPause`/`OnPauseAsync` +
   `OnNavigatedFrom`; `OnResume`; `OnNavigatedBack(result)`; `OnDestroy`/`OnDestroyAsync`, then the lifetime token
   is cancelled and the scope disposed. A failure in steps 3–7 rolls the navigation back.

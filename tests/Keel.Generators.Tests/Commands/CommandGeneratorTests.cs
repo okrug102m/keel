@@ -231,4 +231,75 @@ public class CommandGeneratorTests
         Assert.Empty(diagnostics);
         Assert.Contains("await CountAsync()", text);
     }
+
+    [Fact]
+    public void StaticOwner_ReportsKeel007()
+    {
+        const string source = """
+
+            namespace Sample;
+
+            public static partial class Screen
+            {
+                [Command]
+                private static void Save() { }
+            }
+            """;
+
+        var diagnostics = GeneratorHarness.Run(source, new CommandGenerator());
+
+        Assert.Contains(diagnostics, diagnostic => diagnostic.Id == "KEEL007");
+    }
+
+    [Fact]
+    public void NestedTypeWithANonPartialOuter_ReportsKeel009()
+    {
+        const string source = """
+
+            namespace Sample;
+
+            public class Outer
+            {
+                public partial class Screen : Keel.Models.Common.BindableBase
+                {
+                    [Command]
+                    private void Save() { }
+                }
+            }
+            """;
+
+        var diagnostics = GeneratorHarness.Run(source, new CommandGenerator());
+        var message = GeneratorHarness.Message(diagnostics.Single(diagnostic => diagnostic.Id == "KEEL009"));
+
+        Assert.Contains("Outer", message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SaveAndSaveAsync_ReportOneCommandNameCollision()
+    {
+        const string source = """
+
+            namespace Sample;
+
+            public partial class Screen : Keel.Models.Common.BindableBase
+            {
+                [Command]
+                private void Save() { }
+
+                [Command]
+                private System.Threading.Tasks.Task SaveAsync() => System.Threading.Tasks.Task.CompletedTask;
+
+                [Command]
+                private void Delete() { }
+            }
+            """;
+
+        var diagnostics = GeneratorHarness.Run(source, new CommandGenerator());
+
+        Assert.Single(diagnostics, diagnostic => diagnostic.Id == "KEEL020");
+        Assert.Contains(
+          "DeleteCommand",
+          GeneratorHarness.Generate(source, new CommandGenerator()),
+          StringComparison.Ordinal);
+    }
 }

@@ -71,7 +71,16 @@ public sealed class ProtectedSecretStore : SecureStoreBase, IKeelDefault
         }
 
         // A broken Base64 string is a payload of another version or of an interrupted write: it reads as absent.
-        var payload = Convert.FromBase64String(result.Text);
+        byte[] payload;
+
+        try
+        {
+            payload = Convert.FromBase64String(result.Text);
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
         var secret = await _protector
           .UnprotectAsync(key, payload, cancellationToken)
           .ConfigureAwait(false);

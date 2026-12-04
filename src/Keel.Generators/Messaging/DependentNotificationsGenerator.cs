@@ -45,6 +45,11 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
             return DependentMember.Failed(key, Diagnostics.TypeMustBePartial, location, TypeWriter.DisplayName(containingType));
         }
 
+        if (!TypeWriter.ValidateOwner(containingType, out var ownerError, out var ownerArguments))
+        {
+            return DependentMember.Failed(key, ownerError!, location, ownerArguments);
+        }
+
         if (!TypeWriter.HasSetProperty(containingType))
         {
             return DependentMember.Failed(key, Diagnostics.TypeHasNoSetProperty, location, TypeWriter.DisplayName(containingType));
@@ -57,7 +62,7 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
             return DependentMember.Failed(key, error, location, context.TargetSymbol.Name);
         }
 
-        var sources = Sources(context.Attributes);
+        var sources = Sources(context.Attributes, containingType);
 
         if (sources.Length == 0)
         {
@@ -133,7 +138,7 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
         return (TypeWriter.CommandNameFor(method.Name), true, isCommand ? null : Diagnostics.DependencyTargetIsNotACommand);
     }
 
-    private static ImmutableArray<string> Sources(ImmutableArray<AttributeData> attributes)
+    private static ImmutableArray<string> Sources(ImmutableArray<AttributeData> attributes, INamedTypeSymbol type)
     {
         List<string> sources = [];
 
@@ -147,14 +152,36 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
 
             foreach (var argument in attribute.ConstructorArguments[0].Values)
             {
-                if (argument.Value is string name && !sources.Contains(name, StringComparer.Ordinal))
+                if (argument.Value is string name)
                 {
-                    sources.Add(name);
+                    var normalized = NormalizeSource(type, name);
+
+                    if (!sources.Contains(normalized, StringComparer.Ordinal))
+                    {
+                        sources.Add(normalized);
+                    }
                 }
             }
         }
 
         return sources.ToImmutableArray();
+    }
+
+    private static string NormalizeSource(INamedTypeSymbol type, string name)
+    {
+        for (var current = type; current is not null; current = current.BaseType)
+        {
+            foreach (var field in current.GetMembers(name).OfType<IFieldSymbol>())
+            {
+                if (TypeWriter.CanBeReferencedFrom(field, type)
+                  && field.GetAttributes().Any(attribute => attribute.AttributeClass?.ToDisplayString() == ObservableMetadataName))
+                {
+                    return TypeWriter.PropertyNameFor(field.Name);
+                }
+            }
+        }
+
+        return name;
     }
 
     /// <summary>
@@ -450,7 +477,7 @@ public sealed class DependentNotificationsGenerator : IIncrementalGenerator
         bool IsCommand,
         EquatableArray<string> Sources,
         EquatableArray<string> NotifiableSources,
-        Location? Location,
+        LocationRef Location,
         DiagnosticDescriptor? Error,
         EquatableArray<string> ErrorArguments)
     {

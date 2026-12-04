@@ -109,6 +109,7 @@ public class OverlayHost : Panel, IOverlayHost
 
         if (_service is { } service)
         {
+            _service = null;
             Detach(service);
         }
     }

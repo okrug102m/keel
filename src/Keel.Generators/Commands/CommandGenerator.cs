@@ -53,6 +53,11 @@ public sealed class CommandGenerator : IIncrementalGenerator
             return CommandModel.Failed(Diagnostics.TypeMustBePartial, location, TypeWriter.DisplayName(containingType));
         }
 
+        if (!TypeWriter.ValidateOwner(containingType, out var ownerError, out var ownerArguments))
+        {
+            return CommandModel.Failed(ownerError!, location, ownerArguments);
+        }
+
         var parameters = method.Parameters;
         var hasCancellationToken = parameters.Length > 0 && IsCancellationToken(parameters[parameters.Length - 1].Type);
         var argumentCount = hasCancellationToken ? parameters.Length - 1 : parameters.Length;
@@ -68,6 +73,13 @@ public sealed class CommandGenerator : IIncrementalGenerator
         if (!isAsync && !method.ReturnsVoid)
         {
             return CommandModel.Failed(Diagnostics.CommandReturnType, location, method.Name, method.ReturnType.ToDisplayString());
+        }
+
+        var commandName = TypeWriter.CommandNameFor(method.Name);
+
+        if (FindMember(containingType, commandName) is not null)
+        {
+            return CommandModel.Failed(Diagnostics.CommandNameTaken, location, commandName, method.Name);
         }
 
         var attribute = context.Attributes[0];
@@ -126,7 +138,7 @@ public sealed class CommandGenerator : IIncrementalGenerator
             Headers: TypeWriter.Headers(containingType),
             TypeName: TypeWriter.DisplayName(containingType),
             MethodName: method.Name,
-            CommandName: TypeWriter.CommandNameFor(method.Name),
+            CommandName: commandName,
             ParameterType: argumentCount == 1 ? parameters[0].Type.ToDisplayString(TypeFormat) : null,
             GuardsParameter: argumentCount == 1 && GuardsParameter(parameters[0].Type),
             IsAsync: isAsync,
@@ -295,11 +307,35 @@ public sealed class CommandGenerator : IIncrementalGenerator
 
     private static void Emit(SourceProductionContext context, ImmutableArray<CommandModel> models)
     {
+        var emittedHints = new HashSet<string>(StringComparer.Ordinal);
+        var duplicates = models
+          .Where(model => model.Error is null)
+          .GroupBy(model => (model.TypeName, model.CommandName))
+          .Where(group => group.Count() > 1)
+          .ToArray();
+        var duplicateKeys = new HashSet<(string TypeName, string CommandName)>(
+          duplicates.Select(group => group.Key));
+
+        foreach (var group in duplicates)
+        {
+            var first = group.First();
+            context.ReportDiagnostic(Diagnostic.Create(
+              Diagnostics.CommandNameTaken,
+              first.Location,
+              first.CommandName,
+              string.Join(", ", group.Select(model => model.MethodName))));
+        }
+
         foreach (var model in models)
         {
             if (model.Error is not null)
             {
                 context.ReportDiagnostic(Diagnostic.Create(model.Error, model.Location, model.ErrorArguments.ToArray()));
+                continue;
+            }
+
+            if (duplicateKeys.Contains((model.TypeName, model.CommandName)))
+            {
                 continue;
             }
 
@@ -358,7 +394,15 @@ public sealed class CommandGenerator : IIncrementalGenerator
 
             // The file name comes from the method, not the command: Save and SaveAsync give the same command name,
             // and a duplicate hint name would crash the generator instead of giving a clear compiler error.
-            var hintName = model.TypeName.Replace('<', '_').Replace('>', '_') + "." + model.MethodName + ".g.cs";
+            var hintBase = model.TypeName.Replace('<', '_').Replace('>', '_')
+              + "." + model.MethodName.TrimStart('@');
+            var hintName = hintBase + ".g.cs";
+
+            for (var suffix = 2; !emittedHints.Add(hintName); suffix++)
+            {
+                hintName = hintBase + "." + suffix + ".g.cs";
+            }
+
             context.AddSource(hintName, SourceText.From(source.ToString(), Encoding.UTF8));
         }
     }
@@ -651,7 +695,7 @@ public sealed class CommandGenerator : IIncrementalGenerator
         bool AllowConcurrent,
         bool RethrowOnTask,
         bool WithCancelCommand,
-        Location? Location,
+        LocationRef Location,
         DiagnosticDescriptor? Error,
         EquatableArray<string> ErrorArguments)
     {

@@ -25,6 +25,8 @@ public sealed class PagedSource<T> : INotifyPropertyChanged
 {
     private readonly Func<int, int, CancellationToken, Task<IReadOnlyList<T>>> _loader;
     private readonly HashSet<T> _loaded = new();
+    private readonly object _loadGate = new();
+    private Task _loadTail = Task.CompletedTask;
     private bool _hasMore = true;
     private bool _isLoading;
     private int _generation;
@@ -102,7 +104,11 @@ public sealed class PagedSource<T> : INotifyPropertyChanged
 
         try
         {
-            var page = await _loader(Items.Count, PageSize, cancellationToken).ConfigureAwait(true);
+            // A refresh may start while the previous page is still in the loader. The loader itself is not
+            // re-entrant: the new generation waits here, then the stale page is dropped below.
+            var page = await LoadSerializedAsync(
+              () => _loader(Items.Count, PageSize, cancellationToken),
+              cancellationToken).ConfigureAwait(true);
 
             // A refresh or a newer load owns the collection now; this page must not touch it.
             if (generation != Volatile.Read(ref _generation))
@@ -160,6 +166,31 @@ public sealed class PagedSource<T> : INotifyPropertyChanged
             {
                 IsLoading = false;
             }
+        }
+    }
+
+    private async Task<IReadOnlyList<T>> LoadSerializedAsync(
+      Func<Task<IReadOnlyList<T>>> load,
+      CancellationToken cancellationToken)
+    {
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task previous;
+
+        lock (_loadGate)
+        {
+            previous = _loadTail;
+            _loadTail = release.Task;
+        }
+
+        try
+        {
+            await previous.WaitAsync(cancellationToken).ConfigureAwait(true);
+
+            return await load().ConfigureAwait(true);
+        }
+        finally
+        {
+            release.TrySetResult();
         }
     }
 

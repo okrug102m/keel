@@ -333,6 +333,15 @@ internal static class WebModule
                 // There is nothing to close: let the browser leave the page as it would without the application.
                 leaving = true;
                 globalThis.history.back();
+
+                // A new tab has no previous entry, so history.back() does nothing and no pagehide follows.
+                // Reset the guard and restore the sentinel entry; a real navigation unloads the page first.
+                globalThis.setTimeout(() => {
+                    if (!globalThis.document.hidden) {
+                        leaving = false;
+                        keep();
+                    }
+                }, 0);
             });
         }
 
@@ -549,6 +558,7 @@ internal static class WebModule
                 input.style.display = "none";
 
                 let settled = false;
+                let cleanup = () => {};
 
                 const finish = value => {
                     if (settled) {
@@ -556,6 +566,7 @@ internal static class WebModule
                     }
 
                     settled = true;
+                    cleanup();
                     input.remove();
                     resolve(value);
                 };
@@ -576,6 +587,30 @@ internal static class WebModule
                 });
 
                 input.addEventListener("cancel", () => finish(""));
+
+                // Safari and some embedded browsers do not fire "cancel" when the picker closes without a
+                // file. Returning to the page is the only signal; give change a short grace period first.
+                const onFocus = () => {
+                    globalThis.setTimeout(() => {
+                        if (!settled && !globalThis.document.hidden) {
+                            finish("");
+                        }
+                    }, 500);
+                };
+
+                const onVisibility = () => {
+                    if (!globalThis.document.hidden) {
+                        onFocus();
+                    }
+                };
+
+                globalThis.addEventListener("focus", onFocus, { once: true });
+                globalThis.document.addEventListener("visibilitychange", onVisibility);
+
+                cleanup = () => {
+                    globalThis.removeEventListener("focus", onFocus);
+                    globalThis.document.removeEventListener("visibilitychange", onVisibility);
+                };
 
                 globalThis.document.body.appendChild(input);
                 input.click();

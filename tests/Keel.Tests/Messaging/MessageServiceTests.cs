@@ -214,12 +214,51 @@ public class MessageServiceTests
         Assert.Empty(subscriber.Received);
     }
 
+    [Fact]
+    public void DeadSubscriber_DoesNotRunItsFilter()
+    {
+        var messenger = new MessageService();
+        var (weak, probe) = SubscribeFilteredAndForget(messenger);
+
+        CollectGarbage();
+        Assert.False(weak.IsAlive);
+
+        messenger.Publish(1);
+
+        Assert.Equal(0, probe.Calls);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static (WeakReference Weak, FilterProbe Probe) SubscribeFilteredAndForget(MessageService messenger)
+    {
+        var subscriber = new Subscriber();
+        var probe = new FilterProbe();
+        messenger.Subscribe<int>(
+          subscriber.Handle,
+          new MessageSubscription
+          {
+              Weak = true,
+              Filter = _ =>
+              {
+                  probe.Calls++;
+                  return true;
+              },
+          });
+
+        return (new WeakReference(subscriber), probe);
+    }
+
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static WeakReference SubscribeAndForget(MessageService messenger)
     {
         var subscriber = new Subscriber();
         messenger.Subscribe<int>(subscriber.Handle);
         return new WeakReference(subscriber);
+    }
+
+    private sealed class FilterProbe
+    {
+        public int Calls;
     }
 
     private static void CollectGarbage()

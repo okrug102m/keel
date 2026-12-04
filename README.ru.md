@@ -620,7 +620,8 @@ public bool IsEmpty => !Loading.IsBusy && Items.Count == 0;
 | `ClearError()` | сброс ошибки без запуска операции |
 
 Операция с результатом — `AsyncState<T>`: то же состояние занятости плюс последнее успешное
-значение. Неудачное обновление не стирает данные, а отмена не считается ошибкой.
+значение. Неудачное обновление не стирает данные, а отмена не считается ошибкой. При перекрывающихся
+запусках значение публикует только последний запущенный: более старый, завершившийся позже, его не заменит.
 
 ```csharp
 public AsyncState<IReadOnlyList<Order>> Orders { get; } = new();
@@ -676,6 +677,8 @@ partial void OnQueryChanged(string? value) => _search.Run(token => LoadAsync(val
 ```csharp
 navigation.NavigateTo<HomeViewModel>();                        // заменить историю
 navigation.NavigateTo<DetailsViewModel>(saveHistory: true);    // положить поверх, нижний экран на паузе
+// При saveHistory: false старая история очищается только после создания нового экрана: неудачное
+// создание оставляет старый экран текущим, а не пустой стек.
 navigation.CanGoBack;
 navigation.Back();                                             // закрыть верхний, разбудить нижний
 navigation.Current;                                            // текущий экран

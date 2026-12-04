@@ -181,6 +181,12 @@ public sealed class WindowService : IWindowService, IKeelDefault
 
         if (TryFindOpen(options.Id, out var existing))
         {
+            if (!ReferenceEquals(existing.ViewModel, viewModel))
+            {
+                throw new InvalidOperationException(
+                  $"A window with id '{options.Id}' is already open with another view model instance.");
+            }
+
             await _dispatcher.InvokeAsync(() => Activate(existing.Window)).ConfigureAwait(true);
             await existing.Closed.Task.ConfigureAwait(true);
 

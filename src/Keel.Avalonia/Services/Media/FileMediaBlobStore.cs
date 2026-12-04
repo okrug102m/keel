@@ -53,6 +53,7 @@ public sealed class FileMediaBlobStore : IMediaBlobStore, IDisposable, IKeelDefa
 
     // Key of the application to the file name: SHA-256 is computed once per key, not on every access.
     private readonly Dictionary<string, string> _names = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _removed = new(StringComparer.Ordinal);
 
     private readonly object _gate = new();
     private readonly object _namesGate = new();
@@ -159,8 +160,7 @@ public sealed class FileMediaBlobStore : IMediaBlobStore, IDisposable, IKeelDefa
 
         cancellationToken.ThrowIfCancellationRequested();
         await EnsureIndexedAsync(cancellationToken).ConfigureAwait(false);
-
-        Remove(FileNameFor(key));
+        await RemoveCoalescedAsync(FileNameFor(key), cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -251,6 +251,8 @@ public sealed class FileMediaBlobStore : IMediaBlobStore, IDisposable, IKeelDefa
         Task write;
         lock (_gate)
         {
+            _removed.Remove(name);
+
             if (!_writes.TryGetValue(name, out var existing))
             {
                 existing = WriteRecordAsync(name, bytes);
@@ -340,6 +342,16 @@ public sealed class FileMediaBlobStore : IMediaBlobStore, IDisposable, IKeelDefa
 
         Interlocked.Increment(ref _diskWrites);
 
+        lock (_gate)
+        {
+            if (_removed.Contains(name))
+            {
+                MediaBlobFiles.TryDelete(path);
+
+                return;
+            }
+        }
+
         Remember(name, bytes.Length);
         Trim();
     }
@@ -358,8 +370,42 @@ public sealed class FileMediaBlobStore : IMediaBlobStore, IDisposable, IKeelDefa
     {
         foreach (var name in _index.Trim())
         {
+            lock (_gate)
+            {
+                _removed.Add(name);
+            }
+
             MediaBlobFiles.TryDelete(MediaBlobFiles.PathFor(_folder, name));
         }
+    }
+
+    private async ValueTask RemoveCoalescedAsync(string name, CancellationToken cancellationToken)
+    {
+        Task? write;
+
+        lock (_gate)
+        {
+            _removed.Add(name);
+            _writes.TryGetValue(name, out write);
+        }
+
+        if (write is not null)
+        {
+            try
+            {
+                await write.WaitAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch
+            {
+                // The write failed on its own; the removal still owns the key.
+            }
+        }
+
+        Remove(name);
     }
 
     private void Remove(string name)

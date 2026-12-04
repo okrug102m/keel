@@ -59,6 +59,11 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
             return PropertyModel.Failed(Diagnostics.TypeMustBePartial, location, TypeWriter.DisplayName(containingType));
         }
 
+        if (!TypeWriter.ValidateOwner(containingType, out var ownerError, out var ownerArguments))
+        {
+            return PropertyModel.Failed(ownerError!, location, ownerArguments);
+        }
+
         if (!syntax.Modifiers.Any(SyntaxKind.PartialKeyword))
         {
             return PropertyModel.Failed(Diagnostics.PropertyMustBePartial, location, property.Name);
@@ -80,6 +85,11 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
             return PropertyModel.Failed(Diagnostics.PropertyNeedsGetAndSet, location, property.Name);
         }
 
+        if (property.SetMethod.IsInitOnly)
+        {
+            return PropertyModel.Failed(Diagnostics.InitSetterNotSupported, location, property.Name);
+        }
+
         if (!TypeWriter.HasSetProperty(containingType))
         {
             return PropertyModel.Failed(Diagnostics.TypeHasNoSetProperty, location, TypeWriter.DisplayName(containingType));
@@ -96,6 +106,11 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
         if (!TypeWriter.IsPartial(containingType))
         {
             return PropertyModel.Failed(Diagnostics.TypeMustBePartial, location, TypeWriter.DisplayName(containingType));
+        }
+
+        if (!TypeWriter.ValidateOwner(containingType, out var ownerError, out var ownerArguments))
+        {
+            return PropertyModel.Failed(ownerError!, location, ownerArguments);
         }
 
         if (!TypeWriter.HasSetProperty(containingType))
@@ -469,7 +484,7 @@ public sealed class ObservablePropertyGenerator : IIncrementalGenerator
         EquatableArray<string> ChangedFor,
         EquatableArray<string> Commands,
         EquatableArray<string> RevalidateFor,
-        Location? Location,
+        LocationRef Location,
         DiagnosticDescriptor? Error,
         EquatableArray<string> ErrorArguments)
     {

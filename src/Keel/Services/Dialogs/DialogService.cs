@@ -140,7 +140,15 @@ public sealed class DialogService : IDialogService
             finally
             {
                 // The result may be set before the window has finished closing; wait for the host too.
-                await host.ConfigureAwait(true);
+                try
+                {
+                    await host.ConfigureAwait(true);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    // Cancellation of the caller is a null result, not an exception; a foreign cancellation
+                    // still propagates.
+                }
             }
         }
         finally

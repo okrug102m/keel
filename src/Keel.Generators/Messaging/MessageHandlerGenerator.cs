@@ -52,6 +52,11 @@ public sealed class MessageHandlerGenerator : IIncrementalGenerator
             return HandlerMember.Failed(key, Diagnostics.HandlerTypeMustBePartial, location, TypeWriter.DisplayName(type));
         }
 
+        if (!TypeWriter.ValidateOwner(type, out var ownerError, out var ownerArguments))
+        {
+            return HandlerMember.Failed(key, ownerError!, location, ownerArguments);
+        }
+
         var parameters = method.Parameters;
         var hasCancellationToken = parameters.Length > 0 && IsCancellationToken(parameters[parameters.Length - 1].Type);
         var messageCount = hasCancellationToken ? parameters.Length - 1 : parameters.Length;
@@ -273,7 +278,7 @@ public sealed class MessageHandlerGenerator : IIncrementalGenerator
         bool Weak,
         bool DispatchToUi,
         bool Application,
-        Location? Location,
+        LocationRef Location,
         DiagnosticDescriptor? Error,
         EquatableArray<string> ErrorArguments)
     {

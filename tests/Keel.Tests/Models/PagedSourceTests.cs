@@ -143,6 +143,47 @@ public class PagedSourceTests
         Assert.Equal(2, source.Items.Count);
     }
 
+    [Fact]
+    public async Task Refresh_WhileAPageIsLoading_DoesNotRunTwoLoadersAtOnce()
+    {
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var active = 0;
+        var maximum = 0;
+
+        var source = new PagedSource<int>(
+          async (offset, count, _) =>
+          {
+              maximum = Math.Max(maximum, Interlocked.Increment(ref active));
+
+              try
+              {
+                  if (offset == 0)
+                  {
+                      started.TrySetResult();
+                      await release.Task;
+                  }
+
+                  return [.. Rows(offset, count)];
+              }
+              finally
+              {
+                  Interlocked.Decrement(ref active);
+              }
+          },
+          pageSize: 2);
+
+        var load = source.LoadMoreAsync();
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        var refresh = source.RefreshAsync();
+        release.SetResult();
+
+        Assert.False(await load.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.True(await refresh.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.Equal(1, maximum);
+    }
+
     private static int[] Rows(int offset, int count) => [.. Enumerable.Range(offset, count)];
 
     private static Func<int, int, CancellationToken, Task<IReadOnlyList<int>>> Page(int rows) =>

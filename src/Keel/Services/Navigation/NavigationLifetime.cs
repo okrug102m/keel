@@ -114,16 +114,55 @@ internal static class NavigationLifetime
     /// Routes a failure of the shutdown to the application receiver; a broken receiver does not abort the
     /// release of the remaining screens.
     /// </summary>
-    internal static void Report(Exception exception)
+    internal static void Report(Exception exception) =>
+      Report(exception, KeelRuntime.UnhandledError);
+
+    internal static void Report(Exception exception, Action<Exception>? report)
     {
         try
         {
-            KeelRuntime.UnhandledError?.Invoke(exception);
+            report?.Invoke(exception);
         }
         catch (Exception)
         {
             // The sink failed: the original error will not come back, but the screen is still released.
         }
+    }
+
+    /// <summary>
+    /// Frees a screen whose dispatcher accepted the work but did not run it: no pause or destroy hook is
+    /// allowed here, because this path may be on a thread that does not own the screen.
+    /// </summary>
+    public static void ReleaseWithoutHooks(NavigationElement element, Action<Exception>? report)
+    {
+        try
+        {
+            element.CancelLifetime();
+        }
+        catch (Exception exception)
+        {
+            Report(exception, report);
+        }
+
+        try
+        {
+            element.DisposeScopes();
+        }
+        catch (Exception exception)
+        {
+            Report(exception, report);
+        }
+
+        try
+        {
+            element.Scope.Dispose();
+        }
+        catch (Exception exception)
+        {
+            Report(exception, report);
+        }
+
+        Release(element);
     }
 
     private static void Release(NavigationElement element) => ScreenOwnership.Release(element.ViewModel);

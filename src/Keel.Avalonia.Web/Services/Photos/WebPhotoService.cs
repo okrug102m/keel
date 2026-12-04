@@ -28,6 +28,6 @@ public sealed class WebPhotoService : PhotoServiceBase, IKeelDefault
         await WebInterop.Ready.ConfigureAwait(true);
         cancellationToken.ThrowIfCancellationRequested();
 
-        return PhotoResults.FromDataUrl(await WebInterop.TakePhoto().ConfigureAwait(true));
+        return PhotoResults.FromDataUrl(await WebInterop.TakePhoto().WaitAsync(cancellationToken).ConfigureAwait(true));
     }
 }

@@ -8,3 +8,4 @@ Keel.Services.Overlays.OverlayService.Detach(Keel.Abstractions.Services.IOverlay
 Keel.Services.Overlays.OverlayService.DetachHost(Keel.Abstractions.Services.IOverlayHost! host) -> void
 Keel.Services.Windows.WindowService.WindowService(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes, Keel.Abstractions.Services.IViewFactory! views, Keel.Abstractions.Stores.IWindowPlacementStore! placements, Keel.Abstractions.Services.IUiDispatcher! dispatcher) -> void
 Keel.Services.Overlays.OverlayService.OverlayService(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes, Keel.Abstractions.Services.IViewFactory! views, Keel.Abstractions.Services.IUiDispatcher! dispatcher) -> void
+Keel.Services.Dialogs.DialogHost.DialogHost(Keel.Abstractions.Services.IUiDispatcher! dispatcher) -> void

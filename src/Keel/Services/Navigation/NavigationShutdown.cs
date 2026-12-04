@@ -69,6 +69,8 @@ internal sealed class NavigationShutdown
 
     private async Task ShutdownCoreAsync()
     {
+        var report = KeelRuntime.UnhandledError;
+
         await _gate.WaitAsync(CancellationToken.None).ConfigureAwait(false);
 
         try
@@ -81,7 +83,7 @@ internal sealed class NavigationShutdown
                 return;
             }
 
-            await ReleaseOnOwnerThreadAsync(elements, CancellationToken.None).ConfigureAwait(false);
+            await ReleaseOnOwnerThreadAsync(elements, report, CancellationToken.None).ConfigureAwait(false);
         }
         finally
         {
@@ -91,32 +93,66 @@ internal sealed class NavigationShutdown
 
     private async Task ReleaseOnOwnerThreadAsync(
       List<NavigationElement> elements,
+      Action<Exception>? report,
       CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (!_dispatcher.IsOnUiThread)
+        if (_dispatcher.IsOnUiThread)
         {
-            try
-            {
-                await _dispatcher.InvokeAsync(() => _release.ReleaseAll(elements))
-                  .WaitAsync(ShutdownTimeout, KeelRuntime.TimeProvider, cancellationToken)
-                  .ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception exception)
-            {
-                // A dispatcher that accepted the work and disappeared must not keep the shutdown waiting:
-                // report it and release on this thread, the same fallback as a dispatcher that refused.
-                NavigationLifetime.Report(exception);
-            }
+            _release.ReleaseAll(elements);
+            await _release.Completion.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+            return;
         }
 
-        // The call is idempotent: it is the release when the dispatcher did not run it, and a no-op when it did.
-        _release.ReleaseAll(elements);
+        Task posted;
+
+        try
+        {
+            posted = _dispatcher.InvokeAsync(() => _release.ReleaseAll(elements));
+        }
+        catch (Exception exception)
+        {
+            // The dispatcher refused the work: the documented fallback releases inline.
+            NavigationLifetime.Report(exception, report);
+            _release.ReleaseAll(elements);
+            await _release.Completion.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+            return;
+        }
+
+        try
+        {
+            await posted.WaitAsync(ShutdownTimeout, KeelRuntime.TimeProvider, cancellationToken)
+              .ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (TimeoutException)
+        {
+            // The dispatcher accepted the work but did not run it. It may be gone, so the caller must not
+            // run pause or destroy on screens it does not own; the queued release stays queued and no-ops.
+            var timeout = new TimeoutException(
+              $"Screens were not destroyed: the dispatcher did not run the release within {ShutdownTimeout.TotalSeconds} seconds.");
+            NavigationLifetime.Report(timeout, report);
+            _release.ReleaseAllWithoutHooks(elements, report);
+            await _release.Completion.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+            return;
+        }
+        catch (Exception exception)
+        {
+            // The dispatcher accepted the work and then failed. Treat it as unavailable for the owner thread:
+            // hooks must not move to the caller.
+            NavigationLifetime.Report(exception, report);
+            _release.ReleaseAllWithoutHooks(elements, report);
+            await _release.Completion.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+            return;
+        }
 
         await _release.Completion.WaitAsync(cancellationToken).ConfigureAwait(false);
     }
