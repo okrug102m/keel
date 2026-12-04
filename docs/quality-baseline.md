@@ -1,6 +1,6 @@
 # Quality baseline — Keel 5.4.0
 
-- Commit: `c116686` (`v5.4.0`)
+- Commit: `fe4d5c7` (`v5.4.0`)
 - Date: 2026-12-04
 - Runtime: .NET 10.0.15, X64 RyuJIT AVX2, Debian GNU/Linux 13, Intel Core i5-8500.
 - Benchmark job: BenchmarkDotNet ShortRun (3 warmup, 3 iterations), `MemoryDiagnoser`; 1,000,000
