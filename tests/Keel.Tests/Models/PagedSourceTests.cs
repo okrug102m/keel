@@ -184,6 +184,22 @@ public class PagedSourceTests
         Assert.Equal(1, maximum);
     }
 
+    [Fact]
+    public async Task HasLoaded_BecomesTrueAfterAnEmptyFirstPageToo()
+    {
+        var source = new PagedSource<int>(
+          (_, _, _) => Task.FromResult<IReadOnlyList<int>>([]),
+          pageSize: 2);
+
+        Assert.False(source.HasLoaded);
+        Assert.False(await source.LoadMoreAsync());
+        Assert.True(source.HasLoaded);
+
+        await source.RefreshAsync();
+
+        Assert.True(source.HasLoaded);
+    }
+
     private static int[] Rows(int offset, int count) => [.. Enumerable.Range(offset, count)];
 
     private static Func<int, int, CancellationToken, Task<IReadOnlyList<int>>> Page(int rows) =>

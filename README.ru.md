@@ -600,6 +600,21 @@ await feed.LoadMoreAsync();   // добавляет следующую стра�
 а `RefreshAsync` очищает её и загружает первую страницу заново. Два одновременных вызова не запускают два
 запроса.
 
+`PagedList` привязывается к этому источнику и берёт на себя обвязку списка: запрашивает следующую страницу
+около конца, вызывает `AutoLoad` для первой, пробрасывает `ItemTemplate` и `SelectedItem`, показывает пустое,
+занятое и ошибочное состояния в том же контроле.
+
+```xml
+<keel:PagedList Source="{Binding Feed}" ItemTemplate="{StaticResource RowTemplate}">
+    <keel:PagedList.EmptyContent>
+        <keel:EmptyState IsActive="True" Title="Пока ничего нет" />
+    </keel:PagedList.EmptyContent>
+</keel:PagedList>
+```
+
+`IsLoading`, `HasMore` и `IsEmpty` читаются с контрола; `RetryCommand`, `BusyContent` и `ErrorTemplate`
+работают так же, как у `BusyHost`. Строки и состояние загрузки по-прежнему принадлежат источнику.
+
 ## Занятость, ошибки и фоновые операции
 
 `BusyState` — состояние одной операции, обычно свойство модели:
@@ -638,6 +653,20 @@ private Task LoadAsync(CancellationToken token) =>
 // Пока идёт обновление, представление показывает Orders.Value; при ошибке появляется Orders.Error.
 [DependsOn(nameof(Orders))]
 public bool IsEmpty => !Orders.HasValue || Orders.Value!.Count == 0;
+```
+
+`AsyncContent` — те же четыре ветки в одном теге: экран, слой занятости, панель ошибки и заглушка «пусто».
+`IsEmpty` решает приложение: для `AsyncState<T>` это обычно `HasValue && значение пустое`; ошибка важнее
+«пусто», а идущая операция важнее обеих.
+
+```xml
+<keel:AsyncContent State="{Binding Orders}" IsEmpty="{Binding IsEmpty}"
+                  RetryCommand="{Binding RetryCommand}">
+    <ListView ItemsSource="{Binding Orders.Value}" />
+    <keel:AsyncContent.EmptyContent>
+        <keel:EmptyState IsActive="True" Title="Пока ничего нет" />
+    </keel:AsyncContent.EmptyContent>
+</keel:AsyncContent>
 ```
 
 Общий форматтер и единый приёмник фоновых ошибок задаются один раз:
@@ -2008,6 +2037,8 @@ public partial class OfflineBarViewModel : ViewModel
 |---|---|
 | `ApplicationRoot` | корень приложения: экран, оверлеи, системный «назад», safe area |
 | `BusyHost` | индикатор и панель ошибки поверх содержимого по `BusyState` |
+| `AsyncContent` | занятость, ошибка и «пусто» в одном контроле по `BusyState` и `IsEmpty` |
+| `PagedList` | список по `PagedSource` с подгрузкой, «пусто», занятостью и ошибкой |
 | `EmptyState` | заглушка «пусто» с заголовком, описанием и командой |
 | `ResponsiveContent` | одно из трёх тел по ширине |
 | `TypeContent` | часть экрана по типу |

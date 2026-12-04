@@ -9,3 +9,85 @@ Keel.Services.Overlays.OverlayService.DetachHost(Keel.Abstractions.Services.IOve
 Keel.Services.Windows.WindowService.WindowService(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes, Keel.Abstractions.Services.IViewFactory! views, Keel.Abstractions.Stores.IWindowPlacementStore! placements, Keel.Abstractions.Services.IUiDispatcher! dispatcher) -> void
 Keel.Services.Overlays.OverlayService.OverlayService(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes, Keel.Abstractions.Services.IViewFactory! views, Keel.Abstractions.Services.IUiDispatcher! dispatcher) -> void
 Keel.Services.Dialogs.DialogHost.DialogHost(Keel.Abstractions.Services.IUiDispatcher! dispatcher) -> void
+Keel.Views.AsyncContent
+Keel.Views.AsyncContent.AsyncContent() -> void
+Keel.Views.AsyncContent.BusyContent.get -> object?
+Keel.Views.AsyncContent.BusyContent.set -> void
+Keel.Views.AsyncContent.Content.get -> object?
+Keel.Views.AsyncContent.Content.set -> void
+Keel.Views.AsyncContent.EmptyContent.get -> object?
+Keel.Views.AsyncContent.EmptyContent.set -> void
+Keel.Views.AsyncContent.EmptyTemplate.get -> Avalonia.Controls.Templates.IDataTemplate?
+Keel.Views.AsyncContent.EmptyTemplate.set -> void
+Keel.Views.AsyncContent.ErrorTemplate.get -> Avalonia.Controls.Templates.IDataTemplate?
+Keel.Views.AsyncContent.ErrorTemplate.set -> void
+Keel.Views.AsyncContent.HideContentWhileBusy.get -> bool
+Keel.Views.AsyncContent.HideContentWhileBusy.set -> void
+Keel.Views.AsyncContent.IsEmpty.get -> bool
+Keel.Views.AsyncContent.IsEmpty.set -> void
+Keel.Views.AsyncContent.RetryCommand.get -> System.Windows.Input.ICommand?
+Keel.Views.AsyncContent.RetryCommand.set -> void
+Keel.Views.AsyncContent.RetryContent.get -> object?
+Keel.Views.AsyncContent.RetryContent.set -> void
+Keel.Views.AsyncContent.State.get -> Keel.Models.Common.BusyState?
+Keel.Views.AsyncContent.State.set -> void
+static readonly Keel.Views.AsyncContent.BusyContentProperty -> Avalonia.StyledProperty<object?>!
+static readonly Keel.Views.AsyncContent.ContentProperty -> Avalonia.StyledProperty<object?>!
+static readonly Keel.Views.AsyncContent.EmptyContentProperty -> Avalonia.StyledProperty<object?>!
+static readonly Keel.Views.AsyncContent.EmptyTemplateProperty -> Avalonia.StyledProperty<Avalonia.Controls.Templates.IDataTemplate?>!
+static readonly Keel.Views.AsyncContent.ErrorTemplateProperty -> Avalonia.StyledProperty<Avalonia.Controls.Templates.IDataTemplate?>!
+static readonly Keel.Views.AsyncContent.HideContentWhileBusyProperty -> Avalonia.StyledProperty<bool>!
+static readonly Keel.Views.AsyncContent.IsEmptyProperty -> Avalonia.StyledProperty<bool>!
+static readonly Keel.Views.AsyncContent.RetryCommandProperty -> Avalonia.StyledProperty<System.Windows.Input.ICommand?>!
+static readonly Keel.Views.AsyncContent.RetryContentProperty -> Avalonia.StyledProperty<object?>!
+static readonly Keel.Views.AsyncContent.StateProperty -> Avalonia.StyledProperty<Keel.Models.Common.BusyState?>!
+override Keel.Views.AsyncContent.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override Keel.Views.AsyncContent.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+Keel.Views.PagedList
+Keel.Views.PagedList.PagedList() -> void
+Keel.Views.PagedList.AutoLoad.get -> bool
+Keel.Views.PagedList.AutoLoad.set -> void
+Keel.Views.PagedList.BusyContent.get -> object?
+Keel.Views.PagedList.BusyContent.set -> void
+Keel.Views.PagedList.EmptyContent.get -> object?
+Keel.Views.PagedList.EmptyContent.set -> void
+Keel.Views.PagedList.EmptyTemplate.get -> Avalonia.Controls.Templates.IDataTemplate?
+Keel.Views.PagedList.EmptyTemplate.set -> void
+Keel.Views.PagedList.ErrorTemplate.get -> Avalonia.Controls.Templates.IDataTemplate?
+Keel.Views.PagedList.ErrorTemplate.set -> void
+Keel.Views.PagedList.HasMore.get -> bool
+Keel.Views.PagedList.HideContentWhileBusy.get -> bool
+Keel.Views.PagedList.HideContentWhileBusy.set -> void
+Keel.Views.PagedList.IsEmpty.get -> bool
+Keel.Views.PagedList.IsLoading.get -> bool
+Keel.Views.PagedList.ItemTemplate.get -> Avalonia.Controls.Templates.IDataTemplate?
+Keel.Views.PagedList.ItemTemplate.set -> void
+Keel.Views.PagedList.LoadMoreAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Keel.Views.PagedList.LoadMoreThreshold.get -> double
+Keel.Views.PagedList.LoadMoreThreshold.set -> void
+Keel.Views.PagedList.RefreshAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Keel.Views.PagedList.RetryCommand.get -> System.Windows.Input.ICommand?
+Keel.Views.PagedList.RetryCommand.set -> void
+Keel.Views.PagedList.RetryContent.get -> object?
+Keel.Views.PagedList.RetryContent.set -> void
+Keel.Views.PagedList.SelectedItem.get -> object?
+Keel.Views.PagedList.SelectedItem.set -> void
+Keel.Views.PagedList.Source.get -> Keel.Collections.IPagedSource?
+Keel.Views.PagedList.Source.set -> void
+static readonly Keel.Views.PagedList.AutoLoadProperty -> Avalonia.StyledProperty<bool>!
+static readonly Keel.Views.PagedList.BusyContentProperty -> Avalonia.StyledProperty<object?>!
+static readonly Keel.Views.PagedList.EmptyContentProperty -> Avalonia.StyledProperty<object?>!
+static readonly Keel.Views.PagedList.EmptyTemplateProperty -> Avalonia.StyledProperty<Avalonia.Controls.Templates.IDataTemplate?>!
+static readonly Keel.Views.PagedList.ErrorTemplateProperty -> Avalonia.StyledProperty<Avalonia.Controls.Templates.IDataTemplate?>!
+static readonly Keel.Views.PagedList.HasMoreProperty -> Avalonia.DirectProperty<Keel.Views.PagedList!, bool>!
+static readonly Keel.Views.PagedList.HideContentWhileBusyProperty -> Avalonia.StyledProperty<bool>!
+static readonly Keel.Views.PagedList.IsEmptyProperty -> Avalonia.DirectProperty<Keel.Views.PagedList!, bool>!
+static readonly Keel.Views.PagedList.IsLoadingProperty -> Avalonia.DirectProperty<Keel.Views.PagedList!, bool>!
+static readonly Keel.Views.PagedList.ItemTemplateProperty -> Avalonia.StyledProperty<Avalonia.Controls.Templates.IDataTemplate?>!
+static readonly Keel.Views.PagedList.LoadMoreThresholdProperty -> Avalonia.StyledProperty<double>!
+static readonly Keel.Views.PagedList.RetryCommandProperty -> Avalonia.StyledProperty<System.Windows.Input.ICommand?>!
+static readonly Keel.Views.PagedList.RetryContentProperty -> Avalonia.StyledProperty<object?>!
+static readonly Keel.Views.PagedList.SelectedItemProperty -> Avalonia.StyledProperty<object?>!
+static readonly Keel.Views.PagedList.SourceProperty -> Avalonia.StyledProperty<Keel.Collections.IPagedSource?>!
+override Keel.Views.PagedList.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override Keel.Views.PagedList.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void

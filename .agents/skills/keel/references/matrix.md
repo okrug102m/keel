@@ -14,8 +14,8 @@ README anchors are relative to
 | Change notification, `[Observable]`, `[Notifies]`, `[DependsOn]` | `features/02-change-notification.md` | ✅ | ✅ | ✅ | ✅ | ✅ | generator, no reflection; `#change-notification` |
 | Commands, async, cancel, `CanExecute`, `[Publishes]` | `features/03-commands.md` | ✅ | ✅ | ✅ | ✅ | ✅ | `#commands` |
 | Validation, `Field`, `[CompareWith]`, `RequiresValid` | `features/04-validation.md` | ✅ | ✅ | ✅ | ✅ | ✅ | `Field` is in the Avalonia layer; `#validation` |
-| Collections, `PagedSource`, `SyncBy`, `Batch()` | `features/05-collections.md` | ✅ | ✅ | ✅ | ✅ | ✅ | `#collections` |
-| Busy state, errors, debounce, throttle, latest-wins | `features/06-busy-errors-background.md` | ✅ | ✅ | ✅ | ✅ | ✅ | `#busy-state-errors-and-background-work` |
+| Collections, `PagedSource`, `PagedList`, `SyncBy`, `Batch()` | `features/05-collections.md` | ✅ | ✅ | ✅ | ✅ | ✅ | `PagedList` is in the Avalonia layer; `#collections` |
+| Busy state, errors, debounce, throttle, latest-wins, `AsyncContent` | `features/06-busy-errors-background.md` | ✅ | ✅ | ✅ | ✅ | ✅ | `AsyncContent` is in the Avalonia layer; `#busy-state-errors-and-background-work` |
 | Navigation stack, params, results, back, cached, guards | `features/07-navigation-fragments.md` | ✅ | ✅ | ✅ | ✅ | ✅ | `#navigation` |
 | Nested stacks (`CreateScope`), `NavigationHost` | `features/07-navigation-fragments.md` | ✅ | ✅ | ✅ | ✅ | ✅ | `#navigation` |
 | Fragments: typed and keyed, `TypeContent`, `KeyContent` | `features/07-navigation-fragments.md` | ✅ | ✅ | ✅ | ✅ | ✅ | `#fragments` |
@@ -38,7 +38,7 @@ README anchors are relative to
 | Share | `features/17-share-photo.md` | ◐ | ◐ | ✅ | ◐ | ✅ | Android `ACTION_SEND`, web `navigator.share`; `#sharing-and-a-photo` |
 | Photo | `features/17-share-photo.md` | ◐ | ◐ | ✅ | ◐ | ✅ | Android camera, web file input; `#sharing-and-a-photo` |
 | Capabilities (`ICapabilityService`, `VisibleWhen.Capability`) | `features/17-share-photo.md` | — | ✅ | ✅ | ✅ | ◐ | Web answers for a subset; `#what-the-application-can-do` |
-| Controls: `ApplicationRoot`, `BusyHost`, `EmptyState`, `Field`, `NativeSurface` | `features/18-controls-layout.md` | — | ✅ | ✅ | ✅ | ✅ | `#controls` |
+| Controls: `ApplicationRoot`, `BusyHost`, `AsyncContent`, `PagedList`, `EmptyState`, `Field`, `NativeSurface` | `features/18-controls-layout.md` | — | ✅ | ✅ | ✅ | ✅ | `#controls` |
 | Adaptive layout, `ResponsiveContent`, `VisibleWhen.Class` | `features/18-controls-layout.md` | — | ✅ | ✅ | ✅ | ✅ | `#adaptive-layout` |
 | Behaviors, triggers, converters | `features/19-behaviors-triggers-converters.md` | — | ✅ | ✅ | ✅ | ✅ | `#behaviors-triggers-converters` |
 | Threading, `IUiDispatcher`, `UiThreadGuard` | `features/20-threading.md` | ✅ | ✅ | ✅ | ✅ | ✅ | `#threading` |

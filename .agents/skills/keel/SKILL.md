@@ -65,8 +65,8 @@ If a gate fails, report it before changing code. A wrong gate wastes more time t
 | Replace manual `INotifyPropertyChanged`, `[Observable]`, `[Notifies]`, `[DependsOn]` | `references/features/02-change-notification.md` |
 | `ICommand` by hand, `[Command]`, async commands, cancel, `CanExecute` | `references/features/03-commands.md` |
 | Data annotations, `ValidatableBase`, `Field`, `[CompareWith]`, `RequiresValid` | `references/features/04-validation.md` |
-| `ObservableCollection` plumbing, `AddRange`, `PagedSource`, `SyncBy`, `Batch` | `references/features/05-collections.md` |
-| `IsBusy`/`Error` flags, fire-and-forget, debounce, throttle, latest-wins | `references/features/06-busy-errors-background.md` |
+| `ObservableCollection` plumbing, `AddRange`, `PagedSource`, `PagedList`, `SyncBy`, `Batch` | `references/features/05-collections.md` |
+| `IsBusy`/`Error` flags, `AsyncContent`, fire-and-forget, debounce, throttle, latest-wins | `references/features/06-busy-errors-background.md` |
 | Screen stack, parameters, results, back, cached screens, guards, nested stacks | `references/features/07-navigation-fragments.md` |
 | Fragments, keyed and typed parts, `MasterDetail` | `references/features/07-navigation-fragments.md` |
 | Modal dialog with a result, dialog host, dialog on a phone | `references/features/08-dialogs.md` |
@@ -79,7 +79,7 @@ If a gate fails, report it before changing code. A wrong gate wastes more time t
 | Keep the process alive during a call, sync or upload | `references/features/15-background-session.md` |
 | Online/offline indicator, network change subscription | `references/features/16-connectivity.md` |
 | Share text/link/file, take a photo, capability-driven UI | `references/features/17-share-photo.md` |
-| `ApplicationRoot`, `BusyHost`, `EmptyState`, `Field`, adaptive layout, attached properties | `references/features/18-controls-layout.md` |
+| `ApplicationRoot`, `BusyHost`, `AsyncContent`, `PagedList`, `EmptyState`, `Field`, adaptive layout, attached properties | `references/features/18-controls-layout.md` |
 | Behaviors, triggers, converters in XAML | `references/features/19-behaviors-triggers-converters.md` |
 | UI thread, dispatcher, `SetProperty` off-thread | `references/features/20-threading.md` |
 | View model tests without a window, headless Avalonia | `references/features/21-testing.md` |
