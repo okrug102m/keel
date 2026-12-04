@@ -61,6 +61,7 @@ If a gate fails, report it before changing code. A wrong gate wastes more time t
 | The task | Read |
 |---|---|
 | Install, `App.axaml.cs`, DI, startup settings, design-time data, screens registration | `references/features/01-hosting-di-startup.md` |
+| Modules, `AddKeelModule`, `MapGroup`, filters, `BindByName`, keyed pairs | `references/features/23-modules-view-binding.md` |
 | Replace manual `INotifyPropertyChanged`, `[Observable]`, `[Notifies]`, `[DependsOn]` | `references/features/02-change-notification.md` |
 | `ICommand` by hand, `[Command]`, async commands, cancel, `CanExecute` | `references/features/03-commands.md` |
 | Data annotations, `ValidatableBase`, `Field`, `[CompareWith]`, `RequiresValid` | `references/features/04-validation.md` |

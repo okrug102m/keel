@@ -17,7 +17,7 @@ tables and three view tables. A last-wins table means that the module registered
 and the routes, dialogs and views of the other modules disappear. A module also has no way to name its types
 without making the application edit `Registration` or `PluginAssemblies`.
 
-The composition root must therefore own two things it does not own today:
+The composition root must therefore own two things:
 
 - a set of registrations instead of one;
 - a merge of the tables that keeps the order of the modules and the existing single-registration behaviour.
@@ -106,14 +106,13 @@ extensions add sources to it before the provider is built:
 
 The container registration of the tables depends on the number of sources:
 
-- **One source:** the source is registered exactly as today. A generated table still wins over
-  `NoViews`/`NoRoutes`/`NoDialogs` with the same last-registration rule, and an application table
-  registered before `AddKeel` keeps its current behaviour.
+- **One source:** the source is registered directly. A generated table still wins over
+  `NoViews`/`NoRoutes`/`NoDialogs` with the last-registration rule.
 - **More than one source:** a composite is registered. It asks the sources in **reverse registration
-  order**, which is exactly today's last-wins rule. Modules are registered before the application
-  registration, so the generated table of the application is asked first, then the module tables in
-  reverse module order. A duplicate route between the application and a module is a startup error
-  (`KEEL075`), not a priority decision.
+  order**, so the last registration wins. Modules are registered before the application registration,
+  so the generated table of the application is asked first, then the module tables in reverse module order.
+  A duplicate route between the application and a module is a startup error (`KEEL075`), not a priority
+  decision.
 
 The composite is only an implementation detail behind the existing `IViewTable`, `IRouteTable` and
 `IDialogTable` interfaces. The interfaces do not change.
@@ -141,41 +140,16 @@ The module class must be parameterless; a constructor with parameters is `KEEL07
 failure. `AddKeelModule` is idempotent: a second call for the same module does not duplicate screens or
 services.
 
-### Compatibility rules
-
-- `IKeelRegistration`, `IViewTable`, `IRouteTable`, `IDialogTable` and their members do not change.
-- `AddKeel(registration)` and `AddKeel(assemblies)` keep their signatures and return values.
-- `ConfigurableApplication.Registration` and `PluginAssemblies` stay.
-- An application without modules keeps the single-source path, including last-wins for an external table.
-- `ConfigurableApplication.ViewModels` keeps its meaning; modules add types to the aggregated list instead
-  of replacing it.
-- New public members are additive and go to `PublicAPI.Unshipped.txt`.
-- No `[Obsolete]`, no removed member, no renaming. The repository already has
-  `Source_DoesNotContainObsoleteAttributes`, and it stays green.
-
-### Old behaviour, new behaviour, opt-in
-
-| Scenario | Before | After | What enables the new path |
-|---|---|---|---|
-| Application with `Registration` only | one table, last wins | exactly the same | nothing |
-| Application with an external `IViewTable` | last wins | exactly the same | nothing |
-| Application with `AddKeel(assemblies)` | scan | exactly the same | nothing |
-| Application + one module | module tables clobber the application | composite in reverse registration order; the application table stays last | `AddKeelModule<T>()` / `Add<Module>Module()` |
-| Application + two modules | one module answers, the other disappears | composite in reverse registration order | `AddKeelModule<T>()` for both |
-| `ConfigurableApplication.ViewModels` | application types | application types plus module types | a module is registered |
-| Route/dialog/view lookup | one table | one table until a module is added | a module is registered |
-
 ## Consequences
 
 - A module is a plain class library that references `Keel`/`Keel.Avalonia`; it does not know the host,
   the lifetime or the platform head.
 - The composition root can add a module in `ConfigureServices` and the application in `Registration`
   without either side knowing the other.
-- The single-source path stays byte-for-byte the current behaviour; the composite path exists only when
-  it is needed.
+- The single-source path is registered directly; the composite path exists only when multiple sources need it.
 - The table interfaces stay stable, so a custom table and the existing tests keep working.
 - A runtime module unload is not supported: .NET does not unload an assembly that is referenced statically.
   Module registration happens before `BuildServiceProvider`; a dynamic plugin loader is a separate feature.
-- Nested containers are not part of the design: one root container, one scope per screen, as today.
+- Nested containers are not part of the design: one root container, one scope per screen.
 - A configuration file that names routes or modules is not part of the design: it would remove the
   compile-time checks and the trim-safe path.

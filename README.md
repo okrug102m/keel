@@ -45,15 +45,16 @@ travel inside it, so there is no separate core package. A head package carries i
 22. [Behaviors, triggers, converters](#behaviors-triggers-converters)
 23. [Adaptive layout](#adaptive-layout)
 24. [Threading](#threading)
-25. [Dependency injection](#dependency-injection)
-26. [Startup settings](#startup-settings)
-27. [Design-time data](#design-time-data)
-28. [Testing](#testing)
-29. [Trimming and NativeAOT](#trimming-and-nativeaot)
-30. [Android and iOS](#android-and-ios)
-31. [Web](#web)
-32. [Samples and building](#samples-and-building)
-33. [License](#license)
+25. [Modules and view binding](#modules-and-view-binding)
+26. [Dependency injection](#dependency-injection)
+27. [Startup settings](#startup-settings)
+28. [Design-time data](#design-time-data)
+29. [Testing](#testing)
+30. [Trimming and NativeAOT](#trimming-and-nativeaot)
+31. [Android and iOS](#android-and-ios)
+32. [Web](#web)
+33. [Samples and building](#samples-and-building)
+34. [License](#license)
 
 ## Install
 
@@ -2183,23 +2184,78 @@ on the UI thread, and collections must be changed there.
 
 ## Modules and view binding
 
-A module gives an assembly a generated entry point. Name it once:
+A module owns its screens, fragments, dialogs and services. It does not know the host: `Configure` receives a
+builder and registers only the types of the module.
 
 ```csharp
-[assembly: Keel.Attributes.KeelModule("Orders")]
+[assembly: KeelModule("Orders")]
+
+[KeelModule("Orders", DependsOn = ["Core"])]
+public sealed class OrdersModule : IKeelModule
+{
+    public void Configure(IKeelModuleBuilder builder) => builder
+        .Services.AddSingleton<IOrdersService, OrdersService>()
+        .Screen<OrdersViewModel>()
+        .Screen<OrderViewModel>().Route("order")
+        .Fragment<OrderTotalsFragment>()
+        .MapGroup("admin", group => group
+            .Screen<DashboardViewModel>("dashboard")
+            .UseFilter<RequireAdmin>());
+}
 ```
 
-The generator writes `Keel.Generated.Orders.OrdersModuleExtensions.AddOrdersModule`, so the application has one line:
+The generator writes `Keel.Generated.Orders.OrdersModuleExtensions.AddOrdersModule`, so the application has one
+line:
 
 ```csharp
-services.AddOrdersModule();
+services.AddOrdersModule();              // generated entry point
+// or, without the generated extension:
+services.AddKeelModule<OrdersModule>();
 ```
 
-`AddOrdersModule` registers the module's generated registration and calls its `Configure` when a module class with the same name exists. A second call is a no-op. A screen, a fragment and a service belong to the module; the application does not enumerate them.
+`AddOrdersModule` registers the generated registration of the module and calls `Configure`. A second call is a
+no-op, module dependencies listed in `DependsOn` are configured first, and a missing dependency, a cycle or two
+modules with one name are startup errors. The module class itself is parameterless: services belong in
+`builder.Services`, because `Configure` runs before the provider exists.
 
-`BindByName<TViewModel>()` uses the generated `XViewModel -> XView` convention. `BindByName<TViewModel, TView>()` names an explicit pair, and `Bind("first", typeof(FirstViewModel), typeof(FirstView))` names a pair under a key. An explicit pair wins over `[View]`, and `[View]` wins over the convention. Binding the same type twice without a replacement is an error.
+The builder is fluent: every method returns the same builder. `Screen<T>`, `Fragment<T>`, `Dialog<T, TResult>` and
+`Overlay<T, TResult>` register a type; `Screen("key")` and `Fragment("key")` register the pair declared with
+`[View(..., Key = "key")]` or `Bind`. `Route` changes the route of the last screen, and `MapGroup` prefixes the
+routes of its screens: `Screen<DashboardViewModel>("dashboard")` inside `MapGroup("admin", ...)` opens as
+`admin/dashboard`.
 
-A string key is only the key of a view-model/view pair. It is not a route and not a module name. `Screen("first")` and `Fragment("first")` are explicit references to that key, so a missing key is an error. `KeyContent Key="first"` is a passive slot: it only displays the pair, an unused slot is not an error, and code that fills the slot with `CreateFragment`/`SetFragment` has priority. `KeyContent` never becomes a `ContentControl` and never creates a keyed `DataTemplate`.
+A filter runs on the UI thread before the screen is created. It either calls `next` or leaves the current screen
+and the stack unchanged:
+
+```csharp
+public sealed class RequireAdmin(ISession session) : IScreenFilter
+{
+    public Task InvokeAsync(ScreenContext context, ScreenNext next) =>
+      session.IsAdmin ? next() : Task.CompletedTask;
+}
+```
+
+`UseFilter<T>()` after a screen applies to that screen; without a preceding screen it applies to the whole module.
+A group filter applies to every route under the group prefix. Global filters run first, then group filters, then
+the screen filter. The application may keep its own `Registration`: the tables of the application and of every
+module are composed, and a duplicate route across sources is a startup error (`KEEL075`).
+
+A view pair can be named. `[View(typeof(BadgeView), Key = "badge")]` and
+`Bind("badge", typeof(BadgeViewModel), typeof(BadgeView))` declare the same keyed pair:
+
+```xml
+<keel:KeyContent Key="badge" />
+```
+
+`KeyContent` stays a passive slot: a filled slot wins, a declared pair is created in the scope of the screen, and
+an unused slot stays empty without an error. `KeyContent` never becomes a `ContentControl` and never creates a
+keyed `DataTemplate`.
+
+`BindByName<TViewModel>()` uses the generated `XViewModel -> XView` convention;
+`BindByName<TViewModel, TView>()` names an explicit pair; `BindByName("App.ViewModels.HomeViewModel")` resolves
+the pair by the generated name table. An explicit `Bind` or `BindByName<T, TView>` wins over `[View]`, and `[View]`
+wins over the convention. Binding the same type twice without a replacement is an error. All tables are generated
+`switch` statements, so the view path stays reflection-free and trim-safe.
 
 ## Dependency injection
 

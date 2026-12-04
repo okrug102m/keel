@@ -39,6 +39,7 @@ Every section of the README at tag `v5.3.1` must map to a card or a platform fil
 | Behaviors, triggers, converters | `#behaviors-triggers-converters` | `features/19-behaviors-triggers-converters.md` | Avalonia layer |
 | Adaptive layout | `#adaptive-layout` | `features/18-controls-layout.md` | Avalonia layer |
 | Threading | `#threading` | `features/20-threading.md` | all |
+| Modules and view binding | `#modules-and-view-binding` | `features/23-modules-view-binding.md` | all; `KeyContent` needs Avalonia |
 | Dependency injection | `#dependency-injection` | `features/01-hosting-di-startup.md` | all |
 | Startup settings | `#startup-settings` | `features/01-hosting-di-startup.md` | all |
 | Design-time data | `#design-time-data` | `features/01-hosting-di-startup.md` | Avalonia layer |

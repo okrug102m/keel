@@ -41,8 +41,8 @@ public partial class App : Keel.ConfigurableApplication
   the four fragment interfaces are scoped per screen; screens are scoped, fragments transient, window view models
   singleton.
 - `UseKeelDataTemplates()` adds a template per `[View]` and a catch-all selector. Resolution is the generated
-  `IViewTable` only: a type without `[View]` (or a custom table entry) gets `FallbackView`; there is no name-based
-  `FooViewModel` → `FooView` convention.
+  `IViewTable`: a type without `[View]` (or a custom table entry) gets `FallbackView`. An opt-in
+  `BindByName<T>()` adds the `FooViewModel` → `FooView` convention; see `23-modules-view-binding.md`.
 - `[DesignData(nameof(Factory))]` on a view model generates `DesignInstance`; the factory must be `static`, take no
   parameters and return the type (`KEEL040` otherwise).
 

@@ -45,15 +45,16 @@ Keel — MVVM-фреймворк для Avalonia. Вы пишете модель
 22. [Поведения, триггеры, конвертеры](#поведения-триггеры-конвертеры)
 23. [Адаптивная раскладка](#адаптивная-раскладка)
 24. [Потоки](#потоки)
-25. [Внедрение зависимостей](#внедрение-зависимостей)
-26. [Настройки на старте](#настройки-на-старте)
-27. [Данные для дизайнера](#данные-для-дизайнера)
-28. [Тестирование](#тестирование)
-29. [Trimming и NativeAOT](#trimming-и-nativeaot)
-30. [Android и iOS](#android-и-ios)
-31. [Веб](#веб)
-32. [Примеры и сборка](#примеры-и-сборка)
-33. [Лицензия](#лицензия)
+25. [Модули и привязка view](#модули-и-привязка-view)
+26. [Внедрение зависимостей](#внедрение-зависимостей)
+27. [Настройки на старте](#настройки-на-старте)
+28. [Данные для дизайнера](#данные-для-дизайнера)
+29. [Тестирование](#тестирование)
+30. [Trimming и NativeAOT](#trimming-и-nativeaot)
+31. [Android и iOS](#android-и-ios)
+32. [Веб](#веб)
+33. [Примеры и сборка](#примеры-и-сборка)
+34. [Лицензия](#лицензия)
 
 ## Установка
 
@@ -2170,23 +2171,78 @@ UI-поток, а коллекции нужно менять там.
 
 ## Модули и привязка view
 
-Модуль даёт сборке сгенерированную точку входа. Имя задаётся один раз:
+Модуль владеет своими экранами, частями, диалогами и сервисами. Он не знает хост: `Configure` получает
+builder и регистрирует только типы модуля.
 
 ```csharp
-[assembly: Keel.Attributes.KeelModule("Orders")]
+[assembly: KeelModule("Orders")]
+
+[KeelModule("Orders", DependsOn = ["Core"])]
+public sealed class OrdersModule : IKeelModule
+{
+    public void Configure(IKeelModuleBuilder builder) => builder
+        .Services.AddSingleton<IOrdersService, OrdersService>()
+        .Screen<OrdersViewModel>()
+        .Screen<OrderViewModel>().Route("order")
+        .Fragment<OrderTotalsFragment>()
+        .MapGroup("admin", group => group
+            .Screen<DashboardViewModel>("dashboard")
+            .UseFilter<RequireAdmin>());
+}
 ```
 
-Генератор пишет `Keel.Generated.Orders.OrdersModuleExtensions.AddOrdersModule`, и в приложении остаётся одна строка:
+Генератор пишет `Keel.Generated.Orders.OrdersModuleExtensions.AddOrdersModule`, поэтому приложению достаточно
+одной строки:
 
 ```csharp
-services.AddOrdersModule();
+services.AddOrdersModule();              // сгенерированная точка входа
+// или без сгенерированного расширения:
+services.AddKeelModule<OrdersModule>();
 ```
 
-`AddOrdersModule` регистрирует сгенерированную регистрацию модуля и вызывает его `Configure`, если класс модуля с таким именем объявлен. Повторный вызов ничего не делает. Экран, фрагмент и сервис принадлежат модулю; приложение их не перечисляет.
+`AddOrdersModule` регистрирует сгенерированную регистрацию модуля и вызывает `Configure`. Повторный вызов
+ничего не делает, зависимости из `DependsOn` настраиваются первыми, а отсутствующая зависимость, цикл или два
+модуля с одним именем — ошибки запуска. У класса модуля должен быть конструктор без параметров: сервисы
+регистрируются через `builder.Services`, потому что `Configure` выполняется до создания провайдера.
 
-`BindByName<TViewModel>()` использует сгенерированную конвенцию `XViewModel -> XView`. `BindByName<TViewModel, TView>()` задаёт явную пару, а `Bind("first", typeof(FirstViewModel), typeof(FirstView))` — пару под ключом. Явная пара важнее `[View]`, а `[View]` важнее конвенции. Повторная привязка одного типа без замены — ошибка.
+Builder поддерживает цепочку вызовов: каждый метод возвращает тот же builder. `Screen<T>`, `Fragment<T>`,
+`Dialog<T, TResult>` и `Overlay<T, TResult>` регистрируют тип; `Screen("key")` и `Fragment("key")` — пару, объявленную через
+`[View(..., Key = "key")]` или `Bind`. `Route` меняет маршрут последнего экрана, а `MapGroup` добавляет
+префикс к маршрутам своих экранов: `Screen<DashboardViewModel>("dashboard")` внутри `MapGroup("admin", ...)`
+открывается как `admin/dashboard`.
 
-Строковый ключ — только ключ пары view-модель/view. Это не маршрут и не имя модуля. `Screen("first")` и `Fragment("first")` — явные ссылки на ключ, поэтому отсутствие ключа здесь является ошибкой. `KeyContent Key="first"` — пассивный слот: он только показывает пару, неиспользуемый слот не ошибка, а ручное заполнение через `CreateFragment`/`SetFragment` приоритетнее. `KeyContent` не становится `ContentControl` и не создаёт keyed `DataTemplate`.
+Фильтр выполняется в UI-потоке до создания экрана. Он либо вызывает `next`, либо оставляет текущий экран и
+стек без изменений:
+
+```csharp
+public sealed class RequireAdmin(ISession session) : IScreenFilter
+{
+    public Task InvokeAsync(ScreenContext context, ScreenNext next) =>
+      session.IsAdmin ? next() : Task.CompletedTask;
+}
+```
+
+`UseFilter<T>()` после экрана применяется к этому экрану; без предшествующего экрана — ко всему модулю.
+Фильтр группы действует на все маршруты под её префиксом. Сначала идут глобальные фильтры, затем фильтры
+группы, затем фильтр экрана. Приложение может сохранить собственную `Registration`: таблицы приложения и
+всех модулей объединяются, а повторяющийся маршрут из разных источников — ошибка запуска (`KEEL075`).
+
+Пару view-модель/представление можно назвать. `[View(typeof(BadgeView), Key = "badge")]` и
+`Bind("badge", typeof(BadgeViewModel), typeof(BadgeView))` объявляют одну и ту же пару с ключом:
+
+```xml
+<keel:KeyContent Key="badge" />
+```
+
+`KeyContent` остаётся пассивным слотом: заполненный слот важнее, объявленная пара создаётся в scope экрана,
+а неиспользуемый слот остаётся пустым без ошибки. `KeyContent` не становится `ContentControl` и не создаёт
+keyed `DataTemplate`.
+
+`BindByName<TViewModel>()` использует сгенерированную конвенцию `XViewModel -> XView`;
+`BindByName<TViewModel, TView>()` задаёт явную пару; `BindByName("App.ViewModels.HomeViewModel")` находит пару
+по сгенерированной таблице имён. Явные `Bind` и `BindByName<T, TView>` важнее `[View]`, а `[View]` важнее
+конвенции. Повторная привязка одного типа без замены — ошибка. Все таблицы — сгенерированные `switch`, поэтому
+путь представления не использует рефлексию и переживает trimming.
 
 ## Внедрение зависимостей
 

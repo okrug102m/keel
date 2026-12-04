@@ -20,6 +20,8 @@ README anchors are relative to
 | Nested stacks (`CreateScope`), `NavigationHost` | `features/07-navigation-fragments.md` | ✅ | ✅ | ✅ | ✅ | ✅ | `#navigation` |
 | Fragments: typed and keyed, `TypeContent`, `KeyContent` | `features/07-navigation-fragments.md` | ✅ | ✅ | ✅ | ✅ | ✅ | `#fragments` |
 | `MasterDetail`, `TryGoBack` | `features/07-navigation-fragments.md` | — | ✅ | ✅ | ✅ | ✅ | `#fragments` |
+| Modules, `AddKeelModule`, `DependsOn`, `MapGroup`, filters | `features/23-modules-view-binding.md` | ✅ | ✅ | ✅ | ✅ | ✅ | `#modules-and-view-binding` |
+| `BindByName`, keyed pairs, `KeyContent` | `features/23-modules-view-binding.md` | ✅ | ✅ | ✅ | ✅ | ✅ | `#modules-and-view-binding`; `KeyContent` is Avalonia |
 | Dialogs with a typed result | `features/08-dialogs.md` | ✅ | ✅ | ✅ | ✅ | ✅ | window host on desktop, `OverlayDialogHost` elsewhere; `#dialogs` |
 | Windows, placement, `ShowDialogAsync`, `OpenWindows` | `features/09-windows.md` | ✅ | ✅ | ✖ | ✖ | ✖ | `IsSupported` = `false`, `NotSupportedException` off desktop; `#windows` |
 | Overlays, placements, `Update`, `CloseTop`, backdrop | `features/10-overlays-pip.md` | ✅ | ✅ | ✅ | ✅ | ✅ | `#overlays` |

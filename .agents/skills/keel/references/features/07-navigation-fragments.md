@@ -47,7 +47,8 @@ _fragments.TypeFragment.GetOrCreate<SummaryViewModel>();                  // ITy
 ```
 
 - Typed: one instance per type per screen (`TypeContent`). Keyed: named slots, same type several times
-  (`KeyContent`), backed by an observable dictionary.
+  (`KeyContent`), backed by an observable dictionary. A declared keyed pair is created on first attach; a slot
+  filled by `CreateFragment`/`SetFragment` still wins.
 - Fragments live in the screen scope: survive a re-render, pause/resume with the screen, die with it.
 - `MasterDetail` + `TryGoBack` for master/detail; `TryGoBack` reports that the detail covers the master.
 

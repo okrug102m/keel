@@ -7,7 +7,7 @@
 
 ## Context
 
-Today a view model is bound to a view by a type: `[View(typeof(HomeView))]`. The registration generator writes
+A view model is bound to a view by a type: `[View(typeof(HomeView))]`. The registration generator writes
 `IViewTable` as a comparison of types, and `ViewFactory` and `DataTemplatesBuilderExt` use that table. ADR 0003
 records the consequence: there is no name-based convention and no reflection on the view path.
 
@@ -38,7 +38,7 @@ public sealed partial class FirstViewModel : ViewModel;
 ```
 
 `ViewAttribute` keeps its existing constructor and `ViewType` property. `Key` is an optional named argument;
-an attribute without a key keeps the current behaviour.
+an attribute without a key keeps the type-only pair.
 
 A pair can also be declared without an attribute:
 
@@ -72,7 +72,7 @@ does not add a keyed `DataTemplate` to `Application.Resources`, and is not used 
 
 On attach, on a `DataContext` change, and on a `Key` change it does this, in order:
 
-1. If `IFragmentSlots` already stores the key, show that fragment. This is today's behaviour and it wins.
+1. If `IFragmentSlots` already stores the key, show that fragment. A filled slot wins.
 2. Otherwise, if `IKeyedViewTable` knows the key, create the pair in the scope of the screen:
    - an `IFragment` is created through `IFragmentSlots.CreateFragment(key, type)`, so it gets the fragment
      lifetime, pause and resume, and the destruction of the screen;
@@ -134,30 +134,6 @@ Priority:
 3. `BindByName<TViewModel>()` — the generated naming convention.
 
 A second binding for the same view model without an explicit `Replace` is an error, not last-wins.
-
-### Compatibility rules
-
-- `[View(Type)]`, `IViewTable`, `ViewFactory` and `UseKeelDataTemplates` keep their current behaviour for an
-  application without a key or a name convention.
-- A `KeyContent` with a filled slot shows the slot, exactly as today.
-- A `KeyContent` without a pair stays empty, exactly as today.
-- A `KeyContent` with a key that is also declared as a pair is the only new behaviour, and it is opt-in:
-  the application has to add `[View(Key = ...)]` or `Bind(...)`.
-- No `ContentControl.ContentTemplate`, no `StaticResource`, no keyed `DataTemplate`.
-- New public members are additive and go to `PublicAPI.Unshipped.txt`.
-- No `[Obsolete]`, no removed member, no renaming.
-
-### Old behaviour, new behaviour, opt-in
-
-| Scenario | Before | After | What enables the new path |
-|---|---|---|---|
-| `[View(typeof(HomeView))]` | type pair in `IViewTable` | exactly the same | nothing |
-| `KeyContent` with a filled slot | shows the slot | exactly the same | nothing |
-| `KeyContent` with no slot and no pair | empty | empty, no error | nothing |
-| `KeyContent` with no slot and a keyed pair | empty (no keyed pairs exist) | creates the pair in the screen scope | `[View(Key = "...")]` or `Bind(...)` |
-| `BindByName<T>()` | does not exist | generated naming convention | the call itself |
-| Keyed `ContentControl` template | does not exist | not supported | never |
-| Application without keys or names | current view path | exactly the same | nothing |
 
 ## Consequences
 
