@@ -1,4 +1,4 @@
-# Feature matrix — Keel 5.3.1
+# Feature matrix — Keel 5.4.0
 
 Every feature against every platform. Read the row before promising a design; read the card before writing code.
 
@@ -6,7 +6,7 @@ Legend: **✅** works · **◐** present but a no-op or a stub (`IsSupported` = 
 **—** not applicable without the Avalonia layer.
 
 README anchors are relative to
-`https://github.com/okrug102m/keel/blob/v5.3.1/README.md#`.
+`https://github.com/okrug102m/keel/blob/v5.4.0/README.md#`.
 
 | Feature | Card | Core | Desktop | Android | iOS | Web | Notes |
 |---|---|:-:|:-:|:-:|:-:|:-:|---|

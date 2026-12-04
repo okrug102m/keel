@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Read-only audit of a consumer project against Keel 5.3.1.
+# Read-only audit of a consumer project against Keel 5.4.0.
 # Usage: keel-audit.sh [project-dir]
 # Prints findings; never modifies anything.
 
@@ -27,7 +27,7 @@ if command -v dotnet >/dev/null 2>&1; then
   printf 'dotnet: %s\n' "$(dotnet --version 2>/dev/null)"
   case "$(dotnet --version 2>/dev/null)" in
     10.*) printf 'ok: .NET 10\n' ;;
-    *) printf 'PROBLEM: Keel 5.3.1 needs .NET 10\n' ;;
+    *) printf 'PROBLEM: Keel 5.4.0 needs .NET 10\n' ;;
   esac
 else
   printf 'PROBLEM: dotnet not found\n'

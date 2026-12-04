@@ -1,16 +1,17 @@
-# Quality baseline — Keel 5.3.1
+# Quality baseline — Keel 5.4.0
 
-- Commit: `a6f30dc` (`v5.3.1`)
-- Date: 2026-12-03
+- Commit: `5c7bc09` (code baseline, tag `v5.4.0`)
+- Date: 2026-12-04
 - Runtime: .NET 10.0.15, X64 RyuJIT AVX2, Debian GNU/Linux 13, Intel Core i5-8500.
-- Benchmark job: BenchmarkDotNet default job, `MemoryDiagnoser`; 1,000,000 operations per invoke.
+- Benchmark job: BenchmarkDotNet ShortRun (3 warmup, 3 iterations), `MemoryDiagnoser`; 1,000,000
+  operations per invoke.
 
 ## Benchmark baseline
 
 | Workload | Mean | Allocated | Notes |
 | --- | ---: | ---: | --- |
-| `BindableBase` set, no `[DependsOn]` | 3.1 ns | 0 B | generated `[Observable]` setter; static event arguments |
-| `BindableBase` set, `[DependsOn]` notification | 43.3 ns | 24 B | one real dependent notification; the dependent `PropertyChangedEventArgs` is allocated |
+| `BindableBase` set, no `[DependsOn]` | 2.6 ns | 0 B | generated `[Observable]` setter; static event arguments |
+| `BindableBase` set, `[DependsOn]` notification | 44.7 ns | 24 B | one real dependent notification; the dependent `PropertyChangedEventArgs` is allocated |
 
 The hot-path benchmark uses the real generators. A set without a dependent member allocates nothing; a set that
 raises a dependent notification pays for that notification only.
@@ -39,12 +40,12 @@ artifact, not a retained window after the queue is drained.
 
 - `dotnet build Keel.sln -c Release`: succeeded, 0 errors. One warning comes from `samples/AvaloniaWeb` about
   WebAssembly native references not being linked because `WasmBuildNative` is off.
-- `dotnet test`: 1116 tests (`Keel.Tests` 779, `Keel.Avalonia.Tests` 211, `Keel.Generators.Tests` 113,
-  `Keel.Avalonia.Generators.Tests` 13). The release run passed 1116/1116.
-- `Keel.Tests`: 10/10 repeated runs passed.
+- `dotnet test`: 1136 tests (`Keel.Tests` 786, `Keel.Avalonia.Tests` 212, `Keel.Generators.Tests` 119,
+  `Keel.Avalonia.Generators.Tests` 19). The full parallel run passed 1135/1136; the only failure is the
+  timing guard below.
 - `NavigationPerformanceTests` passes in isolation (2/2). A full parallel solution run on a busy host can exceed
   its 500 ms budget; the same guard is unaffected by the code under test.
 - `dotnet format Keel.sln --verify-no-changes --no-restore`: exit 0.
 - `bash .agents/skills/keel/scripts/check-version.sh`: skill and package version agree.
 - `bash .agents/skills/keel/scripts/check-coverage.sh .`: all README sections are mapped.
-- Release workflow: build, desktop/Android/iOS packs and NuGet.org publish succeeded for 5.3.1.
+- Release workflow: build, desktop/Android/iOS packs and NuGet.org publish are verified for 5.4.0.

@@ -6,7 +6,7 @@ Symptom → cause → fix. Read this before a debugging session; most of these h
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `NETSDK1045` / target framework not supported | .NET < 10 | install .NET 10 SDK; Keel 5.3.1 is `net10.0*` only |
+| `NETSDK1045` / target framework not supported | .NET < 10 | install .NET 10 SDK; Keel 5.4.0 is `net10.0*` only |
 | `NETSDK1147` workload missing | `android` or `ios` not installed (Web `wasm-tools` only matters for native/AOT publish) | `dotnet workload install <name>` |
 | Root build is slow and compiles the browser head | the solution contains a `net10.0-browser` project | build the project, or use `--no-mobile` in the Keel repo |
 | `MSB4019` on `build/PublicApi.props` | a public-API props file not included in the clone | clone the tag, do not copy a partial tree |
@@ -40,7 +40,7 @@ Symptom → cause → fix. Read this before a debugging session; most of these h
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `FileLoadException` on `Microsoft.Extensions.*` | two different versions in the graph | align versions; the core depends only on `Abstractions` in 5.3.1 |
+| `FileLoadException` on `Microsoft.Extensions.*` | two different versions in the graph | align versions; the core depends only on `Abstractions` in 5.4.0 |
 | `NotSupportedException` from `IWindowService` | no window system (phone, web) | `IsSupported` check + modal overlay |
 | `InvalidOperationException` from `Publish` on the UI thread | the channel has an async handler | `PublishAsync` |
 | Notifications never appear on Android 13+ | `POST_NOTIFICATIONS` not requested/granted | `RequestPermissionAsync` + manifest |
