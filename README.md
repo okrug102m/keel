@@ -2235,7 +2235,8 @@ public sealed class RequireAdmin(ISession session) : IScreenFilter
 }
 ```
 
-`UseFilter<T>()` after a screen applies to that screen; without a preceding screen it applies to the whole module.
+`UseFilter<T>()` after `Screen<T>()` applies to that screen; without a preceding typed screen it applies to the
+whole module.
 A group filter applies to every route under the group prefix. Global filters run first, then group filters, then
 the screen filter. The application may keep its own `Registration`: the tables of the application and of every
 module are composed, and a duplicate route across sources is a startup error (`KEEL075`).

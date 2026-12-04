@@ -46,7 +46,8 @@ public sealed class RequireAdmin(ISession session) : IScreenFilter
 }
 ```
 
-- `UseFilter<T>()` after a screen applies to that screen; without a preceding screen it applies to the module.
+- `UseFilter<T>()` after `Screen<T>()` applies to that screen; without a preceding typed screen it applies to
+  the module.
   A group filter applies to every route under the prefix.
 - The order is global, group, screen. A filter that does not call `next` keeps the current screen and the stack.
 
