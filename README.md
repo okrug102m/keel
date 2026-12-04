@@ -597,6 +597,21 @@ await feed.LoadMoreAsync();   // adds the next page, drops a row an earlier page
 `Items` is the collection a view binds to, `HasMore` goes `false` after a page shorter than the size and
 `RefreshAsync` empties it and loads the first page again. Two calls at once do not start two requests.
 
+`PagedList` binds that source and carries the list boilerplate: it requests the next page near the end, calls
+`AutoLoad` for the first one, forwards `ItemTemplate` and `SelectedItem`, and draws the empty, busy and error
+states from the same control.
+
+```xml
+<keel:PagedList Source="{Binding Feed}" ItemTemplate="{StaticResource RowTemplate}">
+    <keel:PagedList.EmptyContent>
+        <keel:EmptyState IsActive="True" Title="Nothing here" />
+    </keel:PagedList.EmptyContent>
+</keel:PagedList>
+```
+
+`IsLoading`, `HasMore` and `IsEmpty` are readable from the control; `RetryCommand`, `BusyContent` and
+`ErrorTemplate` work the same way as on `BusyHost`. The source still owns the rows and the loading state.
+
 ## Busy state, errors and background work
 
 `BusyState` is the state of one operation, usually a property of the model:
@@ -635,6 +650,20 @@ private Task LoadAsync(CancellationToken token) =>
 // While a refresh runs the view still shows Orders.Value; a failure only sets Orders.Error.
 [DependsOn(nameof(Orders))]
 public bool IsEmpty => !Orders.HasValue || Orders.Value!.Count == 0;
+```
+
+`AsyncContent` is the four branches of that state in one tag: the screen, the busy layer, the error panel and
+the empty placeholder. `IsEmpty` is the application's decision — for an `AsyncState<T>` it is usually
+`HasValue && value is empty`; an error wins over "nothing here", and a run in progress wins over both.
+
+```xml
+<keel:AsyncContent State="{Binding Orders}" IsEmpty="{Binding IsEmpty}"
+                  RetryCommand="{Binding RetryCommand}">
+    <ListView ItemsSource="{Binding Orders.Value}" />
+    <keel:AsyncContent.EmptyContent>
+        <keel:EmptyState IsActive="True" Title="Nothing here" />
+    </keel:AsyncContent.EmptyContent>
+</keel:AsyncContent>
 ```
 
 The global formatter and the single receiver of background failures are set once:
@@ -2014,6 +2043,8 @@ registers its own `IConnectivityService`, before or after `AddKeel*`.
 |---|---|
 | `ApplicationRoot` | the root of an application: screen, overlays, system back, safe area |
 | `BusyHost` | a progress indicator and an error panel above the content, driven by `BusyState` |
+| `AsyncContent` | busy, error and empty in one control, driven by `BusyState` and `IsEmpty` |
+| `PagedList` | a `PagedSource` list with load-more, empty, busy and error |
 | `EmptyState` | an empty state with a title, a description and a command |
 | `ResponsiveContent` | one of three bodies, chosen by width |
 | `TypeContent` | a part by type |

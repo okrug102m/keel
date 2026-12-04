@@ -39,7 +39,8 @@ partial void OnFilterChanged(string value) => _latest.Run(token => LoadAsync(val
 | `DisposableBag` | every subscription released in `OnDestroy` |
 | `UiThreadGuard` | reports `SetProperty` off the UI thread in tests |
 
-**Platforms:** everywhere. `BusyHost` draws `BusyState` and marshals to the UI thread itself.
+**Platforms:** everywhere. `BusyHost` draws `BusyState` and marshals to the UI thread itself; `AsyncContent`
+adds the empty layer: `State`, `IsEmpty`, `EmptyContent`, `RetryCommand`, `BusyContent`, `ErrorTemplate`.
 
 **Sample:** `samples/AvaloniaApp/ViewModels/FeedViewModel.cs` (`BusyState`, `Debouncer`), `MiscViewModel.cs`.
 

@@ -1,3 +1,4 @@
+using System.Collections;
 using System.ComponentModel;
 
 namespace Keel.Collections;
@@ -21,13 +22,14 @@ namespace Keel.Collections;
 /// two calls at once do not start two requests, the second returns <c>false</c> until the first has finished.
 /// </para>
 /// </remarks>
-public sealed class PagedSource<T> : INotifyPropertyChanged
+public sealed class PagedSource<T> : INotifyPropertyChanged, IPagedSource
 {
     private readonly Func<int, int, CancellationToken, Task<IReadOnlyList<T>>> _loader;
     private readonly HashSet<T> _loaded = new();
     private readonly object _loadGate = new();
     private Task _loadTail = Task.CompletedTask;
     private bool _hasMore = true;
+    private bool _hasLoaded;
     private bool _isLoading;
     private int _generation;
 
@@ -49,6 +51,8 @@ public sealed class PagedSource<T> : INotifyPropertyChanged
     /// <summary>Rows loaded so far: what a view binds to.</summary>
     public ObservableRangeCollection<T> Items { get; } = new();
 
+    IEnumerable IPagedSource.Items => Items;
+
     /// <summary>Rows asked for at a time.</summary>
     public int PageSize { get; }
 
@@ -57,6 +61,13 @@ public sealed class PagedSource<T> : INotifyPropertyChanged
     {
         get => _hasMore;
         private set => Set(ref _hasMore, value, nameof(HasMore));
+    }
+
+    /// <summary>Whether at least one page has arrived, including an empty first page.</summary>
+    public bool HasLoaded
+    {
+        get => _hasLoaded;
+        private set => Set(ref _hasLoaded, value, nameof(HasLoaded));
     }
 
     /// <summary>Whether a page is being loaded right now.</summary>
@@ -93,6 +104,7 @@ public sealed class PagedSource<T> : INotifyPropertyChanged
         Items.Clear();
         _loaded.Clear();
         HasMore = true;
+        HasLoaded = false;
         IsLoading = false;
 
         return LoadPageAsync(generation, cancellationToken);
@@ -115,6 +127,8 @@ public sealed class PagedSource<T> : INotifyPropertyChanged
             {
                 return false;
             }
+
+            HasLoaded = true;
 
             List<T>? fresh = null;
 

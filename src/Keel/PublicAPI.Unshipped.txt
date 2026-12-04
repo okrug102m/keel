@@ -38,6 +38,15 @@ Keel.Abstractions.Modules.IKeelModule
 Keel.Abstractions.Modules.IKeelModule.Configure(Keel.Abstractions.Modules.IKeelModuleBuilder! builder) -> void
 Keel.Abstractions.Modules.IKeelModuleBuilder
 Keel.Abstractions.Modules.IKeelModuleBuilder.Dialog<TDialog, TResult>() -> Keel.Abstractions.Modules.IKeelModuleBuilder!
+Keel.Collections.IPagedSource
+Keel.Collections.IPagedSource.HasLoaded.get -> bool
+Keel.Collections.IPagedSource.HasMore.get -> bool
+Keel.Collections.IPagedSource.IsLoading.get -> bool
+Keel.Collections.IPagedSource.Items.get -> System.Collections.IEnumerable!
+Keel.Collections.IPagedSource.LoadMoreAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Keel.Collections.IPagedSource.PageSize.get -> int
+Keel.Collections.IPagedSource.RefreshAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Keel.Collections.PagedSource<T>.HasLoaded.get -> bool
 Keel.Abstractions.Modules.IKeelModuleBuilder.Fragment(string! key) -> Keel.Abstractions.Modules.IKeelModuleBuilder!
 Keel.Abstractions.Modules.IKeelModuleBuilder.Fragment<TFragment>() -> Keel.Abstractions.Modules.IKeelModuleBuilder!
 Keel.Abstractions.Modules.IKeelModuleBuilder.Overlay<TViewModel, TResult>() -> Keel.Abstractions.Modules.IKeelModuleBuilder!

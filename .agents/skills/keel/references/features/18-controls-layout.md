@@ -12,6 +12,8 @@ adaptive layout without duplicating views.
 | `ApplicationRoot` | Screen + overlays + back request + safe area. `Content="{Binding Current}"`, `Backdrop` under a modal overlay |
 | `OverlayHost` | A local overlay container: `<views:OverlayHost><ScrollViewer>…</ScrollViewer></views:OverlayHost>` |
 | `BusyHost` | `State="{Binding Busy}"`, `RetryCommand`, `BusyContent`, `ErrorTemplate`, `HideContentWhileBusy`; marshals by itself |
+| `AsyncContent` | Busy, error and empty in one control: `State`, `IsEmpty`, `EmptyContent`, `RetryCommand`, `BusyContent`, `ErrorTemplate` |
+| `PagedList` | A `PagedSource` list with first-page auto-load, load-more near the end, `ItemTemplate`, `SelectedItem`, empty/busy/error |
 | `EmptyState` | `Title`, `Description`, `Command`, `CommandContent`, `IsActive`; the look comes from the application template |
 | `Field` | Caption + editor + validation message: `Member="Number" Label="Number" Required="True"`; `Field.FocusFirstInvalid(form)` |
 | `NativeSurface` | `Surface` for a native view (video/map), `Content` everywhere else |

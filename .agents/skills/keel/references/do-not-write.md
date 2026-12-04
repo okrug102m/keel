@@ -8,6 +8,8 @@ contract.
 - `INotifyPropertyChanged` by hand on a screen, fragment, dialog or window (`BindableBase` does it).
 - A navigation stack, a screen cache or a dialog callback on top of `INavigationService`/`IDialogService`.
 - A busy flag and an error string next to `BusyState`.
+- A hand-wired `BusyHost` + `EmptyState` + error panel next to `AsyncContent`.
+- An `ItemsControl` with a `ScrollChanged` handler that calls `LoadMoreAsync` next to `PagedList`.
 - A disk cache next to `IMediaBlobStore`.
 - Any direct `File.*` call for application data next to `IAppStorage`.
 - `Preferences`, `NSUserDefaults`, `SecureStorage`, `ProtectedData`, `localStorage` or `crypto.subtle` called
