@@ -19,7 +19,7 @@ Symptom → cause → fix. Read this before a debugging session; most of these h
 |---|---|---|
 | `AVLN2100` | `{Binding}` without `x:DataType` in a compiled-binding context | add `x:DataType` or use reflection bindings deliberately |
 | A view is blank at runtime | view type trimmed or missing `[View]` | add `[View]`, rebuild |
-| `FallbackView` appears | the view model has no `[View]` entry in `IViewTable` | add `[View]`, rebuild; there is no `FooViewModel` → `FooView` convention |
+| `FallbackView` appears | the view model has no pair in the generated table | add `[View]`, `Bind(...)`, or opt into `BindByName<T>()`, then rebuild |
 | `StaticResource` not found | style is in a resource dictionary not merged | merge it in `App.axaml` |
 
 ## Generators and validation
@@ -52,6 +52,23 @@ Symptom → cause → fix. Read this before a debugging session; most of these h
 | iOS build impossible | not macOS | build on macOS; never claim a pass elsewhere |
 | `OnCreatedAsync` failure leaves a screen | should not happen | navigation rolls back; if it does not, report the version and the hook |
 | Leak-test failure after window close | last close still in the dispatcher queue | `AvaloniaTestHost.Relay()` before GC |
+
+## Modules and view binding
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `AddOrdersModule` is missing | assembly attribute name differs from the expected `Orders`, or the generated namespace was imported incorrectly | use `Keel.Generated.Orders.OrdersModuleExtensions.AddOrdersModule`, or `services.AddKeelModule<OrdersModule>()` |
+| `CS7036`/module construction fails | the module class takes constructor dependencies | make the module parameterless; register dependencies in `builder.Services` |
+| `KEEL070`–`KEEL074` | cycle, unknown dependency, duplicate module name, non-module type or constructor with parameters | fix the module graph; `DependsOn` only names modules in the same assembly |
+| `KEEL075` at startup | the same route comes from the application and a module, or from two modules | keep one owner; module tables compose but routes do not |
+| `Route follows Screen(...) only` | `Route` was called after `Fragment`, `Dialog` or another non-screen call | call `Route` immediately after `Screen<T>()` or `Screen("key")` |
+| A filter unexpectedly applies to the whole module | `UseFilter<T>()` followed `Screen("key")` or a fragment/dialog, which clears the typed screen | use `Screen<T>()` or `group.UseFilter<T>()` for a scoped filter |
+| `KEEL063` | `Screen("key")`/`Fragment("key")` references an undeclared pair | add `[View(..., Key = "key")]` or `Bind("key", ...)` |
+| `KEEL066` | the key names a fragment where a screen is required, or the reverse | use a separate key/pair with the correct role |
+| `KEEL064` | two view models use one key | give each pair a unique key |
+| `KeyContent` is empty | the slot is unfilled and no keyed pair is declared | fill it with `CreateFragment`/`SetFragment`, declare the pair, or accept an empty passive slot |
+| `BindByName<T>()` gives `FallbackView` or throws | the convention found no unique `XView` in the same assembly | use `BindByName<T, TView>()` or `Bind("key", ...)`; the string form needs a full or unique short generated name |
+| A second view binding throws | the same view model was bound twice without replacement | remove the duplicate; explicit pair wins over `[View]` over convention |
 
 ## Navigation and lifetime
 

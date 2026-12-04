@@ -93,12 +93,36 @@ If a gate fails, report it before changing code. A wrong gate wastes more time t
 | Code that fights the generated API | `references/do-not-write.md` |
 | Commands, CI, packaging, smoke routes | `references/build-and-test.md` |
 
-## Modules and BindByName
+## Modules, groups, filters and view binding
 
-- `[assembly: KeelModule("Orders")]` generates `Keel.Generated.Orders.OrdersModuleExtensions.AddOrdersModule`; call that, not `AddKeel(assemblies)`, from an application that uses modules. A second call is a no-op.
-- `BindByName<TViewModel>()` is the generated `XViewModel -> XView` convention. `BindByName<TViewModel, TView>()` and `Bind("key", typeof(ViewModel), typeof(View))` are explicit pairs; they win over `[View]`, and `[View]` wins over the convention.
-- A key is only a view-model/view key. `Screen("key")` and `Fragment("key")` are explicit references and fail when the key is missing. `KeyContent Key="key"` is a passive slot: an unused slot is valid, and `CreateFragment`/`SetFragment` fills it with priority.
-- `builder.MapGroup("orders", group => group.Screen<OrdersViewModel>())` gives the screen the default route `orders`; `group.UseFilter<T>()` runs after application filters and before the screen filter. A filter that does not call `continuation` keeps the current screen and the stack.
+Read `references/features/23-modules-view-binding.md` before writing any of this.
+
+- Use a module when an assembly owns screens, fragments, dialogs and services and the host should not enumerate
+  them. Use the application `Registration` for a small app that has no module boundary.
+- `[assembly: KeelModule("Orders")]` generates `Keel.Generated.Orders.OrdersModuleExtensions.AddOrdersModule`;
+  call that or `services.AddKeelModule<OrdersModule>()`. Do not use `AddKeel(assemblies)` in a module-based app:
+  it does not compose the module tables. A second add is a no-op.
+- The module class is public and parameterless: `Configure(IKeelModuleBuilder)` runs before the provider exists,
+  so services go through `builder.Services`. `DependsOn` names another module in the same assembly and is
+  configured first.
+- `IKeelModuleBuilder` is fluent: `Services`, `Screen<T>()`, `Fragment<T>()`, `Dialog<T, TResult>()`,
+  `Overlay<T, TResult>()`, `Screen("key")`, `Fragment("key")`, `Route`, `MapGroup`, `UseFilter`.
+- `MapGroup("admin", group => group.Screen<DashboardViewModel>("dashboard"))` opens the screen as
+  `admin/dashboard`; `Screen<T>()` without a string uses the group prefix itself. `Route` always follows
+  `Screen(...)`.
+- `UseFilter<T>()` after `Screen<T>()` is a screen filter; after `Screen("key")` or `Fragment(...)` it is a
+  module-wide filter because those methods clear the typed-screen state. Use `Screen<T>()` or a group filter
+  when the intent is one screen. A filter that does not call `next` keeps the current screen and stack.
+- `BindByName<TViewModel>()` is the generated `XViewModel -> XView` convention; `BindByName<TViewModel, TView>()`
+  and `Bind("key", typeof(ViewModel), typeof(View))` are explicit pairs; `BindByName("Full.Name")` uses the
+  generated name table. Priority: explicit pair > `[View]` > convention. A second binding without replacement
+  is an error.
+- A key is only a view-model/view key, never a route or a module name. `Screen("key")` and `Fragment("key")` are
+  explicit references and fail when the key is missing. `KeyContent Key="key"` is passive: an unused slot is
+  valid, and `CreateFragment`/`SetFragment` fills it with priority.
+- Route, dialog, view and keyed-view tables compose: the application is asked first, then module tables in
+  reverse registration order. A duplicate route across sources is `KEEL075`; module graph errors are
+  `KEEL070`–`KEEL074`; key errors are `KEEL063`, `KEEL064`, `KEEL066`.
 
 ## Non-negotiables
 
@@ -132,7 +156,7 @@ Paths below are relative to this skill directory.
 
 - `references/matrix.md` — every feature × every platform, with the card and README anchor.
 - `references/platforms/` — one file per head: package, entry point, DI, manifest, build, limits.
-- `references/features/` — one card per feature area, 20–40 lines each.
+- `references/features/` — one card per feature area.
 - `references/traps.md` — known failures and their fixes.
 - `references/do-not-write.md` — anti-patterns and the API to use instead.
 - `references/build-and-test.md` — commands, CI shape, smoke routes, packaging.

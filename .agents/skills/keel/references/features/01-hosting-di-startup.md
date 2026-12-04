@@ -42,7 +42,8 @@ public partial class App : Keel.ConfigurableApplication
   singleton.
 - `UseKeelDataTemplates()` adds a template per `[View]` and a catch-all selector. Resolution is the generated
   `IViewTable`: a type without `[View]` (or a custom table entry) gets `FallbackView`. An opt-in
-  `BindByName<T>()` adds the `FooViewModel` → `FooView` convention; see `23-modules-view-binding.md`.
+  `BindByName<T>()` adds the `FooViewModel` → `FooView` convention; a module-based app calls the generated
+  `Add<Name>Module` instead of `AddKeel(assemblies)`. See `23-modules-view-binding.md`.
 - `[DesignData(nameof(Factory))]` on a view model generates `DesignInstance`; the factory must be `static`, take no
   parameters and return the type (`KEEL040` otherwise).
 
