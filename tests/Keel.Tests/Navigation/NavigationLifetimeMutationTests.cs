@@ -188,12 +188,7 @@ public class NavigationLifetimeMutationTests
         var start = Task.Run(() => NavigationLifetime.Start(gate.Task));
 
         // The negated completion check would block the calling thread on GetResult(): it must return instead.
-        var finished = await Task.WhenAny(start, Task.Delay(TimeSpan.FromSeconds(5)));
-
-        Assert.True(
-          finished == start,
-          "Start blocked on a running task: the caller thread must be released.");
-        await start;
+        await start.WaitAsync(TimeSpan.FromSeconds(5));
 
         gate.TrySetResult();
     }
