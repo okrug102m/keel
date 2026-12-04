@@ -19,6 +19,10 @@ The framework depends on `Avalonia`, `Microsoft.Extensions.DependencyInjection` 
 travel inside it, so there is no separate core package. A head package carries its own assembly and depends on
 `Keel.Avalonia`.
 
+> **New in 5.4.0:** module registration with generated entry points, the fluent `IKeelModuleBuilder` with
+> screen groups and filters, keyed view pairs with `KeyContent`, and `BindByName`. See
+> [Modules and view binding](#modules-and-view-binding).
+
 ## Contents
 
 1. [Install](#install)
@@ -2184,6 +2188,8 @@ on the UI thread, and collections must be changed there.
 
 ## Modules and view binding
 
+### Modules
+
 A module owns its screens, fragments, dialogs and services. It does not know the host: `Configure` receives a
 builder and registers only the types of the module.
 
@@ -2218,11 +2224,15 @@ no-op, module dependencies listed in `DependsOn` are configured first, and a mis
 modules with one name are startup errors. The module class itself is parameterless: services belong in
 `builder.Services`, because `Configure` runs before the provider exists.
 
+### Fluent builder and screen groups
+
 The builder is fluent: every method returns the same builder. `Screen<T>`, `Fragment<T>`, `Dialog<T, TResult>` and
 `Overlay<T, TResult>` register a type; `Screen("key")` and `Fragment("key")` register the pair declared with
 `[View(..., Key = "key")]` or `Bind`. `Route` changes the route of the last screen, and `MapGroup` prefixes the
 routes of its screens: `Screen<DashboardViewModel>("dashboard")` inside `MapGroup("admin", ...)` opens as
 `admin/dashboard`.
+
+### Navigation filters
 
 A filter runs on the UI thread before the screen is created. It either calls `next` or leaves the current screen
 and the stack unchanged:
@@ -2238,8 +2248,17 @@ public sealed class RequireAdmin(ISession session) : IScreenFilter
 `UseFilter<T>()` after `Screen<T>()` applies to that screen; without a preceding typed screen it applies to the
 whole module.
 A group filter applies to every route under the group prefix. Global filters run first, then group filters, then
-the screen filter. The application may keep its own `Registration`: the tables of the application and of every
-module are composed, and a duplicate route across sources is a startup error (`KEEL075`).
+the screen filter.
+
+### Composed tables
+
+An application may keep its own `Registration` and add any number of modules. The generated and module tables
+for routes, dialogs, views and keyed views are composed instead of overwriting each other: the application
+table is asked first, then module tables in reverse registration order. A route declared by two sources is a
+startup error (`KEEL075`); dependency cycles, unknown dependencies, duplicate module names and invalid module
+constructors use `KEEL070`–`KEEL074`.
+
+### Keyed view pairs
 
 A view pair can be named. `[View(typeof(BadgeView), Key = "badge")]` and
 `Bind("badge", typeof(BadgeViewModel), typeof(BadgeView))` declare the same keyed pair:
@@ -2251,6 +2270,8 @@ A view pair can be named. `[View(typeof(BadgeView), Key = "badge")]` and
 `KeyContent` stays a passive slot: a filled slot wins, a declared pair is created in the scope of the screen, and
 an unused slot stays empty without an error. `KeyContent` never becomes a `ContentControl` and never creates a
 keyed `DataTemplate`.
+
+### BindByName
 
 `BindByName<TViewModel>()` uses the generated `XViewModel -> XView` convention;
 `BindByName<TViewModel, TView>()` names an explicit pair; `BindByName("App.ViewModels.HomeViewModel")` resolves
