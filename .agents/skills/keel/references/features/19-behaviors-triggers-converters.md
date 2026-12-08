@@ -31,6 +31,10 @@ Triggers: `When.Condition`, `DataTrigger.Value/Equal`, `MultiDataTrigger.First/S
 `PropertyTrigger.Property/Equal`, `EventTrigger.Event` (+`Duration`), `ConditionalStyle`.
 Truthiness: `false`, `null`, empty/whitespace, zero, empty collection are off.
 
+`EventToCommand` and `EventTrigger` name the event in XAML, so the hook resolves it by reflection at runtime and
+accepts only the `(sender, args)` shape with `EventArgs`-derived arguments (every Avalonia event qualifies). The
+forwarder is created normally, so the pair works on trimmed and AOT builds too.
+
 Converters: `{conv:InverseBool}`, `{conv:NullToBool}`, `{conv:StringEmptyToBool}`, `{conv:EnumToBool}`,
 `{conv:Compare}` (`ConverterParameter='>=5'`), `{conv:ByteSize}` (1536 → 1.5 KB),
 `{conv:BoolToVisibility}`, `{conv:NullToVisibility}` (bind to `IsVisible`; Avalonia has no `Visibility`).

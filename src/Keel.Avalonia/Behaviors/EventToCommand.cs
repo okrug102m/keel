@@ -49,13 +49,9 @@ public static class EventToCommand
     public static void SetCommandParameter(AvaloniaObject target, object? value) => target.SetValue(CommandParameterProperty, value);
 
     [UnconditionalSuppressMessage(
-      "Aot",
-      "IL3050",
-      Justification = "EventHook refuses to run without dynamic code, so the trimming-safe path stays explicit.")]
-    [UnconditionalSuppressMessage(
       "Trimming",
       "IL2026",
-      Justification = "EventHook refuses to run without dynamic code, so the trimming-safe path stays explicit.")]
+      Justification = "The event is named in XAML; the hook reports it when a trimmed build drops the event.")]
     private static void Rewire(Control control)
     {
         BehaviorSupport.Replace(control, typeof(EventToCommand), () =>
@@ -65,31 +61,7 @@ public static class EventToCommand
                 return null;
             }
 
-            return EventHook.Subscribe(control, name, typeof(EventForwarder<>), [], out _);
+            return EventHook.Subscribe(control, name, new EventForwarder(control));
         });
-    }
-}
-
-/// <summary>
-/// Adapter that turns an event with any <typeparamref name="TArgs"/> into a command execution with the
-/// event arguments as parameter.
-/// </summary>
-file sealed class EventForwarder<TArgs>
-{
-    private readonly Control _control;
-
-    public EventForwarder(Control control) => _control = control;
-
-    public void Forward(object? sender, TArgs args)
-    {
-        _ = sender;
-
-        var command = EventToCommand.GetCommand(_control);
-        var parameter = EventToCommand.GetCommandParameter(_control) ?? args;
-
-        if (command?.CanExecute(parameter) == true)
-        {
-            command.Execute(parameter);
-        }
     }
 }

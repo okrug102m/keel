@@ -82,6 +82,39 @@ public class BehaviorTests
     });
 
     [Fact]
+    public void EventToCommand_PassesTheArgumentsOfAnEventThatIsNotRouted()
+    {
+        AvaloniaTestHost.Run(() =>
+        {
+            var control = new PlainEventArgsControl();
+            var command = new CountingCommand();
+
+            EventToCommand.SetEvent(control, nameof(PlainEventArgsControl.Raised));
+            EventToCommand.SetCommand(control, command);
+
+            var args = new PlainEventArgs(42);
+            control.Raise(args);
+
+            Assert.Equal(1, command.Executions);
+            Assert.Same(args, command.LastParameter);
+        });
+    }
+
+    [Fact]
+    public void EventToCommand_RejectsAnEventWithoutTheSenderAndEventArgsShape() => AvaloniaTestHost.Run(() =>
+    {
+        var control = new ShapeLessControl();
+
+        var error = Assert.Throws<InvalidOperationException>(() =>
+        {
+            EventToCommand.SetEvent(control, nameof(ShapeLessControl.Pinged));
+            EventToCommand.SetCommand(control, new CountingCommand());
+        });
+
+        Assert.Contains(nameof(ShapeLessControl.Pinged), error.Message, StringComparison.Ordinal);
+    });
+
+    [Fact]
     public void EventTrigger_HandlesAGenericEvent()
     {
         AvaloniaTestHost.Run(() =>
@@ -124,6 +157,8 @@ public class BehaviorTests
     {
         public int Executions { get; private set; }
 
+        public object? LastParameter { get; private set; }
+
         public event EventHandler? CanExecuteChanged
         {
             add { }
@@ -132,6 +167,29 @@ public class BehaviorTests
 
         public bool CanExecute(object? parameter) => true;
 
-        public void Execute(object? parameter) => Executions++;
+        public void Execute(object? parameter)
+        {
+            Executions++;
+            LastParameter = parameter;
+        }
+    }
+
+    private sealed class PlainEventArgsControl : Control
+    {
+        public event EventHandler<PlainEventArgs>? Raised;
+
+        public void Raise(PlainEventArgs args) => Raised?.Invoke(this, args);
+    }
+
+    private sealed class PlainEventArgs(int value) : EventArgs
+    {
+        public int Value { get; } = value;
+    }
+
+    private sealed class ShapeLessControl : Control
+    {
+        public event EventHandler<string>? Pinged;
+
+        public void Raise() => Pinged?.Invoke(this, "ping");
     }
 }

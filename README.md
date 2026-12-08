@@ -2444,10 +2444,11 @@ working path, the only place where the framework reflects over types it did not 
 `AddKeel`; a trimmed application uses the generated registration and keeps its models rooted.
 
 Both assemblies are marked as trimming and AOT compatible, and the analyzers run on every build. The one
-exception is `EventToCommand` and `EventTrigger`: the event and the type of its arguments are only known from
-XAML, so the subscription is built with reflection. Both declare that requirement and throw a
-`NotSupportedException` explaining it in a trimmed or NativeAOT application; bind the command in the view
-instead of naming the event in XAML there.
+exception is `EventToCommand` and `EventTrigger`: the event is only known from XAML, so its name is resolved by
+reflection and the lookup declares that requirement. Nothing is constructed at runtime — the forwarder is an
+ordinary object — so both work in a trimmed and NativeAOT application; if a trimmed build dropped the event, the
+subscription fails with a message naming the type and the event. The handler has to follow the `(sender, args)`
+shape with arguments derived from `EventArgs`, which every Avalonia event does.
 
 ## Android and iOS
 
