@@ -1,5 +1,3 @@
-using AvaloniaMobile.Views;
-
 namespace AvaloniaMobile.ViewModels;
 
 /// <summary>
