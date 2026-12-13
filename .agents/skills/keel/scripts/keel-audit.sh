@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Read-only audit of a consumer project against Keel 5.4.0.
+# Read-only audit of a consumer project against Keel 5.4.2.
 # Usage: keel-audit.sh [project-dir]
 # Prints findings; never modifies anything.
 
