@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0-browser</TargetFramework>
+    <TargetFramework>net11.0-browser</TargetFramework>
     <RootNamespace>Keel</RootNamespace>
     <AssemblyName>Keel.Avalonia.Web</AssemblyName>
     <Description>Web ports of Keel for an Avalonia WebAssembly application: a dialog as an overlay, the capabilities of the browser, settings in localStorage, the back button of the tab over the Keel chain and Web Notifications. Built for the browser target only, so the desktop packages stay free of JavaScript interop.</Description>

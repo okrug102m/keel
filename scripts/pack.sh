@@ -140,11 +140,11 @@ verify_pattern() {
 
 if (( pack_desktop )); then
   verify "Keel.Avalonia" \
-    "lib/net10.0/Keel.dll" \
-    "lib/net10.0/Keel.xml" \
-    "lib/net10.0/ru/Keel.resources.dll" \
-    "lib/net10.0/Keel.Avalonia.dll" \
-    "lib/net10.0/Keel.Avalonia.xml" \
+    "lib/net11.0/Keel.dll" \
+    "lib/net11.0/Keel.xml" \
+    "lib/net11.0/ru/Keel.resources.dll" \
+    "lib/net11.0/Keel.Avalonia.dll" \
+    "lib/net11.0/Keel.Avalonia.xml" \
     "analyzers/dotnet/cs/Keel.Generators.dll" \
     "analyzers/dotnet/cs/Keel.Avalonia.Generators.dll" \
     "README.md" \
@@ -155,30 +155,30 @@ if (( pack_android )); then
   # The mobile packages sit in the folder of their platform, and its number follows the installed workload,
   # so the entries are matched by shape instead of an exact name.
   verify_pattern "Keel.Avalonia.Android" \
-    '^lib/net10\.0-android[0-9.]*/Keel\.Avalonia\.Android\.dll$' \
-    '^lib/net10\.0-android[0-9.]*/Keel\.Avalonia\.Android\.xml$' \
+    '^lib/net11\.0-android[0-9.]*/Keel\.Avalonia\.Android\.dll$' \
+    '^lib/net11\.0-android[0-9.]*/Keel\.Avalonia\.Android\.xml$' \
     '^README\.md$' \
     '^icon\.png$'
 
   verify_pattern "Keel.Notifications.Android" \
-    '^lib/net10\.0-android[0-9.]*/Keel\.Notifications\.Android\.dll$' \
-    '^lib/net10\.0-android[0-9.]*/Keel\.Notifications\.Android\.xml$' \
+    '^lib/net11\.0-android[0-9.]*/Keel\.Notifications\.Android\.dll$' \
+    '^lib/net11\.0-android[0-9.]*/Keel\.Notifications\.Android\.xml$' \
     '^README\.md$' \
     '^icon\.png$'
 fi
 
 if (( pack_ios )); then
   verify_pattern "Keel.Avalonia.iOS" \
-    '^lib/net10\.0-ios[0-9.]*/Keel\.Avalonia\.iOS\.dll$' \
-    '^lib/net10\.0-ios[0-9.]*/Keel\.Avalonia\.iOS\.xml$' \
+    '^lib/net11\.0-ios[0-9.]*/Keel\.Avalonia\.iOS\.dll$' \
+    '^lib/net11\.0-ios[0-9.]*/Keel\.Avalonia\.iOS\.xml$' \
     '^README\.md$' \
     '^icon\.png$'
 fi
 
 if (( pack_web )); then
   verify_pattern "Keel.Avalonia.Web" \
-    '^lib/net10\.0-browser[0-9.]*/Keel\.Avalonia\.Web\.dll$' \
-    '^lib/net10\.0-browser[0-9.]*/Keel\.Avalonia\.Web\.xml$' \
+    '^lib/net11\.0-browser[0-9.]*/Keel\.Avalonia\.Web\.dll$' \
+    '^lib/net11\.0-browser[0-9.]*/Keel\.Avalonia\.Web\.xml$' \
     '^README\.md$' \
     '^icon\.png$'
 fi

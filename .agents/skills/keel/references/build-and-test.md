@@ -7,11 +7,11 @@ head only; `Keel.Avalonia` carries the core, both generators and the Avalonia la
 
 | Package | Target |
 |---|---|
-| `Keel.Avalonia` | `net10.0` |
-| `Keel.Avalonia.Android` | `net10.0-android` |
-| `Keel.Notifications.Android` | `net10.0-android` |
-| `Keel.Avalonia.iOS` | `net10.0-ios` |
-| `Keel.Avalonia.Web` | `net10.0-browser` |
+| `Keel.Avalonia` | `net11.0` |
+| `Keel.Avalonia.Android` | `net11.0-android` |
+| `Keel.Notifications.Android` | `net11.0-android` |
+| `Keel.Avalonia.iOS` | `net11.0-ios` |
+| `Keel.Avalonia.Web` | `net11.0-browser` |
 
 `Keel`, `Keel.Testing` and the generator projects are not packable.
 
@@ -30,16 +30,16 @@ All four run on any OS without Android or iOS workloads.
 
 ```bash
 dotnet build samples/AvaloniaApp/AvaloniaApp.csproj
-dotnet samples/AvaloniaApp/bin/Release/net10.0/AvaloniaApp.dll --smoke
-dotnet samples/AvaloniaApp/bin/Release/net10.0/AvaloniaApp.dll --smoke=feed
+dotnet samples/AvaloniaApp/bin/Release/net11.0/AvaloniaApp.dll --smoke
+dotnet samples/AvaloniaApp/bin/Release/net11.0/AvaloniaApp.dll --smoke=feed
 
 dotnet run --project samples/AvaloniaWeb/AvaloniaWeb.csproj
 dotnet publish samples/AvaloniaWeb/AvaloniaWeb.csproj -c Release
-# bin/Release/net10.0-browser/publish/wwwroot
+# bin/Release/net11.0-browser/publish/wwwroot
 
 dotnet workload install android
 dotnet build samples/AvaloniaMobile/AvaloniaMobile.csproj -c Release
-# bin/Release/net10.0-android/com.example.keelmobile-Signed.apk
+# bin/Release/net11.0-android/com.example.keelmobile-Signed.apk
 ```
 
 Demo routes for `--smoke=<route>`: `home`, `forms`, `feed`, `commands`, `messaging`, `navigation`, `misc`,
@@ -87,7 +87,7 @@ NuGet.org.
 ## Working on a consumer project
 
 1. `dotnet --version` → 10.x.
-2. `dotnet list package` → `Keel.Avalonia` 5.4.0.
+2. `dotnet list package` → `Keel.Avalonia` 5.4.2.
 3. `dotnet build <project>` — one project, one head.
 4. `dotnet test <test-project>` when the project has one.
 5. Smoke: run the app and open the screens that the change touches.

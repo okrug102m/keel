@@ -1,6 +1,6 @@
 # Web head (WebAssembly)
 
-**Package:** `Keel.Avalonia.Web` (`net10.0-browser`). **Workload:** `wasm-tools` only for native/AOT publish.
+**Package:** `Keel.Avalonia.Web` (`net11.0-browser`). **Workload:** `wasm-tools` only for native/AOT publish.
 **Sample:** `samples/AvaloniaWeb` — inside `Keel.sln`; a root build compiles it without `wasm-tools`.
 
 ## Entry
@@ -55,7 +55,7 @@ The JavaScript module is compiled into the package and imported as a `data:` URL
 ```bash
 dotnet run --project samples/AvaloniaWeb          # serves the sample
 dotnet publish samples/AvaloniaWeb/AvaloniaWeb.csproj -c Release
-# bin/Release/net10.0-browser/publish/wwwroot
+# bin/Release/net11.0-browser/publish/wwwroot
 
 # Only a publish that builds native/AOT assets needs the workload:
 dotnet workload install wasm-tools

@@ -64,11 +64,11 @@ travel inside it, so there is no separate core package. A head package carries i
 
 | Package | Target | Contents |
 |---|---|---|
-| `Keel.Avalonia` | `net10.0` | the core, the `[Observable]`/`[Command]` and `[StyledProperty]`/`[DirectProperty]`/`[AttachedProperty]` generators, `ConfigurableApplication`, view model ↔ view binding, controls, behaviors, triggers, converters |
-| `Keel.Avalonia.Android` | `net10.0-android` | system picture-in-picture and notifications on Android; depends on `Keel.Avalonia` |
-| `Keel.Notifications.Android` | `net10.0-android` | rich notifications: channels, the conversation layout, buttons, the inline reply, progress and a full-screen intent; depends on `Keel.Avalonia.Android` |
-| `Keel.Avalonia.iOS` | `net10.0-ios` | system picture-in-picture and notifications on iOS; depends on `Keel.Avalonia` |
-| `Keel.Avalonia.Web` | `net10.0-browser` | dialogs as overlays, browser capabilities, `localStorage`, the back button of the tab and Web Notifications; depends on `Keel.Avalonia` |
+| `Keel.Avalonia` | `net11.0` | the core, the `[Observable]`/`[Command]` and `[StyledProperty]`/`[DirectProperty]`/`[AttachedProperty]` generators, `ConfigurableApplication`, view model ↔ view binding, controls, behaviors, triggers, converters |
+| `Keel.Avalonia.Android` | `net11.0-android` | system picture-in-picture and notifications on Android; depends on `Keel.Avalonia` |
+| `Keel.Notifications.Android` | `net11.0-android` | rich notifications: channels, the conversation layout, buttons, the inline reply, progress and a full-screen intent; depends on `Keel.Avalonia.Android` |
+| `Keel.Avalonia.iOS` | `net11.0-ios` | system picture-in-picture and notifications on iOS; depends on `Keel.Avalonia` |
+| `Keel.Avalonia.Web` | `net11.0-browser` | dialogs as overlays, browser capabilities, `localStorage`, the back button of the tab and Web Notifications; depends on `Keel.Avalonia` |
 
 ```bash
 dotnet add package Keel.Avalonia
@@ -78,7 +78,7 @@ dotnet add package Keel.Avalonia.iOS       # or for an iOS head
 dotnet add package Keel.Avalonia.Web       # or for a WebAssembly head
 ```
 
-The requirement is .NET 10. The mobile packages need the `android` and `ios` workloads. The web project builds
+The requirement is .NET 11. The mobile packages need the `android` and `ios` workloads. The web project builds
 and packs without `wasm-tools`; the workload is only needed for a publish with native/AOT assets. The rest comes
 along: `Avalonia` and `Microsoft.Extensions.DependencyInjection`.
 
@@ -2620,7 +2620,7 @@ and validation do not change; the entry point, the root and the ports do.
 
 ### Entry
 
-The head is a `Microsoft.NET.Sdk.WebAssembly` project targeting `net10.0-browser`:
+The head is a `Microsoft.NET.Sdk.WebAssembly` project targeting `net11.0-browser`:
 
 ```csharp
 internal static class Program
@@ -2739,7 +2739,7 @@ workload expects (`ANDROID_HOME`):
 
 ```bash
 dotnet build samples/AvaloniaMobile/AvaloniaMobile.csproj -c Release
-# the package lands in bin/Release/net10.0-android/com.example.keelmobile-Signed.apk
+# the package lands in bin/Release/net11.0-android/com.example.keelmobile-Signed.apk
 ```
 
 The rich notification package is compiled for Android only, so it is built on its own as well, like the mobile
@@ -2751,7 +2751,7 @@ assets. A regular publish:
 
 ```bash
 dotnet publish samples/AvaloniaWeb/AvaloniaWeb.csproj -c Release
-# the application lands in bin/Release/net10.0-browser/publish/wwwroot
+# the application lands in bin/Release/net11.0-browser/publish/wwwroot
 ```
 
 ## License

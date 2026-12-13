@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0-android</TargetFramework>
+    <TargetFramework>net11.0-android</TargetFramework>
     <SupportedOSPlatformVersion>26.0</SupportedOSPlatformVersion>
     <RootNamespace>Keel</RootNamespace>
     <AssemblyName>Keel.Notifications.Android</AssemblyName>
@@ -15,7 +15,6 @@
   <ItemGroup>
     <!-- NotificationCompat, NotificationManagerCompat, Person, RemoteInput and the channel helpers. -->
     <PackageReference Include="Xamarin.AndroidX.Core" Version="1.19.1" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.14" />
   </ItemGroup>
   <ItemGroup>
     <!-- The core is compiled into the head but not packed: Keel.Avalonia brings it. -->

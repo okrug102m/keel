@@ -1,6 +1,6 @@
 # Android head
 
-**Package:** `Keel.Avalonia.Android` (`net10.0-android`); add `Keel.Notifications.Android` for channels, actions,
+**Package:** `Keel.Avalonia.Android` (`net11.0-android`); add `Keel.Notifications.Android` for channels, actions,
 inline reply and full-screen intents.
 **Workload:** `android`; needs an Android SDK with the platform the workload expects (`ANDROID_HOME`) and JDK 21.
 **Sample:** `samples/AvaloniaMobile` — deliberately outside `Keel.sln`, so the desktop build needs no Android SDK.
@@ -80,7 +80,7 @@ is required for plain HTTP and for gRPC over h2c. A `FileProvider` needs its `<p
 ```bash
 dotnet workload install android
 dotnet build samples/AvaloniaMobile/AvaloniaMobile.csproj -c Release
-# bin/Release/net10.0-android/com.example.keelmobile-Signed.apk
+# bin/Release/net11.0-android/com.example.keelmobile-Signed.apk
 ```
 
 ## Traps

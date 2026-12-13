@@ -10,7 +10,7 @@ every build. This matrix is the manual smoke check around that build-time proof.
 | Desktop, trimmed | `dotnet publish samples/AvaloniaApp/AvaloniaApp.csproj -c Release -r linux-x64 -p:PublishTrimmed=true` | Generated tables, view pairs and the convention resolver survive trimming. |
 | Desktop, NativeAOT | `dotnet publish samples/AvaloniaApp/AvaloniaApp.csproj -c Release -r linux-x64 -p:PublishAot=true` | The application starts with no reflection fallback on the navigation path. |
 | Web, AOT | `dotnet publish samples/AvaloniaWeb/AvaloniaWeb.csproj -c Release -p:RunAOTCompilation=true` | The browser head links the native assets and starts. |
-| Android, AOT | `dotnet publish samples/AvaloniaApp/AvaloniaApp.csproj -c Release -f net10.0-android -p:AndroidEnableProfiledAot=true` | The mobile head runs with profiled AOT. |
+| Android, AOT | `dotnet publish samples/AvaloniaApp/AvaloniaApp.csproj -c Release -f net11.0-android -p:AndroidEnableProfiledAot=true` | The mobile head runs with profiled AOT. |
 
 Run the desktop smoke after adding a module, an explicit pair or `BindByName`; those are the paths that use
 `Type` values and must remain rooted by `typeof(...)` or `DynamicDependency`.

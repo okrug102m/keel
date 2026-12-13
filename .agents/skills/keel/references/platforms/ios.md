@@ -1,6 +1,6 @@
 # iOS head
 
-**Package:** `Keel.Avalonia.iOS` (`net10.0-ios`). **Workload:** `ios`. **Build host:** macOS only.
+**Package:** `Keel.Avalonia.iOS` (`net11.0-ios`). **Workload:** `ios`. **Build host:** macOS only.
 **Sample:** none in the repository. The package source is `src/Keel.Avalonia.iOS`; CI only packs the package on a
 macOS runner. Treat iOS wiring as the least verified part of this skill and say so when reporting.
 

@@ -1,6 +1,6 @@
 # Desktop head (Windows, Linux, macOS)
 
-**Package:** `Keel.Avalonia` (`net10.0`). It carries the core, both generators and the Avalonia layer.
+**Package:** `Keel.Avalonia` (`net11.0`). It carries the core, both generators and the Avalonia layer.
 **Workload:** none. **Sample:** `samples/AvaloniaApp` (builds in CI on Ubuntu).
 
 ## Entry

@@ -66,6 +66,11 @@ internal static class PropertyGeneratorHarness
           .Concat(run.GetRunResult().Diagnostics)
           .Concat(output.GetDiagnostics())
           .Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning && diagnostic.Id != "CS0436")
+
+          // CS1701: Avalonia is built for net10.0, the harness compiles against the running net11.0
+          // framework, so the compiler reports the assembly unification it would apply anyway. It is about
+          // the reference set, not about the code the generator wrote.
+          .Where(diagnostic => diagnostic.Id != "CS1701")
           .ToImmutableArray();
     }
 

@@ -18,7 +18,7 @@ namespace Keel.Services.Secrets;
 /// <para>
 /// The keychain API is reached through <c>Security.framework</c> and <c>CoreFoundation.framework</c>: the
 /// managed <c>Security</c> namespace exists only for the Apple target frameworks, and the desktop assembly is
-/// built for plain <c>net10.0</c>. <see cref="IsSupported"/> is <c>false</c> outside macOS, where no native
+/// built for plain <c>net11.0</c>. <see cref="IsSupported"/> is <c>false</c> outside macOS, where no native
 /// library is loaded at all.
 /// </para>
 /// <para>

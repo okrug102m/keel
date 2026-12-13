@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <RootNamespace>Keel</RootNamespace>
     <AssemblyName>Keel.Avalonia</AssemblyName>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
@@ -13,9 +13,9 @@
   <Import Project="$(KeelRoot)build/PublicApi.props" />
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="12.2.1" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.14" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
     <!-- DPAPI of Windows for the secure store; on other systems the API is present but refuses to run. -->
-    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.14" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="11.0.1" />
   </ItemGroup>
   <ItemGroup>
     <!-- The core is compiled against but embedded into this package: there is no Keel package to depend on. -->
@@ -34,18 +34,18 @@
           Pack="true"
           PackagePath="analyzers/dotnet/cs"
           Visible="false" />
-    <None Include="$(MSBuildThisFileDirectory)../Keel/bin/$(Configuration)/net10.0/Keel.dll"
+    <None Include="$(MSBuildThisFileDirectory)../Keel/bin/$(Configuration)/net11.0/Keel.dll"
           Pack="true"
-          PackagePath="lib/net10.0"
+          PackagePath="lib/net11.0"
           Visible="false" />
-    <None Include="$(MSBuildThisFileDirectory)../Keel/bin/$(Configuration)/net10.0/Keel.xml"
+    <None Include="$(MSBuildThisFileDirectory)../Keel/bin/$(Configuration)/net11.0/Keel.xml"
           Pack="true"
-          PackagePath="lib/net10.0"
+          PackagePath="lib/net11.0"
           Visible="false" />
     <!-- The Russian text of the framework is a satellite assembly: it has to travel next to Keel.dll. -->
-    <None Include="$(MSBuildThisFileDirectory)../Keel/bin/$(Configuration)/net10.0/ru/Keel.resources.dll"
+    <None Include="$(MSBuildThisFileDirectory)../Keel/bin/$(Configuration)/net11.0/ru/Keel.resources.dll"
           Pack="true"
-          PackagePath="lib/net10.0/ru"
+          PackagePath="lib/net11.0/ru"
           Visible="false" />
   </ItemGroup>
   <ItemGroup>

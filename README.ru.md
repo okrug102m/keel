@@ -64,11 +64,11 @@ Keel — MVVM-фреймворк для Avalonia. Вы пишете модель
 
 | Пакет | Платформа | Что внутри |
 |---|---|---|
-| `Keel.Avalonia` | `net10.0` | ядро, генераторы `[Observable]`/`[Command]` и `[StyledProperty]`/`[DirectProperty]`/`[AttachedProperty]`, `ConfigurableApplication`, привязка модели к представлению, контролы, поведения, триггеры, конвертеры |
-| `Keel.Avalonia.Android` | `net10.0-android` | системный picture-in-picture и уведомления Android; зависимость на `Keel.Avalonia` |
-| `Keel.Notifications.Android` | `net10.0-android` | расширенные уведомления: каналы, раскладка переписки, кнопки, ответ из шторки, прогресс и уведомление на весь экран; зависимость на `Keel.Avalonia.Android` |
-| `Keel.Avalonia.iOS` | `net10.0-ios` | системный picture-in-picture и уведомления iOS; зависимость на `Keel.Avalonia` |
-| `Keel.Avalonia.Web` | `net10.0-browser` | диалоги оверлеями, возможности браузера, `localStorage`, кнопка «назад» вкладки и Web Notifications; зависимость на `Keel.Avalonia` |
+| `Keel.Avalonia` | `net11.0` | ядро, генераторы `[Observable]`/`[Command]` и `[StyledProperty]`/`[DirectProperty]`/`[AttachedProperty]`, `ConfigurableApplication`, привязка модели к представлению, контролы, поведения, триггеры, конвертеры |
+| `Keel.Avalonia.Android` | `net11.0-android` | системный picture-in-picture и уведомления Android; зависимость на `Keel.Avalonia` |
+| `Keel.Notifications.Android` | `net11.0-android` | расширенные уведомления: каналы, раскладка переписки, кнопки, ответ из шторки, прогресс и уведомление на весь экран; зависимость на `Keel.Avalonia.Android` |
+| `Keel.Avalonia.iOS` | `net11.0-ios` | системный picture-in-picture и уведомления iOS; зависимость на `Keel.Avalonia` |
+| `Keel.Avalonia.Web` | `net11.0-browser` | диалоги оверлеями, возможности браузера, `localStorage`, кнопка «назад» вкладки и Web Notifications; зависимость на `Keel.Avalonia` |
 
 ```bash
 dotnet add package Keel.Avalonia
@@ -78,7 +78,7 @@ dotnet add package Keel.Avalonia.iOS       # или для проекта на i
 dotnet add package Keel.Avalonia.Web       # или для проекта на WebAssembly
 ```
 
-Нужен .NET 10. Мобильные пакеты требуют рабочих нагрузок `android` и `ios`. Веб-проект собирается и пакуется
+Нужен .NET 11. Мобильные пакеты требуют рабочих нагрузок `android` и `ios`. Веб-проект собирается и пакуется
 без `wasm-tools`; эта нагрузка нужна только для публикации с native/AOT-ассетами. Остальные зависимости
 подтягиваются сами: `Avalonia` и `Microsoft.Extensions.DependencyInjection`.
 
@@ -2604,7 +2604,7 @@ Android 9 и новее запрещает незашифрованный HTTP: 
 
 ### Вход
 
-Веб-проект использует `Microsoft.NET.Sdk.WebAssembly` с целевой платформой `net10.0-browser`:
+Веб-проект использует `Microsoft.NET.Sdk.WebAssembly` с целевой платформой `net11.0-browser`:
 
 ```csharp
 internal static class Program
@@ -2724,7 +2724,7 @@ dotnet test tests/Keel.Avalonia.Generators.Tests/Keel.Avalonia.Generators.Tests.
 
 ```bash
 dotnet build samples/AvaloniaMobile/AvaloniaMobile.csproj -c Release
-# пакет ложится в bin/Release/net10.0-android/com.example.keelmobile-Signed.apk
+# пакет ложится в bin/Release/net11.0-android/com.example.keelmobile-Signed.apk
 ```
 
 Пакет расширенных уведомлений компилируется только под Android, поэтому и собирается отдельно, как мобильный
@@ -2736,7 +2736,7 @@ dotnet build samples/AvaloniaMobile/AvaloniaMobile.csproj -c Release
 
 ```bash
 dotnet publish samples/AvaloniaWeb/AvaloniaWeb.csproj -c Release
-# приложение ложится в bin/Release/net10.0-browser/publish/wwwroot
+# приложение ложится в bin/Release/net11.0-browser/publish/wwwroot
 ```
 
 ## Лицензия

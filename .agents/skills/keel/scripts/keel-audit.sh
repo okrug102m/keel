@@ -26,8 +26,8 @@ say "Environment"
 if command -v dotnet >/dev/null 2>&1; then
   printf 'dotnet: %s\n' "$(dotnet --version 2>/dev/null)"
   case "$(dotnet --version 2>/dev/null)" in
-    10.*) printf 'ok: .NET 10\n' ;;
-    *) printf 'PROBLEM: Keel 5.4.0 needs .NET 10\n' ;;
+    11.*) printf 'ok: .NET 11\n' ;;
+    *) printf 'PROBLEM: Keel 5.4.2 needs .NET 11\n' ;;
   esac
 else
   printf 'PROBLEM: dotnet not found\n'

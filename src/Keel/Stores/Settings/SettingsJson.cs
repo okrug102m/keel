@@ -67,7 +67,14 @@ internal static class SettingsJson
             writer.WriteStartObject();
             writer.WriteNumber(SchemaName, schemaVersion);
             writer.WritePropertyName(ValueName);
-            JsonSerializer.Serialize(writer, value, options.GetTypeInfo(typeof(T)));
+            if (value is null)
+            {
+                writer.WriteNullValue();
+            }
+            else
+            {
+                JsonSerializer.Serialize(writer, value, options.GetTypeInfo<T>());
+            }
             writer.WriteEndObject();
         }
 
@@ -115,7 +122,7 @@ internal static class SettingsJson
                 return true;
             }
 
-            value = (T?)element.Deserialize(options.GetTypeInfo(typeof(T)));
+            value = element.Deserialize(options.GetTypeInfo<T>());
 
             return true;
         }

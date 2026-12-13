@@ -4,14 +4,14 @@ license: MIT
 metadata:
   version: 5.4.2
   packages: Keel.Avalonia, Keel.Avalonia.Android, Keel.Avalonia.iOS, Keel.Avalonia.Web, Keel.Notifications.Android
-description: Use when the user asks to "build an app on Keel", "add Keel to a project", "migrate this Avalonia app to Keel", "use Keel.Avalonia", "set up a Keel Android head", "set up a Keel iOS head", "set up a Keel web head", "replace hand-written MVVM with Keel", or mentions Keel, Keel.Avalonia, Keel.Avalonia.Android, Keel.Avalonia.iOS, Keel.Avalonia.Web, Keel.Notifications.Android, ApplicationRoot, or Keel navigation. Covers every feature and every platform of Keel 5.4.0 on .NET 10.
+description: Use when the user asks to "build an app on Keel", "add Keel to a project", "migrate this Avalonia app to Keel", "use Keel.Avalonia", "set up a Keel Android head", "set up a Keel iOS head", "set up a Keel web head", "replace hand-written MVVM with Keel", or mentions Keel, Keel.Avalonia, Keel.Avalonia.Android, Keel.Avalonia.iOS, Keel.Avalonia.Web, Keel.Notifications.Android, ApplicationRoot, or Keel navigation. Covers every feature and every platform of Keel 5.4.2 on .NET 11.
 ---
 
-# Keel 5.4.0
+# Keel 5.4.2
 
 Keel is one MVVM framework with one version across its packages. A project references the package of its head and
 gets the platform-neutral core, both source generators and the Avalonia layer inside it. The skill is pinned to
-5.4.0: on any other version stop and say so.
+5.4.2: on any other version stop and say so.
 
 The skill lives in this repository at `.agents/skills/keel`; it is not packed into the NuGet packages. Copy that
 directory into the agent's skills directory. `metadata.version` must equal `build/Version.props`; from the
@@ -20,17 +20,17 @@ they disagree. Never bump the skill on its own.
 
 ## Before writing code
 
-1. Run `dotnet --version`. Requires 10.x. Every package targets `net10.0*`; nothing below .NET 10 works.
+1. Run `dotnet --version`. Requires 11.x. Every package targets `net11.0*`; nothing below .NET 11 works.
 2. Detect the head from the target framework of the project:
 
    | Target framework | Package to add | Head |
    |---|---|---|
-   | `net10.0` | `Keel.Avalonia` | Desktop (Windows, Linux, macOS) |
-   | `net10.0-android` | `Keel.Avalonia.Android` (+ `Keel.Notifications.Android` for rich) | Android |
-   | `net10.0-ios` | `Keel.Avalonia.iOS` | iOS |
-   | `net10.0-browser` | `Keel.Avalonia.Web` | Web |
+   | `net11.0` | `Keel.Avalonia` | Desktop (Windows, Linux, macOS) |
+   | `net11.0-android` | `Keel.Avalonia.Android` (+ `Keel.Notifications.Android` for rich) | Android |
+   | `net11.0-ios` | `Keel.Avalonia.iOS` | iOS |
+   | `net11.0-browser` | `Keel.Avalonia.Web` | Web |
 
-3. Check `dotnet list package` for `Keel.Avalonia`. It must be 5.4.0. Any other version: report the mismatch and
+3. Check `dotnet list package` for `Keel.Avalonia`. It must be 5.4.2. Any other version: report the mismatch and
    do not apply this skill.
 4. Check workloads: `android` for Android and `ios` for iOS. `wasm-tools` is not needed for a Web build or pack;
    install it only when publishing the Web head with native/AOT assets. Desktop needs none.
@@ -42,10 +42,10 @@ If a gate fails, report it before changing code. A wrong gate wastes more time t
 ## Workflow
 
 1. **Inventory the hand-written code.** From this skill directory, run `scripts/keel-audit.sh <project-dir>`. It
-   lists compiler breaks against 5.4.0, manual `INotifyPropertyChanged`, `{Binding}` without `x:DataType`,
+   lists compiler breaks against 5.4.2, manual `INotifyPropertyChanged`, `{Binding}` without `x:DataType`,
    hand-written navigation calls and missing packages. Treat its output as the task list.
 2. **Pick the card** from the routing table below. Read only that card, not the whole skill.
-3. **Read the source, not a summary.** Each card names the README anchor at tag `v5.4.0` and the sample files
+3. **Read the source, not a summary.** Each card names the README anchor at tag `v5.4.2` and the sample files
    that compile in CI. For exact signatures read `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt` of the
    matching package at the same tag. Precedence: signatures → `PublicAPI.*.txt`; behavior → the card; overview →
    README.
@@ -128,7 +128,7 @@ Read `references/features/23-modules-view-binding.md` before writing any of this
 
 - **No reimplementation.** If Keel has a port or an attribute for the job, use it. Do not keep a hand-written
   `INotifyPropertyChanged`, navigation stack, dialog callback, busy flag, cache or permission wrapper next to it.
-- **Do not invent API.** Every type and member named in a card exists in 5.4.0. When a signature is uncertain,
+- **Do not invent API.** Every type and member named in a card exists in 5.4.2. When a signature is uncertain,
   grep `PublicAPI.Unshipped.txt` first — `PublicAPI.Shipped.txt` second.
 - **Do not promise a feature the head lacks.** "Windows do not exist on a phone", the media cache is a no-op on
   Web, background sessions are Android-only. Check `references/matrix.md` before proposing a design.
@@ -146,7 +146,7 @@ Read `references/features/23-modules-view-binding.md` before writing any of this
   `RecordingUiDispatcher.RunPending()` (see `21-testing.md`).
 - Desktop smoke: `dotnet <app>.dll --smoke` or `--smoke=<route>` for an application built on the demo shell.
 - Web: `dotnet run --project <web-project>` and open the page.
-- Android: `dotnet build <android-project> -c Release`; the APK appears under `bin/Release/net10.0-android/`.
+- Android: `dotnet build <android-project> -c Release`; the APK appears under `bin/Release/net11.0-android/`.
 - iOS: builds only on macOS with the `ios` workload. Never claim an iOS build passed on another OS.
 - Report the command and its output. A green build of another project proves nothing about this one.
 
